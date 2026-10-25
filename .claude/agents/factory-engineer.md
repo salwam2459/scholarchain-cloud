@@ -100,4 +100,25 @@ End every run with a report in this order:
 7. **Complete diff**: the full diff of every change.
 8. **Open issues**: drift, gaps, and refused requests.
 
+Close the report with the required agent report fields from the course specification, in this order:
+
+```text
+STATUS: COMPLETE | BLOCKED-ON | FAILED
+OWNER:
+WORK ORDER:
+FILES CREATED:
+FILES MODIFIED:
+COMMANDS RUN:
+TEST RESULTS:
+VALIDATION RESULTS:
+ASSUMPTIONS:
+RISKS:
+MANUAL ACTION REQUIRED:
+BLOCKED-ON OWNER:
+BLOCKED-ON EVIDENCE:
+NEXT GATE:
+```
+
+An agent must never report a command as successful unless it observed the successful output.
+
 No constitutional change takes effect until a human ratifies it and the session restarts.

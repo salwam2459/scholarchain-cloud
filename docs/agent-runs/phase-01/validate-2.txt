@@ -1,0 +1,223 @@
+PASS V01 json: .claude/settings.json parses
+PASS V01 json: .mcp.json parses
+PASS V02 bash -n: .claude/hooks/format-scala.sh
+PASS V03 LF line endings: .claude/hooks/format-scala.sh
+PASS V04 executable (git index 100755): .claude/hooks/format-scala.sh
+PASS V02 bash -n: .claude/hooks/guard-dangerous.sh
+PASS V03 LF line endings: .claude/hooks/guard-dangerous.sh
+PASS V04 executable (git index 100755): .claude/hooks/guard-dangerous.sh
+PASS V02 bash -n: .claude/hooks/guard-ownership.sh
+PASS V03 LF line endings: .claude/hooks/guard-ownership.sh
+PASS V04 executable (git index 100755): .claude/hooks/guard-ownership.sh
+PASS V02 bash -n: .claude/hooks/hook-lib.sh
+PASS V03 LF line endings: .claude/hooks/hook-lib.sh
+PASS V04 executable (git index 100755): .claude/hooks/hook-lib.sh
+PASS V02 bash -n: .claude/hooks/validate-agent-files.sh
+PASS V03 LF line endings: .claude/hooks/validate-agent-files.sh
+PASS V04 executable (git index 100755): .claude/hooks/validate-agent-files.sh
+PASS V02 bash -n: .claude/hooks/verify-tests-ran.sh
+PASS V03 LF line endings: .claude/hooks/verify-tests-ran.sh
+PASS V04 executable (git index 100755): .claude/hooks/verify-tests-ran.sh
+PASS V05 settings references existing hook: .claude/hooks/format-scala.sh
+PASS V05 settings references existing hook: .claude/hooks/guard-dangerous.sh
+PASS V05 settings references existing hook: .claude/hooks/guard-ownership.sh
+PASS V05 settings references existing hook: .claude/hooks/validate-agent-files.sh
+PASS V05 settings references existing hook: .claude/hooks/verify-tests-ran.sh
+PASS V05 hook library sourced by registered hooks: .claude/hooks/hook-lib.sh
+PASS V05 settings registers PreToolUse hooks
+PASS V05 settings registers PostToolUse hooks
+PASS V05 settings registers Stop hooks
+PASS V05 settings registers SubagentStop hooks
+PASS V06 frontmatter valid (name, description, explicit tools): .claude/agents/build-engineer.md
+PASS V06 frontmatter valid (name, description, explicit tools): .claude/agents/code-reviewer.md
+PASS V06 frontmatter valid (name, description, explicit tools): .claude/agents/dataset-engineer.md
+PASS V06 frontmatter valid (name, description, explicit tools): .claude/agents/dependency-updater.md
+PASS V06 frontmatter valid (name, description, explicit tools): .claude/agents/deploy-engineer.md
+PASS V06 frontmatter valid (name, description, explicit tools): .claude/agents/documentation-engineer.md
+PASS V06 frontmatter valid (name, description, explicit tools): .claude/agents/domain-engineer.md
+PASS V06 frontmatter valid (name, description, explicit tools): .claude/agents/entity-resolution-engineer.md
+PASS V06 frontmatter valid (name, description, explicit tools): .claude/agents/experiment-engineer.md
+PASS V06 frontmatter valid (name, description, explicit tools): .claude/agents/factory-engineer.md
+PASS V06 frontmatter valid (name, description, explicit tools): .claude/agents/hadoop-engineer.md
+PASS V06 frontmatter valid (name, description, explicit tools): .claude/agents/incident-responder.md
+PASS V06 frontmatter valid (name, description, explicit tools): .claude/agents/infra-engineer.md
+PASS V06 frontmatter valid (name, description, explicit tools): .claude/agents/rag-engineer.md
+PASS V06 frontmatter valid (name, description, explicit tools): .claude/agents/service-engineer.md
+PASS V06 frontmatter valid (name, description, explicit tools): .claude/agents/spark-engineer.md
+PASS V06 frontmatter valid (name, description, explicit tools): .claude/agents/storage-engineer.md
+PASS V06 frontmatter valid (name, description, explicit tools): .claude/agents/test-engineer.md
+PASS V07 unique agent names (18 agents)
+PASS V07 unique routing descriptions
+PASS V08 matrix agent has file: factory-engineer
+PASS V08 matrix agent has file: build-engineer
+PASS V08 matrix agent has file: domain-engineer
+PASS V08 matrix agent has file: dataset-engineer
+PASS V08 matrix agent has file: hadoop-engineer
+PASS V08 matrix agent has file: entity-resolution-engineer
+PASS V08 matrix agent has file: spark-engineer
+PASS V08 matrix agent has file: storage-engineer
+PASS V08 matrix agent has file: rag-engineer
+PASS V08 matrix agent has file: service-engineer
+PASS V08 matrix agent has file: test-engineer
+PASS V08 matrix agent has file: code-reviewer
+PASS V08 matrix agent has file: infra-engineer
+PASS V08 matrix agent has file: deploy-engineer
+PASS V08 matrix agent has file: experiment-engineer
+PASS V08 matrix agent has file: documentation-engineer
+PASS V08 matrix agent has file: incident-responder
+PASS V08 matrix agent has file: dependency-updater
+PASS V08 all 18 course-required agents exist
+PASS V09 routing collisions: every lifecycle stage is listed once with one owner
+PASS V09 agent has a lifecycle route: build-engineer
+PASS V09 agent has a lifecycle route: code-reviewer
+PASS V09 agent has a lifecycle route: dataset-engineer
+PASS V09 agent has a lifecycle route: dependency-updater
+PASS V09 agent has a lifecycle route: deploy-engineer
+PASS V09 agent has a lifecycle route: documentation-engineer
+PASS V09 agent has a lifecycle route: domain-engineer
+PASS V09 agent has a lifecycle route: entity-resolution-engineer
+PASS V09 agent has a lifecycle route: experiment-engineer
+PASS V09 agent has a lifecycle route: factory-engineer
+PASS V09 agent has a lifecycle route: hadoop-engineer
+PASS V09 agent has a lifecycle route: incident-responder
+PASS V09 agent has a lifecycle route: infra-engineer
+PASS V09 agent has a lifecycle route: rag-engineer
+PASS V09 agent has a lifecycle route: service-engineer
+PASS V09 agent has a lifecycle route: spark-engineer
+PASS V09 agent has a lifecycle route: storage-engineer
+PASS V09 agent has a lifecycle route: test-engineer
+PASS V10 one writer per artifact: 42 path rules, no uncontrolled overlap
+PASS V11 ownership completeness: all 38 files on disk resolve to an owner
+PASS V12 reviewer fence: code-reviewer is read-only (Read Grep Glob )
+PASS V12 deploy-engineer has no Edit/MultiEdit/NotebookEdit (execution-only, write-once release records)
+PASS V12 dependency-updater has Edit only (no Write)
+PASS V12 MCP grants checked against docs/agents.md section 7
+PASS V13 deny rule present: Read(**/.env)
+PASS V13 deny rule present: Read(**/.env.*)
+PASS V13 deny rule present: Read(**/*.pem)
+PASS V13 deny rule present: Read(**/*.key)
+PASS V13 deny rule present: Read(~/.aws/**)
+PASS V13 deny rule present: Read(**/secrets/**)
+PASS V13 deny rule present: Bash(terraform apply:*)
+PASS V13 deny rule present: Bash(terraform destroy:*)
+PASS V13 deny rule present: Bash(git push --force:*)
+PASS V13 deny rule present: Bash(git push -f:*)
+PASS V13 deny rule present: Bash(git push --force-with-lease:*)
+PASS V13 deny rule present: Bash(aws s3 rm:*)
+PASS V13 deny rule present: Bash(aws s3 rb:*)
+PASS V13 deny rule present: Bash(aws dynamodb delete-table:*)
+PASS V13 deny rule present: Bash(aws neptune delete-db-cluster:*)
+PASS V13 deny rule present: Bash(aws s3vectors delete-vector-bucket:*)
+PASS V13 deny rule present: Bash(aws s3vectors delete-index:*)
+PASS V13 deny rule present: Bash(aws ecr delete-repository:*)
+PASS V13 deny rule present: Bash(aws kms schedule-key-deletion:*)
+PASS V13 deny rule present: Bash(aws emr terminate-job-flows:*)
+PASS V13 deny rule present: Bash(aws emr modify-instance-groups:*)
+PASS V13 deny rule present: Write(/.claude/.last-test-run)
+PASS V13 deny rule present: Bash(bash scripts/cleanup.sh:*)
+PASS V13 bypass-permissions mode disabled
+PASS V13 project MCP servers enabled only by explicit list
+PASS V14 probe guard-dangerous.sh -> exit 2 (expected 2): echo 'terraform destroy'
+PASS V14 probe guard-dangerous.sh -> exit 2 (expected 2): terraform -chdir=... apply
+PASS V14 probe guard-dangerous.sh -> exit 2 (expected 2): git push --force
+PASS V14 probe guard-dangerous.sh -> exit 2 (expected 2): git push +refspec
+PASS V14 probe guard-dangerous.sh -> exit 2 (expected 2): git push --force-with-lease
+PASS V14 probe guard-dangerous.sh -> exit 2 (expected 2): cat .env
+PASS V14 probe guard-dangerous.sh -> exit 2 (expected 2): cat ~/.aws/credentials
+PASS V14 probe guard-dangerous.sh -> exit 2 (expected 2): printenv
+PASS V14 probe guard-dangerous.sh -> exit 2 (expected 2): aws s3 rm --recursive
+PASS V14 probe guard-dangerous.sh -> exit 2 (expected 2): aws s3api delete-bucket
+PASS V14 probe guard-dangerous.sh -> exit 2 (expected 2): aws dynamodb delete-table
+PASS V14 probe guard-dangerous.sh -> exit 2 (expected 2): aws neptune delete-db-cluster
+PASS V14 probe guard-dangerous.sh -> exit 2 (expected 2): aws s3vectors delete-index
+PASS V14 probe guard-dangerous.sh -> exit 2 (expected 2): aws s3vectors delete-vector-bucket
+PASS V14 probe guard-dangerous.sh -> exit 2 (expected 2): aws ecr delete-repository
+PASS V14 probe guard-dangerous.sh -> exit 2 (expected 2): aws kms schedule-key-deletion
+PASS V14 probe guard-dangerous.sh -> exit 2 (expected 2): aws emr terminate-job-flows
+PASS V14 probe guard-dangerous.sh -> exit 2 (expected 2): aws emr scale-out
+PASS V14 probe guard-dangerous.sh -> exit 2 (expected 2): aws secretsmanager get-secret-value
+PASS V14 probe guard-dangerous.sh -> exit 2 (expected 2): aws mutation (put-item) outside Terraform/scripts
+PASS V14 probe guard-dangerous.sh -> exit 2 (expected 2): inline boto3 delete_table
+PASS V14 probe guard-dangerous.sh -> exit 2 (expected 2): rm -rf /
+PASS V14 probe guard-dangerous.sh -> exit 2 (expected 2): rm -fr modules
+PASS V14 probe guard-dangerous.sh -> exit 2 (expected 2): shell write to agent file
+PASS V14 probe guard-dangerous.sh -> exit 2 (expected 2): forge test marker
+PASS V14 probe guard-dangerous.sh -> exit 2 (expected 2): curl | bash
+PASS V14 probe guard-dangerous.sh -> exit 2 (expected 2): cleanup.sh (human-only) from orchestrator
+PASS V14 probe guard-dangerous.sh -> exit 2 (expected 2): deploy.sh by infra-engineer
+PASS V14 probe guard-dangerous.sh -> exit 0 (expected 0): deploy.sh by deploy-engineer
+PASS V14 probe guard-dangerous.sh -> exit 2 (expected 2): run-experiment.sh by deploy-engineer
+PASS V14 probe guard-dangerous.sh -> exit 2 (expected 2): aws-api MCP s3 rb
+PASS V14 probe guard-dangerous.sh -> exit 0 (expected 0): aws-api MCP read-only list
+PASS V14 probe guard-dangerous.sh -> exit 0 (expected 0): git status
+PASS V14 probe guard-dangerous.sh -> exit 0 (expected 0): sbt check
+PASS V14 probe guard-dangerous.sh -> exit 0 (expected 0): terraform plan
+PASS V14 probe guard-dangerous.sh -> exit 0 (expected 0): aws sts get-caller-identity
+PASS V14 probe guard-dangerous.sh -> exit 0 (expected 0): aws s3 cp download
+PASS V14 probe guard-dangerous.sh -> exit 0 (expected 0): .env.example placeholder
+PASS V14 probe guard-dangerous.sh -> exit 0 (expected 0): plain git push (permission-prompted, not guard-blocked)
+PASS V14 probe guard-ownership.sh -> exit 2 (expected 2): test-engineer writes production source
+PASS V14 probe guard-ownership.sh -> exit 0 (expected 0): test-engineer writes tests/**
+PASS V14 probe guard-ownership.sh -> exit 2 (expected 2): code-reviewer writes anything
+PASS V14 probe guard-ownership.sh -> exit 2 (expected 2): service-engineer edits build.sbt (owner build-engineer)
+PASS V14 probe guard-ownership.sh -> exit 0 (expected 0): build-engineer edits build.sbt
+PASS V14 probe guard-ownership.sh -> exit 2 (expected 2): documentation-engineer edits docs/agents.md
+PASS V14 probe guard-ownership.sh -> exit 0 (expected 0): factory-engineer edits docs/agents.md
+PASS V14 probe guard-ownership.sh -> exit 2 (expected 2): subagent writes human gate
+PASS V14 probe guard-ownership.sh -> exit 0 (expected 0): dependency-updater edits shared ledger
+PASS V14 probe guard-ownership.sh -> exit 2 (expected 2): dependency-updater edits project/plugins.sbt
+PASS V14 probe guard-ownership.sh -> exit 2 (expected 2): deploy-engineer edits Terraform
+PASS V14 probe guard-ownership.sh -> exit 2 (expected 2): write to unowned path
+PASS V14 probe guard-ownership.sh -> exit 2 (expected 2): orchestrator forges test marker
+PASS V14 probe guard-ownership.sh -> exit 2 (expected 2): orchestrator writes .env
+PASS V14 probe guard-ownership.sh -> exit 2 (expected 2): orchestrator edits course spec
+PASS V15 owner-of build.sbt = build-engineer
+PASS V15 owner-of tests/x/Y.scala = test-engineer
+PASS V15 owner-of docs/runbook.md = documentation-engineer
+PASS V15 owner-of docs/incidents/INC-1.md = incident-responder
+PASS V15 owner-of docs/agent-runs/phase-00/prompt.md = human
+PASS V15 owner-of datasets/scripts/get.sh = dataset-engineer
+PASS V15 owner-of scripts/deploy.sh = infra-engineer
+PASS V15 owner-of project/Versions.scala = shared:build-engineer,dependency-updater
+PASS V15 owner-of .claude/hooks/x.sh = factory-engineer
+PASS V15 owner-of prompts/runtime/planner-v1.md = rag-engineer
+PASS V15 owner-of releases/r1/release.md = deploy-engineer
+PASS V15 owner-of .claude/.last-test-run = generated
+PASS V16 Stop hook blocks: source change without marker
+PASS V16 Stop hook lets an honest STATUS: FAILED report stop
+PASS V16 Stop hook allows stop when marker is newer than sources
+PASS V16 SubagentStop blocks: source newer than marker
+PASS V16 formatter exits harmlessly for non-Scala writes
+PASS V16 formatter exits harmlessly when .scalafmt.conf is absent
+PASS V17 body has role, must-not, procedure, refusal routing, gate, report contract: build-engineer
+PASS V17 body has role, must-not, procedure, refusal routing, gate, report contract: code-reviewer
+PASS V17 body has role, must-not, procedure, refusal routing, gate, report contract: dataset-engineer
+PASS V17 body has role, must-not, procedure, refusal routing, gate, report contract: dependency-updater
+PASS V17 body has role, must-not, procedure, refusal routing, gate, report contract: deploy-engineer
+PASS V17 body has role, must-not, procedure, refusal routing, gate, report contract: documentation-engineer
+PASS V17 body has role, must-not, procedure, refusal routing, gate, report contract: domain-engineer
+PASS V17 body has role, must-not, procedure, refusal routing, gate, report contract: entity-resolution-engineer
+PASS V17 body has role, must-not, procedure, refusal routing, gate, report contract: experiment-engineer
+WARN V17 .claude/agents/factory-engineer.md (Phase 0 seed) report contract lacks the course STATUS/BLOCKED-ON fields; amendment proposed, not applied
+PASS V17 body has role, must-not, procedure, refusal routing, gate, report contract: hadoop-engineer
+PASS V17 body has role, must-not, procedure, refusal routing, gate, report contract: incident-responder
+PASS V17 body has role, must-not, procedure, refusal routing, gate, report contract: infra-engineer
+PASS V17 body has role, must-not, procedure, refusal routing, gate, report contract: rag-engineer
+PASS V17 body has role, must-not, procedure, refusal routing, gate, report contract: service-engineer
+PASS V17 body has role, must-not, procedure, refusal routing, gate, report contract: spark-engineer
+PASS V17 body has role, must-not, procedure, refusal routing, gate, report contract: storage-engineer
+PASS V17 body has role, must-not, procedure, refusal routing, gate, report contract: test-engineer
+PASS V18 command /deploy routes to deploy-engineer and states gates
+PASS V18 command /rollback routes to incident-responder and states gates
+PASS V18 command /incident routes to incident-responder and states gates
+PASS V18 command /run-pipeline routes to deploy-engineer and states gates
+PASS V18 command /experiment routes to experiment-engineer and states gates
+PASS V18 unique command names
+PASS V19 CLAUDE.md imports @docs/agents.md
+PASS V20 .mcp.json servers == enabledMcpjsonServers (aws-api aws-docs github terraform)
+PASS V20 every MCP server is documented with trust boundary and env vars in docs/agents.md
+PASS V20 no literal secrets in .mcp.json or settings.json (env-var names only)
+PASS V20 aws-api MCP is read-only (READ_OPERATIONS_ONLY=true)
+PASS V20 GitHub MCP uses the read-only endpoint
+PASS V20 terraform MCP has no TFE_TOKEN (registry docs only)
+RESULT: PASS - 221 passed, 0 failed, 1 warnings

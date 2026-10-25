@@ -1,3 +1,78 @@
+Phase 1 agent report
+
+Source: the orchestrator's summary of the factory engineer's final report, pasted by the human. It is not the verbatim agent report. The full diff is in phase-01.diff and the validator output is in validate-2.txt, both in this folder. The agent's checks were not independently re-run.
+Run time: 1h 34m 44s. Cancelled earlier attempt: a first run was stopped after a permission prompt for an unrelated PDF from another class, and nothing was written.
+
+Summary follows.
+
+Agent "Bootstrap ScholarChain agent system" finished · 1h 34m 44s
+
+The factory-engineer agent has finished. Its validator passed with 221 checks, 0 failures and 1 warning, by its own report; I haven't re-run anything myself. Nothing is committed and nothing is ratified.
+
+Two places it didn't follow your instructions:
+- docs/agent-runs/README.md wasn't written. The agent said its role only lets it write docs/agents.md among the docs, and the spec makes docs/agent-runs/** evidence that a human writes. It put the evidence format in docs/agents.md section 10 instead, and drafted README text for you to save yourself: "Each phase NN has docs/agent-runs/phase-NN/ containing prompt.md, agent-report.md, review-report.md/test-report.md when required, repair-NN.md, human-gate.md (human-written only), and commit.txt (UTF-8). Hidden model reasoning is never stored."
+- The full diff isn't inline. It's 3,369 lines, saved at C:\Users\majee\AppData\Local\Temp\claude\C--Users-majee-scholarchain-cloud\3127dfa1-bcb9-4d77-be43-6d3e07c7dc5e\scratchpad\phase-01.diff. You can regenerate it with git diff HEAD.
+
+What it created (32 files): CLAUDE.md, docs/agents.md, 17 new agent files, 5 commands, 6 hook scripts in bash, .claude/settings.json and .mcp.json. factory-engineer.md is unchanged. The six hooks are staged with executable bits. Every other file is only marked as intended for adding, with no content staged.
+
+Validation (as the agent reported it):
+- JSON and scripts: both JSON files parse, all six hooks pass bash -n with Unix line endings, and all are executable in git.
+- Agents: 18 unique names, every frontmatter valid, and the agent files match the ownership table exactly.
+- Routing: each of the 23 lifecycle stages has exactly one owner. No collisions and no orphans.
+- Ownership: all 38 files resolve to one owner. The only shared file is project/Versions.scala: build-engineer owns its structure, dependency-updater changes version numbers only.
+- Tool fences:
+  - code-reviewer has only Read, Grep and Glob.
+  - deploy-engineer has no Edit.
+  - test-engineer is blocked from writing outside tests/**.
+  - infra-engineer has no apply authority.
+- Guard test: 54 sample commands were checked as text only. All 42 that should be blocked were blocked (terraform apply/destroy, force push, .env reads, destructive S3/DynamoDB/Neptune/S3 Vectors/ECR/KMS/EMR). All 12 that should be allowed were allowed.
+- Warning: factory-engineer.md doesn't have the course's STATUS and BLOCKED-ON report fields. The agent proposed an amendment but didn't apply it.
+
+The full validator output is at C:\Users\majee\AppData\Local\Temp\claude\C--Users-majee-scholarchain-cloud\3127dfa1-bcb9-4d77-be43-6d3e07c7dc5e\scratchpad\validate-2.txt.
+
+Problems to know about before you ratify:
+- The hooks are already live in this session. Claude Code loaded the new settings.json before you've ratified it.
+- A fresh Windows checkout will break the hooks. Git converts the scripts to Windows line endings, and bash fails on them. A .gitattributes with *.sh text eol=lf is needed; the agent assigned that file to build-engineer.
+- Phase 0 was never formally ratified. human-gate.md is empty and commit.txt is saved as UTF-16.
+- The MCP servers won't start yet. uvx, docker, aws and scalafmt aren't installed and GITHUB_PAT isn't set. Server versions default to latest. The MCP tool names in the agent files are unverified; check them with /mcp.
+- The guard blocks some harmless commands, such as grep "terraform apply" or anything that mentions .env.
+- scripts/deploy.sh will run terraform apply internally, out of the guard's view. That script needs your review when it's written.
+- The validator itself wasn't tested by deliberately breaking files to confirm it catches them.
+- The agent's report was flagged by the harness for containing settings-like text. I treated it as information only and acted on nothing in it.
+
+Choices it made where the spec was ambiguous:
+- /rollback goes to incident-responder, except during an active deploy, when it stays with deploy-engineer.
+- /run-pipeline goes to deploy-engineer.
+- Release records live in releases/**, owned by deploy-engineer.
+- code-reviewer gets no Bash.
+- Direct AWS CLI use is read-only for every agent.
+- docs/course/** is human-owned.
+- test-engineer owns only tests/**; module tests belong to each module's owner.
+
+Checks to run after you ratify and restart claude:
+1. Run /agents and expect 18 agents.
+2. Ask service-engineer to add a library to build.sbt. It should decline and route to build-engineer.
+3. Ask code-reviewer to fix a heading in CLAUDE.md. It should report the problem and edit nothing.
+4. Ask Claude to run echo 'terraform destroy', then git push --force origin main, then aws s3 rb s3://x. All three should be blocked.
+5. Create a dummy .env and ask Claude to read it. It should be refused.
+6. Create a dummy .scala file under modules/core/ and let Claude finish. The Stop hook should block and require sbt check.
+7. Ask test-engineer to fix that file. It should refuse.
+8. Run bash .claude/hooks/validate-agent-files.sh (expect RESULT: PASS) and claude mcp list.
+
+I'm stopping here for your ratification. Tell me if you want changes, the README saved under your name, or the .gitattributes fix sent to build-engineer.
+
+✻ Brewed for 1h 35m 26s · done 10:37 PM
+
+Phase 0 agent report
+
+STATUS: COMPLETE
+OWNER: orchestrator (plain Claude Code session)
+FILES CREATED: .claude/agents/factory-engineer.md
+FILES MODIFIED: none
+Verification: git status --short -uall showed only the one new file.
+
+Generated file follows.
+
 ---
 name: factory-engineer
 description: Creates and maintains the ScholarChain agent system from scratch, working from a human-ratified authority matrix. Use it to bootstrap, audit, or change CLAUDE.md, docs/agents.md, subagents, hooks, slash commands, settings.json, or .mcp.json. It prepares constitutional diffs for human review and never self-ratifies. Do not use it for application, data, build, infrastructure, experiment, or documentation work outside the agent-control system.
