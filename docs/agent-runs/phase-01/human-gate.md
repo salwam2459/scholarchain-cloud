@@ -68,3 +68,25 @@ Decision: I accept Phase 1 as generated, plus repair-01.
 
 Accepted commit hash: see commit.txt
 
+Ratification statement (written Oct 24, after commit b950794)
+
+
+
+I ratify the Phase 1 constitutional files as committed in b950794, plus repair 01. This covers CLAUDE.md, docs/agents.md, the 18 agent files, the five command files, settings.json, .mcp.json, and the six hook scripts.
+
+
+
+Since the first version of this note, I have read CLAUDE.md in full. I have also read the six refinements to the course ownership matrix on docs/agents.md lines 65 to 80, and I accept all six: narrower factory-engineer paths, scripts owned by infra-engineer, prompts owned by rag-engineer, write once release records for deploy-engineer, reports and docs owned by documentation-engineer (excluding docs/course), and the version file owned by dependency-updater.
+
+
+
+Still not read line by line: the full 3,369 line diff, the five command files, and the verify-tests-ran.sh, format-scala.sh, and validate-agent-files.sh hooks. I rely on the validator (221 passed, 0 failed) for those.
+
+
+
+Restart: I restarted Claude Code after repair 01, before the probes, and the probes ran against the final files.
+
+
+
+Next: the PROPOSED status lines in CLAUDE.md and docs/agents.md will be updated by factory-engineer as repair 02, which I will review.
+
