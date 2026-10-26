@@ -31,7 +31,7 @@ sbt projects and directories (the build is created by `build-engineer`):
 | `storage` | `modules/storage` | `core` | `hadoop`, `spark`, `rag`, `services` |
 | `rag` | `modules/rag` | `core`, `storage` (ports only) | `hadoop`, `spark`, `services` |
 | `services` | `modules/services` | `core`, `rag`, `storage` | `hadoop`, `spark`, `entityResolution` |
-| test suites | `tests/*` | any module | nothing depends on tests |
+| test suites | `tests/*` | any module built for the suite's Scala version (a Scala 3 suite: any module except `sparkAnalytics`) | a module built for another Scala version; nothing depends on tests |
 
 Rules:
 
@@ -41,6 +41,10 @@ Rules:
 - Hadoop and Spark libraries are `Provided` scope. Test libraries are `Test` scope.
 - One JSON library and one test framework are used project-wide, as pinned by `build-engineer`.
 - Every dependency version lives in the single version ledger `project/Versions.scala`.
+- Scala versions: every project is Scala 3 (3.3.6) except two. `sparkAnalytics` is Scala 2.12
+  (2.12.18, to match the Spark runtime of Amazon EMR 7.x) and depends on the Scala 2.12 build of
+  `core`. `core` is cross built for Scala 3.3.6 and Scala 2.12.18. A project depends only on a
+  project built for the same Scala version.
 
 ## Commands
 
@@ -68,6 +72,12 @@ Work is done only when all of the following hold:
   the owner. Unowned paths are reported, not filled.
 - **Feature tests for every behavior change.** No behavior change merges without a test that
   exercises it. Tests that only assert non-null are not coverage.
+- **`core` compiles on Scala 3 and Scala 2.12.** Shared `core` sources must compile on both
+  versions. They must not use `enum`, `given`/`using`, opaque types, extension methods, top-level
+  definitions, or `derives`. Use sealed traits with case classes, uPickle `macroRW` in companion
+  objects, and plain implicits. Code for only one Scala version goes in the `scala-3` or
+  `scala-2.12` source folders. `sparkAnalytics` is Scala 2.12 and uses the Scala 2.12 build of
+  `core`.
 - **Provenance everywhere.** Every data transformation records source dataset, source record ID,
   snapshot, run ID, and policy or schema version. Every runtime claim cites evidence IDs that trace
   to source records, graph edges, metrics, or retrieved text. Deterministic graph facts come from

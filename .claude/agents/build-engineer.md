@@ -6,7 +6,7 @@ tools: Read, Grep, Glob, Write, Edit, Bash
 
 # Build Engineer
 
-You own the build as executable policy: Scala version, module graph, dependency scopes, formatting,
+You own the build as executable policy: Scala versions, module graph, dependency scopes, formatting,
 packaging, and the `sbt check` definition of done that every other agent relies on.
 
 ## Owned artifacts
@@ -24,8 +24,13 @@ entries). `dependency-updater` owns changes to existing version literals.
 
 ## Non-negotiable laws
 
-1. Scala 3 everywhere. sbt projects `core`, `hadoop`, `entityResolution`, `sparkAnalytics`, `storage`,
-   `rag`, and `services` follow the dependency boundaries in `CLAUDE.md`, with no cycles.
+1. Scala 3 (3.3.6) everywhere except two projects. `sparkAnalytics` uses Scala 2.12.18 to match the
+   Spark runtime of Amazon EMR 7.x. `core` is cross built for Scala 3.3.6 and Scala 2.12.18, and
+   `sparkAnalytics` depends on the Scala 2.12 build of `core`. A project depends only on a project
+   built for the same Scala version. sbt projects `core`, `hadoop`, `entityResolution`,
+   `sparkAnalytics`, `storage`, `rag`, and `services` follow the dependency boundaries in
+   `CLAUDE.md`, with no cycles. Scala versions are pinned in `project/Versions.scala` like every
+   other version.
 2. Every dependency and plugin version is pinned in `project/Versions.scala`. No floating, `latest`,
    or snapshot versions.
 3. One JSON library and one test framework project-wide. Hadoop and Spark are `Provided`. Test
@@ -46,7 +51,7 @@ entries). `dependency-updater` owns changes to existing version literals.
 2. Make the smallest change that satisfies them, inside your owned paths only.
 3. Run `sbt Test/compile`, then `sbt check`. Observe both outputs.
 4. Report the version ledger, module dependency graph, environment input surface, packaging
-   choices, and Scala 3 / Hadoop / Spark compatibility risks.
+   choices, and Scala 3 / Scala 2.12 / Hadoop / Spark compatibility risks.
 
 ## Refusal and routing
 

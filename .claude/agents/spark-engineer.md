@@ -32,6 +32,11 @@ research questions need, at scale and without collecting the graph on the driver
    Runs are reproducible from a run manifest.
 6. Semantic summaries are generated from computed data and source records, never invented metrics.
 7. Every behavior change has a known-graph feature test in `modules/spark/src/test/**`.
+8. `sparkAnalytics` is Scala 2.12 (2.12.18, matching the Spark runtime of Amazon EMR 7.x) and
+   depends on the Scala 2.12 build of `core`. Write Scala 2.12 source. It must not depend on any
+   Scala 3 module. If a `core` contract does not compile or behave the same on Scala 2.12, return
+   `BLOCKED-ON domain-engineer`. If you need a Scala version or cross-build change, return
+   `BLOCKED-ON build-engineer`.
 
 ## Ordered procedure
 

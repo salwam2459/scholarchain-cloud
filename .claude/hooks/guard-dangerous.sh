@@ -17,6 +17,20 @@
 # Contract: reads the hook JSON on stdin, exits 0 to allow, exits 2 with an actionable message on
 # stderr to block. It only inspects text; it never executes the inspected command.
 # Implementation note: pattern tests use bash [[ =~ ]] (no subprocesses) for speed on Git Bash.
+# Precision rules (no block category is removed): in a SIMPLE command (see below) an inert echo of
+# prose that mentions aws, a read-only query that names a scripts/ path, and a read-only inspection
+# of the test marker are not treated as AWS calls, script executions, or marker writes.
+# Rules that changed for every command, SIMPLE or not:
+#   CONSTITUTION-SHELL-WRITE: git subcommands are matched as whole words (so 'am' no longer matches
+#     inside '--name-only'); merge-file, bundle, worktree, clone, init, and config were added; the
+#     git form also matches a protected directory named without a trailing slash.
+#   CONSTITUTION-SHELL-WRITE and TEST-MARKER-FORGERY: new file-writing-option rule (git --output,
+#     --output-directory, -o and their abbreviations; curl and wget -o/-O/--output; sort -o).
+#   TEST-MARKER-FORGERY: writer words also match after any non-word character (for example
+#     '/usr/bin/touch'), not only after whitespace.
+#   GIT-EXEC-CONFIG (new): external diff and diff-driver configuration and git config injection.
+# Segmentation is unchanged in effect (same segment set); the AWS, script-executor, and marker
+# exemptions above are the only rules that behave differently for SIMPLE commands.
 set -u
 HOOK=guard-dangerous
 # shellcheck source=hook-lib.sh
@@ -40,9 +54,76 @@ norm="${norm//\\//}"
 norm="${norm//[\'\"]/}"
 norm="${norm//[$'\n\t\r']/ }"
 while [[ "$norm" == *"  "* ]]; do norm="${norm//  / }"; done
-# Segments: split on command separators and subshell boundaries.
-segments="${norm//[;&|()\{\}\`]/$'\n'}"
-mapfile -t SEGS <<< "$segments"
+# Pipelines: split on ';', '&&', and '||'. Segments: pipelines further split on '&', '|', and
+# subshell or grouping characters (the same segment set as splitting on all of them at once).
+# SEG_INERT[k] is 1 when segment k is a whole pipeline that is a plain echo (see INERT below).
+p="${norm//&&/$'\n'}"; p="${p//||/$'\n'}"; p="${p//;/$'\n'}"
+mapfile -t PIPES <<< "$p"
+# SIMPLE=1 when the command is literal text that runs as written: no command or process
+# substitution, subshell, group, backtick, embedded newline or CR; no word that defines, redefines,
+# or indirectly runs commands (function, alias, unalias, enable, builtin, command, eval, exec,
+# source, '.', trap, hash, declare, typeset, shopt); and no git configuration or environment
+# injection (git -c, --config-env, GIT_CONFIG_*, GIT_EXTERNAL_DIFF, diff.external, textconv).
+# The three precision exemptions (inert echo, read-only query, read-only marker inspection) apply
+# only when SIMPLE=1. A non-SIMPLE command gets none of them.
+SIMPLE=1
+[[ "$norm" == *[\(\)\{\}\`]* || "$cmd" == *[$'\n\r']* ]] && SIMPLE=0
+REDEF='(^|[^a-z0-9_.-])(function|alias|unalias|enable|builtin|command|eval|exec|source|trap|hash|declare|typeset|shopt)([[:space:]]|$)'
+DOTSRC='(^|[;&|!]|[[:space:]](then|do|else))[[:space:]]*\.[[:space:]]'
+GITINJ='(git_external_diff|git_config|--config-env|diff\.external|textconv|(^|[[:space:]/])git(\.exe)?[[:space:]]([^|;&]*[[:space:]])?-c[[:space:]])'
+[[ "$norm" =~ $REDEF || "$norm" =~ $DOTSRC || "$norm" =~ $GITINJ ]] && SIMPLE=0
+trim() { local s="${1#"${1%%[! ]*}"}"; TRIM="${s%"${s##*[! ]}"}"; }   # sets TRIM (no subshell)
+SEGS=(); SEG_INERT=()
+for pl in "${PIPES[@]}"; do
+  trim "$pl"; inert=0
+  # INERT: a whole pipeline that is only 'echo ...', with no pipe, background, or redirection, in a
+  # SIMPLE command. Its text is printed and never reaches an interpreter or a file.
+  if [ "$SIMPLE" = 1 ] && [[ "$TRIM" =~ ^echo([[:space:]]|$) ]] && [[ "$TRIM" != *[\|\&\<\>]* ]]; then inert=1; fi
+  mapfile -t parts <<< "${pl//[&|()\{\}\`]/$'\n'}"
+  for part in "${parts[@]}"; do SEGS+=("$part"); SEG_INERT+=("$inert"); done
+done
+# ro_query <trimmed pipeline> -> 0 for a single read-only query (no pipe, background, or
+# redirection) that cannot execute or write the paths it names. Accepted forms, with the
+# subcommand directly after 'git' (no global option, -c, or env prefix):
+#   git check-attr | check-ignore | ls-files   (never run diff drivers, textconv, or pagers)
+#   git log | status, only with the options listed below (no patch, stat, pickaxe, or signature
+#     output, so no external diff, textconv, or gpg program runs)
+#   ls | cat | head | tail | wc | stat | grep | sha256sum | md5sum
+# git diff, show, and blame are not accepted: they can run diff.external or textconv drivers.
+ro_query() {
+  local s="$1" t sub
+  local -a A
+  [[ "$s" == *[\|\&\<\>]* ]] && return 1
+  [[ "$s" == *--output* || "$s" == *--ext-diff* || "$s" == *--textconv* ]] && return 1
+  [[ "$s" =~ ^git(\.exe)?[[:space:]]+(check-attr|check-ignore|ls-files)([[:space:]]|$) ]] && return 0
+  if [[ "$s" =~ ^git(\.exe)?[[:space:]]+(log|status)([[:space:]]+(.*))?$ ]]; then
+    sub="${BASH_REMATCH[2]}"
+    read -r -a A <<< "${BASH_REMATCH[4]:-}"
+    for t in "${A[@]}"; do
+      case "$sub:$t" in
+        *:--|*:--no-color|log:--oneline|log:-n|log:--max-count=*|log:--since=*|log:--until=*|log:--after=*|log:--before=*|\
+        log:--author=*|log:--name-only|log:--follow|log:--all|log:--reverse|log:--date=*|log:--abbrev-commit|log:--no-merges|\
+        log:--decorate|log:--decorate=*|log:--no-decorate|log:--first-parent|log:--graph) ;;
+        log:--format=*|log:--pretty=*) [[ "$t" == *%g* ]] && return 1 ;;   # %G? runs the gpg program
+        log:-[0-9]*) [[ "$t" =~ ^-[0-9]+$ ]] || return 1 ;;
+        status:--porcelain|status:--porcelain=*|status:--short|status:-s|status:-b|status:-sb|status:--branch|\
+        status:-u*|status:--untracked-files|status:--untracked-files=*|status:--ignored|status:--ignored=*) ;;
+        *:-*) return 1 ;;
+      esac
+    done
+    return 0
+  fi
+  [[ "$s" =~ ^(ls|cat|head|tail|wc|stat|grep|sha256sum|md5sum)([[:space:]]|$) ]]
+}
+# ro_marker <trimmed pipeline> -> 0 for a read-only inspection of the test marker. Only redirections
+# to /dev/null (including &>/dev/null) and file-descriptor duplication (2>&1) are tolerated; any
+# other redirection (>& file, <> file, > file, >| file) fails.
+ro_marker() {
+  local s="$1"
+  while [[ "$s" =~ (\&|[0-9])?\>[[:space:]]*(/dev/null|\&[0-9])([[:space:]]|$) ]]; do s="${s/"${BASH_REMATCH[0]}"/ }"; done
+  [[ "$s" == *[\|\&\<\>]* ]] && return 1
+  [[ "$s" =~ ^(ls|stat|test|\[|cat|head|tail|wc)([[:space:]]|$) ]]
+}
 
 m() { [[ "$norm" =~ $1 ]]; }
 sm() { [[ "$2" =~ $1 ]]; }   # sm <regex> <segment>
@@ -128,13 +209,15 @@ if m '(^|[[:space:]/])(mkfs(\.[a-z0-9]+)?|fdisk|sfdisk|cfdisk|parted|gdisk|sgdis
 fi
 
 # ---------------------------------------------------------------- AWS CLI (direct use is read-only)
+# Single-word AWS CLI operations (and common verbs) that never qualify for the inert-echo exemption.
+INERT_CLI_OPS=' decrypt encrypt sign verify invoke ssh socks get put deploy package push install uninstall register deregister login logout publish upload converse cp mv rm sync mb rb website presign import export set query scan tail wait search suggest execute run start stop create update delete remove terminate send copy restore apply attach '
 aws_block() {
   hl_block "$HOOK" "$1" "$2" \
     "Direct AWS mutation is not an implementation path. Infrastructure changes go through Terraform (owner: infra-engineer, gate: human plan approval)." \
     "Operational changes go through approved scripts (docs/agents.md section 6). Data destruction is human-only."
 }
-for seg in "${SEGS[@]}"; do
-  read -r -a toks <<< "$seg"
+for ((k = 0; k < ${#SEGS[@]}; k++)); do
+  read -r -a toks <<< "${SEGS[$k]}"
   n=${#toks[@]}; i=0
   while [ "$i" -lt "$n" ]; do
     case "${toks[$i]}" in aws|aws.exe|aws2|*/bin/aws|*/aws.exe|*/aws2) break ;; esac
@@ -151,6 +234,13 @@ for seg in "${SEGS[@]}"; do
   svc="${toks[$j]:-}"; op="${toks[$((j + 1))]:-}"
   [ -n "$svc" ] || continue
   if [ "$svc" = "help" ] || [ "$op" = "help" ] || [ -z "$op" ]; then continue; fi
+  # Prose in an inert echo (for example 'echo == AWS tag exclusion ==') is not a CLI call. Echoed
+  # text that is shaped like a CLI operation (hyphenated operation, a single-word CLI operation
+  # such as 'kms decrypt', 'lambda invoke', or 'emr ssh', or an s3/configure command) is still
+  # classified below, as is every echo that is piped, redirected, substituted, or not SIMPLE
+  # (for example when echo is redefined or eval, exec, or source appears anywhere).
+  if [ "${SEG_INERT[$k]}" = 1 ] && [[ ! "$op" =~ ^[a-z0-9]+(-[a-z0-9]+)+$ ]] \
+    && [[ "$INERT_CLI_OPS" != *" $op "* ]] && [ "$svc" != s3 ] && [ "$svc" != configure ]; then continue; fi
   rest=" ${toks[*]:$((j + 2))} "
   case "$svc:$op" in
     configure:list|configure:list-profiles) continue ;;
@@ -230,17 +320,55 @@ done
 
 # ---------------------------------------------------------------- Control plane and test marker
 CP='(claude\.md|docs/agents\.md|\.claude/(agents|hooks|commands)/|\.claude/settings(\.local)?\.json|\.claude\.json|\.mcp\.json)'
+# CPD: CP plus the protected directories named without a trailing slash or with ./ or // segments.
+CPD='(claude\.md|docs/agents\.md|\.claude/+(\./+)*(agents|hooks|commands)([/[:space:]]|$)|\.claude/settings(\.local)?\.json|\.claude\.json|\.mcp\.json)'
 if m ">>?[[:space:]]*[^[:space:]]*$CP" \
   || m "(^|[[:space:]])(tee|cp|mv|rm|ln|install|truncate|touch|chmod|chown|rsync|dd|patch|unlink)([[:space:]][^|;&]*)?$CP" \
   || m "(^|[[:space:]])sed[[:space:]]+(-[a-z]*i|--in-place)[^|;&]*$CP" || m "(^|[[:space:]])perl[[:space:]]+-[a-z]*i[^|;&]*$CP" \
-  || m "(^|[[:space:]/])git(\.exe)?[[:space:]][^|;&]*(checkout|restore|rm|mv|apply|am|stash|reset)[^|;&]*$CP" \
+  || m "(^|[[:space:]/])git(\.exe)?([[:space:]][^|;&]*)?[[:space:]=!](checkout|checkout-index|restore|rm|mv|apply|am|stash|reset|merge-file|bundle|worktree|clone|init|config)([[:space:]][^|;&]*)?$CPD" \
   || m "(set-content|add-content|out-file|copy-item|move-item|remove-item)[^|;&]*$CP"; then
   hl_block "$HOOK" CONSTITUTION-SHELL-WRITE \
     "Shell writes to constitutional files (CLAUDE.md, docs/agents.md, .claude/agents|hooks|commands, settings, .mcp.json) are denied." \
     "Owner: factory-engineer, using Edit/Write so the change is visible as a diff, followed by human ratification."
 fi
-if m 'last-test-run' && { m '(^|[[:space:]])(touch|tee|cp|mv|rm|ln|echo|printf|sed|perl|python[0-9.]*|py|node|install|truncate|dd|set-content|out-file|new-item)([[:space:]]|$)' || m '>'; }; then
-  hl_block "$HOOK" TEST-MARKER-FORGERY "The test marker .claude/.last-test-run may only be written by 'sbt check' (markTestRun) after tests pass." \
+# File-writing options: git --output, --output-directory, -o (format-patch, archive) and any
+# abbreviation of them; curl and wget -o, -O, --output, --output-document; sort -o. A pipeline that
+# uses one and names a protected path (constitutional file or directory, or the test marker) is a
+# write. A non-SIMPLE command is checked as a whole, since the path may sit in a substitution.
+WOPT='(^|[^a-z0-9_.-])(git|curl|wget|sort)(\.exe)?[[:space:]]([^|;&]*[[:space:]])?(--o(u(t(p(u(t)?)?)?)?)?([=[:space:]-]|$)|-[a-z0-9]*o)'
+WCHK=("${PIPES[@]}"); [ "$SIMPLE" = 1 ] || WCHK+=("$norm")
+for pl in "${WCHK[@]}"; do
+  sm "$WOPT" "$pl" || continue
+  if [[ "$pl" == *last-test-run* ]]; then
+    hl_block "$HOOK" TEST-MARKER-FORGERY "A command with a file-writing option that names the test marker is a marker write; .claude/.last-test-run may only be written by 'sbt check' (markTestRun)." \
+      "Safe alternative: run 'sbt check'."
+  fi
+  if sm "$CPD" "$pl"; then
+    hl_block "$HOOK" CONSTITUTION-SHELL-WRITE \
+      "A git, curl, wget, or sort file-writing option (--output, -o, --output-directory) aimed at a constitutional path is a shell write and is denied." \
+      "Owner: factory-engineer, using Edit/Write so the change is visible as a diff, followed by human ratification."
+  fi
+done
+# External diff and diff-driver configuration runs arbitrary programs from later, read-looking git
+# commands (git diff, show, log -p, blame), and config injection through the environment or
+# --config-env does the same. There is no agent use case for either.
+if m '(git_external_diff|diff\.external|diff\.[^[:space:]=]+\.(textconv|command)|git_config_(parameters|count|key_[0-9]+|value_[0-9]+)|--config-env)'; then
+  hl_block "$HOOK" GIT-EXEC-CONFIG \
+    "Setting or injecting GIT_EXTERNAL_DIFF, diff.external, diff.<driver>.textconv or .command, GIT_CONFIG_* variables, or --config-env is denied: it makes git run arbitrary programs." \
+    "Safe alternative: use plain git diff/log output; a needed diff driver is a build-engineer .gitattributes change reviewed by the human."
+fi
+if m 'last-test-run' && { m '(^|[^a-z0-9_-])(touch|tee|cp|mv|rm|ln|echo|printf|sed|perl|python[0-9.]*|py|node|install|truncate|dd|set-content|out-file|new-item)([[:space:]]|$)' || m '>'; }; then
+  # Exempt only a SIMPLE command in which every pipeline that names the marker is a read-only
+  # inspection (for example 'ls -l .claude/.last-test-run 2>/dev/null || echo missing').
+  marker_ro=0
+  if [ "$SIMPLE" = 1 ]; then
+    marker_ro=1
+    for pl in "${PIPES[@]}"; do
+      [[ "$pl" == *last-test-run* ]] || continue
+      trim "$pl"; ro_marker "$TRIM" || { marker_ro=0; break; }
+    done
+  fi
+  [ "$marker_ro" = 1 ] || hl_block "$HOOK" TEST-MARKER-FORGERY "The test marker .claude/.last-test-run may only be written by 'sbt check' (markTestRun) after tests pass." \
     "Safe alternative: run 'sbt check'."
 fi
 
@@ -253,7 +381,15 @@ if m 'dangerously-skip-permissions' || m 'permission-mode[[:space:]=]+bypassperm
 fi
 
 # ---------------------------------------------------------------- Approved script executors
-plain="${norm//datasets\/scripts\//}"
+# A script named only as an argument of a read-only query pipeline (for example
+# 'git check-attr eol -- scripts/deploy.sh') is not an execution. In a SIMPLE command those pipelines
+# are left out of the scan; every other pipeline, and every non-SIMPLE command, is scanned whole.
+plain="$norm"
+if [ "$SIMPLE" = 1 ]; then
+  plain=""
+  for pl in "${PIPES[@]}"; do trim "$pl"; ro_query "$TRIM" || plain+="$pl"$'\n'; done
+fi
+plain="${plain//datasets\/scripts\//}"
 if [[ "$plain" == *scripts/* ]]; then
   while IFS=$'\t' read -r scell ecell _; do
     hl_ticks_arr "$scell"; script="${HL_TICKS[0]:-}"; script="${script,,}"

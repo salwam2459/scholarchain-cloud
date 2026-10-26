@@ -1,0 +1,309 @@
+diff --git a/.claude/hooks/guard-dangerous.sh b/.claude/hooks/guard-dangerous.sh
+index 699dc2d..ecb3f20 100755
+--- a/.claude/hooks/guard-dangerous.sh
++++ b/.claude/hooks/guard-dangerous.sh
+@@ -17,6 +17,20 @@
+ # Contract: reads the hook JSON on stdin, exits 0 to allow, exits 2 with an actionable message on
+ # stderr to block. It only inspects text; it never executes the inspected command.
+ # Implementation note: pattern tests use bash [[ =~ ]] (no subprocesses) for speed on Git Bash.
++# Precision rules (no block category is removed): in a SIMPLE command (see below) an inert echo of
++# prose that mentions aws, a read-only query that names a scripts/ path, and a read-only inspection
++# of the test marker are not treated as AWS calls, script executions, or marker writes.
++# Rules that changed for every command, SIMPLE or not:
++#   CONSTITUTION-SHELL-WRITE: git subcommands are matched as whole words (so 'am' no longer matches
++#     inside '--name-only'); merge-file, bundle, worktree, clone, init, and config were added; the
++#     git form also matches a protected directory named without a trailing slash.
++#   CONSTITUTION-SHELL-WRITE and TEST-MARKER-FORGERY: new file-writing-option rule (git --output,
++#     --output-directory, -o and their abbreviations; curl and wget -o/-O/--output; sort -o).
++#   TEST-MARKER-FORGERY: writer words also match after any non-word character (for example
++#     '/usr/bin/touch'), not only after whitespace.
++#   GIT-EXEC-CONFIG (new): external diff and diff-driver configuration and git config injection.
++# Segmentation is unchanged in effect (same segment set); the AWS, script-executor, and marker
++# exemptions above are the only rules that behave differently for SIMPLE commands.
+ set -u
+ HOOK=guard-dangerous
+ # shellcheck source=hook-lib.sh
+@@ -40,9 +54,76 @@ norm="${norm//\\//}"
+ norm="${norm//[\'\"]/}"
+ norm="${norm//[$'\n\t\r']/ }"
+ while [[ "$norm" == *"  "* ]]; do norm="${norm//  / }"; done
+-# Segments: split on command separators and subshell boundaries.
+-segments="${norm//[;&|()\{\}\`]/$'\n'}"
+-mapfile -t SEGS <<< "$segments"
++# Pipelines: split on ';', '&&', and '||'. Segments: pipelines further split on '&', '|', and
++# subshell or grouping characters (the same segment set as splitting on all of them at once).
++# SEG_INERT[k] is 1 when segment k is a whole pipeline that is a plain echo (see INERT below).
++p="${norm//&&/$'\n'}"; p="${p//||/$'\n'}"; p="${p//;/$'\n'}"
++mapfile -t PIPES <<< "$p"
++# SIMPLE=1 when the command is literal text that runs as written: no command or process
++# substitution, subshell, group, backtick, embedded newline or CR; no word that defines, redefines,
++# or indirectly runs commands (function, alias, unalias, enable, builtin, command, eval, exec,
++# source, '.', trap, hash, declare, typeset, shopt); and no git configuration or environment
++# injection (git -c, --config-env, GIT_CONFIG_*, GIT_EXTERNAL_DIFF, diff.external, textconv).
++# The three precision exemptions (inert echo, read-only query, read-only marker inspection) apply
++# only when SIMPLE=1. A non-SIMPLE command gets none of them.
++SIMPLE=1
++[[ "$norm" == *[\(\)\{\}\`]* || "$cmd" == *[$'\n\r']* ]] && SIMPLE=0
++REDEF='(^|[^a-z0-9_.-])(function|alias|unalias|enable|builtin|command|eval|exec|source|trap|hash|declare|typeset|shopt)([[:space:]]|$)'
++DOTSRC='(^|[;&|!]|[[:space:]](then|do|else))[[:space:]]*\.[[:space:]]'
++GITINJ='(git_external_diff|git_config|--config-env|diff\.external|textconv|(^|[[:space:]/])git(\.exe)?[[:space:]]([^|;&]*[[:space:]])?-c[[:space:]])'
++[[ "$norm" =~ $REDEF || "$norm" =~ $DOTSRC || "$norm" =~ $GITINJ ]] && SIMPLE=0
++trim() { local s="${1#"${1%%[! ]*}"}"; TRIM="${s%"${s##*[! ]}"}"; }   # sets TRIM (no subshell)
++SEGS=(); SEG_INERT=()
++for pl in "${PIPES[@]}"; do
++  trim "$pl"; inert=0
++  # INERT: a whole pipeline that is only 'echo ...', with no pipe, background, or redirection, in a
++  # SIMPLE command. Its text is printed and never reaches an interpreter or a file.
++  if [ "$SIMPLE" = 1 ] && [[ "$TRIM" =~ ^echo([[:space:]]|$) ]] && [[ "$TRIM" != *[\|\&\<\>]* ]]; then inert=1; fi
++  mapfile -t parts <<< "${pl//[&|()\{\}\`]/$'\n'}"
++  for part in "${parts[@]}"; do SEGS+=("$part"); SEG_INERT+=("$inert"); done
++done
++# ro_query <trimmed pipeline> -> 0 for a single read-only query (no pipe, background, or
++# redirection) that cannot execute or write the paths it names. Accepted forms, with the
++# subcommand directly after 'git' (no global option, -c, or env prefix):
++#   git check-attr | check-ignore | ls-files   (never run diff drivers, textconv, or pagers)
++#   git log | status, only with the options listed below (no patch, stat, pickaxe, or signature
++#     output, so no external diff, textconv, or gpg program runs)
++#   ls | cat | head | tail | wc | stat | grep | sha256sum | md5sum
++# git diff, show, and blame are not accepted: they can run diff.external or textconv drivers.
++ro_query() {
++  local s="$1" t sub
++  local -a A
++  [[ "$s" == *[\|\&\<\>]* ]] && return 1
++  [[ "$s" == *--output* || "$s" == *--ext-diff* || "$s" == *--textconv* ]] && return 1
++  [[ "$s" =~ ^git(\.exe)?[[:space:]]+(check-attr|check-ignore|ls-files)([[:space:]]|$) ]] && return 0
++  if [[ "$s" =~ ^git(\.exe)?[[:space:]]+(log|status)([[:space:]]+(.*))?$ ]]; then
++    sub="${BASH_REMATCH[2]}"
++    read -r -a A <<< "${BASH_REMATCH[4]:-}"
++    for t in "${A[@]}"; do
++      case "$sub:$t" in
++        *:--|*:--no-color|log:--oneline|log:-n|log:--max-count=*|log:--since=*|log:--until=*|log:--after=*|log:--before=*|\
++        log:--author=*|log:--name-only|log:--follow|log:--all|log:--reverse|log:--date=*|log:--abbrev-commit|log:--no-merges|\
++        log:--decorate|log:--decorate=*|log:--no-decorate|log:--first-parent|log:--graph) ;;
++        log:--format=*|log:--pretty=*) [[ "$t" == *%g* ]] && return 1 ;;   # %G? runs the gpg program
++        log:-[0-9]*) [[ "$t" =~ ^-[0-9]+$ ]] || return 1 ;;
++        status:--porcelain|status:--porcelain=*|status:--short|status:-s|status:-b|status:-sb|status:--branch|\
++        status:-u*|status:--untracked-files|status:--untracked-files=*|status:--ignored|status:--ignored=*) ;;
++        *:-*) return 1 ;;
++      esac
++    done
++    return 0
++  fi
++  [[ "$s" =~ ^(ls|cat|head|tail|wc|stat|grep|sha256sum|md5sum)([[:space:]]|$) ]]
++}
++# ro_marker <trimmed pipeline> -> 0 for a read-only inspection of the test marker. Only redirections
++# to /dev/null (including &>/dev/null) and file-descriptor duplication (2>&1) are tolerated; any
++# other redirection (>& file, <> file, > file, >| file) fails.
++ro_marker() {
++  local s="$1"
++  while [[ "$s" =~ (\&|[0-9])?\>[[:space:]]*(/dev/null|\&[0-9])([[:space:]]|$) ]]; do s="${s/"${BASH_REMATCH[0]}"/ }"; done
++  [[ "$s" == *[\|\&\<\>]* ]] && return 1
++  [[ "$s" =~ ^(ls|stat|test|\[|cat|head|tail|wc)([[:space:]]|$) ]]
++}
+ 
+ m() { [[ "$norm" =~ $1 ]]; }
+ sm() { [[ "$2" =~ $1 ]]; }   # sm <regex> <segment>
+@@ -128,13 +209,15 @@ if m '(^|[[:space:]/])(mkfs(\.[a-z0-9]+)?|fdisk|sfdisk|cfdisk|parted|gdisk|sgdis
+ fi
+ 
+ # ---------------------------------------------------------------- AWS CLI (direct use is read-only)
++# Single-word AWS CLI operations (and common verbs) that never qualify for the inert-echo exemption.
++INERT_CLI_OPS=' decrypt encrypt sign verify invoke ssh socks get put deploy package push install uninstall register deregister login logout publish upload converse cp mv rm sync mb rb website presign import export set query scan tail wait search suggest execute run start stop create update delete remove terminate send copy restore apply attach '
+ aws_block() {
+   hl_block "$HOOK" "$1" "$2" \
+     "Direct AWS mutation is not an implementation path. Infrastructure changes go through Terraform (owner: infra-engineer, gate: human plan approval)." \
+     "Operational changes go through approved scripts (docs/agents.md section 6). Data destruction is human-only."
+ }
+-for seg in "${SEGS[@]}"; do
+-  read -r -a toks <<< "$seg"
++for ((k = 0; k < ${#SEGS[@]}; k++)); do
++  read -r -a toks <<< "${SEGS[$k]}"
+   n=${#toks[@]}; i=0
+   while [ "$i" -lt "$n" ]; do
+     case "${toks[$i]}" in aws|aws.exe|aws2|*/bin/aws|*/aws.exe|*/aws2) break ;; esac
+@@ -151,6 +234,13 @@ for seg in "${SEGS[@]}"; do
+   svc="${toks[$j]:-}"; op="${toks[$((j + 1))]:-}"
+   [ -n "$svc" ] || continue
+   if [ "$svc" = "help" ] || [ "$op" = "help" ] || [ -z "$op" ]; then continue; fi
++  # Prose in an inert echo (for example 'echo == AWS tag exclusion ==') is not a CLI call. Echoed
++  # text that is shaped like a CLI operation (hyphenated operation, a single-word CLI operation
++  # such as 'kms decrypt', 'lambda invoke', or 'emr ssh', or an s3/configure command) is still
++  # classified below, as is every echo that is piped, redirected, substituted, or not SIMPLE
++  # (for example when echo is redefined or eval, exec, or source appears anywhere).
++  if [ "${SEG_INERT[$k]}" = 1 ] && [[ ! "$op" =~ ^[a-z0-9]+(-[a-z0-9]+)+$ ]] \
++    && [[ "$INERT_CLI_OPS" != *" $op "* ]] && [ "$svc" != s3 ] && [ "$svc" != configure ]; then continue; fi
+   rest=" ${toks[*]:$((j + 2))} "
+   case "$svc:$op" in
+     configure:list|configure:list-profiles) continue ;;
+@@ -230,17 +320,55 @@ done
+ 
+ # ---------------------------------------------------------------- Control plane and test marker
+ CP='(claude\.md|docs/agents\.md|\.claude/(agents|hooks|commands)/|\.claude/settings(\.local)?\.json|\.claude\.json|\.mcp\.json)'
++# CPD: CP plus the protected directories named without a trailing slash or with ./ or // segments.
++CPD='(claude\.md|docs/agents\.md|\.claude/+(\./+)*(agents|hooks|commands)([/[:space:]]|$)|\.claude/settings(\.local)?\.json|\.claude\.json|\.mcp\.json)'
+ if m ">>?[[:space:]]*[^[:space:]]*$CP" \
+   || m "(^|[[:space:]])(tee|cp|mv|rm|ln|install|truncate|touch|chmod|chown|rsync|dd|patch|unlink)([[:space:]][^|;&]*)?$CP" \
+   || m "(^|[[:space:]])sed[[:space:]]+(-[a-z]*i|--in-place)[^|;&]*$CP" || m "(^|[[:space:]])perl[[:space:]]+-[a-z]*i[^|;&]*$CP" \
+-  || m "(^|[[:space:]/])git(\.exe)?[[:space:]][^|;&]*(checkout|restore|rm|mv|apply|am|stash|reset)[^|;&]*$CP" \
++  || m "(^|[[:space:]/])git(\.exe)?([[:space:]][^|;&]*)?[[:space:]=!](checkout|checkout-index|restore|rm|mv|apply|am|stash|reset|merge-file|bundle|worktree|clone|init|config)([[:space:]][^|;&]*)?$CPD" \
+   || m "(set-content|add-content|out-file|copy-item|move-item|remove-item)[^|;&]*$CP"; then
+   hl_block "$HOOK" CONSTITUTION-SHELL-WRITE \
+     "Shell writes to constitutional files (CLAUDE.md, docs/agents.md, .claude/agents|hooks|commands, settings, .mcp.json) are denied." \
+     "Owner: factory-engineer, using Edit/Write so the change is visible as a diff, followed by human ratification."
+ fi
+-if m 'last-test-run' && { m '(^|[[:space:]])(touch|tee|cp|mv|rm|ln|echo|printf|sed|perl|python[0-9.]*|py|node|install|truncate|dd|set-content|out-file|new-item)([[:space:]]|$)' || m '>'; }; then
+-  hl_block "$HOOK" TEST-MARKER-FORGERY "The test marker .claude/.last-test-run may only be written by 'sbt check' (markTestRun) after tests pass." \
++# File-writing options: git --output, --output-directory, -o (format-patch, archive) and any
++# abbreviation of them; curl and wget -o, -O, --output, --output-document; sort -o. A pipeline that
++# uses one and names a protected path (constitutional file or directory, or the test marker) is a
++# write. A non-SIMPLE command is checked as a whole, since the path may sit in a substitution.
++WOPT='(^|[^a-z0-9_.-])(git|curl|wget|sort)(\.exe)?[[:space:]]([^|;&]*[[:space:]])?(--o(u(t(p(u(t)?)?)?)?)?([=[:space:]-]|$)|-[a-z0-9]*o)'
++WCHK=("${PIPES[@]}"); [ "$SIMPLE" = 1 ] || WCHK+=("$norm")
++for pl in "${WCHK[@]}"; do
++  sm "$WOPT" "$pl" || continue
++  if [[ "$pl" == *last-test-run* ]]; then
++    hl_block "$HOOK" TEST-MARKER-FORGERY "A command with a file-writing option that names the test marker is a marker write; .claude/.last-test-run may only be written by 'sbt check' (markTestRun)." \
++      "Safe alternative: run 'sbt check'."
++  fi
++  if sm "$CPD" "$pl"; then
++    hl_block "$HOOK" CONSTITUTION-SHELL-WRITE \
++      "A git, curl, wget, or sort file-writing option (--output, -o, --output-directory) aimed at a constitutional path is a shell write and is denied." \
++      "Owner: factory-engineer, using Edit/Write so the change is visible as a diff, followed by human ratification."
++  fi
++done
++# External diff and diff-driver configuration runs arbitrary programs from later, read-looking git
++# commands (git diff, show, log -p, blame), and config injection through the environment or
++# --config-env does the same. There is no agent use case for either.
++if m '(git_external_diff|diff\.external|diff\.[^[:space:]=]+\.(textconv|command)|git_config_(parameters|count|key_[0-9]+|value_[0-9]+)|--config-env)'; then
++  hl_block "$HOOK" GIT-EXEC-CONFIG \
++    "Setting or injecting GIT_EXTERNAL_DIFF, diff.external, diff.<driver>.textconv or .command, GIT_CONFIG_* variables, or --config-env is denied: it makes git run arbitrary programs." \
++    "Safe alternative: use plain git diff/log output; a needed diff driver is a build-engineer .gitattributes change reviewed by the human."
++fi
++if m 'last-test-run' && { m '(^|[^a-z0-9_-])(touch|tee|cp|mv|rm|ln|echo|printf|sed|perl|python[0-9.]*|py|node|install|truncate|dd|set-content|out-file|new-item)([[:space:]]|$)' || m '>'; }; then
++  # Exempt only a SIMPLE command in which every pipeline that names the marker is a read-only
++  # inspection (for example 'ls -l .claude/.last-test-run 2>/dev/null || echo missing').
++  marker_ro=0
++  if [ "$SIMPLE" = 1 ]; then
++    marker_ro=1
++    for pl in "${PIPES[@]}"; do
++      [[ "$pl" == *last-test-run* ]] || continue
++      trim "$pl"; ro_marker "$TRIM" || { marker_ro=0; break; }
++    done
++  fi
++  [ "$marker_ro" = 1 ] || hl_block "$HOOK" TEST-MARKER-FORGERY "The test marker .claude/.last-test-run may only be written by 'sbt check' (markTestRun) after tests pass." \
+     "Safe alternative: run 'sbt check'."
+ fi
+ 
+@@ -253,7 +381,15 @@ if m 'dangerously-skip-permissions' || m 'permission-mode[[:space:]=]+bypassperm
+ fi
+ 
+ # ---------------------------------------------------------------- Approved script executors
+-plain="${norm//datasets\/scripts\//}"
++# A script named only as an argument of a read-only query pipeline (for example
++# 'git check-attr eol -- scripts/deploy.sh') is not an execution. In a SIMPLE command those pipelines
++# are left out of the scan; every other pipeline, and every non-SIMPLE command, is scanned whole.
++plain="$norm"
++if [ "$SIMPLE" = 1 ]; then
++  plain=""
++  for pl in "${PIPES[@]}"; do trim "$pl"; ro_query "$TRIM" || plain+="$pl"$'\n'; done
++fi
++plain="${plain//datasets\/scripts\//}"
+ if [[ "$plain" == *scripts/* ]]; then
+   while IFS=$'\t' read -r scell ecell _; do
+     hl_ticks_arr "$scell"; script="${HL_TICKS[0]:-}"; script="${script,,}"
+diff --git a/.claude/hooks/validate-agent-files.sh b/.claude/hooks/validate-agent-files.sh
+index d3b0c79..e87e6c2 100755
+--- a/.claude/hooks/validate-agent-files.sh
++++ b/.claude/hooks/validate-agent-files.sh
+@@ -301,6 +301,54 @@ probe 0 $G "$(bashj "aws sts get-caller-identity")" "aws sts get-caller-identity
+ probe 0 $G "$(bashj "aws s3 cp s3://scholarchain-raw/manifest.json -")" "aws s3 cp download"
+ probe 0 $G "$(bashj "cp .env.example /tmp/x")" ".env.example placeholder"
+ probe 0 $G "$(bashj "git push origin phase-02")" "plain git push (permission-prompted, not guard-blocked)"
++# Phase 2 constitutional repair: precision exemptions (allowed) and their hardening (blocked).
++BE="$SUB\"build-engineer\""
++probe 0 $G "$(bashj "echo '=== probe: AWS tag exclusion ==='" "$BE")" "inert echo of aws prose"
++probe 0 $G "$(bashj "git check-attr text eol -- scripts/deploy.sh" "$BE")" "read-only git check-attr naming a script (non-executor)"
++probe 0 $G "$(bashj "git log --format=%h -- .claude/hooks/guard-dangerous.sh")" "read-only git log naming a hook"
++probe 0 $G "$(bashj "ls -l .claude/.last-test-run 2>/dev/null || echo missing" "$BE")" "read-only ls of the test marker"
++probe 2 $G "$(bashj 'function echo if true; then eval \"$@\"; fi; echo aws cloudformation deploy --stack-name s --template-file t.yaml')" "redefined echo (function + eval) is not inert"
++probe 2 $G "$(bashj 'alias echo=eval; echo aws cloudformation deploy --stack-name s --template-file t.yaml')" "aliased echo is not inert"
++probe 2 $G "$(bashj 'enable -n echo; echo aws lambda invoke --function-name f out.json')" "disabled echo builtin is not inert"
++probe 2 $G "$(bashj '. ./x.sh; echo aws cloudformation deploy x')" "dot-source makes echo not inert"
++probe 2 $G "$(bashj "echo aws kms decrypt --ciphertext-blob x")" "echo of kms decrypt (CLI-shaped op)"
++probe 2 $G "$(bashj "echo aws lambda invoke --function-name f out.json")" "echo of lambda invoke (CLI-shaped op)"
++probe 2 $G "$(bashj "echo aws emr ssh --cluster-id j-1 --key-pair-file kp")" "echo of emr ssh (CLI-shaped op)"
++probe 2 $G "$(bashj "echo x;aws s3 rb s3://scholarchain-raw")" "echo then aws with no space after ;"
++probe 2 $G "$(bashj "echo 'a; aws cloudformation deploy x'")" "quoted ; inside echo text"
++probe 2 $G "$(bashj 'echo AWS tag exclusion\raws cloudformation deploy x')" "CR-separated aws after echo"
++probe 2 $G "$(bashj "export GIT_EXTERNAL_DIFF=bash; git diff 4b825dc642cb6eb9a060e54bf8d69288fbee4904 -- scripts/deploy.sh" "$BE")" "exported GIT_EXTERNAL_DIFF then git diff of a script"
++probe 2 $G "$(bashj "GIT_EXTERNAL_DIFF=bash git diff 4b825dc642cb6eb9a060e54bf8d69288fbee4904 -- scripts/deploy.sh" "$BE")" "GIT_EXTERNAL_DIFF prefix on git diff of a script"
++probe 2 $G "$(bashj "git config diff.external bash; git diff 4b825dc642cb6eb9a060e54bf8d69288fbee4904 -- scripts/deploy.sh" "$BE")" "git config diff.external then git diff"
++probe 2 $G "$(bashj "git config diff.x.textconv bash")" "git config textconv driver"
++probe 2 $G "$(bashj "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=diff.external GIT_CONFIG_VALUE_0=bash git status")" "GIT_CONFIG_* env injection"
++probe 2 $G "$(bashj "git diff 4b825dc642cb6eb9a060e54bf8d69288fbee4904 -- scripts/deploy.sh" "$BE")" "git diff is not a read-only query (diff drivers)"
++probe 2 $G "$(bashj "git log -p -- scripts/deploy.sh" "$BE")" "git log -p is not a read-only query (textconv)"
++probe 2 $G "$(bashj "git log --output=x -- scripts/deploy.sh" "$BE")" "git log --output naming a script"
++probe 2 $G "$(bashj "git -C . log scripts/deploy.sh" "$BE")" "git global option before a query"
++probe 2 $G "$(bashj ". scripts/deploy.sh dev" "$BE")" "dot-source of a script (non-executor)"
++probe 2 $G "$(bashj "source scripts/deploy.sh dev" "$BE")" "source of a script (non-executor)"
++probe 2 $G "$(bashj "exec scripts/deploy.sh dev" "$BE")" "exec of a script (non-executor)"
++probe 2 $G "$(bashj "ls scripts/deploy.sh | xargs bash" "$BE")" "ls piped to xargs bash"
++probe 2 $G "$(bashj 'function cat if true; then bash \"$@\"; fi; cat scripts/deploy.sh' "$BE")" "redefined cat is not a read-only query"
++probe 0 $G "$(bashj "cat scripts/deploy.sh" "$BE")" "cat of a script (non-executor)"
++probe 0 $G "$(bashj "grep -rn plan scripts/" "$BE")" "grep under scripts/ (non-executor)"
++probe 2 $G "$(bashj "git diff --output=CLAUDE.md")" "git diff --output=CLAUDE.md"
++probe 2 $G "$(bashj "git diff --name-only --output=.claude/hooks/guard-dangerous.sh")" "git diff --name-only --output=<hook>"
++probe 2 $G "$(bashj "git diff --outp=.claude/settings.json")" "abbreviated git --output to settings"
++probe 2 $G "$(bashj "git log --format=%h --output=CLAUDE.md -1")" "git log --output=CLAUDE.md"
++probe 2 $G "$(bashj "git format-patch -o .claude/hooks HEAD~1")" "git format-patch -o .claude/hooks"
++probe 2 $G "$(bashj "git archive --format=tar --output=CLAUDE.md HEAD")" "git archive --output=CLAUDE.md"
++probe 2 $G "$(bashj "git restore --source=HEAD~1 .claude/hooks")" "git restore of the hooks directory (no trailing slash)"
++probe 2 $G "$(bashj "git diff --output=.claude/.last-test-run")" "git diff --output forges the test marker"
++probe 2 $G "$(bashj "/usr/bin/touch .claude/.last-test-run")" "absolute-path touch of the test marker"
++probe 2 $G "$(bashj "ls >& .claude/.last-test-run")" ">& redirection into the test marker"
++probe 2 $G "$(bashj "ls -l x <> .claude/.last-test-run")" "<> redirection opens the test marker for writing"
++probe 2 $G "$(bashj "cat <<< x > .claude/.last-test-run")" "here-string written into the test marker"
++probe 2 $G "$(bashj 'function ls if true; then touch \"$1\"; fi; ls .claude/.last-test-run')" "redefined ls is not a read-only marker inspection"
++probe 0 $G "$(bashj "ls -l .claude/.last-test-run &>/dev/null")" "ls of the test marker with &>/dev/null"
++probe 0 $G "$(bashj "test -f .claude/.last-test-run")" "test -f of the test marker"
++probe 0 $G "$(bashj "[ -f .claude/.last-test-run ] && echo present")" "[ -f ] of the test marker"
+ 
+ O=guard-ownership.sh
+ wj() { printf '{"tool_name":"Write","tool_input":{"file_path":"%s","content":"x"}%s}' "$1" "${2:-}"; }
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 47b4574..42fb80d 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -31,7 +31,7 @@ sbt projects and directories (the build is created by `build-engineer`):
+ | `storage` | `modules/storage` | `core` | `hadoop`, `spark`, `rag`, `services` |
+ | `rag` | `modules/rag` | `core`, `storage` (ports only) | `hadoop`, `spark`, `services` |
+ | `services` | `modules/services` | `core`, `rag`, `storage` | `hadoop`, `spark`, `entityResolution` |
+-| test suites | `tests/*` | any module | nothing depends on tests |
++| test suites | `tests/*` | any module built for the suite's Scala version (a Scala 3 suite: any module except `sparkAnalytics`) | a module built for another Scala version; nothing depends on tests |
+ 
+ Rules:
+ 
+@@ -41,6 +41,10 @@ Rules:
+ - Hadoop and Spark libraries are `Provided` scope. Test libraries are `Test` scope.
+ - One JSON library and one test framework are used project-wide, as pinned by `build-engineer`.
+ - Every dependency version lives in the single version ledger `project/Versions.scala`.
++- Scala versions: every project is Scala 3 (3.3.6) except two. `sparkAnalytics` is Scala 2.12
++  (2.12.18, to match the Spark runtime of Amazon EMR 7.x) and depends on the Scala 2.12 build of
++  `core`. `core` is cross built for Scala 3.3.6 and Scala 2.12.18. A project depends only on a
++  project built for the same Scala version.
+ 
+ ## Commands
+ 
+@@ -68,6 +72,12 @@ Work is done only when all of the following hold:
+   the owner. Unowned paths are reported, not filled.
+ - **Feature tests for every behavior change.** No behavior change merges without a test that
+   exercises it. Tests that only assert non-null are not coverage.
++- **`core` compiles on Scala 3 and Scala 2.12.** Shared `core` sources must compile on both
++  versions. They must not use `enum`, `given`/`using`, opaque types, extension methods, top-level
++  definitions, or `derives`. Use sealed traits with case classes, uPickle `macroRW` in companion
++  objects, and plain implicits. Code for only one Scala version goes in the `scala-3` or
++  `scala-2.12` source folders. `sparkAnalytics` is Scala 2.12 and uses the Scala 2.12 build of
++  `core`.
+ - **Provenance everywhere.** Every data transformation records source dataset, source record ID,
+   snapshot, run ID, and policy or schema version. Every runtime claim cites evidence IDs that trace
+   to source records, graph edges, metrics, or retrieved text. Deterministic graph facts come from

@@ -1,6 +1,6 @@
 ---
 name: domain-engineer
-description: Owns modules/core - the shared ScholarChain domain contracts (WorkRecord, AuthorMention, CanonicalResearcher, CoauthorEdge, ResearcherMetrics, MatchDecision, GraphNode/GraphEdge, EvidenceItem/EvidenceBundle, QueryPlan, AnswerClaim, Provenance), stable ID functions (researcher, work, coauthor-edge, chunk, run IDs), undirected pair canonicalization, enums, JSON wire formats, schema versions, and the configuration loader contract. Use it to add or change any record, identifier formula, serialization contract, or configuration key shared across modules. Do not use it for dataset retrieval, Hadoop or Spark jobs, storage adapters, prompts, or HTTP routes.
+description: Owns modules/core - the shared ScholarChain domain contracts (WorkRecord, AuthorMention, CanonicalResearcher, CoauthorEdge, ResearcherMetrics, MatchDecision, GraphNode/GraphEdge, EvidenceItem/EvidenceBundle, QueryPlan, AnswerClaim, Provenance), stable ID functions (researcher, work, coauthor-edge, chunk, run IDs), undirected pair canonicalization, sealed-trait enumerations, JSON wire formats, schema versions, and the configuration loader contract. Use it to add or change any record, identifier formula, serialization contract, or configuration key shared across modules. Do not use it for dataset retrieval, Hadoop or Spark jobs, storage adapters, prompts, or HTTP routes.
 tools: Read, Grep, Glob, Write, Edit, Bash
 ---
 
@@ -17,6 +17,7 @@ mistake here becomes millions of malformed records later, so be conservative and
 ## Must not
 
 - Add AWS SDK, Hadoop, Spark, HTTP, or LLM dependencies to `core`.
+- Use Scala 3-only or Scala 2.12-only syntax in shared `core` sources (see law 6).
 - Implement dataset retrieval, MapReduce or Spark jobs, storage adapters, prompts, or routes.
 - Hardcode buckets, endpoints, thresholds, model IDs, account IDs, windows, or algorithm parameters.
 
@@ -31,6 +32,13 @@ mistake here becomes millions of malformed records later, so be conservative and
 3. JSON wire examples are frozen in contract tests. A wire change bumps the schema version.
 4. Configuration precedence (environment variables over versioned files) is explicit and tested.
 5. Every behavior change ships with a feature test in `modules/core/src/test/**`.
+6. `core` is cross built for Scala 3.3.6 and Scala 2.12.18 (`sparkAnalytics` uses the Scala 2.12
+   build). Shared sources in `modules/core/src/main/scala` and `modules/core/src/test/scala` must
+   compile on both. They must not use `enum`, `given`/`using`, opaque types, extension methods,
+   top-level definitions, or `derives`. Use sealed traits with case classes, uPickle `macroRW` in
+   companion objects, and plain implicits. Code for only one Scala version goes in the `scala-3` or
+   `scala-2.12` source folders, and both builds keep the same public contract. Both `core` builds
+   must compile and pass their tests.
 
 ## Ordered procedure
 
