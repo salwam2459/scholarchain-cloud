@@ -1,7 +1,7 @@
 # ScholarChain Agent Ownership Map and Authority Matrix
 
-Status: PROPOSED (Phase 1). Nothing in this file is in force until a human records ratification in
-`docs/agent-runs/phase-01/human-gate.md` and restarts Claude Code.
+Status: RATIFIED (Phase 1). The human ratified this file for Phase 1; the record is in
+`docs/agent-runs/phase-01/human-gate.md` and commit `b950794367a7424749ce581e5088161591a1b38a`.
 
 This file is the authoritative source for who owns which artifact, which lifecycle stage routes to
 which agent, what each agent may do, and which decisions are reserved for the human architect. It is
@@ -62,7 +62,7 @@ Path rules:
 | `dependency-updater` | `project/Versions.scala` | Read, Grep, Glob, Edit, Bash | Build structure, application features, major upgrades without approval | `sbt check`, vulnerability review, code review |
 <!-- ownership:end -->
 
-Refinements relative to the course matrix (each is a proposed refinement awaiting ratification):
+Refinements relative to the course matrix (all six were ratified in the Phase 1 human gate):
 
 - `factory-engineer`: the course matrix says `.claude/**`. This map narrows it to the enumerated
   control-plane paths so that the generated test marker `.claude/.last-test-run` and the

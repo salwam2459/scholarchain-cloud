@@ -1,7 +1,8 @@
 # ScholarChain: Project Memory
 
-Status: PROPOSED (Phase 1). This file is constitutional and owned by `factory-engineer`. It takes
-effect only after human ratification and a session restart.
+Status: RATIFIED (Phase 1). This file is constitutional and owned by `factory-engineer`. The human
+ratified it for Phase 1; the record is in `docs/agent-runs/phase-01/human-gate.md` and commit
+`b950794367a7424749ce581e5088161591a1b38a`.
 
 ## Project identity
 
