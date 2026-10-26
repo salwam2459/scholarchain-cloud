@@ -1,0 +1,63 @@
+# ScholarChain ignore rules. Owner: build-engineer.
+
+# Build output
+target/
+project/target/
+project/project/target/
+project/project/project/
+project/metals.sbt
+# sbt-projectmatrix synthetic base directories for the core cross-build
+.sbt/
+dist/
+
+# IDE, BSP, and editor state
+.bsp/
+.metals/
+.bloop/
+.vscode/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Secrets and local environment (only the dummy-value template is committed)
+.env
+.env.*
+!.env.example
+.envrc
+
+# Claude Code generated and human-local state
+.claude/.last-test-run
+.claude/settings.local.json
+
+# Terraform state and caches (the provider lock file .terraform.lock.hcl is committed)
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfplan
+# Terraform crash logs, written to the working directory
+/crash.log
+/crash.*.log
+/infra/**/crash.log
+/infra/**/crash.*.log
+
+# Downloaded datasets (committed samples live in datasets/samples/)
+datasets/raw/
+datasets/downloads/
+datasets/cache/
+
+# Local Spark, Hadoop, and JVM runtime artifacts. sbt and tool logs live under target/ (above).
+# Spark's Derby log and JVM crash or replay logs are written to the working directory: the
+# repository root, or a module or test-suite directory for forked tests. Logs elsewhere (for example
+# docs/agent-runs/** and experiments/**) stay trackable.
+spark-warehouse/
+metastore_db/
+/derby.log
+/modules/**/derby.log
+/tests/**/derby.log
+/hs_err_pid*.log
+/modules/**/hs_err_pid*.log
+/tests/**/hs_err_pid*.log
+/replay_pid*.log
+/modules/**/replay_pid*.log
+/tests/**/replay_pid*.log

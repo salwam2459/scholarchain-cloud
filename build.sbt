@@ -1,0 +1,310 @@
+// ScholarChain sbt multi-project build. Owner: build-engineer.
+//
+// Versions: project/Versions.scala is the single ledger. Never write a version literal here.
+// Policy: project/BuildPolicy.scala (run as `buildPolicyCheck`, the first step of `sbt check`).
+// Environment: this build reads no environment variables.
+// The build contains no secrets, cloud endpoints, registries, or deployment steps.
+
+import com.typesafe.sbt.packager.docker.DockerPlugin
+import com.typesafe.sbt.packager.archetypes.JavaAppPackaging
+
+ThisBuild / organization := "edu.uic.cs441.scholarchain"
+ThisBuild / version := "0.1.0"
+ThisBuild / scalaVersion := Versions.scala
+ThisBuild / versionScheme := Some("early-semver")
+
+// ---------------------------------------------------------------------------------------------
+// Shared settings
+
+/** ScalaTest tag excluded from every test run in `sbt check`; tests that need AWS carry it. */
+val RequiresAwsTag = "scholarchain.tags.RequiresAws"
+
+/** Compiler flags per Scala line. Scala 2.12 uses -Xsource:3 to stay close to Scala 3 syntax. */
+def scalacOptionsFor(scalaVersion: String): Seq[String] = {
+  val shared =
+    Seq(
+      "-encoding",
+      "utf8",
+      "-deprecation",
+      "-feature",
+      "-unchecked",
+      "-release",
+      Versions.javaRelease
+    )
+  CrossVersion.partialVersion(scalaVersion) match {
+    case Some((2, 12)) => shared ++ Seq("-Xsource:3", "-Ywarn-unused:imports,privates,locals")
+    case _             => shared :+ "-Wunused:all"
+  }
+}
+
+lazy val commonSettings = Seq(
+  scalacOptions ++= scalacOptionsFor(scalaVersion.value),
+  // One Scala version per sbt project. core's two builds come from its project matrix.
+  crossScalaVersions := Seq(scalaVersion.value),
+  javacOptions ++= Seq("--release", Versions.javaRelease),
+  libraryDependencies += "org.scalatest" %% "scalatest" % Versions.scalatest % Test,
+  Test / testOptions ++= Seq(
+    Tests.Argument(TestFrameworks.ScalaTest, "-l", RequiresAwsTag),
+    Tests.Argument(TestFrameworks.ScalaTest, "-oD")
+  ),
+  // Feeds the per-status counts that markTestRun prints (project/TestTally.scala).
+  Test / testListeners += TestTally.listener,
+  publish / skip := true
+)
+
+/** JVM flags Spark 3.5 needs on Java 17+ (mirrors Spark's own JavaModuleOptions). */
+lazy val sparkJavaModuleOptions = Seq(
+  "-XX:+IgnoreUnrecognizedVMOptions",
+  "--add-opens=java.base/java.lang=ALL-UNNAMED",
+  "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+  "--add-opens=java.base/java.lang.reflect=ALL-UNNAMED",
+  "--add-opens=java.base/java.io=ALL-UNNAMED",
+  "--add-opens=java.base/java.net=ALL-UNNAMED",
+  "--add-opens=java.base/java.nio=ALL-UNNAMED",
+  "--add-opens=java.base/java.util=ALL-UNNAMED",
+  "--add-opens=java.base/java.util.concurrent=ALL-UNNAMED",
+  "--add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED",
+  "--add-opens=java.base/jdk.internal.ref=ALL-UNNAMED",
+  "--add-opens=java.base/sun.nio.ch=ALL-UNNAMED",
+  "--add-opens=java.base/sun.nio.cs=ALL-UNNAMED",
+  "--add-opens=java.base/sun.security.action=ALL-UNNAMED",
+  "--add-opens=java.base/sun.util.calendar=ALL-UNNAMED",
+  "-Djdk.reflect.useDirectMethodHandle=false"
+)
+
+/** Forked, serial tests for modules that start Hadoop or Spark in local mode. */
+lazy val platformTestSettings = Seq(
+  Test / fork := true,
+  Test / parallelExecution := false,
+  Test / javaOptions ++= Seq("-Xmx2g") ++ sparkJavaModuleOptions
+)
+
+/** Fat JAR for EMR or batch submission. Provided dependencies are excluded by sbt-assembly. */
+lazy val jobAssemblySettings = Seq(
+  assembly / assemblyJarName := s"scholarchain-${name.value}-${version.value}.jar",
+  assembly / assemblyMergeStrategy := {
+    case "module-info.class"                   => MergeStrategy.discard
+    case x if x.endsWith("/module-info.class") => MergeStrategy.discard
+    case x =>
+      val fallback = (assembly / assemblyMergeStrategy).value
+      fallback(x)
+  }
+)
+
+lazy val slf4jApi = "org.slf4j" % "slf4j-api" % Versions.slf4j
+lazy val logbackRuntime = "ch.qos.logback" % "logback-classic" % Versions.logback % Runtime
+
+// ---------------------------------------------------------------------------------------------
+// Modules (dependency boundaries: CLAUDE.md; enforced by buildPolicyCheck)
+
+// core cross-builds: Scala 3 for every Scala 3 module, Scala 2.12 for sparkAnalytics (EMR Spark).
+// Shared sources must compile on both: no enums, given/using, opaque types, or other Scala 3-only
+// syntax in modules/core/src/*/scala. Version-specific code may go in src/*/scala-3 or scala-2.12.
+lazy val core = (projectMatrix in file("modules/core"))
+  .settings(commonSettings)
+  .settings(
+    name := "core",
+    libraryDependencies += "com.lihaoyi" %% "upickle" % Versions.upickle
+  )
+  .jvmPlatform(scalaVersions = Seq(Versions.scala, Versions.scala212))
+
+/**
+ * The core build for the given Scala version (a def, so sbt does not register a second project).
+ */
+def coreFor(scalaVersion: String): Project = core.jvm(scalaVersion)
+
+lazy val hadoop = (project in file("modules/hadoop"))
+  .dependsOn(coreFor(Versions.scala))
+  .settings(commonSettings, platformTestSettings, jobAssemblySettings)
+  .settings(
+    name := "hadoop",
+    libraryDependencies ++= Seq(
+      "org.apache.hadoop" % "hadoop-client-api" % Versions.hadoop % Provided,
+      "org.apache.hadoop" % "hadoop-client-runtime" % Versions.hadoop % Provided
+    )
+  )
+
+lazy val entityResolution = (project in file("modules/entity-resolution"))
+  .dependsOn(coreFor(Versions.scala))
+  .settings(commonSettings, jobAssemblySettings)
+  .settings(
+    name := "entity-resolution",
+    libraryDependencies ++= Seq(slf4jApi, logbackRuntime)
+  )
+
+// sparkAnalytics is the one Scala 2.12 module: EMR 7.x runs Spark 3.5.x on Scala 2.12.
+lazy val sparkAnalytics = (project in file("modules/spark"))
+  .dependsOn(coreFor(Versions.scala212))
+  .settings(commonSettings, platformTestSettings, jobAssemblySettings)
+  .settings(
+    name := "spark-analytics",
+    scalaVersion := Versions.scala212,
+    libraryDependencies += "org.apache.spark" %% "spark-sql" % Versions.spark % Provided,
+    // EMR's Spark supplies the Scala 2.12 library; the job JAR must not bundle a second copy.
+    assemblyPackageScala / assembleArtifact := false
+  )
+
+lazy val storage = (project in file("modules/storage"))
+  .dependsOn(coreFor(Versions.scala))
+  .settings(commonSettings)
+  .settings(
+    name := "storage",
+    libraryDependencies += slf4jApi
+  )
+
+lazy val rag = (project in file("modules/rag"))
+  .dependsOn(coreFor(Versions.scala), storage)
+  .settings(commonSettings)
+  .settings(
+    name := "rag",
+    libraryDependencies += slf4jApi
+  )
+
+lazy val services = (project in file("modules/services"))
+  .dependsOn(coreFor(Versions.scala), rag, storage)
+  .enablePlugins(JavaAppPackaging, DockerPlugin)
+  .settings(commonSettings)
+  .settings(
+    name := "services",
+    libraryDependencies ++= Seq(slf4jApi, logbackRuntime),
+    // Container image: pinned JRE, non-root user, percentage-based heap. No registry is set here;
+    // tagging and pushing to ECR belong to the source-controlled scripts (infra-engineer).
+    dockerBaseImage := Versions.javaRuntimeImage,
+    Docker / packageName := "scholarchain-services",
+    Docker / daemonUser := "scholarchain",
+    Docker / daemonUserUid := Some("10001"),
+    Docker / daemonGroup := "scholarchain",
+    Docker / daemonGroupGid := Some("10001"),
+    dockerUpdateLatest := false,
+    Universal / javaOptions ++= Seq(
+      "-J-XX:InitialRAMPercentage=50.0",
+      "-J-XX:MaxRAMPercentage=75.0",
+      "-J-XX:+ExitOnOutOfMemoryError"
+    )
+  )
+
+// ---------------------------------------------------------------------------------------------
+// Cross-module test suites (tests/**, owned by test-engineer). Nothing depends on them.
+
+// Scala 3 suite: it cannot put the Scala 2.12 sparkAnalytics on its classpath. Spark outputs are
+// checked through the versioned file contracts in core.
+lazy val contractTests = (project in file("tests/contracts"))
+  .dependsOn(coreFor(Versions.scala), hadoop, entityResolution, storage, rag, services)
+  .settings(commonSettings)
+  .settings(name := "contract-tests")
+
+// ---------------------------------------------------------------------------------------------
+// Root, policy, and the definition of done
+
+lazy val moduleProjects: Seq[ProjectReference] =
+  core.projectRefs ++ Seq[ProjectReference](
+    hadoop,
+    entityResolution,
+    sparkAnalytics,
+    storage,
+    rag,
+    services
+  )
+
+lazy val buildPolicyCheck =
+  taskKey[Unit]("Checks module boundaries, dependency scopes, pinning, and ledger mirrors.")
+lazy val moduleTests =
+  taskKey[Unit]("Runs the tests of the seven application modules (both core builds).")
+lazy val awsFreeContractTests =
+  taskKey[Unit](s"Runs tests/contracts, excluding tests tagged $RequiresAwsTag.")
+lazy val markTestRun = taskKey[Unit](
+  "Runs policy, format checks, Test/compile, module and contract tests; then writes .claude/.last-test-run."
+)
+
+/** Every project in the build, including the root and both core builds. */
+lazy val everyProject = ScopeFilter(inAnyProject)
+
+lazy val root = (project in file("."))
+  .aggregate((moduleProjects :+ (contractTests: ProjectReference)): _*)
+  .settings(
+    name := "scholarchain",
+    publish / skip := true,
+    buildPolicyCheck := {
+      val log = streams.value.log
+      val base = (ThisBuild / baseDirectory).value
+      val edges = buildDependencies.value.classpath.toSeq.map { case (ref, deps) =>
+        ref.project -> deps.map(_.project.project)
+      }.toMap
+      val projects = Def
+        .task {
+          BuildPolicy.ProjectInfo(
+            thisProject.value.id,
+            // Location = parent of src/. sbt-projectmatrix gives each core build a synthetic
+            // baseDirectory under .sbt/matrix but points src/ at modules/core/src.
+            IO.relativize((ThisBuild / baseDirectory).value, sourceDirectory.value.getParentFile)
+              .getOrElse(sourceDirectory.value.getParent)
+              .replace('\\', '/'),
+            scalaVersion.value,
+            crossScalaVersions.value,
+            libraryDependencies.value
+          )
+        }
+        .all(ScopeFilter(inAnyProject))
+        .value
+      val found = BuildPolicy.violations(
+        projects,
+        edges,
+        BuildPolicy.readProperty(base / "project" / "build.properties", "sbt.version"),
+        BuildPolicy.readProperty(base / ".scalafmt.conf", "version")
+      )
+      found.foreach(v => log.error(s"build policy: $v"))
+      if (found.nonEmpty) sys.error(s"buildPolicyCheck failed with ${found.size} violation(s)")
+      log.info("build policy: OK")
+    },
+    moduleTests := (Test / test).all(ScopeFilter(inProjects(moduleProjects: _*))).value,
+    awsFreeContractTests := (contractTests / Test / test).value,
+    // markTestRun runs every step of `check` itself, in order, and writes the marker only when all
+    // of them pass. So `sbt markTestRun` on its own cannot write the marker for a build with a
+    // policy violation, misformatted sources, compile errors, or failing tests. The tests are
+    // invoked directly (not through moduleTests or awsFreeContractTests), so overriding those keys
+    // does not skip them.
+    // What it does NOT protect against: a deliberate in-session override of the tasks it calls
+    // (for example `set markTestRun := ...`, or redefining test/scalafmtCheckAll with `set`), or
+    // `eval`/consoleProject. Those are build edits; the hooks and code review are the fence there.
+    markTestRun := Def
+      .sequential(
+        buildPolicyCheck,
+        Def.task((Compile / scalafmtSbtCheck).all(everyProject).value),
+        Def.task(scalafmtCheckAll.all(everyProject).value),
+        Def.task((Test / compile).all(everyProject).value),
+        Def.task(TestTally.reset()),
+        Def.task((Test / test).all(ScopeFilter(inProjects(moduleProjects: _*))).value),
+        Def.task((contractTests / Test / test).value),
+        Def.task {
+          val log = streams.value.log
+          val tagged = (Test / unmanagedSources)
+            .all(everyProject)
+            .value
+            .flatten
+            .distinct
+            .count(f => IO.read(f).contains(RequiresAwsTag.split('.').last))
+          log.info(TestTally.summary)
+          log.info(
+            s"excluded by tag $RequiresAwsTag: not counted (ScalaTest drops them before running); " +
+              s"$tagged test source file(s) reference ${RequiresAwsTag.split('.').last}"
+          )
+          val marker = BuildPolicy.writeMarker((ThisBuild / baseDirectory).value)
+          log.info(s"all check steps passed; updated $marker")
+        }
+      )
+      .value
+  )
+
+// ---------------------------------------------------------------------------------------------
+// Aliases
+
+addCommandAlias("fmt", "; scalafmtSbt; scalafmtAll")
+addCommandAlias(
+  "check",
+  "; buildPolicyCheck; scalafmtSbtCheck; scalafmtCheckAll; Test/compile; markTestRun"
+)
+addCommandAlias(
+  "packageJobs",
+  "; hadoop/assembly; entityResolution/assembly; sparkAnalytics/assembly"
+)
+addCommandAlias("dockerLocal", "; services/Docker/publishLocal")

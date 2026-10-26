@@ -1,0 +1,49 @@
+# Line-ending policy. Owner: build-engineer.
+# core.autocrlf=true on Windows would otherwise check text out with CRLF, which breaks bash hooks
+# and scripts and makes scalafmt (lineEndings = unix) reject Scala sources.
+# Later lines override earlier ones for the same attribute, so order matters.
+
+# 1. Default: let git detect text and normalize it.
+* text=auto
+
+# 2. Sources and configuration checked by tools that expect LF.
+*.sh        text eol=lf
+*.scala     text eol=lf
+*.sbt       text eol=lf
+*.sc        text eol=lf
+*.java      text eol=lf
+*.properties text eol=lf
+.scalafmt.conf text eol=lf
+.jvmopts    text eol=lf
+.sbtopts    text eol=lf
+*.tf        text eol=lf
+*.tfvars    text eol=lf
+*.hcl       text eol=lf
+*.yaml      text eol=lf
+*.yml       text eol=lf
+*.json      text eol=lf
+*.md        text eol=lf
+Dockerfile  text eol=lf
+
+# 3. Dataset bytes are never converted, so checksums match the upstream files byte for byte.
+#    -text disables end-of-line conversion even when core.autocrlf is set.
+*.xml       -text
+*.dtd       -text
+*.csv       -text
+*.tsv       -text
+*.jsonl     -text
+datasets/** -text !eol
+
+# 4. Exception: shell scripts under datasets/ (datasets/scripts) are repository source, not
+#    upstream data. They must stay LF to run under bash, and their checksums are not compared with
+#    any upstream file.
+datasets/**/*.sh text eol=lf
+
+# 5. Binary artifacts.
+*.jar       binary
+*.gz        binary
+*.zip       binary
+*.parquet   binary
+*.png       binary
+*.jpg       binary
+*.pdf       binary
