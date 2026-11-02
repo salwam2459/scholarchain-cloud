@@ -1,0 +1,648 @@
+# ScholarChain dataset manifest. Owner: dataset-engineer. Phase 3 (repair 2).
+#
+# Field definitions, status vocabulary, and editing rules: datasets/schemas/dataset-manifest.md.
+# Validate offline with: bash datasets/scripts/validate-manifest.sh
+#
+# Status vocabulary (every block that carries a fact has a status):
+#   VERIFIED          Confirmed by the human. Needs verified_by and verified_on. Only the facts the
+#                     human listed on 2026-10-31 carry it (see human_verified_facts below).
+#   UNVERIFIED        Not confirmed, including everything dataset-engineer wrote from memory. Needs
+#                     verify_step that says how the human confirms it.
+#   PENDING_DOWNLOAD  The value only exists once the human downloads the file. The value stays null
+#                     and verify_step says which provenance field to copy in.
+# Scope: a key named <field>_status applies to <field> only; a plain status key applies to every
+# other fact in its block. Values that are not confirmed are never guessed. Agent observations from
+# official pages are kept in agent_observations and stay UNVERIFIED until the human confirms them.
+#
+# S3 prefixes are configuration placeholders. ${SCHOLARCHAIN_RAW_BUCKET} and
+# ${SCHOLARCHAIN_SAMPLE_BUCKET} are resolved by the deployment configuration (bucket names are owned
+# by infra-engineer Terraform outputs; the configuration contract is owned by domain-engineer). No
+# bucket name or account ID is hardcoded here.
+
+manifest_version: 1
+manifest_schema: "scholarchain-dataset-manifest/1"
+owning_agent: dataset-engineer
+last_updated: "2026-10-31"
+human_verified_facts:
+  - "DBLP: https://dblp.org/xml/ holds dblp.xml.gz (about 1.0 GB, replaced monthly), dblp.xml.gz.md5, and dblp.dtd (13 KB). License CC0 1.0."
+  - "OpenAlex: bucket s3://openalex with anonymous access (--no-sign-request), folders data/jsonl and data/parquet, about 1.5 TB in full."
+  - "ORCID: DOI https://doi.org/10.23640/07243.30375589.v1, XML. The ORCID license is NOT in this list: it is UNVERIFIED by human decision on 2026-10-31 (an earlier report of a CC0 badge on the landing page does not count as verification)."
+  - "ORCID identifier ranges: ORCID iDs are typically assigned between 0000-0001-5000-0007 and 0000-0003-5000-0001, or between 0009-0000-0000-0000 and 0009-0010-0000-0000. Source: two ORCID pages fetched by the human on 2026-10-31, https://support.orcid.org/hc/en-us/articles/360006897674-Structure-of-the-ORCID-Identifier and https://community.orcid.org/t/orcids-identifier-range-expanded/3399."
+  - "Crossref: DOI https://doi.org/10.13003/87bfgcee6g, 197 GB, 24 MB sample of 100 files."
+  - "Crossref format: JSON Lines, and records are sorted by DOI. Source: the Crossref 2025 public data file page (DOI https://doi.org/10.13003/87bfgcee6g), read by the human on 2026-10-31."
+configuration_placeholders:
+  raw_bucket: "${SCHOLARCHAIN_RAW_BUCKET}"
+  sample_bucket: "${SCHOLARCHAIN_SAMPLE_BUCKET}"
+  local_download_dir: "${SCHOLARCHAIN_DATASETS_DIR:-datasets/downloads}"
+validation:
+  - "bash datasets/scripts/validate-manifest.sh"
+
+datasets:
+  dblp:
+    required: true
+    name: "DBLP computer science bibliography XML dump"
+    purpose:
+      text: "Seed publication records (mandatory seed per docs/course/spec.md): works, author name sequences, venues, years, DOIs (via ee links), dblp person keys, and ORCID attributes where present."
+      status: UNVERIFIED
+      verify_step: "The list of record parts is from memory. Confirm each part exists in dblp.dtd and in the first records of a sample prefix (see datasets/schemas/dblp.md)."
+    owning_agent: dataset-engineer
+    consumers:
+      - hadoop-engineer
+    source:
+      official_page: "https://dblp.org/xml/"
+      files:
+        - name: "dblp.xml.gz"
+          url: "https://dblp.org/xml/dblp.xml.gz"
+        - name: "dblp.xml.gz.md5"
+          url: "https://dblp.org/xml/dblp.xml.gz.md5"
+        - name: "dblp.dtd"
+          url: "https://dblp.org/xml/dblp.dtd"
+      status: VERIFIED
+      verified_by: human
+      verified_on: "2026-10-31"
+      verified_scope: "Only that these three file names exist at https://dblp.org/xml/. File roles are in file_roles (UNVERIFIED)."
+      documentation:
+        - "https://dblp.org/xml/"
+        - "https://dblp.org/xml/README.txt"
+      documentation_status: UNVERIFIED
+      verify_step: "Open https://dblp.org/xml/README.txt and confirm it documents the XML dump. It was seen in the directory listing by dataset-engineer on 2026-10-31 but not read."
+      file_roles:
+        roles:
+          - "dblp.xml.gz: the complete dump as gzip-compressed XML."
+          - "dblp.xml.gz.md5: the MD5 digest of dblp.xml.gz. fetch-dblp.sh requires 32 hex digits on line 1 and fails closed otherwise."
+          - "dblp.dtd: the document type definition named by the DOCTYPE. Whether it is required to resolve character entities is UNVERIFIED."
+        status: UNVERIFIED
+        verify_step: "After a sample download, check 'head -c 100 dblp.xml.gz.md5', 'gzip -dc <prefix> | head -n 3', and 'grep -c ENTITY dblp.dtd'."
+    license:
+      id: "CC0-1.0"
+      name: "Creative Commons Zero v1.0 Universal"
+      status: VERIFIED
+      verified_by: human
+      verified_on: "2026-10-31"
+      evidence: "Human verification recorded in the Phase 3 work order."
+      evidence_page_status: UNVERIFIED
+      verify_step: "Record the exact dblp page that states CC0 1.0. The https://dblp.org/xml/ directory listing itself shows no license text (dataset-engineer WebFetch, 2026-10-31)."
+    snapshot:
+      cadence: "Replaced monthly."
+      cadence_status: VERIFIED
+      verified_by: human
+      verified_on: "2026-10-31"
+      snapshot_date: null
+      retrieval_date: null
+      upstream_last_modified: null
+      status: PENDING_DOWNLOAD
+      verify_step: "After 'bash datasets/scripts/fetch-dblp.sh --full --confirm-full', copy retrieved_at_utc (date part) to retrieval_date and upstream_last_modified from dblp.xml.gz.provenance. Set snapshot_date to the date part of upstream_last_modified (UTC) unless dblp publishes a release date."
+    staleness:
+      text: "The dump is replaced monthly (human-verified), so a pinned snapshot ages from its snapshot_date and is at least that old relative to the live dblp database. Whether the monthly file itself lags the live database is UNVERIFIED."
+      status: UNVERIFIED
+      verify_step: "Compare upstream_last_modified of the download with the newest mdate in the dump."
+    retrieval:
+      script: "datasets/scripts/fetch-dblp.sh"
+      plan_command: "bash datasets/scripts/fetch-dblp.sh"
+      sample_command: "bash datasets/scripts/fetch-dblp.sh --sample --max-bytes 8388608"
+      full_command: "bash datasets/scripts/fetch-dblp.sh --full --confirm-full"
+      sample_generation: "bash datasets/scripts/make-samples.sh --dataset dblp --in <downloads>/dblp/md5=<md5>/samples/dblp.xml.gz.prefix-8388608 --n 200"
+      output_separation: "Samples go to <downloads>/dblp/md5=<md5>/samples/ (kind=byte-range-prefix); the complete dump is dblp.xml.gz (kind=full). The full skip requires kind=full."
+      run_by: human
+    format:
+      container: "XML, single root element <dblp>, one element per record"
+      compression: "gzip"
+      encoding: "ISO-8859-1 with DTD-defined character entities"
+      status: UNVERIFIED
+      verify_step: "Run 'gzip -dc dblp.xml.gz | head -n 3' and confirm the XML declaration encoding and the DOCTYPE line; check dblp.dtd for ENTITY definitions."
+    size:
+      expected: "about 1.0 GB compressed (dblp.xml.gz); dblp.dtd about 13 KB"
+      expected_status: VERIFIED
+      verified_by: human
+      verified_on: "2026-10-31"
+      observed_bytes: null
+      status: PENDING_DOWNLOAD
+      verify_step: "Copy size_bytes from dblp.xml.gz.provenance."
+    s3:
+      raw_prefix: "s3://${SCHOLARCHAIN_RAW_BUCKET}/dblp/snapshot_date=<YYYY-MM-DD>/"
+      sample_prefix: "s3://${SCHOLARCHAIN_SAMPLE_BUCKET}/dblp/snapshot_date=<YYYY-MM-DD>/sample/"
+      upload_owner: "infra-engineer (no upload automation exists yet)"
+    integrity:
+      method: "Published MD5 (dblp.xml.gz.md5) verified on download, gzip -t, and a SHA-256 computed locally and recorded here."
+      published_md5: null
+      sha256: null
+      dtd_sha256: null
+      status: PENDING_DOWNLOAD
+      verify_step: "Copy published_md5 and sha256 from dblp.xml.gz.provenance and sha256 from dblp.dtd.provenance."
+      etag_policy: "Not used. dblp is fetched over HTTPS, not S3."
+    schema:
+      schema_version: "dblp-xml/dtd-of-snapshot"
+      notes: "datasets/schemas/dblp.md"
+      dtd_sha256_pins_schema: true
+    subset_rule:
+      text: "Functional runs use records whose year is in the configured analysis window and whose element is article, inproceedings, proceedings, book, incollection, phdthesis, or mastersthesis; www records with key prefix homepages/ are kept as person records. The integrated functional run needs at least 100,000 works (course requirement). The window and record types are configuration, not code."
+      status: UNVERIFIED
+      verify_step: "The element names and the homepages/ person-key prefix are from memory. Confirm them against dblp.dtd and a sample prefix before hadoop-engineer relies on them."
+    update_strategy:
+      text: "Full replacement. Each download lands in a new content-addressed directory (md5=<published-md5>) and a new S3 snapshot_date prefix. Earlier snapshots are never overwritten. Downstream runs pin one snapshot_date."
+      status: UNVERIFIED
+      verify_step: "The monthly replacement it relies on is human-verified. Confirm at the first two downloads that the published MD5 changes when the dump is replaced (so the content-addressed directory changes)."
+    linkage_fields:
+      fields:
+        - doi
+        - dblp_record_key
+        - dblp_person_key
+        - orcid
+        - normalized_title
+        - normalized_author_sequence
+        - year
+        - venue
+      status: UNVERIFIED
+      verify_step: "Confirm that the source elements behind each field (ee, key, author orcid attribute, title, year, journal or booktitle) exist in dblp.dtd."
+    privacy:
+      personal_data: "Author and editor names, dblp person disambiguation suffixes (for example 'Name 0001'), homepage URLs, affiliation notes, and ORCID iDs."
+      handling: "Raw dump stays in the private raw bucket. Committed samples are synthetic. Only bibliographic and identity-linking fields are used; homepage URLs and affiliation notes are not propagated to runtime answers unless a later work order approves it."
+      status: UNVERIFIED
+      verify_step: "The list of personal-data fields is from memory. Confirm it against dblp.dtd and a sample prefix."
+    limitations:
+      items:
+        - "A matching author name is not sufficient evidence of author identity."
+        - "DOIs appear only as ee links (often https://doi.org/...) and are missing for many records."
+        - "ORCID attributes on author elements are sparse."
+        - "Records may use DTD-defined character entities; if so, parsers must load dblp.dtd or an equivalent entity table."
+        - "Coverage is computer science and adjacent fields."
+      status: UNVERIFIED
+      verify_step: "These limitations are from memory. Measure DOI and ORCID coverage on a sample prefix and confirm the entity question from dblp.dtd."
+    validation:
+      - "gzip -t dblp.xml.gz"
+      - "test \"$(md5sum dblp.xml.gz | cut -d' ' -f1)\" = \"$(cut -d' ' -f1 dblp.xml.gz.md5)\""
+      - "sha256sum dblp.xml.gz  # compare with integrity.sha256"
+      - "bash datasets/scripts/validate-manifest.sh"
+    samples:
+      synthetic: true
+      files:
+        - path: "datasets/samples/dblp/synthetic-dblp-sample.xml"
+          format: dblp-xml
+          records: 12
+    agent_observations:
+      - observed_by: dataset-engineer
+        observed_on: "2026-10-31"
+        url: "https://dblp.org/xml/"
+        note: "Directory listing showed dblp.xml.gz 1.0G and dblp.xml.gz.md5 46 bytes, both last modified 2026-11-01 00:05 (server time zone not stated), dblp.dtd 13K, plus README.txt, CHANGES.txt, and a release/ directory. No license text on the page."
+        status: UNVERIFIED
+        verify_step: "Human re-checks the listing at download time. Decide whether release/ holds dated, pinnable snapshots."
+    open_questions:
+      - "Which dblp page states the CC0 1.0 license (for the evidence record)?"
+      - "Does https://dblp.org/xml/release/ provide dated snapshots that are better for reproducibility than the monthly replaced dump?"
+      - "Server time zone of the Last-Modified time, which decides the snapshot_date."
+      - "Is dblp.dtd required to resolve character entities in the current dump?"
+
+  openalex:
+    required: true
+    name: "OpenAlex snapshot"
+    purpose:
+      text: "Enrichment: OpenAlex work, author, institution, source, and topic IDs; DOIs; ORCID links; affiliations; topics; references."
+      status: UNVERIFIED
+      verify_step: "The entity and field list is from memory. Confirm it against the entity folders in a manual listing and one real part file."
+    owning_agent: dataset-engineer
+    consumers:
+      - hadoop-engineer
+    source:
+      official_location: "s3://openalex"
+      access: "anonymous, aws CLI with --no-sign-request"
+      folders:
+        - "data/jsonl"
+        - "data/parquet"
+      status: VERIFIED
+      verified_by: human
+      verified_on: "2026-10-31"
+      verified_scope: "Only the bucket, anonymous access, and the two folders. The entity list and layout are not verified."
+      entities: UNVERIFIED
+      documentation:
+        - "https://help.openalex.org/download-all-data/openalex-snapshot"
+        - "https://help.openalex.org/tutorials/download-the-snapshot/"
+      documentation_status: UNVERIFIED
+      verify_step: "Run 'aws s3 ls --no-sign-request s3://openalex/data/jsonl/' and record the entity folders in entities. Confirm both documentation URLs: the first was reached by dataset-engineer on 2026-10-31 via a redirect from docs.openalex.org; the second is named in docs/course/spec.md and was not fetched."
+    license:
+      id: UNVERIFIED
+      status: UNVERIFIED
+      verify_step: "Read LICENSE.txt in the snapshot (fetch with: bash datasets/scripts/fetch-openalex.sh --sample --license-key LICENSE.txt after confirming the key with 'aws s3 ls --no-sign-request s3://openalex/') and record its SPDX id, retrieval date, and SHA-256 here."
+    snapshot:
+      cadence: UNVERIFIED
+      snapshot_date: null
+      retrieval_date: null
+      status: UNVERIFIED
+      verify_step: "Record the updated_date partitions and the manifest.json of the selected entity at download time. The cadence statement in agent_observations needs human confirmation."
+    staleness:
+      text: "A snapshot is a point-in-time export; records updated after its newest updated_date partition are missing. The release cadence (quarterly per the agent observation) is UNVERIFIED."
+      status: UNVERIFIED
+      verify_step: "Record the newest updated_date partition of each entity used, and confirm the cadence on the documentation page."
+    retrieval:
+      script: "datasets/scripts/fetch-openalex.sh"
+      plan_command: "bash datasets/scripts/fetch-openalex.sh"
+      sample_command: "bash datasets/scripts/fetch-openalex.sh --sample --key <object key chosen from a manual listing> --max-bytes 8388608"
+      full_command: "Not supported for the corpus. --full --confirm-full fetches only explicitly named keys, at most 20 per run."
+      sample_generation: "bash datasets/scripts/make-samples.sh --dataset openalex --in <downloads>/openalex/samples/<key>.sample-prefix-8388608 --n 200"
+      output_separation: "Samples go to <downloads>/openalex/samples/<key>.sample-prefix-<N>; complete objects to <downloads>/openalex/full/<key> (kind=full); small files to <downloads>/openalex/small/<key>. A full run never reuses a sample."
+      run_by: human
+    format:
+      container: "JSON Lines (data/jsonl) and Parquet (data/parquet)"
+      compression: UNVERIFIED
+      status: UNVERIFIED
+      verify_step: "Confirm part-file names and compression from a manual listing of one entity folder. See agent_observations for what the documentation page says."
+    size:
+      expected: "about 1.5 TB for the full snapshot (only a small slice is ever used)"
+      expected_status: VERIFIED
+      verified_by: human
+      verified_on: "2026-10-31"
+      observed_bytes: null
+      status: PENDING_DOWNLOAD
+      verify_step: "Sum size_bytes over the .provenance files of the fetched keys."
+    s3:
+      raw_prefix: "s3://${SCHOLARCHAIN_RAW_BUCKET}/openalex/snapshot_date=<YYYY-MM-DD>/<entity>/"
+      sample_prefix: "s3://${SCHOLARCHAIN_SAMPLE_BUCKET}/openalex/snapshot_date=<YYYY-MM-DD>/sample/"
+      upload_owner: "infra-engineer (no upload automation exists yet)"
+    integrity:
+      method: "Record S3 ETag and size from head-object for every fetched key. A single-part ETag (32 hex digits) is compared with the local MD5 and a mismatch fails closed; a multipart ETag is recorded only. SHA-256 is computed locally."
+      method_status: UNVERIFIED
+      etag_policy: "Store the ETag per key in the .provenance file and copy it here. A changed ETag on re-run means a new object version and triggers a new download."
+      objects: []
+      status: PENDING_DOWNLOAD
+      verify_step: "For each fetched key, add key, etag, size_bytes, and sha256 from its .provenance file to objects. The ETag-equals-MD5 rule for single-part objects is from memory; if the first complete download fails with an ETag/MD5 mismatch, the bucket's encryption makes ETags non-MD5 and this method needs revising."
+    schema:
+      schema_version: UNVERIFIED
+      notes: "datasets/schemas/openalex.md"
+      verify_step: "Pin the schema to the snapshot by recording the SHA-256 of the entity manifest.json and checking the field list in datasets/schemas/openalex.md against one real part file."
+    subset_rule:
+      text: "Only works whose DOI or OpenAlex ID links to a selected DBLP work, plus the authors, institutions, and sources those works reference. Development uses a handful of part files named explicitly with --key. No prefix sync, ever."
+      status: UNVERIFIED
+      verify_step: "The entity names are from memory. Confirm them against the entity folders before relying on this rule."
+    update_strategy:
+      text: "Incremental by updated_date partition. Record which partitions were read. A re-run fetches only new keys or keys whose ETag changed. Apply deletions before joining, if the snapshot provides a deleted-IDs file."
+      status: UNVERIFIED
+      verify_step: "updated_date partitions and the deleted-IDs file come from the agent observation of the documentation page. Confirm both in a manual listing."
+    linkage_fields:
+      fields:
+        - doi
+        - openalex_work_id
+        - openalex_author_id
+        - orcid
+        - openalex_institution_id
+        - ror
+        - normalized_title
+        - publication_year
+      status: UNVERIFIED
+      verify_step: "Confirm that the source fields behind each linkage field (see datasets/schemas/openalex.md) exist in one real part file."
+    privacy:
+      personal_data: "Author display names and name variants, ORCID iDs, affiliation histories, and raw affiliation strings."
+      handling: "Keep only fields used for linkage and graph enrichment (make-samples.sh --keep-fields). Raw affiliation strings are not shown in runtime answers unless approved. Committed samples are synthetic."
+      status: UNVERIFIED
+      verify_step: "The list of personal-data fields is from memory. Confirm it against one real works and one real authors record."
+    limitations:
+      items:
+        - "OpenAlex author disambiguation is algorithmic and can split or merge people (the sample includes a split author, A0000000007)."
+        - "Fields and layout may differ between the current and legacy snapshot layouts; older code may expect the legacy layout."
+        - "Abstracts may be stored as inverted indexes rather than plain text."
+      status: UNVERIFIED
+      verify_step: "These limitations are from memory and from the agent observation. Confirm them against the documentation page and one real part file."
+    validation:
+      - "gzip -t <part file>  # only for complete objects, not byte-range prefixes"
+      - "bash datasets/scripts/validate-manifest.sh"
+    samples:
+      synthetic: true
+      files:
+        - path: "datasets/samples/openalex/synthetic-openalex-works.jsonl"
+          format: openalex-jsonl
+          records: 7
+        - path: "datasets/samples/openalex/synthetic-openalex-authors.jsonl"
+          format: openalex-jsonl
+          records: 7
+    agent_observations:
+      - observed_by: dataset-engineer
+        observed_on: "2026-10-31"
+        url: "https://help.openalex.org/download-all-data/openalex-snapshot"
+        note: "Page describes data/jsonl and data/parquet with entity folders (works, authors, institutions, sources, and others), updated_date=<date> partitions, part files up to 400,000 records (gzip JSON Lines, snappy Parquet), a manifest.json per format and per entity written last, a works deleted-IDs file, a legacy-data/ prefix for the pre-2026 layout, a quarterly free snapshot, and a LICENSE.txt at the bucket root. The page gives no license terms."
+        status: UNVERIFIED
+        verify_step: "Human confirms these points against the bucket listing and LICENSE.txt at download time."
+    open_questions:
+      - "What license does LICENSE.txt state?"
+      - "Which entity folders exist under data/jsonl and data/parquet?"
+      - "Exact key of the license file and of each manifest.json."
+      - "Use JSON Lines or Parquet for the Hadoop stage? (decision for hadoop-engineer and the human)"
+
+  orcid:
+    required: true
+    name: "ORCID Public Data File 2025"
+    purpose:
+      text: "Enrichment: researcher identifiers (ORCID iDs), public names, employment affiliations, and DOI-linked works, offered as identifier evidence to entity resolution."
+      status: UNVERIFIED
+      verify_step: "The record parts are from memory. Confirm them from the landing page and the first records of a sample prefix."
+    owning_agent: dataset-engineer
+    consumers:
+      - hadoop-engineer
+    source:
+      landing_page: "https://doi.org/10.23640/07243.30375589.v1"
+      status: VERIFIED
+      verified_by: human
+      verified_on: "2026-10-31"
+      verified_scope: "Only the landing page DOI and the XML format."
+      files: UNVERIFIED
+      files_status: UNVERIFIED
+      documentation:
+        - url: "https://info.orcid.org/documentation/integration-guide/working-with-bulk-data/"
+          status: UNVERIFIED
+          verify_step: "Named in docs/course/spec.md; not fetched by dataset-engineer or the human. Human opens it and confirms it documents the public data file."
+        - url: "https://support.orcid.org/hc/en-us/articles/360006897674-Structure-of-the-ORCID-Identifier"
+          title: "Structure of the ORCID Identifier (ORCID support article)"
+          status: VERIFIED
+          verified_by: human
+          verified_on: "2026-10-31"
+          verified_scope: "Fetched by the human for the identifier ranges in identifier_structure only."
+        - url: "https://community.orcid.org/t/orcids-identifier-range-expanded/3399"
+          title: "ORCID's identifier range expanded (ORCID announcement, quotes the old and new ranges)"
+          status: VERIFIED
+          verified_by: human
+          verified_on: "2026-10-31"
+          verified_scope: "Fetched by the human for the identifier ranges in identifier_structure only."
+      verify_step: "Open the landing page, list each file name, URL, size, and MD5 shown there, and add them here (dataset-engineer got HTTP 403 from the figshare page on 2026-10-31)."
+    identifier_structure:
+      text: "ORCID iDs are typically assigned between 0000-0001-5000-0007 and 0000-0003-5000-0001, or between 0009-0000-0000-0000 and 0009-0010-0000-0000."
+      citations:
+        - "https://support.orcid.org/hc/en-us/articles/360006897674-Structure-of-the-ORCID-Identifier"
+        - "https://community.orcid.org/t/orcids-identifier-range-expanded/3399"
+      source_of_claim: "two ORCID pages, fetched 2026-10-31 (human)"
+      status: VERIFIED
+      verified_by: human
+      verified_on: "2026-10-31"
+      verified_scope: "The two assignment ranges only. That the synthetic sample block 0000-0000-0000 lies outside both follows by comparison with them; its valid MOD 11-2 check digits are checked by validate-manifest.sh."
+    license:
+      id: UNVERIFIED
+      candidate_id: "CC0-1.0"
+      candidate_note: "Candidate only, not a verified license. Do not rely on it."
+      status: UNVERIFIED
+      decision: "UNVERIFIED by human decision on 2026-10-31."
+      evidence: "Unconfirmed observation: earlier in Phase 3 a CC0 badge was reported on the landing page https://doi.org/10.23640/07243.30375589.v1. Nobody has confirmed what the badge covers or recorded ORCID's own statement of reuse terms, so it is not evidence of the license."
+      verify_step: "Human reads ORCID's own statement of the reuse terms for the public data file (the landing page and the ORCID bulk-data documentation), records the exact wording, URL, and date, and only then sets id, status VERIFIED, verified_by, and verified_on."
+    snapshot:
+      snapshot_date: null
+      retrieval_date: null
+      status: UNVERIFIED
+      verify_step: "Record the publication date shown on the landing page and the retrieval date from the .provenance file."
+    staleness:
+      text: "The public data file is a point-in-time export; changes, new records, deactivations, and records made private after its cut-off date are missing. The cut-off date and the release cadence are UNVERIFIED."
+      status: UNVERIFIED
+      verify_step: "Record the cut-off or publication date from the landing page and confirm the release cadence from the ORCID bulk-data documentation."
+    retrieval:
+      script: "datasets/scripts/fetch-orcid.sh"
+      plan_command: "bash datasets/scripts/fetch-orcid.sh"
+      sample_command: "bash datasets/scripts/fetch-orcid.sh --sample --url <file URL from landing page> --name <file name> --max-bytes 8388608"
+      full_command: "bash datasets/scripts/fetch-orcid.sh --full --confirm-full --url <file URL> --name <file name> --expected-md5 <MD5 from landing page> --max-full-bytes <limit in bytes>"
+      full_size_cap: "Hard limit --max-full-bytes (or SCHOLARCHAIN_ORCID_MAX_FULL_BYTES), default 64 MiB (67108864 bytes), fixed ceiling 200 GiB. The default is a conservative placeholder chosen without knowing the file sizes (UNVERIFIED), so a complete file may exceed it; the human must raise it (per run) once the size is known from the landing page. A full run also needs at least max(60 GiB, limit) free on the destination file system, checked offline with df before any network call, failing closed."
+      sample_generation: "bash datasets/scripts/make-samples.sh --dataset orcid --in <downloads>/orcid/samples/<file>.prefix-8388608 --n 200"
+      output_separation: "Samples go to <downloads>/orcid/samples/<name>.prefix-<N> (kind=byte-range-prefix); complete files to <downloads>/orcid/full/<name> (kind=full). A skip requires the expected kind and exactly the same source_url; the same --name with another --url is downloaded again."
+      run_by: human
+    format:
+      container: "XML"
+      container_status: VERIFIED
+      verified_by: human
+      verified_on: "2026-10-31"
+      packaging: UNVERIFIED
+      status: UNVERIFIED
+      verify_step: "Confirm whether files are tar.gz archives of one XML file per record, which files hold summaries and which hold activities, and the XML schema version, from the landing page and the first entries of a downloaded prefix."
+    size:
+      expected: UNVERIFIED
+      status: UNVERIFIED
+      observed_bytes: null
+      verify_step: "Copy file sizes from the landing page, then size_bytes from each .provenance file."
+    s3:
+      raw_prefix: "s3://${SCHOLARCHAIN_RAW_BUCKET}/orcid/snapshot_date=<YYYY-MM-DD>/"
+      sample_prefix: "s3://${SCHOLARCHAIN_SAMPLE_BUCKET}/orcid/snapshot_date=<YYYY-MM-DD>/minimized-sample/"
+      upload_owner: "infra-engineer (no upload automation exists yet)"
+    integrity:
+      method: "MD5 from the landing page when shown (passed as --expected-md5), gzip -t, and a SHA-256 computed locally."
+      md5: null
+      sha256: null
+      status: PENDING_DOWNLOAD
+      verify_step: "Copy expected_md5 and sha256 from the .provenance file of each downloaded file."
+      etag_policy: "Not used. Files are fetched over HTTPS."
+    schema:
+      schema_version: UNVERIFIED
+      notes: "datasets/schemas/orcid.md"
+      verify_step: "Read the XML namespace and message version from the first record of a downloaded prefix and from the landing page, then record it here."
+    subset_rule:
+      text: "Only records whose ORCID iD appears in a selected DBLP, OpenAlex, or Crossref record, or whose works list a DOI of a selected DBLP work. Records are reduced to the privacy allowlist before leaving the raw bucket."
+      status: UNVERIFIED
+      verify_step: "Relies on works with DOI external IDs being present in the file (from memory). Confirm on the first records of a sample prefix."
+    update_strategy:
+      text: "Full replacement when a newer public data file is adopted, under a new snapshot_date prefix. Records absent from the newer file (deactivated, deprecated, or made private) are dropped from derived data at the next run."
+      status: UNVERIFIED
+      verify_step: "The release cadence and whether a newer file omits deactivated or private records are from memory. Confirm both from the ORCID bulk-data documentation."
+    linkage_fields:
+      fields:
+        - orcid
+        - doi
+        - given_names
+        - family_name
+        - credit_name
+        - employment_organization_name
+        - employment_disambiguated_organization_id
+        - publication_year
+      status: UNVERIFIED
+      verify_step: "Confirm that the XML paths behind each field (datasets/schemas/orcid.md) exist in the 2025 file."
+    privacy:
+      personal_data: "ORCID records describe living people: names, other names, biographies, emails, addresses, keywords, URLs, employments, educations, and works."
+      handling: "Minimized by default. make-samples.sh --dataset orcid keeps only the allowlist in datasets/schemas/orcid.md (iD, names, last-modified date, employment organization and years, work titles, types, years, external IDs) and drops everything else. Raw files stay in the private raw bucket and are never committed. Removals in a newer file propagate. Widening the allowlist needs human approval."
+      status: UNVERIFIED
+      verify_step: "The list of personal-data sections is from memory. Confirm it against the schema of the 2025 file; the handling rules are project policy and apply regardless."
+    limitations:
+      items:
+        - "Only fields a person made public are present; many records may have few works or none."
+        - "Works can be self-asserted or added by other sources; DOIs on works can be wrong or duplicated."
+        - "The file records who added a work only where the XML carries source information; the reliability of a given iD-to-work link is not stated by the data itself."
+      status: UNVERIFIED
+      verify_step: "These limitations are from memory. Measure works per record and the presence of source elements on a sample prefix."
+    handoffs:
+      - to: entity-resolution-engineer
+        topic: "How much weight an ORCID iD carries as identity evidence (for example depending on who asserted the iD-to-work link)."
+        note: "This is entity-match policy and belongs to entity-resolution-engineer. The manifest records only the data limitation above; the earlier rule on strong identity evidence was removed in Phase 3 repair 1 (finding m11)."
+        owner_of_decision: entity-resolution-engineer
+    validation:
+      - "gzip -t <file>.tar.gz"
+      - "bash datasets/scripts/validate-manifest.sh"
+    samples:
+      synthetic: true
+      files:
+        - path: "datasets/samples/orcid/synthetic-summaries"
+          format: orcid-xml-dir
+          records: 5
+    open_questions:
+      - "File names, sizes, MD5 values, and the split between summaries and activities files."
+      - "XML schema version used by the 2025 file."
+      - "Exact publication or cut-off date and the release cadence."
+      - "ORCID's official reuse terms for the public data file (the license is UNVERIFIED by human decision on 2026-10-31; CC0-1.0 is only a candidate)."
+      - "File sizes, needed to set --max-full-bytes for a complete download."
+
+  crossref:
+    required: true
+    name: "Crossref Public Data File 2025"
+    purpose:
+      text: "Enrichment: DOI metadata (titles, container titles, dates, types), author lists with ORCID iDs and affiliations, and references."
+      status: UNVERIFIED
+      verify_step: "The field list is from memory. Confirm it against one line of the 24 MB sample (see datasets/schemas/crossref.md)."
+    owning_agent: dataset-engineer
+    consumers:
+      - hadoop-engineer
+    source:
+      doi: "https://doi.org/10.13003/87bfgcee6g"
+      status: VERIFIED
+      verified_by: human
+      verified_on: "2026-10-31"
+      verified_scope: "Only the DOI, the 197 GB size, and the 24 MB sample of 100 files."
+      documentation:
+        - "https://www.crossref.org/services/metadata-retrieval/public-data-file/"
+      documentation_status: UNVERIFIED
+      distribution_observed: "The DOI redirected to a peer-to-peer distribution page (agent observation). No script uses a peer-to-peer client."
+      distribution_status: UNVERIFIED
+      verify_step: "Confirm the documentation link (named in docs/course/spec.md, not fetched) and whether Crossref offers a direct HTTPS download; if so, record it in direct_download."
+      direct_download:
+        sample_file_url: null
+        sample_file_url_status: UNVERIFIED
+        full_file_url: null
+        full_file_url_status: UNVERIFIED
+        verify_step: "Human finds an official direct HTTPS URL on a Crossref page, records it here, and sets the matching *_status to VERIFIED with verified_by and verified_on. Until then fetch-crossref.sh prints manual instructions and exits 3 without a network call."
+    license:
+      id: UNVERIFIED
+      status: UNVERIFIED
+      verify_step: "Find Crossref's official statement of reuse terms for the public data file and metadata, and record its URL, wording, and date. The distribution page leaves the license field blank (dataset-engineer WebFetch, 2026-10-31)."
+    snapshot:
+      snapshot_date: null
+      retrieval_date: null
+      status: UNVERIFIED
+      verify_step: "Record the release date from Crossref's announcement of the 2025 file. The distribution page title names March 2025 (agent observation)."
+    staleness:
+      text: "The public data file is a point-in-time export; deposits and metadata updates after its cut-off date are missing. The cut-off date (March 2025 per the agent observation) and the release cadence are UNVERIFIED."
+      status: UNVERIFIED
+      verify_step: "Record the cut-off date from Crossref's announcement and the newest indexed date in the sample."
+    retrieval:
+      script: "datasets/scripts/fetch-crossref.sh"
+      plan_command: "bash datasets/scripts/fetch-crossref.sh"
+      sample_command: "bash datasets/scripts/fetch-crossref.sh --sample --target sample-file --max-bytes 8388608  # exits 3 with manual instructions while direct_download.sample_file_url is null"
+      full_command: "bash datasets/scripts/fetch-crossref.sh --full --confirm-full --target sample-file  # the 24 MB sample; hard limit 64 MiB by default (--max-full-bytes, ceiling 200 GiB); needs max(60 GiB, limit) free; exits 3 while the URL is null"
+      inventory_command: "bash datasets/scripts/fetch-crossref.sh --inventory <directory of .jsonl.gz files obtained by the human>"
+      sample_generation: "bash datasets/scripts/make-samples.sh --dataset crossref --in <one .jsonl.gz file> --n 200"
+      output_separation: "Samples go to <downloads>/crossref/<target>/samples/<file>.prefix-<N> (kind=byte-range-prefix); complete files to <downloads>/crossref/<target>/full/<file> (kind=full), where <target> is sample-file or full-file. A skip requires the expected kind, the same target, and exactly the manifest URL as source_url."
+      peer_to_peer: "Never used by any script under datasets/scripts (checked by validate-manifest.sh)."
+      run_by: human
+    format:
+      container: "JSON Lines"
+      container_status: VERIFIED
+      record_order: "Records are sorted by DOI."
+      record_order_status: VERIFIED
+      verified_by: human
+      verified_on: "2026-10-31"
+      source_of_claim: "Crossref 2025 public data file page (DOI https://doi.org/10.13003/87bfgcee6g), read by the human on 2026-10-31"
+      compression: UNVERIFIED
+      line_shape: UNVERIFIED
+      status: UNVERIFIED
+      verify_step: "container and record_order are VERIFIED; the plain status covers compression and line_shape only. Confirm the gzip compression and whether each line is one work object, using gzip -dc <file> | head -c 2000. If a stage relies on the DOI order, re-read the page wording to record whether it holds within each file or across files."
+    size:
+      expected: "197 GB in total; a 24 MB sample of 100 files for prototyping"
+      expected_status: VERIFIED
+      verified_by: human
+      verified_on: "2026-10-31"
+      observed_bytes: null
+      status: PENDING_DOWNLOAD
+      verify_step: "Copy size_bytes from the .provenance file of each directly downloaded file. INVENTORY.sha256 (for files obtained by other means) records no sizes; use 'du -b' on that directory instead."
+    s3:
+      raw_prefix: "s3://${SCHOLARCHAIN_RAW_BUCKET}/crossref/snapshot_date=<YYYY-MM-DD>/"
+      sample_prefix: "s3://${SCHOLARCHAIN_SAMPLE_BUCKET}/crossref/snapshot_date=<YYYY-MM-DD>/sample/"
+      upload_owner: "infra-engineer (no upload automation exists yet)"
+    integrity:
+      method: "Hard byte limit during transfer, gzip -t for .gz files, and a SHA-256 computed locally (in <file>.provenance). For files obtained by other means, a SHA-256 inventory (INVENTORY.sha256) after gzip -t."
+      published_checksum: UNVERIFIED
+      sha256: null
+      inventory_sha256: null
+      status: PENDING_DOWNLOAD
+      verify_step: "Copy sha256 from the .provenance file, or the sha256 of INVENTORY.sha256. Find out whether Crossref publishes a checksum for the file and record it in published_checksum."
+      etag_policy: "Not used. Files are fetched over HTTPS."
+    schema:
+      schema_version: UNVERIFIED
+      notes: "datasets/schemas/crossref.md"
+      verify_step: "Check one line of a sample file against datasets/schemas/crossref.md and record the line shape and the Crossref API message version, if stated, here."
+    subset_rule:
+      text: "Development uses the 24 MB sample (100 files). Functional runs use only works whose DOI matches a selected DBLP work. The 197 GB file is fetched only after a human decision with a cost and storage bound."
+      status: UNVERIFIED
+      verify_step: "Relies on a DOI field in every line (from memory). Confirm on one line of the sample."
+    update_strategy:
+      text: "Full replacement when a newer public data file is adopted, under a new snapshot_date prefix. Daily changes are out of scope."
+      status: UNVERIFIED
+      verify_step: "The release cadence is from memory. Confirm it from Crossref's documentation."
+    linkage_fields:
+      fields:
+        - doi
+        - normalized_title
+        - container_title
+        - issued_year
+        - author_orcid
+        - author_given
+        - author_family
+        - author_sequence
+      status: UNVERIFIED
+      verify_step: "Confirm that the source fields behind each linkage field (datasets/schemas/crossref.md) exist in one line of the sample."
+    privacy:
+      personal_data: "Author names, ORCID iDs, and affiliation names."
+      handling: "Keep only linkage and bibliographic fields (make-samples.sh --keep-fields). Raw files stay in the private raw bucket. Committed samples are synthetic."
+      status: UNVERIFIED
+      verify_step: "The list of personal-data fields is from memory. Confirm it against one line of the sample."
+    limitations:
+      items:
+        - "Author lists may be incomplete or lack given names; ORCID iDs may be present only for some authors."
+        - "Abstracts and references may be present only for some members."
+        - "DOI metadata is deposited by publishers and can disagree with DBLP titles and years."
+      status: UNVERIFIED
+      verify_step: "These limitations are from memory. Measure author, ORCID, abstract, and reference coverage on the sample."
+    validation:
+      - "gzip -t <file>.jsonl.gz"
+      - "bash datasets/scripts/fetch-crossref.sh --inventory <directory>"
+      - "bash datasets/scripts/validate-manifest.sh"
+    samples:
+      synthetic: true
+      files:
+        - path: "datasets/samples/crossref/synthetic-crossref-works.jsonl"
+          format: crossref-jsonl
+          records: 7
+    agent_observations:
+      - observed_by: dataset-engineer
+        observed_on: "2026-10-31"
+        url: "https://academictorrents.com/details/e0eda0104902d61c025e27e4846b66491d4c9f98"
+        note: "The DOI redirected here. Title 'March 2025 Public Data File from Crossref', 196.94GB in 33402 files with names like 0.jsonl.gz, peer-to-peer download only, license field blank. A related '[Sample Dataset] March 2025 Public Data File from Crossref' entry of 24.33MB is listed; its page was not opened."
+        status: UNVERIFIED
+        verify_step: "Human confirms these facts."
+    open_questions:
+      - "Official reuse terms for the public data file."
+      - "Does Crossref offer an official direct HTTPS download for the sample and full files?"
+      - "Exact release date and cadence."
+
+known_limits:
+  - id: m1
+    finding: "The 10.5555 'example prefix' claim in datasets/samples/README.md is unverified, and 10.5555 is a live prefix with real registered DOIs."
+    state: open
+  - id: m2
+    finding: "datasets/samples/README.md overclaims what the identifier check catches: it misses URL-encoded DOIs, unhyphenated ORCID iDs, and real names."
+    state: open
+  - id: m4
+    finding: "A Crossref verify_step asked for sizes that INVENTORY.sha256 does not record. After M4 it no longer applies to direct downloads (size_bytes comes from the .provenance file); INVENTORY.sha256 still records no sizes, so the size verify_step points to 'du -b' for that path."
+    state: partly-superseded-by-M4
+  - id: m5
+    finding: "Validation commands assume unverified packaging (for example gzip -t <file>.tar.gz for ORCID, *.jsonl.gz for the Crossref inventory), which can produce a silent empty inventory."
+    state: open
+  - id: m8
+    finding: "sample_tools.py treats corrupt gzip input as truncation and does not record it."
+    state: open
+  - id: m9
+    finding: "Older curl ignores --max-filesize when the size is unknown; an ETag is used as a regex in grep (fetch-openalex.sh skip check); empty arrays fail under set -u on bash 4.3 and earlier."
+    state: open
+  - id: r2-symlink
+    finding: "ds_resolve_path (datasets/scripts/lib.sh) does not resolve a final-component symlink to a file or a dangling symlink, and runs a logical cd before pwd -P, so an --out symlink pointing into datasets/samples can pass the make-samples.sh guard. Not tested: this Windows setup cannot create native symlinks."
+    state: open
+  - id: r2-shortname
+    finding: "Windows 8.3 short names (for example SCHOLA~1) may not be normalised by cygpath -am or pwd -P, which could bypass the datasets/samples guard in make-samples.sh. UNVERIFIED."
+    state: open
+  - id: r2-test-manifest
+    finding: "fetch-crossref.sh --manifest lets a caller supply a stub manifest with a VERIFIED URL. It exists for validate-manifest.sh only; human-run commands must use the default manifest (datasets/dataset-manifest.yaml)."
+    state: open

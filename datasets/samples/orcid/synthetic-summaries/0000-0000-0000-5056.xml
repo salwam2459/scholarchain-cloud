@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- SYNTHETIC SAMPLE. NOT A REAL ORCID RECORD. Fictitious person and iD. The block
+     0000-0000-0000-xxxx is outside both ranges in which ORCID documents that iDs are typically
+     assigned (https://support.orcid.org/hc/en-us/articles/360006897674-Structure-of-the-ORCID-Identifier,
+     and https://community.orcid.org/t/orcids-identifier-range-expanded/3399; the ranges are
+     VERIFIED by the human from these two ORCID pages, fetched 2026-10-31; exact ranges in
+     datasets/samples/README.md). The check digit is valid, so format checks alone accept it.
+     Element names follow the ORCID message 3.0 record layout as dataset-engineer understands it and
+     are UNVERIFIED against the 2025 public data file. See datasets/samples/README.md.
+     This record deliberately carries fields that the minimizer must DROP (email, biography,
+     other-names, address, keywords, researcher-urls, department, role). The email address uses the
+     reserved example.org domain (RFC 2606). -->
+<record:record path="/0000-0000-0000-5056" xmlns:record="http://www.orcid.org/ns/record" xmlns:common="http://www.orcid.org/ns/common" xmlns:history="http://www.orcid.org/ns/history" xmlns:person="http://www.orcid.org/ns/person" xmlns:personal-details="http://www.orcid.org/ns/personal-details" xmlns:other-name="http://www.orcid.org/ns/other-name" xmlns:email="http://www.orcid.org/ns/email" xmlns:address="http://www.orcid.org/ns/address" xmlns:keyword="http://www.orcid.org/ns/keyword" xmlns:researcher-url="http://www.orcid.org/ns/researcher-url" xmlns:activities="http://www.orcid.org/ns/activities" xmlns:employment="http://www.orcid.org/ns/employment" xmlns:work="http://www.orcid.org/ns/work">
+    <common:orcid-identifier>
+        <common:uri>https://orcid.org/0000-0000-0000-5056</common:uri>
+        <common:path>0000-0000-0000-5056</common:path>
+        <common:host>orcid.org</common:host>
+    </common:orcid-identifier>
+    <history:history>
+        <history:last-modified-date>2025-08-15T00:00:00.000Z</history:last-modified-date>
+    </history:history>
+    <person:person path="/0000-0000-0000-5056/person">
+        <person:name visibility="public" path="0000-0000-0000-5056">
+            <personal-details:given-names>Eli</personal-details:given-names>
+            <personal-details:family-name>Testcase</personal-details:family-name>
+        </person:name>
+        <other-name:other-names path="/0000-0000-0000-5056/other-names">
+            <other-name:other-name put-code="3001" visibility="public">
+                <other-name:content>E. Testcase</other-name:content>
+            </other-name:other-name>
+        </other-name:other-names>
+        <person:biography visibility="public" path="/0000-0000-0000-5056/biography">
+            <personal-details:content>Fictitious biography text that the minimizer must drop.</personal-details:content>
+        </person:biography>
+        <researcher-url:researcher-urls path="/0000-0000-0000-5056/researcher-urls">
+            <researcher-url:researcher-url put-code="3002" visibility="public">
+                <researcher-url:url-name>Homepage</researcher-url:url-name>
+                <researcher-url:url>https://www.example.org/eli-testcase</researcher-url:url>
+            </researcher-url:researcher-url>
+        </researcher-url:researcher-urls>
+        <email:emails path="/0000-0000-0000-5056/email">
+            <email:email visibility="public" verified="true" primary="true">
+                <email:email>eli.testcase@example.org</email:email>
+            </email:email>
+        </email:emails>
+        <address:addresses path="/0000-0000-0000-5056/address">
+            <address:address put-code="3003" visibility="public">
+                <address:country>XX</address:country>
+            </address:address>
+        </address:addresses>
+        <keyword:keywords path="/0000-0000-0000-5056/keywords">
+            <keyword:keyword put-code="3004" visibility="public">
+                <keyword:content>synthetic fixtures</keyword:content>
+            </keyword:keyword>
+        </keyword:keywords>
+    </person:person>
+    <activities:activities-summary path="/0000-0000-0000-5056/activities">
+        <activities:employments path="/0000-0000-0000-5056/employments">
+            <activities:affiliation-group>
+                <employment:employment-summary put-code="1005" visibility="public">
+                    <common:department-name>Department of Placeholders</common:department-name>
+                    <common:role-title>Fictitious Researcher</common:role-title>
+                    <common:start-date><common:year>2018</common:year></common:start-date>
+                    <common:end-date><common:year>2022</common:year></common:end-date>
+                    <common:organization>
+                        <common:name>Fictitious University</common:name>
+                        <common:address>
+                            <common:city>Placeholder City</common:city>
+                            <common:country>XX</common:country>
+                        </common:address>
+                    </common:organization>
+                </employment:employment-summary>
+            </activities:affiliation-group>
+        </activities:employments>
+        <activities:works path="/0000-0000-0000-5056/works">
+            <activities:group>
+                <work:work-summary put-code="2009" visibility="public">
+                    <work:title><common:title>Synthetic sample work eight - title variants</common:title></work:title>
+                    <common:external-ids>
+                        <common:external-id>
+                            <common:external-id-type>doi</common:external-id-type>
+                            <common:external-id-value>10.5555/synthetic.sc.0008</common:external-id-value>
+                            <common:external-id-relationship>self</common:external-id-relationship>
+                        </common:external-id>
+                    </common:external-ids>
+                    <work:type>journal-article</work:type>
+                    <common:publication-date><common:year>2024</common:year></common:publication-date>
+                </work:work-summary>
+            </activities:group>
+        </activities:works>
+    </activities:activities-summary>
+</record:record>

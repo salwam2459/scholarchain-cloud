@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- SYNTHETIC SAMPLE. NOT A REAL ORCID RECORD. Fictitious person and iD. The block
+     0000-0000-0000-xxxx is outside both ranges in which ORCID documents that iDs are typically
+     assigned (https://support.orcid.org/hc/en-us/articles/360006897674-Structure-of-the-ORCID-Identifier,
+     and https://community.orcid.org/t/orcids-identifier-range-expanded/3399; the ranges are
+     VERIFIED by the human from these two ORCID pages, fetched 2026-10-31; exact ranges in
+     datasets/samples/README.md). The check digit is valid, so format checks alone accept it.
+     Element names follow the ORCID message 3.0 record layout as dataset-engineer understands it and
+     are UNVERIFIED against the 2025 public data file. See datasets/samples/README.md. -->
+<record:record path="/0000-0000-0000-1012" xmlns:record="http://www.orcid.org/ns/record" xmlns:common="http://www.orcid.org/ns/common" xmlns:history="http://www.orcid.org/ns/history" xmlns:person="http://www.orcid.org/ns/person" xmlns:personal-details="http://www.orcid.org/ns/personal-details" xmlns:activities="http://www.orcid.org/ns/activities" xmlns:employment="http://www.orcid.org/ns/employment" xmlns:work="http://www.orcid.org/ns/work">
+    <common:orcid-identifier>
+        <common:uri>https://orcid.org/0000-0000-0000-1012</common:uri>
+        <common:path>0000-0000-0000-1012</common:path>
+        <common:host>orcid.org</common:host>
+    </common:orcid-identifier>
+    <history:history>
+        <history:last-modified-date>2025-06-01T00:00:00.000Z</history:last-modified-date>
+    </history:history>
+    <person:person path="/0000-0000-0000-1012/person">
+        <person:name visibility="public" path="0000-0000-0000-1012">
+            <personal-details:given-names>Alex</personal-details:given-names>
+            <personal-details:family-name>Example</personal-details:family-name>
+        </person:name>
+    </person:person>
+    <activities:activities-summary path="/0000-0000-0000-1012/activities">
+        <activities:employments path="/0000-0000-0000-1012/employments">
+            <activities:affiliation-group>
+                <employment:employment-summary put-code="1001" visibility="public">
+                    <common:start-date><common:year>2019</common:year></common:start-date>
+                    <common:organization>
+                        <common:name>Fictitious University</common:name>
+                    </common:organization>
+                </employment:employment-summary>
+            </activities:affiliation-group>
+        </activities:employments>
+        <activities:works path="/0000-0000-0000-1012/works">
+            <activities:group>
+                <work:work-summary put-code="2001" visibility="public">
+                    <work:title><common:title>Synthetic Sample Work One: Bounded Coauthor Expansion</common:title></work:title>
+                    <common:external-ids>
+                        <common:external-id>
+                            <common:external-id-type>doi</common:external-id-type>
+                            <common:external-id-value>10.5555/synthetic.sc.0001</common:external-id-value>
+                            <common:external-id-relationship>self</common:external-id-relationship>
+                        </common:external-id>
+                    </common:external-ids>
+                    <work:type>journal-article</work:type>
+                    <common:publication-date><common:year>2021</common:year></common:publication-date>
+                </work:work-summary>
+            </activities:group>
+            <activities:group>
+                <work:work-summary put-code="2002" visibility="public">
+                    <work:title><common:title>Synthetic Sample Work Five: A Six-Person Team</common:title></work:title>
+                    <common:external-ids>
+                        <common:external-id>
+                            <common:external-id-type>doi</common:external-id-type>
+                            <common:external-id-value>10.5555/synthetic.sc.0005</common:external-id-value>
+                            <common:external-id-relationship>self</common:external-id-relationship>
+                        </common:external-id>
+                    </common:external-ids>
+                    <work:type>journal-article</work:type>
+                    <common:publication-date><common:year>2023</common:year></common:publication-date>
+                </work:work-summary>
+            </activities:group>
+        </activities:works>
+    </activities:activities-summary>
+</record:record>

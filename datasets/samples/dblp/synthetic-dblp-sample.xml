@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<!DOCTYPE dblp SYSTEM "dblp.dtd">
+<!--
+  SYNTHETIC SAMPLE. NOT REAL DBLP DATA.
+  Hand-written by dataset-engineer (ScholarChain Phase 3) to mirror the layout of
+  https://dblp.org/xml/dblp.xml.gz as dataset-engineer understands it (UNVERIFIED): one root
+  <dblp> element, one record element per line group, record attributes mdate and key, and child
+  elements such as author, editor, title, year, journal, booktitle, ee, url, and crossref.
+  Every person, title, venue, DOI (prefix 10.5555), and ORCID iD is fictitious. Record keys are
+  obviously fake (synthetic/workN, synthetic/proceedings1, synthetic/personN) and deliberately do
+  not follow the real dblp key scheme. The ORCID iDs use the block 0000-0000-0000-xxxx, which is
+  outside both ranges in which ORCID documents that iDs are typically assigned
+  (https://support.orcid.org/hc/en-us/articles/360006897674-Structure-of-the-ORCID-Identifier,
+  and https://community.orcid.org/t/orcids-identifier-range-expanded/3399; the ranges are VERIFIED
+  by the human from these two ORCID pages, fetched 2026-10-31); the exact ranges are in
+  datasets/samples/README.md.
+  Whether the real file uses DTD-defined character entities (for example &uuml;) is UNVERIFIED;
+  this sample uses ASCII only so it parses without dblp.dtd. Element and attribute names are
+  UNVERIFIED against the current dblp.dtd until the human downloads it (see datasets/schemas/dblp.md).
+  Records: 12 (9 publication records, 3 person records).
+-->
+<dblp>
+<article mdate="2025-01-15" key="synthetic/work1">
+<author orcid="0000-0000-0000-1012">Alex Example 0001</author>
+<author orcid="0000-0000-0000-3034">Brook Sample</author>
+<author>Casey Placeholder</author>
+<title>Synthetic Sample Work One: Bounded Coauthor Expansion.</title>
+<pages>1-10</pages>
+<year>2021</year>
+<volume>1</volume>
+<journal>Synth. J. Test Data</journal>
+<number>1</number>
+<ee>https://doi.org/10.5555/synthetic.sc.0001</ee>
+<url>db/synthetic/toc1.html#work1</url>
+</article>
+<inproceedings mdate="2025-02-01" key="synthetic/work2">
+<author orcid="0000-0000-0000-2023">Alex Example 0002</author>
+<author orcid="0000-0000-0000-4045">Dana Fictitious</author>
+<title>Synthetic Sample Work Two: Temporal Graph Fixtures.</title>
+<pages>11-20</pages>
+<year>2022</year>
+<booktitle>SYNTHCONF</booktitle>
+<ee>https://doi.org/10.5555/synthetic.sc.0002</ee>
+<crossref>synthetic/proceedings1</crossref>
+<url>db/synthetic/toc2.html#work2</url>
+</inproceedings>
+<inproceedings mdate="2025-02-01" key="synthetic/work3">
+<author orcid="0000-0000-0000-1012">Alex Example 0001</author>
+<author orcid="0000-0000-0000-4045">Dana Fictitious</author>
+<author orcid="0000-0000-0000-5056">Eli Testcase</author>
+<author orcid="0000-0000-0000-3034">Brook Sample</author>
+<title>Synthetic Sample Work Three: Entity Resolution Placeholders.</title>
+<pages>21-30</pages>
+<year>2022</year>
+<booktitle>SYNTHCONF</booktitle>
+<ee>https://doi.org/10.5555/synthetic.sc.0003</ee>
+<crossref>synthetic/proceedings1</crossref>
+<url>db/synthetic/toc2.html#work3</url>
+</inproceedings>
+<article mdate="2025-03-10" key="synthetic/work4">
+<author>Casey Placeholder</author>
+<author orcid="0000-0000-0000-5056">Eli Testcase</author>
+<title>Synthetic Sample Work Four: A Record Without a DOI.</title>
+<pages>31-40</pages>
+<year>2023</year>
+<volume>3</volume>
+<journal>Synth. J. Test Data</journal>
+<number>2</number>
+<url>db/synthetic/toc3.html#work4</url>
+</article>
+<article mdate="2025-03-10" key="synthetic/work5">
+<author orcid="0000-0000-0000-1012">Alex Example 0001</author>
+<author orcid="0000-0000-0000-2023">Alex Example 0002</author>
+<author orcid="0000-0000-0000-3034">Brook Sample</author>
+<author>Casey Placeholder</author>
+<author orcid="0000-0000-0000-4045">Dana Fictitious</author>
+<author orcid="0000-0000-0000-5056">Eli Testcase</author>
+<title>Synthetic Sample Work Five: A Six-Person Team.</title>
+<pages>41-60</pages>
+<year>2023</year>
+<volume>3</volume>
+<journal>Synth. J. Test Data</journal>
+<number>3</number>
+<ee>https://doi.org/10.5555/synthetic.sc.0005</ee>
+<url>db/synthetic/toc3.html#work5</url>
+</article>
+<proceedings mdate="2025-02-01" key="synthetic/proceedings1">
+<editor orcid="0000-0000-0000-4045">Dana Fictitious</editor>
+<editor orcid="0000-0000-0000-3034">Brook Sample</editor>
+<title>Proceedings of the Synthetic Conference on Test Fixtures, SYNTHCONF 2022.</title>
+<booktitle>SYNTHCONF</booktitle>
+<publisher>Synthetic Publisher</publisher>
+<year>2022</year>
+<ee>https://doi.org/10.5555/synthetic.sc.proc2022</ee>
+<url>db/synthetic/toc2.html</url>
+</proceedings>
+<phdthesis mdate="2025-01-20" key="synthetic/work7">
+<author orcid="0000-0000-0000-3034">Brook Sample</author>
+<title>Synthetic Thesis on Placeholder Collaboration Networks.</title>
+<year>2020</year>
+<school>Fictitious University</school>
+<ee>https://doi.org/10.5555/synthetic.sc.0007</ee>
+</phdthesis>
+<article mdate="2025-04-02" key="synthetic/work8">
+<author orcid="0000-0000-0000-5056">Eli Testcase</author>
+<author>Alex Example 0002</author>
+<title>Synthetic Sample Work Eight: Title Variants.</title>
+<pages>61-70</pages>
+<year>2024</year>
+<volume>4</volume>
+<journal>Synth. J. Test Data</journal>
+<number>1</number>
+<ee>https://doi.org/10.5555/synthetic.sc.0008</ee>
+<url>db/synthetic/toc4.html#work8</url>
+</article>
+<article mdate="2025-04-02" key="synthetic/work9" publtype="informal">
+<author orcid="0000-0000-0000-4045">Dana Fictitious</author>
+<author orcid="0000-0000-0000-1012">Alex Example 0001</author>
+<title>Synthetic Sample Work Nine: An Informal Preprint Record.</title>
+<year>2024</year>
+<volume>abs/0009</volume>
+<journal>Synth. Preprints</journal>
+<ee type="oa">https://doi.org/10.5555/synthetic.sc.0009</ee>
+<url>db/synthetic/toc5.html#work9</url>
+</article>
+<www mdate="2025-01-05" key="synthetic/person1">
+<author>Alex Example 0001</author>
+<title>Home Page</title>
+<url>https://orcid.org/0000-0000-0000-1012</url>
+<note type="affiliation">Fictitious University, Department of Placeholders</note>
+</www>
+<www mdate="2025-01-05" key="synthetic/person2">
+<author>Alex Example 0002</author>
+<title>Home Page</title>
+<url>https://orcid.org/0000-0000-0000-2023</url>
+<note type="affiliation">Example Institute of Sample Data</note>
+</www>
+<www mdate="2025-01-05" key="synthetic/person3">
+<author>Brook Sample</author>
+<author>B. Sample</author>
+<title>Home Page</title>
+<url>https://orcid.org/0000-0000-0000-3034</url>
+</www>
+</dblp>
