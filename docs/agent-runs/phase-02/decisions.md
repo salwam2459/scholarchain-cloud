@@ -6,7 +6,7 @@ Date: Oct 25, 2026.
 
 
 
-1\. Spark module uses Scala 2.12. Source: the course instructor answered a student question (course Q and A) saying Spark jobs may be written in Scala 2.12 while the project stays Scala 3, with core compiling for both, and that compatibility between versions should be a rule in prompts. Supporting fact: every Amazon EMR 7.x release lists Scala 2.12 for Spark (AWS EMR 7.x release guide, application versions table).
+1\. Spark module uses Scala 2.12. Source: Professor answered a student question saying Spark jobs may be written in Scala 2.12 while the project stays Scala 3, with core compiling for both, and that compatibility between versions should be a rule in prompts. Supporting fact: every Amazon EMR 7.x release lists Scala 2.12 for Spark (AWS EMR 7.x release guide, application versions table).
 
 2\. Project stays Scala 3 except sparkAnalytics (2.12.18) and core, which is cross built for Scala 3.3.6 and 2.12.18. Code in core must compile on both, so no enum, given/using, opaque types, extension methods, top level definitions, or derives.
 
@@ -23,4 +23,8 @@ Date: Oct 25, 2026.
 8\. Known limits I accept: the build policy pin check compares values only, and the banned library lists are not complete.
 
 9\. Still open: empty module folders are created by their owners in later phases; the guard sometimes blocks harmless commands that mention aws; Docker is not installed so the image tag is unchecked; the entity resolution jar bundles logback; Windows Spark tests may need winutils.
+
+
+
+Instructor approval: the instructor approved using Scala 2.12 for the Spark analytics module because Amazon EMR releases ship Scala 2.12, with the shared core module built for both Scala 3 and Scala 2.12.
 
