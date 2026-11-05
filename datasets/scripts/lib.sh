@@ -314,6 +314,62 @@ ds_net_get_full() {
   mv -f "$dest.part" "$dest"
 }
 
+# ds_net_api_get <url> <dest> <max-bytes> <accept> <user-agent>: one HTTPS GET of a small API
+# response. HTTPS only (also after redirects, at most 3), a 60 s total time limit, and a hard byte
+# limit that holds whatever curl does (the body passes through 'head -c max+1'). No curl-level
+# retries: retry and backoff are bounded by the caller (subset_lib.sh). Sets DS_HTTP_STATUS (000
+# when no HTTP response arrived) and DS_RETRY_AFTER (the Retry-After header in seconds, or empty).
+# Returns 0 when a response arrived (any status), 1 on a transport error, 2 when the body exceeded
+# max-bytes (the partial body is deleted). The URL may carry a contact parameter; it is never logged.
+DS_API_MAX_TIME=60
+ds_net_api_get() {
+  local url="$1" dest="$2" max="$3" accept="$4" ua="$5" rc size
+  ds_require_network_mode
+  ds_require_cmd curl
+  DS_HTTP_STATUS=000
+  DS_RETRY_AFTER=""
+  rm -f "$dest.part" "$dest.hdr"
+  set +o pipefail
+  curl --silent --location --max-redirs 3 --proto '=https' --proto-redir '=https' --tlsv1.2 \
+    --connect-timeout "$DS_CURL_CONNECT_TIMEOUT" --max-time "$DS_API_MAX_TIME" \
+    --user-agent "$ua" --header "Accept: $accept" --dump-header "$dest.hdr" "$url" 2> /dev/null \
+    | head -c "$((max + 1))" > "$dest.part"
+  rc=("${PIPESTATUS[@]}")
+  set -o pipefail
+  size="$(ds_size "$dest.part")"
+  if [ "$size" -gt "$max" ]; then
+    rm -f "$dest.part" "$dest.hdr"
+    return 2
+  fi
+  if [ -f "$dest.hdr" ]; then
+    DS_HTTP_STATUS="$(tr -d '\r' < "$dest.hdr" | awk '/^HTTP\// { s = $2 } END { print (s == "" ? "000" : s) }')"
+    DS_RETRY_AFTER="$(tr -d '\r' < "$dest.hdr" | sed -n 's/^[Rr]etry-[Aa]fter:[[:space:]]*\([0-9][0-9]*\)[[:space:]]*$/\1/p' | tail -n1)"
+    rm -f "$dest.hdr"
+  fi
+  if [ "${rc[0]}" != 0 ]; then
+    rm -f "$dest.part"
+    DS_HTTP_STATUS=000
+    return 1
+  fi
+  mv -f "$dest.part" "$dest"
+}
+
+# ds_api_contact: prints the optional polite-pool contact from SCHOLARCHAIN_API_CONTACT, which is
+# unset by default and has no default value anywhere in this repository. When unset, nothing is
+# printed and no contact parameter is sent. The value is never logged or written to disk.
+ds_api_contact() {
+  local c="${SCHOLARCHAIN_API_CONTACT:-}"
+  [ -n "$c" ] || return 0
+  case "$c" in
+    *@*) ;;
+    *) ds_die "SCHOLARCHAIN_API_CONTACT is set but is not an address (value not shown)" ;;
+  esac
+  if [[ "$c" =~ [^A-Za-z0-9@._+-] ]]; then
+    ds_die "SCHOLARCHAIN_API_CONTACT contains characters that are not allowed (value not shown)"
+  fi
+  printf '%s' "$c"
+}
+
 # ds_net_get_capped <url> <dest> <limit-bytes>: complete download with a hard byte limit that holds
 # whatever curl does with --max-filesize: the stream passes through 'head -c limit+1', and a result
 # above the limit is deleted. No resume. Only in --full mode.

@@ -79,9 +79,24 @@ lazy val platformTestSettings = Seq(
   Test / javaOptions ++= Seq("-Xmx2g") ++ sparkJavaModuleOptions
 )
 
-/** Fat JAR for EMR or batch submission. Provided dependencies are excluded by sbt-assembly. */
+/**
+ * Package prefix for third-party code relocated inside job JARs. EMR puts its own Hadoop and Spark
+ * classpath (and any jars those bring) ahead of or beside ours; relocation keeps our copy separate.
+ */
+val shadedPrefix = "scholarchain.shaded"
+
+/**
+ * Fat JAR for EMR or batch submission. Provided dependencies are excluded by sbt-assembly.
+ *
+ * Typesafe Config is relocated to `scholarchain.shaded.typesafe.config` in every job JAR (rewriting
+ * our bytecode references too), so a different Typesafe Config on the EMR classpath cannot shadow
+ * or be shadowed by ours. Resources such as `scholarchain-defaults.conf` keep their names.
+ */
 lazy val jobAssemblySettings = Seq(
   assembly / assemblyJarName := s"scholarchain-${name.value}-${version.value}.jar",
+  assembly / assemblyShadeRules := Seq(
+    ShadeRule.rename("com.typesafe.config.**" -> s"$shadedPrefix.typesafe.config.@1").inAll
+  ),
   assembly / assemblyMergeStrategy := {
     case "module-info.class"                   => MergeStrategy.discard
     case x if x.endsWith("/module-info.class") => MergeStrategy.discard

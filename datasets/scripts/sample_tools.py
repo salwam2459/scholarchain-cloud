@@ -416,24 +416,72 @@ def bounded(n):
     return n
 
 
-def cmd_dblp_extract(args):
-    limit = bounded(args.n)
-    start_re = re.compile(rb"^<(" + b"|".join(t.encode() for t in DBLP_RECORD_TAGS) + rb")[\s>]")
-    records, current, tag = [], [], None
-    for line in iter_lines_tolerant(args.input):
-        if tag is None:
-            m = start_re.match(line)
-            if not m:
+DBLP_BOUNDARY_RE = re.compile(rb"<(" + b"|".join(t.encode() for t in DBLP_RECORD_TAGS) + rb")\b([^>]*)>")
+DBLP_RECORD_BYTES_CAP = 8 * 1024 * 1024
+DBLP_READ_CHUNK = 1 << 20
+
+
+def iter_dblp_records(path, counters=None):
+    """Yield (tag, start_tag_attributes, record_bytes) for every DBLP record element, streaming.
+
+    Record boundaries are found in the byte stream, not per line: in the real dump a closing tag
+    and the next opening tag often share a line ('</incollection><incollection ...>'). Records do
+    not nest. A final record cut off by a byte-range prefix is dropped (counted as
+    truncated_final_record). A record above DBLP_RECORD_BYTES_CAP fails closed.
+    """
+    stream = open_tolerant(path)
+    buf = bytearray()
+    pos = 0
+    eof = False
+    try:
+        while True:
+            m = DBLP_BOUNDARY_RE.search(buf, pos)
+            if m is None:
+                if eof:
+                    return
+                # Keep everything from the last '<' on: a start tag cut by the chunk boundary
+                # (attributes make it longer than any fixed tail) is completed by the next read.
+                lt = buf.rfind(b"<", pos)
+                buf = bytearray(buf[lt:]) if lt >= 0 else bytearray()
+                pos = 0
+                chunk = stream.read(DBLP_READ_CHUNK)
+                if not chunk:
+                    eof = True
+                buf += chunk
                 continue
             tag = m.group(1)
-            current = [line]
-        else:
-            current.append(line)
-        if line.rstrip().endswith(b"</" + tag + b">"):
-            records.append(b"".join(current))
-            tag, current = None, []
-            if len(records) >= limit:
-                break
+            end_tag = b"</" + tag + b">"
+            e = buf.find(end_tag, m.end())
+            while e < 0 and not eof:
+                if len(buf) - m.start() > DBLP_RECORD_BYTES_CAP:
+                    raise SampleError(f"a {tag.decode()} record exceeds {DBLP_RECORD_BYTES_CAP} bytes; refusing (fail closed)")
+                chunk = stream.read(DBLP_READ_CHUNK)
+                if not chunk:
+                    eof = True
+                    break
+                buf += chunk
+                e = buf.find(end_tag, m.end())
+            if e < 0:
+                if counters is not None:
+                    counters["truncated_final_record"] = counters.get("truncated_final_record", 0) + 1
+                return
+            stop = e + len(end_tag)
+            yield tag.decode(), bytes(m.group(2)), bytes(buf[m.start():stop])
+            pos = stop
+            if pos > DBLP_READ_CHUNK:
+                del buf[:pos]
+                pos = 0
+    finally:
+        stream.close()
+
+
+def cmd_dblp_extract(args):
+    limit = bounded(args.n)
+    records = []
+    for _tag, _attrs, rec in iter_dblp_records(args.input):
+        records.append(rec + b"\n")
+        if len(records) >= limit:
+            break
     header = (
         b'<?xml version="1.0" encoding="ISO-8859-1"?>\n<!DOCTYPE dblp SYSTEM "dblp.dtd">\n'
         b"<!-- Extracted locally by datasets/scripts/make-samples.sh. NOT for commit without human review. -->\n"

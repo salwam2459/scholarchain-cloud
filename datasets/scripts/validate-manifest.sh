@@ -4,7 +4,10 @@
 # aws, and peer-to-peer clients are replaced on PATH by shims that record any call and fail, or by
 # stubs that serve a local fake object (regression tests for sample/full separation and the
 # Crossref limits). Nothing is written outside a temporary directory under datasets/downloads/
-# (git-ignored), which is removed on exit.
+# (git-ignored), which is removed on exit. Section 9 covers the Phase 4 DOI-driven subset scripts:
+# offline default, bounds and ceilings, rate limiting, bounded retries, idempotent resume, no
+# hardcoded contact or secret, ORCID minimization; each property is also run against a copy of the
+# scripts with one planted defect and must report it.
 #
 # Usage: bash datasets/scripts/validate-manifest.sh [--manifest FILE]
 # Exit status: 0 when every check passes, 1 otherwise. Prints one PASS or FAIL line per check.
@@ -171,7 +174,8 @@ while IFS=$'\t' read -r _ s; do
 done < <(grep '^SCRIPT' "$TMP/struct")
 for s in "$SCRIPTS_DIR"/*.sh; do
   if bash -n "$s" 2> "$TMP/bashn"; then pass "bash -n ${s#"$DS_REPO_ROOT"/}"; else fail "bash -n ${s#"$DS_REPO_ROOT"/}: $(cat "$TMP/bashn")"; fi
-  if [ "$(basename "$s")" != lib.sh ]; then
+  # lib.sh and subset_lib.sh are sourced libraries; strict mode comes from the sourcing script.
+  if [ "$(basename "$s")" != lib.sh ] && [ "$(basename "$s")" != subset_lib.sh ]; then
     if grep -q '^set -euo pipefail$' "$s"; then pass "strict mode in ${s#"$DS_REPO_ROOT"/}"; else fail "missing 'set -euo pipefail' in ${s#"$DS_REPO_ROOT"/}"; fi
   fi
 done
@@ -320,7 +324,8 @@ run_offline() {
   fi
 }
 S="$SCRIPTS_DIR"
-for f in fetch-dblp fetch-openalex fetch-orcid fetch-crossref; do
+for f in fetch-dblp fetch-openalex fetch-orcid fetch-crossref extract-dblp-doi-slice fetch-openalex-subset \
+  fetch-crossref-subset fetch-orcid-subset; do
   run_offline ok "$f.sh default mode is a plan" "$S/$f.sh"
   run_offline ok "$f.sh --help" "$S/$f.sh" --help
 done
@@ -791,6 +796,376 @@ else
   pass "r2 dblp: a kind=byte-range-prefix file at the full-dump path is not taken for the full dump"
 fi
 if ds_provenance_field_is "$DLDIR/dblp.xml.gz" kind full; then pass "r2 dblp: the dump provenance now says kind=full"; else fail "r2 dblp: the dump provenance does not say kind=full"; fi
+
+# ------------------------------------------------------------------ 9. DOI-driven subsets (Phase 4)
+# Every property below is a function that returns 0 when the property holds. Each is checked
+# against the real scripts (must hold) and, where marked "planted", against a copy of the scripts
+# with one deliberate defect (must NOT hold, so the check is shown to catch that defect).
+# Network: curl is a stub that serves local fixtures by URL, sleep is a stub that only records its
+# argument, and wget, aws, and peer-to-peer tools stay failing shims.
+expect_prop() {
+  # expect_prop holds|violated <description> <property function> [args...]
+  local want="$1" desc="$2"
+  shift 2
+  PROP_MSG=""
+  # A planted defect only counts if the mutant really differs from the real scripts (the sed or
+  # append applied); otherwise a mutant that fails for another reason would look like a detection.
+  if [ "$want" = violated ] && diff -rq "$SCRIPTS_DIR" "$2" > /dev/null 2>&1; then
+    fail "planted defect was not applied (mutant identical to datasets/scripts): $desc"
+    return
+  fi
+  if "$@"; then
+    if [ "$want" = holds ]; then pass "$desc"; else fail "planted defect NOT detected: $desc ${PROP_MSG}"; fi
+  else
+    if [ "$want" = holds ]; then fail "$desc: ${PROP_MSG}"; else pass "planted defect detected: $desc (check reported: ${PROP_MSG})"; fi
+  fi
+}
+mutant() {
+  # mutant <name>: a fresh copy of datasets/scripts (shell and Python) for one planted defect.
+  local d="$TMP/mutants/$1/datasets/scripts"
+  rm -rf -- "$TMP/mutants/$1"
+  mkdir -p "$d"
+  cp "$SCRIPTS_DIR"/*.sh "$SCRIPTS_DIR"/*.py "$d"/
+  printf '%s' "$d"
+}
+
+ASB="$TMP/api-stubbin"
+mkdir -p "$ASB" "$TMP/api-state"
+for tool in wget aws "${P2P_TOOLS[@]}"; do cp "$TMP/bin/$tool" "$ASB/$tool"; done
+cat > "$ASB/curl" <<'STUB'
+#!/usr/bin/env bash
+# API stub: STUB_API_MAP lines "<url without query><TAB><status:file,status:file,...>"; the n-th
+# request for a URL gets the n-th step (the last step repeats). Unknown URLs get 404.
+printf 'curl %s\n' "$*" >> "$STUB_LOG"
+hdr=""; url=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --dump-header | -D) hdr="$2"; shift 2 ;;
+    --user-agent | -A | --header | -H | --connect-timeout | --max-time | --max-redirs | --proto | --proto-redir | --output | -o | --range | --retry | --max-filesize | --continue-at) shift 2 ;;
+    --*) shift ;;
+    *) url="$1"; shift ;;
+  esac
+done
+base="${url%%\?*}"
+printf '%s\n' "$url" >> "$STUB_LOG.urls"
+spec="$(awk -F'\t' -v u="$base" '$1 == u { print $2; exit }' "$STUB_API_MAP")"
+[ -n "$spec" ] || spec="404:"
+cf="$STUB_STATE/$(printf '%s' "$base" | md5sum | cut -c1-32)"
+n=0; [ -f "$cf" ] && n="$(cat "$cf")"; printf '%s\n' "$((n + 1))" > "$cf"
+IFS=',' read -r -a steps <<< "$spec"
+i="$n"; [ "$i" -lt "${#steps[@]}" ] || i=$((${#steps[@]} - 1))
+st="${steps[$i]%%:*}"; body="${steps[$i]#*:}"
+[ -z "$hdr" ] || printf 'HTTP/1.1 %s Stub\r\nContent-Type: application/json\r\n\r\n' "$st" > "$hdr"
+[ -z "$body" ] || cat "$body"
+exit 0
+STUB
+cat > "$ASB/sleep" <<'STUB'
+#!/usr/bin/env bash
+printf '%s\n' "$1" >> "$STUB_SLEEP_LOG"
+STUB
+chmod +x "$ASB"/*
+
+# Fixtures: a synthetic DBLP dump (records glued on one line, as in the real dump), API bodies, and
+# slice directories. All identifiers are synthetic (10.5555/syn.*, 0000-0000-0000-xxxx).
+FX="$TMP/subset-fixtures"
+mkdir -p "$FX"
+{
+  printf '<?xml version="1.0" encoding="ISO-8859-1"?>\n<!DOCTYPE dblp SYSTEM "dblp.dtd">\n<dblp>\n'
+  printf '<article mdate="2020-01-01" key="synthetic/a1"><author>A One</author><title>T1.</title><year>2020</year><ee>https://doi.org/10.5555/syn.0001</ee></article>'
+  printf '<www mdate="2020-01-01" key="synthetic/p1"><author>A One</author><author>B Two</author><title>Home Page</title><url>https://doi.org/10.5555/syn.www</url></www>'
+  printf '<article mdate="2020-01-01" key="synthetic/a2"><author>A One</author><author orcid="0000-0000-0000-1012">B Two</author><title>T2.</title><year>2021</year><ee>https://example.invalid/x</ee><ee type="oa">https://dx.doi.org/10.5555/SYN.0002</ee></article>\n'
+  printf '<inproceedings mdate="2020-01-01" key="synthetic/a3"><author>C</author><author>D</author><title>T3.</title><year>2021</year><ee>https://doi.org/10.5555/syn.0002</ee></inproceedings>\n'
+  printf '<inproceedings mdate="2020-01-01" key="synthetic/a4"><author>C</author><author>D</author><title>T4.</title><year>2022</year><ee>https://doi.org/10.5555/syn.0004&amp;x</ee></inproceedings>\n'
+  printf '<article mdate="2020-01-01" key="synthetic/a5"><author>C</author><author>D</author><author>E</author><title>T5.</title><year>2022</year><ee>https://doi.org/10.5555/syn.&auml;</ee></article>\n'
+  printf '<article mdate="2020-01-01" key="synthetic/a6"><author>C</author><author>E</author><title>T6.</title><year>2023</year><ee>https://doi.org/10.5555/syn.0006</ee></article>\n'
+  printf '</dblp>\n'
+} | gzip -n -c > "$FX/dblp.xml.gz"
+cr_body() { printf '{"status":"ok","message":{"DOI":"%s","author":[{"family":"Synthetic","ORCID":"https://orcid.org/%s"}]}}' "$1" "$2" > "$3"; }
+cr_body 10.5555/syn.ok1 0000-0000-0000-2023 "$FX/cr-ok1.json"
+cr_body 10.5555/syn.flaky 0000-0000-0000-2024 "$FX/cr-flaky.json"
+printf '{"id":"https://openalex.org/W0000000001","doi":"https://doi.org/10.5555/syn.ok1","authorships":[{"author":{"orcid":"https://orcid.org/0000-0000-0000-5056"}}]}' > "$FX/oa-ok1.json"
+head -c $((4 * 1024 * 1024 + 10)) /dev/zero | tr '\0' ' ' > "$FX/too-large.json"
+{
+  printf 'https://api.crossref.org/works/10.5555/syn.ok1\t200:%s\n' "$FX/cr-ok1.json"
+  printf 'https://api.crossref.org/works/10.5555/syn.miss\t404:\n'
+  printf 'https://api.crossref.org/works/10.5555/syn.flaky\t503:,503:,200:%s\n' "$FX/cr-flaky.json"
+  printf 'https://api.crossref.org/works/10.5555/syn.down\t500:\n'
+  printf 'https://api.crossref.org/works/10.5555/syn.big\t200:%s\n' "$FX/too-large.json"
+  printf 'https://api.openalex.org/works/doi:10.5555/syn.ok1\t200:%s\n' "$FX/oa-ok1.json"
+  printf 'https://pub.orcid.org/v3.0/0000-0000-0000-5056/record\t200:%s\n' "$SAMPLES_DIR/orcid/synthetic-summaries/0000-0000-0000-5056.xml"
+  printf 'https://pub.orcid.org/v3.0/0000-0000-0000-2023/record\t200:%s\n' "$SAMPLES_DIR/orcid/synthetic-summaries/0000-0000-0000-2023.xml"
+  printf 'https://pub.orcid.org/v3.0/0000-0000-0000-1012/record\t404:\n'
+} > "$FX/api-map"
+mk_slice() {
+  # mk_slice <dir> <doi>...: a slice directory as written by extract-dblp-doi-slice.sh.
+  local d="$1" x
+  shift
+  rm -rf -- "$d"
+  mkdir -p "$d/slice"
+  { printf 'doi\tdblp_key\trecord_type\tyear\tn_authors\n'; for x in "$@"; do printf '%s\tsynthetic/k\tarticle\t2020\t2\n' "$x"; done; } > "$d/slice/dois.tsv"
+  printf 'doi\tdblp_key\torcid\n10.5555/syn.ok1\tsynthetic/k\t0000-0000-0000-1012\n' > "$d/slice/dblp-orcids.tsv"
+}
+api_run() {
+  # api_run <scripts dir> <script> [args...]: runs with the API stubs; the request log is reset.
+  local sd="$1" sc="$2" rc=0
+  shift 2
+  : > "$TMP/api-calls"; : > "$TMP/api-calls.urls"; : > "$TMP/api-sleeps"; : > "$TMP/network-calls"
+  PATH="$ASB:$PATH" STUB_LOG="$TMP/api-calls" STUB_API_MAP="$FX/api-map" STUB_STATE="$TMP/api-state" \
+    STUB_SLEEP_LOG="$TMP/api-sleeps" SCHOLARCHAIN_DATASETS_DIR="$TMP/api-downloads" \
+    bash "$sd/$sc" "$@" > "$TMP/api.out" 2>&1 || rc=$?
+  API_RC="$rc"
+}
+reset_api_state() { rm -rf -- "$TMP/api-state"; mkdir -p "$TMP/api-state"; }
+url_calls() { grep -cF -- "$1" "$TMP/api-calls.urls" || true; }
+
+# --- properties
+mkdir -p "$TMP/nosleep"
+printf '#!/usr/bin/env bash\nexit 0\n' > "$TMP/nosleep/sleep"
+chmod +x "$TMP/nosleep/sleep"
+prop_default_plan_offline() {
+  # <scripts dir> <script> [args...]: with no mode flag no network tool is called (sleep is a no-op
+  # so that a defective script that retries does not slow the validator down).
+  local sd="$1" sc="$2" rc=0
+  shift 2
+  : > "$TMP/network-calls"
+  PATH="$TMP/bin:$TMP/nosleep:$PATH" SCHOLARCHAIN_DATASETS_DIR="$TMP/downloads" bash "$sd/$sc" "$@" > "$TMP/run.out" 2>&1 || rc=$?
+  if [ -s "$TMP/network-calls" ]; then PROP_MSG="network tool called: $(head -n1 "$TMP/network-calls")"; return 1; fi
+  [ "$rc" = 0 ] || { PROP_MSG="exit $rc"; return 1; }
+}
+prop_refused_offline() {
+  # <scripts dir> <script> <args...>: the arguments are refused, with no network tool call.
+  local sd="$1" sc="$2" rc=0
+  shift 2
+  : > "$TMP/network-calls"
+  PATH="$TMP/bin:$PATH" SCHOLARCHAIN_DATASETS_DIR="$TMP/downloads" bash "$sd/$sc" "$@" > "$TMP/run.out" 2>&1 || rc=$?
+  if [ -s "$TMP/network-calls" ]; then PROP_MSG="network tool called"; return 1; fi
+  [ "$rc" != 0 ] || { PROP_MSG="accepted: $*"; return 1; }
+}
+prop_retry_bounded() {
+  # <scripts dir>: a DOI that always answers 500 is requested exactly --max-attempts (3) times,
+  # a 503,503,200 DOI succeeds on the third attempt, 404 is a miss without retry.
+  reset_api_state; mk_slice "$TMP/sl-retry" 10.5555/syn.ok1 10.5555/syn.miss 10.5555/syn.flaky 10.5555/syn.down
+  api_run "$1" fetch-crossref-subset.sh --fetch --slice "$TMP/sl-retry" --min-interval-ms 250 --max-attempts 3
+  local down flaky miss
+  down="$(url_calls /syn.down)"; flaky="$(url_calls /syn.flaky)"; miss="$(url_calls /syn.miss)"
+  grep -q 'ok=2 miss=1 error=1' "$TMP/api.out" && [ "$down" = 3 ] && [ "$flaky" = 3 ] && [ "$miss" = 1 ] \
+    || { PROP_MSG="calls down=$down flaky=$flaky miss=$miss; $(grep RESULT "$TMP/api.out" || tail -n1 "$TMP/api.out")"; return 1; }
+}
+prop_rate_limited() {
+  # <scripts dir>: every request after the first waits --min-interval-ms (0.250 s), and the
+  # backoff after each retryable failure is 2 s then 4 s.
+  prop_retry_bounded "$1" || return 1
+  local calls interval b2 b4
+  calls="$(wc -l < "$TMP/api-calls.urls" | tr -d ' ')"
+  interval="$(grep -cx '0.250' "$TMP/api-sleeps" || true)"
+  b2="$(grep -cx '2.000' "$TMP/api-sleeps" || true)"; b4="$(grep -cx '4.000' "$TMP/api-sleeps" || true)"
+  [ "$interval" = "$((calls - 1))" ] && [ "$b2" = 2 ] && [ "$b4" = 2 ] \
+    || { PROP_MSG="calls=$calls interval-sleeps=$interval backoff-2s=$b2 backoff-4s=$b4"; return 1; }
+}
+prop_idempotent_resumable() {
+  # <scripts dir>: --max-dois 2 requests exactly 2 DOIs; the next run resumes with the other two
+  # only; a run after ok/miss for every DOI makes no request and leaves works.jsonl unchanged.
+  reset_api_state; mk_slice "$TMP/sl-idem" 10.5555/syn.ok1 10.5555/syn.miss 10.5555/syn.flaky 10.5555/syn.ok1x
+  api_run "$1" fetch-crossref-subset.sh --fetch --slice "$TMP/sl-idem" --min-interval-ms 250 --max-dois 2
+  [ "$(sort -u "$TMP/api-calls.urls" | wc -l | tr -d ' ')" = 2 ] && grep -q 'stop_reason=max-items' "$TMP/api.out" \
+    || { PROP_MSG="first run: $(grep RESULT "$TMP/api.out" || tail -n1 "$TMP/api.out")"; return 1; }
+  api_run "$1" fetch-crossref-subset.sh --fetch --slice "$TMP/sl-idem" --min-interval-ms 250 --max-dois 2
+  if grep -qE '/syn\.(ok1|miss)$' "$TMP/api-calls.urls"; then PROP_MSG="resume re-requested a finished DOI"; return 1; fi
+  api_run "$1" fetch-crossref-subset.sh --fetch --slice "$TMP/sl-idem" --min-interval-ms 250 --max-dois 2
+  local before after
+  before="$(ds_sha256 "$TMP/sl-idem/crossref/works.jsonl")"
+  api_run "$1" fetch-crossref-subset.sh --fetch --slice "$TMP/sl-idem" --min-interval-ms 250 --max-dois 2
+  after="$(ds_sha256 "$TMP/sl-idem/crossref/works.jsonl")"
+  [ ! -s "$TMP/api-calls.urls" ] && [ "$before" = "$after" ] && grep -q 'skipped_already_done=4' "$TMP/api.out" \
+    || { PROP_MSG="final re-run: $(wc -l < "$TMP/api-calls.urls" | tr -d ' ') requests; $(grep RESULT "$TMP/api.out" || tail -n1 "$TMP/api.out")"; return 1; }
+}
+prop_no_contact_by_default() {
+  # <scripts dir>: with SCHOLARCHAIN_API_CONTACT unset, no request carries a mailto parameter.
+  reset_api_state; mk_slice "$TMP/sl-c0" 10.5555/syn.ok1
+  ( unset SCHOLARCHAIN_API_CONTACT; api_run "$1" fetch-openalex-subset.sh --fetch --slice "$TMP/sl-c0" --min-interval-ms 250 )
+  [ -s "$TMP/api-calls.urls" ] || { PROP_MSG="no request was made"; return 1; }
+  if grep -q '[?&]mailto=' "$TMP/api-calls.urls"; then PROP_MSG="mailto sent while SCHOLARCHAIN_API_CONTACT is unset"; return 1; fi
+}
+TEST_CONTACT="validator-check""@""example.invalid"
+prop_contact_never_on_disk() {
+  # <scripts dir>: with SCHOLARCHAIN_API_CONTACT set, the request carries it, but no output file
+  # and no log line contains it.
+  reset_api_state; mk_slice "$TMP/sl-c1" 10.5555/syn.ok1 10.5555/syn.miss
+  SCHOLARCHAIN_API_CONTACT="$TEST_CONTACT" api_run "$1" fetch-crossref-subset.sh --fetch --slice "$TMP/sl-c1" --min-interval-ms 250
+  grep -qF "mailto=$TEST_CONTACT" "$TMP/api-calls.urls" || { PROP_MSG="the contact was not sent when set"; return 1; }
+  if grep -rlF "$TEST_CONTACT" "$TMP/sl-c1" "$TMP/api.out" > "$TMP/leak" 2>/dev/null; then
+    PROP_MSG="contact written to: $(tr '\n' ' ' < "$TMP/leak")"; return 1
+  fi
+}
+EMAIL_RE='[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}'
+SECRET_RE='authorization:|bearer [a-z0-9]|api[_-]?key=|apikey|access_token=|client_secret|x-api-key'
+prop_no_hardcoded_contact_or_secret() {
+  # <scripts dir>: no email-like literal in any script (the validator builds its test address at
+  # run time), no default value for SCHOLARCHAIN_API_CONTACT, and no credential header or key.
+  local hits=""
+  hits="$(grep -nE -e "$EMAIL_RE" "$1"/*.sh "$1"/*.py 2>/dev/null | head -n 3 || true)"
+  [ -z "$hits" ] || { PROP_MSG="email-like literal: $hits"; return 1; }
+  hits="$(grep -nE 'SCHOLARCHAIN_API_CONTACT:?[-=][^}]|(^|[^{A-Za-z_"])SCHOLARCHAIN_API_CONTACT=' "$1"/*.sh "$1"/*.py 2>/dev/null \
+    | grep -v '/validate-manifest\.sh:' | head -n 3 || true)"
+  [ -z "$hits" ] || { PROP_MSG="SCHOLARCHAIN_API_CONTACT given a value: $hits"; return 1; }
+  hits="$(grep -niE -e "$SECRET_RE" "$1"/*.sh "$1"/*.py 2>/dev/null | grep -v '/validate-manifest\.sh:' | head -n 3 || true)"
+  [ -z "$hits" ] || { PROP_MSG="credential-like text: $hits"; return 1; }
+}
+prop_python_offline() {
+  # <scripts dir>: the Python helpers import no network module (all requests go through curl).
+  local hits
+  hits="$(grep -nE '^[[:space:]]*(import|from)[[:space:]]+(socket|ssl|http\.client|urllib\.request|requests|urllib3|ftplib)\b|from urllib import request' \
+    "$1"/subset_tools.py "$1"/sample_tools.py || true)"
+  [ -z "$hits" ] || { PROP_MSG="network import: $hits"; return 1; }
+}
+prop_slice_rule() {
+  # <scripts dir>: on the synthetic dump, n=3 gives exactly syn.0002, syn.0004&x, syn.0006 (lower
+  # case, first DOI per record, duplicate and entity DOIs skipped, records below 2 authors skipped,
+  # www records ignored, records glued on one line split correctly), and a re-run is a verified skip.
+  local d out rc=0
+  out="$TMP/slice-out-$RANDOM"
+  : > "$TMP/network-calls"
+  PATH="$TMP/bin:$PATH" bash "$1/extract-dblp-doi-slice.sh" --run --input "$FX/dblp.xml.gz" --n 3 --out "$out" > "$TMP/slice.out" 2>&1 || rc=$?
+  [ "$rc" = 0 ] && [ ! -s "$TMP/network-calls" ] || { PROP_MSG="exit $rc: $(tail -n1 "$TMP/slice.out")"; return 1; }
+  d="$(find "$out" -name dois.tsv | head -n1)"
+  [ "$(tail -n +2 "$d" | cut -f1 | tr '\n' ' ')" = "10.5555/syn.0002 10.5555/syn.0004&x 10.5555/syn.0006 " ] \
+    || { PROP_MSG="DOIs: $(tail -n +2 "$d" | cut -f1 | tr '\n' ' ')"; return 1; }
+  grep -q 'duplicate_doi_skipped=1' "$TMP/slice.out" && grep -q 'doi_entity_skipped=1' "$TMP/slice.out" \
+    && grep -q 'records_below_min_authors=1' "$TMP/slice.out" && grep -qx $'10.5555/syn.0002\tsynthetic/a2\t0000-0000-0000-1012' "$(dirname "$d")/dblp-orcids.tsv" \
+    || { PROP_MSG="counters or ORCID links: $(head -n1 "$TMP/slice.out")"; return 1; }
+  local before; before="$(ds_sha256 "$d")"
+  PATH="$TMP/bin:$PATH" bash "$1/extract-dblp-doi-slice.sh" --run --input "$FX/dblp.xml.gz" --n 3 --out "$out" > "$TMP/slice.out" 2>&1 || rc=$?
+  [ "$rc" = 0 ] && grep -q 'already present and verified' "$TMP/slice.out" && [ "$(ds_sha256 "$d")" = "$before" ] \
+    || { PROP_MSG="re-run was not a verified skip: $(tail -n1 "$TMP/slice.out")"; return 1; }
+}
+ORCID_LEAK_RE='example\.org|biography|Fictitious biography|Placeholder City|Department of Placeholders|Fictitious Researcher|synthetic fixtures|E\. Testcase|"XX"'
+prop_orcid_derived_and_minimized() {
+  # <scripts dir>: iDs come from the DBLP slice, OpenAlex, and Crossref outputs (checksum-invalid
+  # 0000-0000-0000-2024 dropped); responses are reduced to the allowlist and no raw XML remains.
+  reset_api_state; mk_slice "$TMP/sl-orcid" 10.5555/syn.ok1 10.5555/syn.flaky
+  api_run "$1" fetch-crossref-subset.sh --fetch --slice "$TMP/sl-orcid" --min-interval-ms 250
+  api_run "$1" fetch-openalex-subset.sh --fetch --slice "$TMP/sl-orcid" --min-interval-ms 250
+  api_run "$1" fetch-orcid-subset.sh --fetch --slice "$TMP/sl-orcid" --min-interval-ms 250 --max-orcids 3
+  local o="$TMP/sl-orcid/orcid"
+  [ "$API_RC" = 0 ] || { PROP_MSG="orcid run exit $API_RC: $(tail -n1 "$TMP/api.out")"; return 1; }
+  [ "$(tail -n +2 "$o/orcids.tsv" | cut -f1 | tr '\n' ' ')" = "0000-0000-0000-1012 0000-0000-0000-2023 0000-0000-0000-5056 " ] \
+    && grep -q 'orcid_invalid_checksum=1' "$TMP/api.out" \
+    || { PROP_MSG="derived iDs: $(tail -n +2 "$o/orcids.tsv" | cut -f1 | tr '\n' ' ')"; return 1; }
+  grep -q 'ok=2 miss=1' "$TMP/api.out" || { PROP_MSG="$(grep RESULT "$TMP/api.out" || tail -n1 "$TMP/api.out")"; return 1; }
+  if grep -rlE -e "$ORCID_LEAK_RE" "$o" > "$TMP/leak" 2>/dev/null; then PROP_MSG="non-allowlisted ORCID data in: $(tr '\n' ' ' < "$TMP/leak")"; return 1; fi
+  if [ -e "$o/tmp" ] || find "$o" -name '*.raw' | grep -q .; then PROP_MSG="raw ORCID responses left on disk"; return 1; fi
+  if grep -q 'mailto' "$TMP/api-calls.urls"; then PROP_MSG="a contact parameter was sent to ORCID"; return 1; fi
+}
+prop_too_large_not_retried() {
+  # <scripts dir>: a response above 4 MiB is discarded and not retried.
+  reset_api_state; mk_slice "$TMP/sl-big" 10.5555/syn.big
+  api_run "$1" fetch-crossref-subset.sh --fetch --slice "$TMP/sl-big" --min-interval-ms 250
+  [ "$(url_calls /syn.big)" = 1 ] && grep -q $'\terror-too-large\t' "$TMP/sl-big/crossref/status.tsv" \
+    && [ ! -s "$TMP/sl-big/crossref/works.jsonl" ] || { PROP_MSG="calls=$(url_calls /syn.big) $(cat "$TMP/sl-big/crossref/status.tsv" 2>/dev/null)"; return 1; }
+}
+
+mk_slice "$FX/slice-plan" 10.5555/syn.ok1
+# Real scripts: every property holds.
+expect_prop holds "subset: extract-dblp-doi-slice.sh with no mode flag makes no network call" \
+  prop_default_plan_offline "$SCRIPTS_DIR" extract-dblp-doi-slice.sh --input "$FX/dblp.xml.gz" --n 3
+for sc in fetch-openalex-subset.sh fetch-crossref-subset.sh fetch-orcid-subset.sh; do
+  expect_prop holds "subset: $sc --slice with no mode flag makes no network call" prop_default_plan_offline "$SCRIPTS_DIR" "$sc" --slice "$FX/slice-plan"
+done
+for sc in extract-dblp-doi-slice.sh fetch-openalex-subset.sh fetch-crossref-subset.sh fetch-orcid-subset.sh; do
+  expect_prop holds "subset: $sc refuses --full" prop_refused_offline "$SCRIPTS_DIR" "$sc" --full --confirm-full
+done
+expect_prop holds "subset: extract --n above the ceiling 10000 is refused" prop_refused_offline "$SCRIPTS_DIR" extract-dblp-doi-slice.sh --n 10001
+expect_prop holds "subset: extract --n 0 is refused" prop_refused_offline "$SCRIPTS_DIR" extract-dblp-doi-slice.sh --n 0
+expect_prop holds "subset: extract --max-scan-records above the ceiling is refused" prop_refused_offline "$SCRIPTS_DIR" extract-dblp-doi-slice.sh --max-scan-records 20000001
+if [ "${#DS_PY[@]}" -gt 0 ]; then
+  PYRC=0
+  "${DS_PY[@]}" -I "$SCRIPTS_DIR/subset_tools.py" dblp-doi-slice --in "$FX/dblp.xml.gz" --out-root "$TMP/py-ceiling" \
+    --n 10001 --min-authors 2 --max-scan-records 10 > "$TMP/py.out" 2>&1 || PYRC=$?
+  if [ "$PYRC" != 0 ] && grep -q 'between 1 and 10000' "$TMP/py.out" && [ ! -e "$TMP/py-ceiling" ]; then
+    pass "subset: subset_tools.py enforces the 10000-DOI ceiling itself"
+  else
+    fail "subset: subset_tools.py accepted --n 10001 (exit $PYRC)"
+  fi
+fi
+expect_prop holds "subset: fetch-crossref-subset --max-dois above the ceiling 2000 is refused" prop_refused_offline "$SCRIPTS_DIR" fetch-crossref-subset.sh --max-dois 2001
+expect_prop holds "subset: fetch-openalex-subset --max-dois above the ceiling 2000 is refused" prop_refused_offline "$SCRIPTS_DIR" fetch-openalex-subset.sh --max-dois 2001
+expect_prop holds "subset: fetch-orcid-subset --max-orcids above the ceiling 500 is refused" prop_refused_offline "$SCRIPTS_DIR" fetch-orcid-subset.sh --max-orcids 501
+expect_prop holds "subset: --min-interval-ms below the 250 ms floor is refused" prop_refused_offline "$SCRIPTS_DIR" fetch-crossref-subset.sh --min-interval-ms 1
+expect_prop holds "subset: --max-attempts above the ceiling 5 is refused" prop_refused_offline "$SCRIPTS_DIR" fetch-openalex-subset.sh --max-attempts 6
+expect_prop holds "subset: the slice rule on a synthetic dump (dedupe, entities, min authors, glued records, ORCID links, verified re-run)" prop_slice_rule "$SCRIPTS_DIR"
+prop_make_samples_glued_records() {
+  # <scripts dir>: make-samples.sh --dataset dblp splits records that share a line (as in the real
+  # dump). The line-based extractor used before Phase 4 wrote 34 records for --n 3 on the real dump.
+  local rc=0 out="$TMP/glued-$RANDOM.xml" n
+  PATH="$TMP/bin:$PATH" bash "$1/make-samples.sh" --dataset dblp --in "$FX/dblp.xml.gz" --n 3 --out "$out" > "$TMP/ms.out" 2>&1 || rc=$?
+  [ "$rc" = 0 ] || { PROP_MSG="exit $rc: $(tail -n1 "$TMP/ms.out")"; return 1; }
+  n="$(grep -oE '<(article|inproceedings|www) ' "$out" | wc -l | tr -d ' ')"
+  [ "$n" = 3 ] && grep -q 'key="synthetic/a2"' "$out" && ! grep -q 'key="synthetic/a3"' "$out" \
+    || { PROP_MSG="expected records a1, p1, a2 only; found $n record start tags"; return 1; }
+}
+expect_prop holds "make-samples.sh --dataset dblp splits records glued on one line (regression, Phase 4)" prop_make_samples_glued_records "$SCRIPTS_DIR"
+expect_prop holds "subset: retries are bounded (500 x3, 503,503,200 ok on attempt 3, 404 a miss without retry)" prop_retry_bounded "$SCRIPTS_DIR"
+expect_prop holds "subset: requests are rate limited and backoff doubles (2 s, 4 s)" prop_rate_limited "$SCRIPTS_DIR"
+expect_prop holds "subset: --max-dois bounds a run, a re-run resumes, and a finished slice makes no request (idempotent)" prop_idempotent_resumable "$SCRIPTS_DIR"
+expect_prop holds "subset: no contact parameter is sent by default" prop_no_contact_by_default "$SCRIPTS_DIR"
+expect_prop holds "subset: a contact from SCHOLARCHAIN_API_CONTACT is sent but never written to disk or logs" prop_contact_never_on_disk "$SCRIPTS_DIR"
+expect_prop holds "subset: no hardcoded contact address, contact default, or credential in datasets/scripts" prop_no_hardcoded_contact_or_secret "$SCRIPTS_DIR"
+expect_prop holds "subset: the Python helpers import no network module" prop_python_offline "$SCRIPTS_DIR"
+expect_prop holds "subset: ORCID iDs are derived from the DOI subset and minimized to the allowlist, raw deleted" prop_orcid_derived_and_minimized "$SCRIPTS_DIR"
+expect_prop holds "subset: a response above 4 MiB is discarded and not retried" prop_too_large_not_retried "$SCRIPTS_DIR"
+
+# Planted defects: each mutant breaks one property, and the check must report it.
+M="$(mutant default-network)"
+sed -i 's#^\. "\$DS_LIB_DIR/subset_lib.sh"$#&\nDS_MODE=sample#' "$M/fetch-crossref-subset.sh"
+expect_prop violated "default mode switched to network (fetch-crossref-subset.sh)" prop_default_plan_offline "$M" fetch-crossref-subset.sh --slice "$FX/slice-plan"
+M="$(mutant dois-ceiling)"
+sed -i 's/^MAX_DOIS_CEILING=2000$/MAX_DOIS_CEILING=999999/' "$M/fetch-crossref-subset.sh"
+expect_prop violated "--max-dois ceiling raised to 999999" prop_refused_offline "$M" fetch-crossref-subset.sh --max-dois 2001
+M="$(mutant slice-ceiling)"
+sed -i 's/^N_CEILING=10000$/N_CEILING=99999999/' "$M/extract-dblp-doi-slice.sh"
+expect_prop violated "extract --n ceiling raised" prop_refused_offline "$M" extract-dblp-doi-slice.sh --n 10001
+M="$(mutant interval-floor)"
+sed -i 's/^DS_SUBSET_INTERVAL_MS_FLOOR=250$/DS_SUBSET_INTERVAL_MS_FLOOR=0/' "$M/subset_lib.sh"
+expect_prop violated "rate-limit floor lowered to 0 ms" prop_refused_offline "$M" fetch-crossref-subset.sh --min-interval-ms 1
+M="$(mutant retry-unbounded)"
+sed -i 's/-lt "\$max_attempts"/-le "$max_attempts"/g' "$M/subset_lib.sh"
+expect_prop violated "one extra attempt per item (off-by-one retry bound)" prop_retry_bounded "$M"
+M="$(mutant no-rate-limit)"
+sed -i 's/ds_subset_sleep_ms "\$interval"/:/' "$M/subset_lib.sh"
+expect_prop violated "rate-limit sleep removed" prop_rate_limited "$M"
+M="$(mutant not-idempotent)"
+sed -i '/ok | miss) DS_SUBSET_SKIPPED=/d' "$M/subset_lib.sh"
+expect_prop violated "finished items no longer skipped on re-run" prop_idempotent_resumable "$M"
+M="$(mutant contact-default)"
+sed -i 's/contact="\$(ds_api_contact)"/contact="planted-default-contact"/' "$M/subset_lib.sh"
+expect_prop violated "a contact sent although SCHOLARCHAIN_API_CONTACT is unset" prop_no_contact_by_default "$M"
+M="$(mutant contact-on-disk)"
+sed -i 's#"\$attempt" "\$(ds_now_utc)"#"$attempt $req_url" "$(ds_now_utc)"#' "$M/subset_lib.sh"
+expect_prop violated "request URL with the contact written to status.tsv" prop_contact_never_on_disk "$M"
+M="$(mutant email-literal)"
+printf '# polite pool contact: %s\n' "someone""@""example.org" >> "$M/fetch-openalex-subset.sh"
+expect_prop violated "hardcoded contact address in a script" prop_no_hardcoded_contact_or_secret "$M"
+M="$(mutant contact-env-default)"
+printf 'X="${SCHOLARCHAIN_API_CONTACT:-%s}"\n' "planted" >> "$M/subset_lib.sh"
+expect_prop violated "default value for SCHOLARCHAIN_API_CONTACT" prop_no_hardcoded_contact_or_secret "$M"
+M="$(mutant secret)"
+printf '# --header "Authori''zation: Bear''er planted"\n' >> "$M/fetch-crossref-subset.sh"
+expect_prop violated "credential header in a script" prop_no_hardcoded_contact_or_secret "$M"
+M="$(mutant python-network)"
+printf 'import urllib.request\n' >> "$M/subset_tools.py"
+expect_prop violated "network import in subset_tools.py" prop_python_offline "$M"
+M="$(mutant slice-no-dedupe)"
+sed -i 's/^        if doi in seen:$/        if False:/' "$M/subset_tools.py"
+expect_prop violated "duplicate DOIs no longer skipped in the slice" prop_slice_rule "$M"
+M="$(mutant line-based-dblp-extract)"
+sed -i 's/^    for _tag, _attrs, rec in iter_dblp_records(args.input):$/    for rec in iter_lines_tolerant(args.input):/' "$M/sample_tools.py"
+expect_prop violated "make-samples DBLP extraction reverted to one record per line" prop_make_samples_glued_records "$M"
+M="$(mutant orcid-raw)"
+sed -i 's/^    record = sample_tools.minimize_orcid_root(root)$/    record = {"orcid": args.orcid, "raw": raw.decode("utf-8")}/' "$M/subset_tools.py"
+expect_prop violated "raw ORCID response stored instead of the allowlist" prop_orcid_derived_and_minimized "$M"
+M="$(mutant too-large-retried)"
+sed -i 's/if \[ "\$rc" = 2 \]; then state=error-too-large; break; fi/if [ "$rc" = 2 ]; then state=error-retryable; fi/' "$M/subset_lib.sh"
+expect_prop violated "oversized responses retried" prop_too_large_not_retried "$M"
 
 printf '\n%s checks, %s failed\n' "$CHECKS" "$FAILS"
 [ "$FAILS" = 0 ]

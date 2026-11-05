@@ -32,7 +32,13 @@ Only these facts:
 ## Record elements (UNVERIFIED)
 
 Children of the root `<dblp>`: `article`, `inproceedings`, `proceedings`, `book`, `incollection`,
-`phdthesis`, `mastersthesis`, `www`, and possibly `data`. Each record starts on its own line.
+`phdthesis`, `mastersthesis`, `www`, and possibly `data`. Records do **not** start on their own
+line: in the 2026-11-05 dump (observed by dataset-engineer) a closing tag and the next opening tag
+often share a line, for example `</incollection><incollection mdate="..." key="...">`. Record
+boundaries must be found in the byte stream (as `sample_tools.iter_dblp_records` does), never by
+line. Until Phase 4 the `make-samples.sh --dataset dblp` extractor split by line and wrote 34 records
+for `--n 3` on the real dump; it now uses the stream scanner, and `validate-manifest.sh` has a
+regression check.
 
 | Attribute | Meaning |
 |---|---|

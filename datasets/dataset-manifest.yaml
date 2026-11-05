@@ -1,4 +1,4 @@
-# ScholarChain dataset manifest. Owner: dataset-engineer. Phase 3 (repair 2).
+# ScholarChain dataset manifest. Owner: dataset-engineer. Phase 4 part 1 (DBLP download, DOI-driven subsets).
 #
 # Field definitions, status vocabulary, and editing rules: datasets/schemas/dataset-manifest.md.
 # Validate offline with: bash datasets/scripts/validate-manifest.sh
@@ -22,7 +22,7 @@
 manifest_version: 1
 manifest_schema: "scholarchain-dataset-manifest/1"
 owning_agent: dataset-engineer
-last_updated: "2026-10-31"
+last_updated: "2026-11-05"
 human_verified_facts:
   - "DBLP: https://dblp.org/xml/ holds dblp.xml.gz (about 1.0 GB, replaced monthly), dblp.xml.gz.md5, and dblp.dtd (13 KB). License CC0 1.0."
   - "OpenAlex: bucket s3://openalex with anonymous access (--no-sign-request), folders data/jsonl and data/parquet, about 1.5 TB in full."
@@ -87,11 +87,14 @@ datasets:
       cadence_status: VERIFIED
       verified_by: human
       verified_on: "2026-10-31"
-      snapshot_date: null
-      retrieval_date: null
-      upstream_last_modified: null
-      status: PENDING_DOWNLOAD
-      verify_step: "After 'bash datasets/scripts/fetch-dblp.sh --full --confirm-full', copy retrieved_at_utc (date part) to retrieval_date and upstream_last_modified from dblp.xml.gz.provenance. Set snapshot_date to the date part of upstream_last_modified (UTC) unless dblp publishes a release date."
+      snapshot_date: "2026-11-05"
+      retrieval_date: "2026-11-05"
+      retrieved_at_utc: "2026-11-05T03:07:07Z"
+      upstream_last_modified: "Thu, 05 Nov 2026 00:50:33 GMT"
+      recorded_by: dataset-engineer
+      recorded_from: "datasets/downloads/dblp/md5=d60b639854632d9839a840226b705e51/dblp.xml.gz.provenance (git-ignored)"
+      status: UNVERIFIED
+      verify_step: "Values copied by dataset-engineer from the provenance file of the full download run on 2026-11-05 (Phase 4, human-approved). snapshot_date is the UTC date part of upstream_last_modified, because dblp publishes no release date for this file (UNVERIFIED). Human compares the four values with the provenance file and then sets status VERIFIED."
     staleness:
       text: "The dump is replaced monthly (human-verified), so a pinned snapshot ages from its snapshot_date and is at least that old relative to the live dblp database. Whether the monthly file itself lags the live database is UNVERIFIED."
       status: UNVERIFIED
@@ -115,29 +118,54 @@ datasets:
       expected_status: VERIFIED
       verified_by: human
       verified_on: "2026-10-31"
-      observed_bytes: null
-      status: PENDING_DOWNLOAD
-      verify_step: "Copy size_bytes from dblp.xml.gz.provenance."
+      observed_bytes: 1116572505
+      observed_dtd_bytes: 13134
+      observed_md5_file_bytes: 46
+      status: UNVERIFIED
+      verify_step: "Copied by dataset-engineer from size_bytes in dblp.xml.gz.provenance and dblp.dtd.provenance (2026-11-05) and 'ls -l'. Human compares and sets VERIFIED."
     s3:
       raw_prefix: "s3://${SCHOLARCHAIN_RAW_BUCKET}/dblp/snapshot_date=<YYYY-MM-DD>/"
       sample_prefix: "s3://${SCHOLARCHAIN_SAMPLE_BUCKET}/dblp/snapshot_date=<YYYY-MM-DD>/sample/"
       upload_owner: "infra-engineer (no upload automation exists yet)"
     integrity:
       method: "Published MD5 (dblp.xml.gz.md5) verified on download, gzip -t, and a SHA-256 computed locally and recorded here."
-      published_md5: null
-      sha256: null
-      dtd_sha256: null
-      status: PENDING_DOWNLOAD
-      verify_step: "Copy published_md5 and sha256 from dblp.xml.gz.provenance and sha256 from dblp.dtd.provenance."
+      published_md5: "d60b639854632d9839a840226b705e51"
+      sha256: "8868153cf225c4071fd65035556e10798ee1be67022a7726e14cdff2b1b76878"
+      dtd_sha256: "2d864498f9eef9298662df11e3874171ff24cd4a21ab5974f1369c90acdb1ef6"
+      machine_checks: "2026-11-05: fetch-dblp.sh verified the published MD5 and ran gzip -t (provenance md5_verified=true, gzip_test=passed); dataset-engineer re-ran 'md5sum -c dblp.xml.gz.md5' (output 'dblp.xml.gz: OK') and 'sha256sum dblp.xml.gz' (matches sha256); the orchestrator independently re-ran md5sum and gzip -t."
+      status: UNVERIFIED
+      verify_step: "Human runs 'md5sum -c dblp.xml.gz.md5' and 'sha256sum dblp.xml.gz dblp.dtd' in datasets/downloads/dblp/md5=d60b639854632d9839a840226b705e51/, compares with these values, and sets VERIFIED."
       etag_policy: "Not used. dblp is fetched over HTTPS, not S3."
     schema:
       schema_version: "dblp-xml/dtd-of-snapshot"
       notes: "datasets/schemas/dblp.md"
       dtd_sha256_pins_schema: true
     subset_rule:
-      text: "Functional runs use records whose year is in the configured analysis window and whose element is article, inproceedings, proceedings, book, incollection, phdthesis, or mastersthesis; www records with key prefix homepages/ are kept as person records. The integrated functional run needs at least 100,000 works (course requirement). The window and record types are configuration, not code."
+      text: "DOI-driven slice (Phase 4 human scope decision 1). Walk the records of the local dblp.xml.gz in document order (streamed through gzip, never unpacked). Keep a record when its element is one of the selected types (default article, inproceedings, incollection, book, proceedings, phdthesis, mastersthesis), its key starts with the key prefix (default any), it has at least min_authors author elements (default 2), and one of its ee links is a doi.org or dx.doi.org URL. Take the first such DOI of the record in lower case; skip a DOI already taken and skip DOIs containing a character entity other than the five XML ones. Stop after n DOIs or max_scan_records records. The slice is the DOI list that drives the OpenAlex, Crossref, and ORCID subsets. DBLP itself may be used as a smaller subset; actual counts are reported per run and experiments use several n."
       status: UNVERIFIED
-      verify_step: "The element names and the homepages/ person-key prefix are from memory. Confirm them against dblp.dtd and a sample prefix before hadoop-engineer relies on them."
+      verify_step: "The rule is deterministic and tested on a synthetic dump by validate-manifest.sh. The element names come from the record tags observed in the dump prefix on 2026-11-05 (dataset-engineer); confirm them against dblp.dtd. Human confirms that the default slice (first 50 DOIs, all from one reference work, see agent_observations) is acceptable or picks a key prefix such as journals/ or conf/ for experiments."
+      access_method: "Offline. Reads the downloaded dump only."
+      script: "datasets/scripts/extract-dblp-doi-slice.sh"
+      plan_command: "bash datasets/scripts/extract-dblp-doi-slice.sh"
+      run_command: "bash datasets/scripts/extract-dblp-doi-slice.sh --run --n 50"
+      bounds: "n default 50, hard ceiling 10000 (enforced in the script and again in subset_tools.py); max_scan_records default 2000000, ceiling 20000000; min_authors 0 to 100; one record at most 8 MiB, else fail closed."
+      output: "${SCHOLARCHAIN_DATASETS_DIR:-datasets/downloads}/subsets/dblp-sha256=<first 16 hex of the dump SHA-256>/n=<n>_rule=<10-hex rule id>/slice/{dois.tsv,dblp-orcids.tsv,slice.provenance} (git-ignored)"
+      idempotency: "The output path is derived from the input SHA-256 and the rule; a re-run with the same input and rule verifies the SHA-256 values in slice.provenance and rewrites nothing."
+      documentation: "datasets/schemas/doi-subsets.md"
+      last_run:
+        run_on: "2026-11-05"
+        command: "bash datasets/scripts/extract-dblp-doi-slice.sh --run --n 50"
+        slice_dir: "subsets/dblp-sha256=8868153cf225c407/n=50_rule=3f61ba4ddf"
+        records_scanned: 489
+        records_below_min_authors: 439
+        records_without_doi: 0
+        duplicate_doi_skipped: 0
+        dois_written: 50
+        dblp_orcid_links: 3
+        stop_reason: "n-reached"
+        dois_sha256: "8fed3a275e3be1b4708ce4c4eecfe88c90969bb273913ed78e130cfc89017830"
+        status: UNVERIFIED
+        verify_step: "Copied by dataset-engineer from slice.provenance of the run. Human re-runs the run_command (offline, about 5 s) and compares; the re-run prints 'slice already present and verified'."
     update_strategy:
       text: "Full replacement. Each download lands in a new content-addressed directory (md5=<published-md5>) and a new S3 snapshot_date prefix. Earlier snapshots are never overwritten. Downstream runs pin one snapshot_date."
       status: UNVERIFIED
@@ -186,11 +214,18 @@ datasets:
         note: "Directory listing showed dblp.xml.gz 1.0G and dblp.xml.gz.md5 46 bytes, both last modified 2026-11-01 00:05 (server time zone not stated), dblp.dtd 13K, plus README.txt, CHANGES.txt, and a release/ directory. No license text on the page."
         status: UNVERIFIED
         verify_step: "Human re-checks the listing at download time. Decide whether release/ holds dated, pinnable snapshots."
+      - observed_by: dataset-engineer
+        observed_on: "2026-11-05"
+        url: "https://dblp.org/xml/dblp.xml.gz"
+        note: "Full download (Phase 4). The HEAD response gave Last-Modified 'Thu, 05 Nov 2026 00:50:33 GMT', later than the 2026-11-01 00:05 shown in the listing on 2026-10-31, so the file was replaced within the first week of November. That may not fit 'replaced monthly'. The decompressed stream begins with '<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>' and '<!DOCTYPE dblp SYSTEM \"dblp.dtd\">', dblp.dtd has 68 lines containing ENTITY, and dblp.xml.gz.md5 is '<32 hex>  dblp.xml.gz'. Records are not one per line: a closing tag and the next opening tag often share a line (for example '</incollection><incollection ...>'). The first records are reference/vision encyclopedia entries (incollection), so the default 50-DOI slice comes entirely from that one reference work."
+        status: UNVERIFIED
+        verify_step: "Human runs 'gzip -dc dblp.xml.gz | head -n 20' and 'grep -c ENTITY dblp.dtd' and confirms. Human decides whether the earlier cadence statement needs revisiting."
     open_questions:
       - "Which dblp page states the CC0 1.0 license (for the evidence record)?"
       - "Does https://dblp.org/xml/release/ provide dated snapshots that are better for reproducibility than the monthly replaced dump?"
       - "Server time zone of the Last-Modified time, which decides the snapshot_date."
       - "Is dblp.dtd required to resolve character entities in the current dump?"
+      - "The dump's Last-Modified changed from 2026-11-01 to 2026-11-05. Is it replaced more often than monthly, and does the published MD5 change each time?"
 
   openalex:
     required: true
@@ -269,9 +304,34 @@ datasets:
       notes: "datasets/schemas/openalex.md"
       verify_step: "Pin the schema to the snapshot by recording the SHA-256 of the entity manifest.json and checking the field list in datasets/schemas/openalex.md against one real part file."
     subset_rule:
-      text: "Only works whose DOI or OpenAlex ID links to a selected DBLP work, plus the authors, institutions, and sources those works reference. Development uses a handful of part files named explicitly with --key. No prefix sync, ever."
+      text: "DOI-driven subset (Phase 4 human scope decision 1). For each DOI in a DBLP slice (datasets.dblp.subset_rule), one request for that single work; nothing else. No snapshot download, no listing, no filter or search query, no cursor paging. Author, institution, and source data are used only as embedded in the returned work records. The S3 snapshot route (retrieval) stays available but is not used for the subset."
       status: UNVERIFIED
-      verify_step: "The entity names are from memory. Confirm them against the entity folders before relying on this rule."
+      verify_step: "The endpoint form works/doi:{doi} is from memory, not from a documentation page (the help.openalex.org fetch was denied by the permission system on 2026-11-05); it returned 50 of 50 works on 2026-11-05. Human confirms the endpoint and the API terms on the OpenAlex documentation."
+      access_method: "OpenAlex REST API over HTTPS with curl, anonymous, no API key. Optional polite-pool contact as the mailto query parameter only when SCHOLARCHAIN_API_CONTACT is set (unset by default, never written to disk). Whether OpenAlex still honours mailto is UNVERIFIED."
+      endpoint: "https://api.openalex.org/works/doi:{doi}"
+      script: "datasets/scripts/fetch-openalex-subset.sh"
+      plan_command: "bash datasets/scripts/fetch-openalex-subset.sh --slice <slice dir>"
+      run_command: "bash datasets/scripts/fetch-openalex-subset.sh --fetch --slice <slice dir> --max-dois 50"
+      bounds: "max-dois default 50, hard ceiling 2000 per run; one request per DOI; min-interval-ms default 1000 (floor 250, ceiling 60000); max-attempts default 3 (ceiling 5) on 429, 5xx, or no response, backoff 2 s doubling to 60 s, Retry-After honoured up to 120 s; stop after 5 consecutive failed DOIs (exit 4); 4 MiB per response."
+      rate_limit_status: UNVERIFIED
+      rate_limit_note: "The 1 request per second default is a conservative choice by dataset-engineer, not an OpenAlex limit. OpenAlex limits for anonymous use were not read on an official page."
+      output: "<slice dir>/openalex/{plan.tsv,status.tsv,records/<sha256(doi)[:32]>.json,works.jsonl,works.jsonl.provenance} (git-ignored). works.jsonl has one envelope per fetched DOI: source, requested_doi, doi_match, endpoint, http_status, retrieved_at_utc, record (the work object as returned)."
+      idempotency: "status.tsv keeps the latest state per DOI. A re-run skips ok and miss (404) DOIs without a request and retries error DOIs, so it resumes after an interruption; a finished slice makes no request and works.jsonl is rewritten byte-identical."
+      documentation: "datasets/schemas/doi-subsets.md"
+      last_run:
+        run_on: "2026-11-05"
+        command: "bash datasets/scripts/fetch-openalex-subset.sh --fetch --slice <n=50 slice> --max-dois 50"
+        dois_requested: 50
+        ok: 50
+        miss: 0
+        error: 0
+        doi_mismatch: 0
+        attempts: 50
+        works_jsonl_bytes: 500137
+        works_jsonl_sha256: "37729f1a3c72ef632cee09e8a93dc1995712d73d003731e139000f359f589d59"
+        rerun: "A second run made 0 requests (skipped_already_done=50) and left works.jsonl byte-identical."
+        status: UNVERIFIED
+        verify_step: "Copied by dataset-engineer from works.jsonl.provenance. Human compares."
     update_strategy:
       text: "Incremental by updated_date partition. Record which partitions were read. A re-run fetches only new keys or keys whose ETag changed. Apply deletions before joining, if the snapshot provides a deleted-IDs file."
       status: UNVERIFIED
@@ -319,11 +379,18 @@ datasets:
         note: "Page describes data/jsonl and data/parquet with entity folders (works, authors, institutions, sources, and others), updated_date=<date> partitions, part files up to 400,000 records (gzip JSON Lines, snappy Parquet), a manifest.json per format and per entity written last, a works deleted-IDs file, a legacy-data/ prefix for the pre-2026 layout, a quarterly free snapshot, and a LICENSE.txt at the bucket root. The page gives no license terms."
         status: UNVERIFIED
         verify_step: "Human confirms these points against the bucket listing and LICENSE.txt at download time."
+      - observed_by: dataset-engineer
+        observed_on: "2026-11-05"
+        url: "https://openalex.org/pricing"
+        note: "The page says 'every account gets $1 a day free' and offers prepaid usage or an annual subscription. It does not say whether an API key is required, and it gives no per-second limits, no polite-pool or mailto rule, and no data license. https://docs.openalex.org/how-to-use-the-api/rate-limits-and-authentication redirects to help.openalex.org, and the WebFetch of that page was denied by the permission system, so the API limits and terms were not read. Anonymous requests without a key returned HTTP 200 for 50 of 50 works on 2026-11-05. No account was created and nothing was billed."
+        status: UNVERIFIED
+        verify_step: "Human reads https://help.openalex.org/how-to-use-the-api/rate-limits-and-authentication and records whether anonymous use is allowed, the limits, whether usage is metered (cost per request), and the data license. Until then keep runs at the defaults."
     open_questions:
       - "What license does LICENSE.txt state?"
       - "Which entity folders exist under data/jsonl and data/parquet?"
       - "Exact key of the license file and of each manifest.json."
       - "Use JSON Lines or Parquet for the Hadoop stage? (decision for hadoop-engineer and the human)"
+      - "API terms for anonymous use of https://api.openalex.org: limits, metering or cost per request, whether mailto still matters, and whether works/doi:{doi} is the documented single-work form."
 
   orcid:
     required: true
@@ -425,9 +492,37 @@ datasets:
       notes: "datasets/schemas/orcid.md"
       verify_step: "Read the XML namespace and message version from the first record of a downloaded prefix and from the landing page, then record it here."
     subset_rule:
-      text: "Only records whose ORCID iD appears in a selected DBLP, OpenAlex, or Crossref record, or whose works list a DOI of a selected DBLP work. Records are reduced to the privacy allowlist before leaving the raw bucket."
+      text: "DOI-driven subset (Phase 4 human scope decision 1). ORCID iDs are reached from the DOIs of a DBLP slice, offline and before any request: (1) orcid attributes on author elements of the slice records (slice/dblp-orcids.tsv), (2) authorships[].author.orcid in the OpenAlex subset, and (3) author[].ORCID in the Crossref subset. iDs with an invalid ISO 7064 MOD 11-2 check digit are dropped; the rest are deduplicated and ordered by the slice position of their first DOI (ties by iD), at most 2000 candidates. Then one request per iD for its public record; no search, no listing, and not the public data file. Each response is reduced at once to the privacy allowlist (datasets/schemas/orcid.md, the same minimizer as make-samples.sh) and the raw response is deleted."
       status: UNVERIFIED
-      verify_step: "Relies on works with DOI external IDs being present in the file (from memory). Confirm on the first records of a sample prefix."
+      verify_step: "Human confirms that anonymous use of the public API fits the ORCID terms for this project (see agent_observations, 2026-11-05) and that the production host pub.orcid.org (from memory; the fetched pages show only the sandbox host) is correct. It returned 25 of 25 records on 2026-11-05."
+      access_method: "ORCID public API over HTTPS with curl, anonymous: no client credentials, no token, no contact parameter. Accept application/vnd.orcid+xml."
+      endpoint: "https://pub.orcid.org/v3.0/{orcid}/record"
+      script: "datasets/scripts/fetch-orcid-subset.sh"
+      plan_command: "bash datasets/scripts/fetch-orcid-subset.sh --slice <slice dir>"
+      run_command: "bash datasets/scripts/fetch-orcid-subset.sh --fetch --slice <slice dir> --max-orcids 25  # after the OpenAlex and Crossref subsets"
+      bounds: "max-orcids default 25, hard ceiling 500 per run; candidates at most 2000; one request per iD; min-interval-ms default 1000 (floor 250); max-attempts default 3 (ceiling 5) with backoff 2 s doubling to 60 s; stop after 5 consecutive failures; 4 MiB per response. The defaults stay far below the anonymous limits observed on the ORCID FAQ (agent_observations)."
+      output: "<slice dir>/orcid/{orcids.tsv,plan.tsv,status.tsv,records/<orcid>.json,orcid-minimized.jsonl,orcid-minimized.jsonl.provenance} (git-ignored). orcids.tsv lists orcid, first_doi, and sources; records hold the minimized record only."
+      idempotency: "Same as OpenAlex: ok and miss iDs are skipped on a re-run, error iDs are retried, and the tmp directory with raw responses is cleared at the start of every run."
+      documentation: "datasets/schemas/doi-subsets.md"
+      last_run:
+        run_on: "2026-11-05"
+        command: "bash datasets/scripts/fetch-orcid-subset.sh --fetch --slice <n=50 slice> --max-orcids 25"
+        orcid_links_dblp: 3
+        orcid_links_openalex: 68
+        orcid_links_crossref: 0
+        orcid_invalid_checksum: 0
+        distinct_orcids: 57
+        requested: 25
+        ok: 25
+        miss: 0
+        error: 0
+        pending: 32
+        stop_reason: "max-items"
+        minimized_jsonl_bytes: 678937
+        minimized_jsonl_sha256: "0d7fa48675413d0bc7b60ada1af9636a90a34516cf1f45965342a3b3dbacd10c"
+        privacy_check: "Record keys in the output were exactly the allowlist (orcid, given_names, family_name, credit_name, last_modified, employments, works); 0 email-like strings; no tmp directory left."
+        status: UNVERIFIED
+        verify_step: "Copied by dataset-engineer from orcid-minimized.jsonl.provenance (written before a key rename, so it lists planned=57 twice; the second is the candidate count). Human compares."
     update_strategy:
       text: "Full replacement when a newer public data file is adopted, under a new snapshot_date prefix. Records absent from the newer file (deactivated, deprecated, or made private) are dropped from derived data at the next run."
       status: UNVERIFIED
@@ -461,6 +556,25 @@ datasets:
         topic: "How much weight an ORCID iD carries as identity evidence (for example depending on who asserted the iD-to-work link)."
         note: "This is entity-match policy and belongs to entity-resolution-engineer. The manifest records only the data limitation above; the earlier rule on strong identity evidence was removed in Phase 3 repair 1 (finding m11)."
         owner_of_decision: entity-resolution-engineer
+    agent_observations:
+      - observed_by: dataset-engineer
+        observed_on: "2026-11-05"
+        url: "https://info.orcid.org/ufaqs/what-are-the-api-limits/"
+        note: "Lists an Anonymous API at 12 req/sec, 40 burst/sec, and a quota of 25k reads/day per IP address; the registered Public API has the same rate and 100k reads/day per client ID; the Member API 24 req/sec with no quota. It says the ORCID Public API is free for non-commercial use by individuals under the Public APIs Terms of Service. It does not name the host pub.orcid.org."
+        status: UNVERIFIED
+        verify_step: "Human reads the page and the ORCID Public APIs Terms of Service and decides whether anonymous use for this course project is allowed."
+      - observed_by: dataset-engineer
+        observed_on: "2026-11-05"
+        url: "https://info.orcid.org/documentation/features/public-api/"
+        note: "Describes registering for Public API credentials (client ID and secret) after agreeing to the ORCID Public APIs Terms of Service. It does not mention anonymous access, pub.orcid.org, or rate limits. No credentials were registered or used."
+        status: UNVERIFIED
+        verify_step: "Human decides whether registered credentials are needed. If so, a secret must come from AWS Secrets Manager or a local unset environment variable, and fetch-orcid-subset.sh must be extended; it sends no token today."
+      - observed_by: dataset-engineer
+        observed_on: "2026-11-05"
+        url: "https://info.orcid.org/documentation/api-tutorials/api-tutorial-read-data-on-a-record/"
+        note: "Shows the record endpoint on the sandbox host as https://api.sandbox.orcid.org/v3.0/[ORCID iD]/record with Accept application/vnd.orcid+xml, refers to Anonymous or Public API quotas, and says the Public API terms limit usage to non-commercial use cases. The production host is not shown."
+        status: UNVERIFIED
+        verify_step: "Human confirms the production public API host."
     validation:
       - "gzip -t <file>.tar.gz"
       - "bash datasets/scripts/validate-manifest.sh"
@@ -476,6 +590,7 @@ datasets:
       - "Exact publication or cut-off date and the release cadence."
       - "ORCID's official reuse terms for the public data file (the license is UNVERIFIED by human decision on 2026-10-31; CC0-1.0 is only a candidate)."
       - "File sizes, needed to set --max-full-bytes for a complete download."
+      - "Do the ORCID Public APIs Terms of Service allow anonymous, non-commercial use of pub.orcid.org for this course project, or are registered public API credentials required?"
 
   crossref:
     required: true
@@ -565,9 +680,34 @@ datasets:
       notes: "datasets/schemas/crossref.md"
       verify_step: "Check one line of a sample file against datasets/schemas/crossref.md and record the line shape and the Crossref API message version, if stated, here."
     subset_rule:
-      text: "Development uses the 24 MB sample (100 files). Functional runs use only works whose DOI matches a selected DBLP work. The 197 GB file is fetched only after a human decision with a cost and storage bound."
+      text: "DOI-driven subset (Phase 4 human scope decision 1). For each DOI in a DBLP slice (datasets.dblp.subset_rule), one request for that single work; nothing else. No public data file, no listing, no filter or query, no cursor paging. The 197 GB file is not fetched."
       status: UNVERIFIED
-      verify_step: "Relies on a DOI field in every line (from memory). Confirm on one line of the sample."
+      verify_step: "The /works/{doi} endpoint is listed on the official REST API page (agent_observations, 2026-11-05) and returned 50 of 50 works on 2026-11-05. Human confirms the reuse terms and the etiquette (rate and concurrency) on the Crossref REST API documentation."
+      access_method: "Crossref REST API over HTTPS with curl, anonymous, no token. Optional polite-pool contact as the mailto query parameter only when SCHOLARCHAIN_API_CONTACT is set (unset by default, never written to disk)."
+      endpoint: "https://api.crossref.org/works/{doi}"
+      script: "datasets/scripts/fetch-crossref-subset.sh"
+      plan_command: "bash datasets/scripts/fetch-crossref-subset.sh --slice <slice dir>"
+      run_command: "bash datasets/scripts/fetch-crossref-subset.sh --fetch --slice <slice dir> --max-dois 50"
+      bounds: "Same as OpenAlex: max-dois default 50, hard ceiling 2000 per run; one request per DOI; min-interval-ms default 1000 (floor 250); max-attempts default 3 (ceiling 5) with backoff 2 s doubling to 60 s, Retry-After honoured up to 120 s; stop after 5 consecutive failures; 4 MiB per response."
+      rate_limit_status: UNVERIFIED
+      rate_limit_note: "The tips page says to back off on HTTP 429 (implemented). It gives no numeric limit; the 1 request per second default is dataset-engineer's conservative choice."
+      output: "<slice dir>/crossref/{plan.tsv,status.tsv,records/<sha256(doi)[:32]>.json,works.jsonl,works.jsonl.provenance} (git-ignored). works.jsonl has one envelope per fetched DOI with record = the message object of the response."
+      idempotency: "Same as OpenAlex (resumable status.tsv; a finished slice makes no request)."
+      documentation: "datasets/schemas/doi-subsets.md"
+      last_run:
+        run_on: "2026-11-05"
+        command: "bash datasets/scripts/fetch-crossref-subset.sh --fetch --slice <n=50 slice> --max-dois 50"
+        dois_requested: 50
+        ok: 50
+        miss: 0
+        error: 0
+        doi_mismatch: 0
+        attempts: 50
+        works_jsonl_bytes: 425731
+        works_jsonl_sha256: "1d012fab9f983cbc95fbf472d829e31877c0e6dd6dafb7a29b459a8e4cf90dbd"
+        rerun: "A second run made 0 requests (skipped_already_done=50) and left works.jsonl byte-identical."
+        status: UNVERIFIED
+        verify_step: "Copied by dataset-engineer from works.jsonl.provenance. Human compares."
     update_strategy:
       text: "Full replacement when a newer public data file is adopted, under a new snapshot_date prefix. Daily changes are out of scope."
       status: UNVERIFIED
@@ -613,10 +753,23 @@ datasets:
         note: "The DOI redirected here. Title 'March 2025 Public Data File from Crossref', 196.94GB in 33402 files with names like 0.jsonl.gz, peer-to-peer download only, license field blank. A related '[Sample Dataset] March 2025 Public Data File from Crossref' entry of 24.33MB is listed; its page was not opened."
         status: UNVERIFIED
         verify_step: "Human confirms these facts."
+      - observed_by: dataset-engineer
+        observed_on: "2026-11-05"
+        url: "https://www.crossref.org/documentation/retrieve-metadata/rest-api/"
+        note: "The endpoint table lists /works/{doi} as 'A single metadata record for a Crossref DOI'. The page says almost none of the metadata is subject to copyright and that you may use it for any purpose, that some abstracts may be subject to copyright by publishers or authors, and that no sign-up is required. mailto appears only in an example URL; the page defines no pools, rate limits, or User-Agent rule. The site content itself is CC BY 4.0."
+        status: UNVERIFIED
+        verify_step: "Human reads the page and records the exact reuse wording as the Crossref license evidence (license.id stays UNVERIFIED until then)."
+      - observed_by: dataset-engineer
+        observed_on: "2026-11-05"
+        url: "https://www.crossref.org/documentation/retrieve-metadata/rest-api/tips-for-using-the-crossref-rest-api/"
+        note: "Advises backing off on HTTP 429 and preferring filters over per-DOI requests for large sets. It does not mention the polite pool, mailto, User-Agent, or concurrency."
+        status: UNVERIFIED
+        verify_step: "Human confirms. For slices far above 2000 DOIs, consider the filter route the page recommends (a separate, bounded design decision)."
     open_questions:
       - "Official reuse terms for the public data file."
       - "Does Crossref offer an official direct HTTPS download for the sample and full files?"
       - "Exact release date and cadence."
+      - "Numeric REST API limits for anonymous use, and whether the polite pool (mailto) still applies."
 
 known_limits:
   - id: m1
