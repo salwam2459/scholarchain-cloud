@@ -35,6 +35,9 @@ object Versions {
   val typesafeConfig = "1.4.3" // HOCON configuration loader (plain Java); core, both Scala builds
 
   // ---- Runtime-supplied platforms (Provided scope)
+  // One Hadoop release for every Hadoop artifact: hadoop-client-api and hadoop-client-runtime
+  // (Provided) and hadoop-client-minicluster (Test, MiniDFSCluster and MiniYARNCluster/MiniMRYarn
+  // Cluster). The three shaded artifacts are built to be used together and must stay identical.
   val hadoop = "3.4.1"
   val spark = "3.5.6" // Scala 2.12 artifacts, matching the EMR 7.x Spark 3.5.x runtime
 

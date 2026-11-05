@@ -101,3 +101,7 @@ Gate:
 2. AWS spending stays under $25.
 3. Only critical and major review findings are fixed. Minor findings go to known limits. One review and one repair per phase.
 4. Evidence files for the phase are written once, at the end, in one pass.
+5. Local Hadoop tests run on Linux in WSL Ubuntu with JDK 17. Tests that need the Hadoop runtime cancel with a clear message on Windows so sbt check stays green there.
+6. Anonymous API use of OpenAlex and ORCID stays bounded and rate limited, with no account and no contact address. Terms stay recorded as unverified limits.
+7. Crossref reuse wording is recorded as terms, not as a license.
+8. The Phase 4 local pipeline uses the journals/ and conf/ DBLP key prefixes with 200 DOIs per enrichment source.

@@ -138,7 +138,11 @@ lazy val hadoop = (project in file("modules/hadoop"))
     name := "hadoop",
     libraryDependencies ++= Seq(
       "org.apache.hadoop" % "hadoop-client-api" % Versions.hadoop % Provided,
-      "org.apache.hadoop" % "hadoop-client-runtime" % Versions.hadoop % Provided
+      "org.apache.hadoop" % "hadoop-client-runtime" % Versions.hadoop % Provided,
+      // Shaded companion of the two client JARs: MiniDFSCluster and MiniYARNCluster for local
+      // integration tests. Test scope only, so it never reaches Compile or the job JAR. The
+      // unshaded hadoop-minicluster would add a second, unshaded Hadoop (Guava, Jackson, Jetty).
+      "org.apache.hadoop" % "hadoop-client-minicluster" % Versions.hadoop % Test
     )
   )
 
