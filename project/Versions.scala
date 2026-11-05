@@ -32,6 +32,7 @@ object Versions {
   val scalatest = "3.2.19" // the one test framework
   val slf4j = "2.0.17" // logging API
   val logback = "1.5.18" // logging backend, Runtime scope only
+  val typesafeConfig = "1.4.3" // HOCON configuration loader (plain Java); core, both Scala builds
 
   // ---- Runtime-supplied platforms (Provided scope)
   val hadoop = "3.4.1"
@@ -58,6 +59,7 @@ object Versions {
     "scalatest" -> scalatest,
     "slf4j" -> slf4j,
     "logback" -> logback,
+    "typesafeConfig" -> typesafeConfig,
     "hadoop" -> hadoop,
     "spark" -> spark,
     "javaRuntimeImage" -> javaRuntimeImage

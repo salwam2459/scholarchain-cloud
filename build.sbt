@@ -104,7 +104,10 @@ lazy val core = (projectMatrix in file("modules/core"))
   .settings(commonSettings)
   .settings(
     name := "core",
-    libraryDependencies += "com.lihaoyi" %% "upickle" % Versions.upickle
+    libraryDependencies ++= Seq(
+      "com.lihaoyi" %% "upickle" % Versions.upickle,
+      "com.typesafe" % "config" % Versions.typesafeConfig
+    )
   )
   .jvmPlatform(scalaVersions = Seq(Versions.scala, Versions.scala212))
 

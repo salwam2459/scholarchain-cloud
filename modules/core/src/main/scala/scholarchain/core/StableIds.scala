@@ -1,0 +1,907 @@
+package scholarchain.core
+
+import java.nio.ByteBuffer
+import java.nio.CharBuffer
+import java.nio.charset.CharacterCodingException
+import java.nio.charset.CodingErrorAction
+import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
+import java.util.Locale
+
+/**
+ * Stable-ID namespaces. The namespace is the first segment of every stable ID.
+ *
+ * Two namespaces are readable (`work`, `researcher`); every other namespace is hashed. This file
+ * and Runs.scala are scanned by StableIdSpec: they must never read a clock or generate randomness.
+ */
+object IdNamespace {
+  val Work = "work"
+  val Mention = "mention"
+  val Researcher = "researcher"
+  val ResearcherIdentity = "researcher-identity"
+  val CoauthorEdge = "coauthor-edge"
+  val GraphEdge = "graph-edge"
+  val Evidence = "evidence"
+  val EvidenceBundle = "evidence-bundle"
+  val Chunk = "chunk"
+  val Run = "run"
+  val Venue = "venue"
+  val Institution = "institution"
+  val Topic = "topic"
+  val DatasetSnapshot = "dataset-snapshot"
+  val MatchDecision = "match-decision"
+
+  val all: Vector[String] = Vector(
+    Work,
+    Mention,
+    Researcher,
+    ResearcherIdentity,
+    CoauthorEdge,
+    GraphEdge,
+    Evidence,
+    EvidenceBundle,
+    Chunk,
+    Run,
+    Venue,
+    Institution,
+    Topic,
+    DatasetSnapshot,
+    MatchDecision
+  )
+
+  /** Namespaces whose IDs are readable (`<namespace>:v1:<scheme>:<value>`), not hashed. */
+  val readable: Vector[String] = Vector(Work, Researcher)
+
+  /** Namespaces whose IDs are `<namespace>:v1:<64 lowercase hex>`. */
+  val hashed: Vector[String] = all.filterNot(readable.contains)
+
+  /** Both researcher namespaces: a validated ORCID iD or a ScholarChain identity. */
+  val researcherNamespaces: Vector[String] = Vector(Researcher, ResearcherIdentity)
+}
+
+/** SHA-256 helpers (JDK only). */
+object Sha256 {
+
+  def hex(bytes: Array[Byte]): String = {
+    val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+    val sb = new StringBuilder(digest.length * 2)
+    digest.foreach(b => sb.append(String.format("%02x", Integer.valueOf(b & 0xff))))
+    sb.toString
+  }
+
+  def hexOfUtf8(text: String): String = hex(text.getBytes(StandardCharsets.UTF_8))
+
+  /** Content hash in the wire form `sha256:<64 lowercase hex>` of the UTF-8 bytes of `text`. */
+  def contentHash(text: String): String = "sha256:" + hexOfUtf8(text)
+
+  private val ContentHashPattern = "sha256:[0-9a-f]{64}".r.pattern
+
+  def isContentHash(value: String): Boolean =
+    value != null && ContentHashPattern.matcher(value).matches()
+}
+
+/**
+ * Percent-encoding of the value segment of readable IDs (work and researcher IDs).
+ *
+ * Rule (formula version v1):
+ *
+ *   - The text is first converted to UTF-8 bytes. Text that is not well-formed UTF-16 (an unpaired
+ *     surrogate) is rejected, so the conversion never silently substitutes a character.
+ *   - A byte that is an ASCII letter (`A-Z`, `a-z`), an ASCII digit, or one of `. _ ~ - / :` is
+ *     written as that character.
+ *   - Every other byte, including `%` itself (`%25`), space (`%20`), every other ASCII character,
+ *     and every byte of a non-ASCII character, is written as `%` followed by two UPPERCASE hex
+ *     digits. Example: `ü` (U+00FC) is `%C3%BC`.
+ *
+ * The encoded form is plain ASCII and canonical: [[decode]] accepts only text that [[encode]] could
+ * have produced (uppercase hex, no escaped unreserved byte, valid UTF-8), so `decode(encode(s)) ==
+ * s` for every well-formed `s` and every ID value has exactly one spelling.
+ */
+object IdEncoding {
+  private val HexDigits = "0123456789ABCDEF"
+
+  def isUnreserved(c: Int): Boolean =
+    (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ||
+      c == '.' || c == '_' || c == '~' || c == '-' || c == '/' || c == ':'
+
+  def encode(text: String): Either[String, String] =
+    if (text == null) Left("value to encode is null")
+    else {
+      val encoder = StandardCharsets.UTF_8
+        .newEncoder()
+        .onMalformedInput(CodingErrorAction.REPORT)
+        .onUnmappableCharacter(CodingErrorAction.REPORT)
+      try {
+        val bytes = encoder.encode(CharBuffer.wrap(text))
+        val sb = new StringBuilder(bytes.remaining() * 3)
+        while (bytes.hasRemaining) {
+          val b = bytes.get() & 0xff
+          if (isUnreserved(b)) sb.append(b.toChar)
+          else sb.append('%').append(HexDigits.charAt(b >> 4)).append(HexDigits.charAt(b & 0xf))
+        }
+        Right(sb.toString)
+      } catch {
+        case _: CharacterCodingException => Left("value is not well-formed UTF-16 text")
+      }
+    }
+
+  private def hexValue(c: Char): Int =
+    if (c >= '0' && c <= '9') c - '0' else if (c >= 'A' && c <= 'F') c - 'A' + 10 else -1
+
+  def decode(encoded: String): Either[String, String] =
+    if (encoded == null) Left("encoded value is null")
+    else {
+      val out = new java.io.ByteArrayOutputStream(encoded.length)
+      var i = 0
+      var problem: Option[String] = None
+      while (problem.isEmpty && i < encoded.length) {
+        val c = encoded.charAt(i)
+        if (c == '%') {
+          if (i + 2 >= encoded.length) problem = Some(s"truncated escape at offset $i")
+          else {
+            val hi = hexValue(encoded.charAt(i + 1))
+            val lo = hexValue(encoded.charAt(i + 2))
+            if (hi < 0 || lo < 0) problem = Some(s"escape at offset $i is not %<2 uppercase hex>")
+            else out.write((hi << 4) | lo)
+            i += 3
+          }
+        } else if (isUnreserved(c)) { out.write(c.toInt); i += 1 }
+        else problem = Some(s"character at offset $i must be percent-encoded")
+      }
+      problem match {
+        case Some(p) => Left(p)
+        case None =>
+          val decoder = StandardCharsets.UTF_8
+            .newDecoder()
+            .onMalformedInput(CodingErrorAction.REPORT)
+            .onUnmappableCharacter(CodingErrorAction.REPORT)
+          val decoded =
+            try Right(decoder.decode(ByteBuffer.wrap(out.toByteArray)).toString)
+            catch {
+              case _: CharacterCodingException => Left("escapes do not form valid UTF-8")
+            }
+          decoded.flatMap(d =>
+            if (encode(d) == Right(encoded)) Right(d)
+            else Left("not the canonical encoding (escaped unreserved character)")
+          )
+      }
+    }
+}
+
+/**
+ * The hashed stable-ID scheme, formula version `v1`.
+ *
+ * A hashed stable ID has the form `<namespace>:v1:<hex>` where `<hex>` is the lowercase hex SHA-256
+ * of the UTF-8 bytes of
+ *
+ * {{{
+ * namespace + US + "v1" + US + part_1 + US + part_2 + ... + US + part_n
+ * }}}
+ *
+ * and `US` is the ASCII unit separator U+001F. Parts may not contain U+001F, so the encoding is
+ * unambiguous. Hashing the namespace and version too gives domain separation. A hand check for
+ * parts `a`, `b` in namespace `mention`: `printf 'mention\x1fv1\x1fa\x1fb' | sha256sum`.
+ *
+ * Work and researcher IDs are readable instead (see [[WorkId]] and [[ResearcherId]]). Every stable
+ * ID, readable or hashed, is pure ASCII, so plain `String` comparison, UTF-8 byte order (Spark
+ * SQL), and Hadoop `Text` order all agree on them.
+ */
+object StableId {
+  val FormulaVersion = "v1"
+  val Separator = '\u001f'
+
+  private val HashedPattern = "([a-z][a-z-]*):v1:([0-9a-f]{64})".r.pattern
+
+  /** Lowercase hex SHA-256 of `domain`, `v1`, and the parts, joined by U+001F. */
+  private[core] def hashParts(domain: String, parts: Vector[String]): Either[String, String] =
+    if (parts.exists(_ == null)) Left(s"$domain ID part is null")
+    else if (parts.exists(_.indexOf(Separator) >= 0))
+      Left(s"$domain ID part contains the reserved separator U+001F")
+    else
+      Right(
+        Sha256.hexOfUtf8((Vector(domain, FormulaVersion) ++ parts).mkString(Separator.toString))
+      )
+
+  /** Derives `<namespace>:v1:<sha256 hex>` from ordered parts (hashed namespaces only). */
+  def derive(namespace: String, parts: Vector[String]): Either[String, String] =
+    if (!IdNamespace.hashed.contains(namespace))
+      Left(s"not a hashed stable-ID namespace: $namespace")
+    else hashParts(namespace, parts).map(h => s"$namespace:$FormulaVersion:$h")
+
+  /** The namespace of a well-formed stable ID (readable or hashed). */
+  def namespaceOf(id: String): Option[String] =
+    if (id == null) None
+    else {
+      val colon = id.indexOf(':')
+      if (colon <= 0) None
+      else
+        id.substring(0, colon) match {
+          case IdNamespace.Work => if (WorkId.parse(id).isRight) Some(IdNamespace.Work) else None
+          case IdNamespace.Researcher =>
+            if (ResearcherId.orcidOf(id).isDefined) Some(IdNamespace.Researcher) else None
+          case ns if IdNamespace.hashed.contains(ns) =>
+            if (HashedPattern.matcher(id).matches()) Some(ns) else None
+          case _ => None
+        }
+    }
+
+  def isWellFormed(id: String): Boolean = namespaceOf(id).isDefined
+
+  def isWellFormed(id: String, namespaces: Vector[String]): Boolean =
+    namespaceOf(id).exists(namespaces.contains)
+
+  private[core] def requireText(label: String, value: String): Either[String, String] =
+    if (value == null || value.trim.isEmpty) Left(s"$label is empty") else Right(value)
+
+  private[core] def noControlChars(label: String, value: String): Either[String, String] =
+    if (value.exists(c => Character.isISOControl(c))) Left(s"$label contains a control character")
+    else Right(value)
+}
+
+/** Lowercase source-namespace tokens such as `dblp-venue` or `openalex-institution`. */
+object SourceNamespaceToken {
+  private val Pattern = "[a-z0-9][a-z0-9-]*".r.pattern
+  def isValid(token: String): Boolean = token != null && Pattern.matcher(token).matches()
+}
+
+/**
+ * Work IDs (readable): namespace plus authoritative source ID.
+ *
+ * Formula: `work:v1:<source>:<value>` where `<source>` is the [[WorkIdNamespace]] token (`doi`,
+ * `dblp`, `openalex`, or `arxiv`) and `<value>` is the normalized source ID encoded by
+ * [[IdEncoding]]. Example: `work:v1:doi:10.0000/synthetic.work.1`. Which authoritative ID to use
+ * for a given work (for example DOI before dblp key) is decided upstream; the namespace and source
+ * ID are kept on the WorkRecord so the ID can be recomputed.
+ *
+ * Normalization: known prefixes are stripped first, then the value is trimmed, repeatedly, until
+ * neither changes the value (so `arXiv: arXiv:0000.00001`, the OpenAlex prefix followed by a space,
+ * and `doi:` followed by a resolver prefix all normalize). The prefixes, matched in any case, are:
+ * DOI `https://doi.org/`, `http://doi.org/`, `https://dx.doi.org/`, `http://dx.doi.org/`, `doi:`;
+ * OpenAlex `https://openalex.org/`; arXiv `arXiv:`. dblp keys have no prefix and are only trimmed.
+ * A DOI is then lowercased (DOI names are ASCII case-insensitive) and must start with `10.` and
+ * contain `/`. Control characters and malformed UTF-16 are rejected.
+ *
+ * A work ID is well-formed only when its value decodes canonically and is already in normalized
+ * form for its source, so each work has exactly one ID spelling. [[of]] never returns an ID that
+ * [[parse]] rejects: it checks its own result and returns `Left` instead.
+ */
+object WorkId {
+
+  private val Prefix = IdNamespace.Work + ":" + StableId.FormulaVersion + ":"
+
+  private val DoiPrefixes =
+    Vector(
+      "https://doi.org/",
+      "http://doi.org/",
+      "https://dx.doi.org/",
+      "http://dx.doi.org/",
+      "doi:"
+    )
+
+  private val OpenAlexPrefixes = Vector("https://openalex.org/")
+  private val ArxivPrefixes = Vector("arxiv:")
+
+  private def prefixesFor(namespace: WorkIdNamespace): Vector[String] =
+    namespace match {
+      case WorkIdNamespace.Doi          => DoiPrefixes
+      case WorkIdNamespace.OpenAlexWork => OpenAlexPrefixes
+      case WorkIdNamespace.Arxiv        => ArxivPrefixes
+      case WorkIdNamespace.DblpKey      => Vector.empty
+    }
+
+  /** Trims and strips known prefixes until neither changes the value (a fixed point). */
+  private def stripAll(value: String, prefixes: Vector[String]): String = {
+    var current = value.trim
+    var stripped = stripPrefixIgnoreCase(current, prefixes)
+    while (stripped != current) {
+      current = stripped.trim
+      stripped = stripPrefixIgnoreCase(current, prefixes)
+    }
+    current
+  }
+
+  def normalize(namespace: WorkIdNamespace, sourceId: String): Either[String, String] =
+    if (namespace == null) Left("work ID namespace is missing")
+    else
+      StableId.requireText("work source ID", sourceId).flatMap { raw =>
+        val stripped = stripAll(raw, prefixesFor(namespace))
+        val normalized =
+          if (namespace == WorkIdNamespace.Doi) stripped.toLowerCase(Locale.ROOT) else stripped
+        if (normalized.isEmpty)
+          Left(s"${namespace.wire} work source ID is empty after normalization: '$raw'")
+        else if (namespace == WorkIdNamespace.Doi && !Doi.isNormalized(normalized))
+          Left(s"not a DOI (must start with 10. and contain /): '$raw'")
+        else StableId.noControlChars("work source ID", normalized)
+      }
+
+  def of(namespace: WorkIdNamespace, sourceId: String): Either[String, String] =
+    normalize(namespace, sourceId)
+      .flatMap(n => IdEncoding.encode(n).left.map(reason => s"work source ID: $reason"))
+      .map(e => Prefix + namespace.wire + ":" + e)
+      .flatMap(id =>
+        parse(id) match {
+          case Right(_) => Right(id)
+          case Left(reason) =>
+            Left(s"work source ID '$sourceId' does not give a canonical work ID: $reason")
+        }
+      )
+
+  /** Splits a work ID into its source namespace and normalized (decoded) source ID. */
+  def parse(id: String): Either[String, (WorkIdNamespace, String)] =
+    if (id == null || !id.startsWith(Prefix)) Left(s"not a work:v1: ID: $id")
+    else {
+      val rest = id.substring(Prefix.length)
+      val colon = rest.indexOf(':')
+      if (colon <= 0) Left(s"work ID has no source token: $id")
+      else
+        WorkIdNamespace.fromWire(rest.substring(0, colon)) match {
+          case None => Left(s"unknown work ID source token in $id")
+          case Some(ns) =>
+            val encoded = rest.substring(colon + 1)
+            if (encoded.isEmpty) Left(s"work ID value is empty: $id")
+            else
+              IdEncoding.decode(encoded).flatMap { value =>
+                normalize(ns, value).flatMap(n =>
+                  if (n == value) Right((ns, value))
+                  else Left(s"work ID value is not in normalized form: $id")
+                )
+              }
+        }
+    }
+
+  def isWellFormed(id: String): Boolean = parse(id).isRight
+
+  private[core] def stripPrefixIgnoreCase(value: String, prefixes: Vector[String]): String =
+    prefixes
+      .find(p => value.regionMatches(true, 0, p, 0, p.length))
+      .map(p => value.substring(p.length))
+      .getOrElse(value)
+}
+
+/** DOI form checks for the normalized (lowercase, prefix-free) representation. */
+object Doi {
+  def isNormalized(doi: String): Boolean =
+    doi != null && doi.startsWith("10.") && doi.indexOf('/') > 3 &&
+      doi == doi.toLowerCase(Locale.ROOT) && doi == doi.trim
+
+  def normalize(doi: String): Either[String, String] =
+    WorkId.normalize(WorkIdNamespace.Doi, doi)
+}
+
+/**
+ * ORCID iD checks: the form `dddd-dddd-dddd-dddX` with the ISO 7064 MOD 11-2 check character.
+ * Assignment ranges are not checked here (that is data quality, not syntax).
+ */
+object Orcid {
+  private val Pattern = "[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]".r.pattern
+
+  def checkCharacter(baseDigits: String): Char = {
+    val total = baseDigits.foldLeft(0)((acc, c) => (acc + (c - '0')) * 2)
+    val result = (12 - total % 11) % 11
+    if (result == 10) 'X' else ('0' + result).toChar
+  }
+
+  def isValid(orcid: String): Boolean =
+    orcid != null && Pattern.matcher(orcid).matches() && {
+      val digits = orcid.replace("-", "")
+      checkCharacter(digits.substring(0, 15)) == digits.charAt(15)
+    }
+
+  /** Trims, drops a leading `https://orcid.org/` or `http://orcid.org/`, uppercases `x`. */
+  def normalize(raw: String): Either[String, String] =
+    StableId.requireText("ORCID iD", raw).flatMap { r =>
+      val n = WorkId
+        .stripPrefixIgnoreCase(r.trim, Vector("https://orcid.org/", "http://orcid.org/"))
+        .toUpperCase(Locale.ROOT)
+      if (isValid(n)) Right(n) else Left(s"not a valid ORCID iD: $raw")
+    }
+}
+
+/**
+ * Researcher IDs.
+ *
+ * Validated external identifier (readable): `researcher:v1:orcid:<ORCID iD>`, for example
+ * `researcher:v1:orcid:0000-0000-0000-001X`. ORCID is the only validated scheme: the iD is
+ * normalized by [[Orcid.normalize]] (hyphenated, uppercase `X`) and must pass the MOD 11-2 check.
+ * ORCID iDs contain only digits, `-`, and `X`, so [[IdEncoding]] never changes them. OpenAlex
+ * author IDs and dblp person keys are stored as [[ExternalId]] values but never become a researcher
+ * ID.
+ *
+ * ScholarChain identity (hashed): `researcher-identity:v1:` + sha256(`researcher-identity`, `v1`,
+ * identity policy version, anchor key). The anchor key is the stable cluster key chosen by the
+ * entity-resolution policy; its choice belongs to entity-resolution-engineer.
+ */
+object ResearcherId {
+
+  private val OrcidPrefix =
+    IdNamespace.Researcher + ":" + StableId.FormulaVersion + ":" + ExternalIdScheme.Orcid.wire + ":"
+
+  /** The only scheme whose identifiers become researcher IDs. */
+  val validatedSchemes: Vector[ExternalIdScheme] = Vector(ExternalIdScheme.Orcid)
+
+  def normalizeExternal(scheme: ExternalIdScheme, value: String): Either[String, String] =
+    if (scheme == null) Left("external ID scheme is missing")
+    else
+      scheme match {
+        case ExternalIdScheme.Orcid => Orcid.normalize(value)
+        case ExternalIdScheme.OpenAlexAuthor =>
+          StableId
+            .requireText("OpenAlex author ID", value)
+            .map(v => WorkId.stripPrefixIgnoreCase(v.trim, Vector("https://openalex.org/")))
+            .flatMap(v => StableId.requireText("OpenAlex author ID", v))
+            .flatMap(v => StableId.noControlChars("OpenAlex author ID", v))
+        case ExternalIdScheme.DblpPerson =>
+          StableId
+            .requireText("dblp person key", value)
+            .map(_.trim)
+            .flatMap(v => StableId.noControlChars("dblp person key", v))
+      }
+
+  /** `researcher:v1:orcid:<normalized ORCID iD>`. */
+  def orcid(raw: String): Either[String, String] =
+    Orcid.normalize(raw).flatMap(IdEncoding.encode).map(OrcidPrefix + _)
+
+  /** A researcher ID from an external identifier; only ORCID is accepted. */
+  def external(scheme: ExternalIdScheme, value: String): Either[String, String] =
+    if (scheme == null) Left("external ID scheme is missing")
+    else if (scheme != ExternalIdScheme.Orcid)
+      Left(
+        s"${scheme.wire} is not a validated researcher ID scheme (only orcid); " +
+          "use a researcher-identity ID"
+      )
+    else orcid(value)
+
+  /** The ORCID iD inside a well-formed readable researcher ID. */
+  def orcidOf(id: String): Option[String] =
+    if (id == null || !id.startsWith(OrcidPrefix)) None
+    else {
+      val v = id.substring(OrcidPrefix.length)
+      if (Orcid.isValid(v)) Some(v) else None
+    }
+
+  def identity(identityPolicyVersion: String, anchorKey: String): Either[String, String] =
+    for {
+      p <- StableId.requireText("identity policy version", identityPolicyVersion)
+      a <- StableId.requireText("identity anchor key", anchorKey)
+      id <- StableId.derive(IdNamespace.ResearcherIdentity, Vector(p, a))
+    } yield id
+
+  def isWellFormed(id: String): Boolean =
+    StableId.isWellFormed(id, IdNamespace.researcherNamespaces)
+}
+
+/**
+ * Author-mention IDs: `mention:v1:` + sha256(`mention`, `v1`, source type token, source record ID
+ * of the work, 1-based author position).
+ */
+object MentionId {
+  def of(source: SourceType, sourceRecordId: String, position: Int): Either[String, String] =
+    if (source == null) Left("mention source is missing")
+    else if (position < 1) Left(s"author position must be >= 1, got $position")
+    else
+      StableId
+        .requireText("mention source record ID", sourceRecordId)
+        .flatMap(r =>
+          StableId.derive(IdNamespace.Mention, Vector(source.wire, r, position.toString))
+        )
+}
+
+/**
+ * Undirected coauthor pair canonicalization.
+ *
+ * Rule: researcher A must sort strictly before researcher B by plain `String` comparison
+ * (`a.compareTo(b) < 0`). Equal IDs are rejected (no self pairs). [[canonical]] orders any two
+ * distinct IDs; [[isCanonical]] checks a stored pair.
+ *
+ * Mixed forms: `researcher-identity:v1:...` and `researcher:v1:orcid:...` first differ at offset
+ * 10, where `-` (0x2D) sorts before `:` (0x3A), so every identity ID sorts before every ORCID-based
+ * ID. Two ORCID-based IDs sort by their ORCID iD (digits before `X`); two identity IDs sort by hex.
+ * All researcher IDs are ASCII and each researcher has exactly one spelling (normalized ORCID,
+ * uppercase `X`), so `String`, UTF-8 byte, Spark SQL, and Hadoop `Text` order agree, and the same
+ * researcher can never appear as two different strings in a pair.
+ */
+object CoauthorPair {
+  def isCanonical(a: String, b: String): Boolean = a != null && b != null && a.compareTo(b) < 0
+
+  def canonical(x: String, y: String): Either[String, (String, String)] =
+    if (x == null || y == null) Left("pair member is missing")
+    else {
+      val c = x.compareTo(y)
+      if (c == 0) Left(s"self pair rejected: $x")
+      else if (c < 0) Right((x, y))
+      else Right((y, x))
+    }
+}
+
+/**
+ * Coauthor edge IDs: `coauthor-edge:v1:` + sha256(`coauthor-edge`, `v1`, researcher A, researcher
+ * B, window start year, window end year, coauthor policy version), with (A, B) in canonical order.
+ * A non-canonical pair is rejected, not silently reordered.
+ */
+object CoauthorEdgeId {
+  def of(
+      researcherA: String,
+      researcherB: String,
+      window: TimeWindow,
+      policyVersion: String
+  ): Either[String, String] =
+    if (!ResearcherId.isWellFormed(researcherA)) Left(s"malformed researcher ID: $researcherA")
+    else if (!ResearcherId.isWellFormed(researcherB))
+      Left(s"malformed researcher ID: $researcherB")
+    else if (!CoauthorPair.isCanonical(researcherA, researcherB))
+      Left("researcher A must sort strictly before researcher B")
+    else if (window == null || !window.isValid) Left(s"invalid window: $window")
+    else
+      StableId
+        .requireText("coauthor policy version", policyVersion)
+        .flatMap(p =>
+          StableId.derive(
+            IdNamespace.CoauthorEdge,
+            Vector(
+              researcherA,
+              researcherB,
+              window.startYear.toString,
+              window.endYear.toString,
+              p
+            )
+          )
+        )
+}
+
+/**
+ * Graph edge IDs: `graph-edge:v1:` + sha256(`graph-edge`, `v1`, edge type token, endpoint 1,
+ * endpoint 2, policy version, source evidence). For undirected edge types the endpoints must be in
+ * canonical order (endpoint 1 sorts strictly before endpoint 2).
+ */
+object GraphEdgeId {
+  def of(
+      edgeType: EdgeType,
+      fromId: String,
+      toId: String,
+      policyVersion: String,
+      sourceEvidence: String
+  ): Either[String, String] =
+    if (edgeType == null) Left("edge type is missing")
+    else if (!StableId.isWellFormed(fromId)) Left(s"malformed endpoint ID: $fromId")
+    else if (!StableId.isWellFormed(toId)) Left(s"malformed endpoint ID: $toId")
+    else if (edgeType.undirected && !CoauthorPair.isCanonical(fromId, toId))
+      Left(s"${edgeType.wire} endpoints must be in canonical order")
+    else
+      for {
+        p <- StableId.requireText("policy version", policyVersion)
+        e <- StableId.requireText("source evidence", sourceEvidence)
+        id <- StableId.derive(IdNamespace.GraphEdge, Vector(edgeType.wire, fromId, toId, p, e))
+      } yield id
+}
+
+/**
+ * Evidence IDs (formula v1): `evidence:v1:` + sha256 of these parts, joined by U+001F as in
+ * [[StableId]]. Every field of an [[EvidenceItem]] that can tell two evidence items apart is a
+ * part, in record field order; an absent optional value is the empty string, and each list is
+ * written as its element count followed by its elements.
+ *
+ * {{{
+ * "evidence", "v1",
+ * evidence type token,
+ * target ID,
+ * work ID                              ("" when absent),
+ * source URI,
+ * chunk ID                             ("" when absent),
+ * graph path node count                ("0" when absent), then node 1, ..., node n,
+ * metric token                         ("" when absent),
+ * window start year, window end year   ("", "" when absent),
+ * community ID                         ("" when absent),
+ * text hash                            ("" when absent),
+ * provenance source dataset token,
+ * provenance source record ID,
+ * provenance snapshot,
+ * provenance run ID,
+ * provenance producer,
+ * provenance policy version            ("" when absent),
+ * provenance derivedFrom count, then derivedFrom 1, ..., derivedFrom m (stored order)
+ * }}}
+ *
+ * Not part of the ID: `schemaVersion` and `provenance.schemaVersion` (versioning, not identity),
+ * `evidenceId` itself, `score` (a retrieval-time ranking of the same evidence), and `text` (it is
+ * bound through `textHash`, which the validator checks against `text`). The empty string is never a
+ * legal present value (present optional IDs must be well-formed, present policy versions and
+ * community IDs non-blank), and lists carry their count, so the part list is unambiguous.
+ *
+ * Shape rules (checked here and by EvidenceItem's validator): METRIC needs a metric and a window;
+ * COMMUNITY needs a community ID and a window; GRAPH_PATH needs a path of at least two well-formed
+ * stable IDs whose last node is the target. A metric, a community ID, or a path on any other type
+ * is rejected.
+ */
+object EvidenceId {
+
+  /** Shape errors for the type-specific inputs, or None when the combination is allowed. */
+  def shapeError(
+      evidenceType: EvidenceType,
+      targetId: String,
+      metric: Option[CollaborationMetric],
+      window: Option[TimeWindow],
+      communityId: Option[String],
+      graphPath: Option[Vector[String]]
+  ): Option[String] =
+    if (evidenceType == null) Some("evidence type is missing")
+    else if (metric == null || window == null || communityId == null || graphPath == null)
+      Some("an optional evidence input is null")
+    else if (window.exists(w => (w eq null) || !w.isValid)) Some("window is invalid")
+    else if ((evidenceType == EvidenceType.Metric) != metric.isDefined)
+      Some("metric is set exactly on METRIC evidence")
+    else if (evidenceType == EvidenceType.Metric && window.isEmpty)
+      Some("METRIC evidence needs a window")
+    else if ((evidenceType == EvidenceType.Community) != communityId.isDefined)
+      Some("communityId is set exactly on COMMUNITY evidence")
+    else if (evidenceType == EvidenceType.Community && window.isEmpty)
+      Some("COMMUNITY evidence needs a window")
+    else if (communityId.exists(c => (c eq null) || c.trim.isEmpty))
+      Some("communityId is empty")
+    else if ((evidenceType == EvidenceType.GraphPath) != graphPath.isDefined)
+      Some("graphPath is set exactly on GRAPH_PATH evidence")
+    else
+      graphPath.flatMap { p =>
+        if (p.size < 2) Some("graphPath needs at least two nodes")
+        else if (p.exists(n => !StableId.isWellFormed(n))) Some("graphPath has a malformed node ID")
+        else if (p.last != targetId) Some("the last graphPath node must be the target ID")
+        else None
+      }
+
+  private def optionalId(
+      label: String,
+      value: Option[String],
+      namespace: String
+  ): Either[String, String] =
+    if (value == null) Left(s"$label is null")
+    else
+      value match {
+        case None                                                   => Right("")
+        case Some(v) if StableId.isWellFormed(v, Vector(namespace)) => Right(v)
+        case Some(v) => Left(s"$label is not a $namespace:v1: ID: $v")
+      }
+
+  private def provenanceParts(p: Provenance): Either[String, Vector[String]] =
+    if (p == null) Left("evidence provenance is missing")
+    else if (p.sourceDataset == null) Left("provenance source dataset is missing")
+    else if (!RunId.isWellFormed(p.runId)) Left(s"malformed run ID: ${p.runId}")
+    else if (p.policyVersion == null || p.policyVersion.exists(v => v == null || v.trim.isEmpty))
+      Left("provenance policy version is null or empty")
+    else if (p.derivedFrom == null || p.derivedFrom.contains(null))
+      Left("provenance derivedFrom is null or holds a null")
+    else
+      for {
+        r <- StableId.requireText("provenance source record ID", p.sourceRecordId)
+        s <- StableId.requireText("provenance snapshot", p.snapshot)
+        c <- StableId.requireText("provenance producer", p.producer)
+      } yield Vector(
+        p.sourceDataset.wire,
+        r,
+        s,
+        p.runId,
+        c,
+        p.policyVersion.getOrElse(""),
+        p.derivedFrom.size.toString
+      ) ++ p.derivedFrom
+
+  /** The evidence ID of the given fields (see the formula above). */
+  def of(
+      evidenceType: EvidenceType,
+      targetId: String,
+      workId: Option[String],
+      sourceUri: String,
+      chunkId: Option[String],
+      graphPath: Option[Vector[String]],
+      metric: Option[CollaborationMetric],
+      window: Option[TimeWindow],
+      communityId: Option[String],
+      textHash: Option[String],
+      provenance: Provenance
+  ): Either[String, String] =
+    if (textHash == null || textHash.exists(h => !Sha256.isContentHash(h)))
+      Left("text hash must be sha256:<64 lowercase hex>")
+    else if (!StableId.isWellFormed(targetId)) Left(s"malformed evidence target ID: $targetId")
+    else
+      shapeError(evidenceType, targetId, metric, window, communityId, graphPath) match {
+        case Some(reason) => Left(reason)
+        case None =>
+          val path = graphPath.getOrElse(Vector.empty)
+          for {
+            w <- optionalId("workId", workId, IdNamespace.Work)
+            u <- StableId.requireText("source URI", sourceUri)
+            c <- optionalId("chunkId", chunkId, IdNamespace.Chunk)
+            p <- provenanceParts(provenance)
+            id <- StableId.derive(
+              IdNamespace.Evidence,
+              Vector(evidenceType.wire, targetId, w, u, c, path.size.toString) ++ path ++
+                Vector(
+                  metric.map(_.wire).getOrElse(""),
+                  window.map(_.startYear.toString).getOrElse(""),
+                  window.map(_.endYear.toString).getOrElse(""),
+                  communityId.getOrElse(""),
+                  textHash.getOrElse("")
+                ) ++ p
+            )
+          } yield id
+      }
+
+  /** The evidence ID recomputed from an item's own fields (its stored `evidenceId` is ignored). */
+  def ofItem(e: EvidenceItem): Either[String, String] =
+    if (e == null) Left("evidence item is null")
+    else
+      of(
+        e.evidenceType,
+        e.targetId,
+        e.workId,
+        e.sourceUri,
+        e.chunkId,
+        e.graphPath,
+        e.metric,
+        e.window,
+        e.communityId,
+        e.textHash,
+        e.provenance
+      )
+}
+
+/**
+ * Evidence bundle IDs: `evidence-bundle:v1:` + sha256(`evidence-bundle`, `v1`, query ID, then the
+ * distinct evidence IDs in ascending `String` order). Item order does not change the ID.
+ */
+object EvidenceBundleId {
+  def of(queryId: String, evidenceIds: Vector[String]): Either[String, String] =
+    if (evidenceIds == null) Left("evidence IDs are missing")
+    else if (evidenceIds.exists(id => !StableId.isWellFormed(id, Vector(IdNamespace.Evidence))))
+      Left("malformed evidence ID in bundle")
+    else
+      StableId
+        .requireText("query ID", queryId)
+        .flatMap(q => StableId.derive(IdNamespace.EvidenceBundle, q +: evidenceIds.distinct.sorted))
+}
+
+/**
+ * Chunk or profile IDs: `chunk:v1:` + sha256(`chunk`, `v1`, entity ID, source version, document
+ * type, ordinal, text content hash).
+ */
+object ChunkId {
+  def of(
+      entityId: String,
+      sourceVersion: String,
+      documentType: String,
+      ordinal: Int,
+      textHash: String
+  ): Either[String, String] =
+    if (!StableId.isWellFormed(entityId)) Left(s"malformed entity ID: $entityId")
+    else if (ordinal < 0) Left(s"ordinal must be >= 0, got $ordinal")
+    else if (!Sha256.isContentHash(textHash)) Left("text hash must be sha256:<64 lowercase hex>")
+    else
+      for {
+        v <- StableId.requireText("source version", sourceVersion)
+        d <- StableId.requireText("document type", documentType)
+        id <- StableId.derive(IdNamespace.Chunk, Vector(entityId, v, d, ordinal.toString, textHash))
+      } yield id
+}
+
+/**
+ * The attempt part of a run ID: 128 bits written as exactly 32 lowercase hex characters.
+ *
+ * The caller generates it (from a cryptographically secure source) once per run attempt and records
+ * it in the run manifest. ID code never generates it and never reads a clock, so a run ID is
+ * reproducible from its manifest.
+ */
+object RunNonce {
+  private val Pattern = "[0-9a-f]{32}".r.pattern
+  def isValid(nonce: String): Boolean = nonce != null && Pattern.matcher(nonce).matches()
+}
+
+/**
+ * Run input fingerprint: `sha256:` + hex SHA-256 of
+ * `run-fingerprint US v1 US stage US code version US input manifest digest US config digest`. Both
+ * digests are content hashes (`sha256:<64 lowercase hex>`). Two attempts with identical inputs
+ * share a fingerprint. Hand check: `printf 'run-fingerprint\x1fv1\x1f<stage>\x1f...' | sha256sum`.
+ */
+object RunFingerprint {
+  val Domain = "run-fingerprint"
+
+  def of(
+      stage: String,
+      codeVersion: String,
+      inputManifestDigest: String,
+      configDigest: String
+  ): Either[String, String] =
+    for {
+      s <- StableId.requireText("stage", stage).flatMap(StableId.noControlChars("stage", _))
+      c <- StableId
+        .requireText("code version", codeVersion)
+        .flatMap(StableId.noControlChars("code version", _))
+      i <- digest("input manifest digest", inputManifestDigest)
+      g <- digest("config digest", configDigest)
+      h <- StableId.hashParts(Domain, Vector(s, c, i, g))
+    } yield "sha256:" + h
+
+  private def digest(label: String, value: String): Either[String, String] =
+    if (Sha256.isContentHash(value)) Right(value)
+    else Left(s"$label must be sha256:<64 lowercase hex>")
+}
+
+/**
+ * Run IDs (timestamp-independent, one per attempt): `run:v1:` + sha256(`run`, `v1`, input
+ * fingerprint, attempt nonce), where the fingerprint is [[RunFingerprint.of]] and the nonce is a
+ * caller-supplied [[RunNonce]]. Two attempts with identical inputs get different run IDs (different
+ * nonces) and the same fingerprint. The run ID, nonce, and fingerprint are stored in the immutable
+ * [[RunManifest]].
+ */
+object RunId {
+  def fromFingerprint(fingerprint: String, attemptNonce: String): Either[String, String] =
+    if (!Sha256.isContentHash(fingerprint)) Left("fingerprint must be sha256:<64 lowercase hex>")
+    else if (!RunNonce.isValid(attemptNonce))
+      Left("attempt nonce must be 32 lowercase hex characters (128 bits)")
+    else StableId.derive(IdNamespace.Run, Vector(fingerprint, attemptNonce))
+
+  def of(
+      stage: String,
+      codeVersion: String,
+      inputManifestDigest: String,
+      configDigest: String,
+      attemptNonce: String
+  ): Either[String, String] =
+    RunFingerprint
+      .of(stage, codeVersion, inputManifestDigest, configDigest)
+      .flatMap(fromFingerprint(_, attemptNonce))
+
+  def isWellFormed(id: String): Boolean = StableId.isWellFormed(id, Vector(IdNamespace.Run))
+}
+
+/**
+ * Venue, institution, and topic IDs: `<namespace>:v1:` + sha256(`<namespace>`, `v1`, source
+ * namespace token, source key), where `<namespace>` is `venue`, `institution`, or `topic` and the
+ * source namespace token matches `[a-z0-9][a-z0-9-]*` (for example `dblp-venue`).
+ */
+object EntityKeyId {
+  def of(idNamespace: String, sourceNamespace: String, sourceKey: String): Either[String, String] =
+    if (
+      !Vector(IdNamespace.Venue, IdNamespace.Institution, IdNamespace.Topic).contains(idNamespace)
+    )
+      Left(s"not an entity-key namespace: $idNamespace")
+    else if (!SourceNamespaceToken.isValid(sourceNamespace))
+      Left(s"invalid source namespace token: $sourceNamespace")
+    else
+      StableId
+        .requireText("source key", sourceKey)
+        .map(_.trim)
+        .flatMap(k => StableId.derive(idNamespace, Vector(sourceNamespace, k)))
+}
+
+/**
+ * Dataset snapshot IDs: `dataset-snapshot:v1:` + sha256(`dataset-snapshot`, `v1`, source type
+ * token, snapshot label).
+ */
+object DatasetSnapshotId {
+  def of(source: SourceType, snapshot: String): Either[String, String] =
+    if (source == null) Left("snapshot source is missing")
+    else
+      StableId
+        .requireText("snapshot", snapshot)
+        .flatMap(s => StableId.derive(IdNamespace.DatasetSnapshot, Vector(source.wire, s)))
+}
+
+/**
+ * Match decision IDs: `match-decision:v1:` + sha256(`match-decision`, `v1`, source ID, target ID,
+ * policy version, run ID). The decision time is not part of the ID; the run ID makes each attempt's
+ * decisions distinct.
+ */
+object MatchDecisionId {
+  def of(
+      sourceId: String,
+      targetId: String,
+      policyVersion: String,
+      runId: String
+  ): Either[String, String] =
+    if (!RunId.isWellFormed(runId)) Left(s"malformed run ID: $runId")
+    else
+      for {
+        s <- StableId.requireText("source ID", sourceId)
+        t <- StableId.requireText("target ID", targetId)
+        p <- StableId.requireText("policy version", policyVersion)
+        id <- StableId.derive(IdNamespace.MatchDecision, Vector(s, t, p, runId))
+      } yield id
+}
