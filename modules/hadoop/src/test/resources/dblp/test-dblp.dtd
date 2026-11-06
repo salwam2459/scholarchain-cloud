@@ -1,0 +1,15 @@
+<!--
+  Synthetic test DTD for the hadoop module (not the real dblp.dtd). It mirrors the shapes the real
+  file uses: comments, a parameter entity, decimal and hexadecimal character-reference entities, and
+  declarations followed by trailing comments.
+-->
+<!ELEMENT dblp (article|inproceedings|proceedings|book|incollection|
+                phdthesis|mastersthesis|www|person|data)*>
+<!ENTITY % field "author|editor|title|booktitle|pages|year|journal|ee|url">
+<!ENTITY reg   "&#174;">
+<!ENTITY uuml    "&#252;" ><!-- small u, dieresis or umlaut mark -->
+<!ENTITY eacute  "&#233;" ><!-- small e, acute accent -->
+<!ENTITY ouml    "&#xF6;" ><!-- small o, dieresis, written in hex -->
+<!ENTITY szlig   "&#223;" ><!-- small sharp s -->
+<!ENTITY Auml    "&#196;" ><!-- capital A, dieresis -->
+<!-- <!ENTITY commented "&#65;"> must be ignored -->

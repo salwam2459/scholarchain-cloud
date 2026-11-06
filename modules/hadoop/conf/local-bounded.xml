@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  J01 settings for the local bounded pipeline (Phase 4). Owner: hadoop-engineer.
+  Pass with ToolRunner's generic option:  -conf modules/hadoop/conf/local-bounded.xml
+  This file holds no paths, buckets, endpoints, run IDs, or account IDs. Those are supplied per run:
+    -D scholarchain.run-id=run:v1:<hex>            (from the run manifest)
+    -D scholarchain.snapshot=<dataset snapshot label>
+    -D scholarchain.hadoop.output-root=<directory or s3:// prefix>
+    -D scholarchain.hadoop.dblp.input=<comma-separated XML files or directories>
+    -D scholarchain.hadoop.dblp.dtd=<path to the dblp.dtd that matches the input>
+  The values below are bounded starting values for a journals/ + conf/ slice; change them here,
+  never in code.
+-->
+<configuration>
+  <property>
+    <name>scholarchain.hadoop.dblp.encoding</name>
+    <value>ISO-8859-1</value>
+    <description>The dblp.xml dump declares encoding="ISO-8859-1".</description>
+  </property>
+  <property>
+    <name>scholarchain.hadoop.dblp.record-types</name>
+    <value>article,inproceedings</value>
+  </property>
+  <property>
+    <name>scholarchain.hadoop.dblp.key-prefixes</name>
+    <value>journals/,conf/</value>
+    <description>Phase 4 decision 8. Use * to select every key.</description>
+  </property>
+  <property>
+    <name>scholarchain.hadoop.dblp.max-record-bytes</name>
+    <value>4194304</value>
+    <description>Per-record byte bound (4 MiB); longer records are rejected as OVERSIZE_RECORD.</description>
+  </property>
+  <property>
+    <name>scholarchain.hadoop.team.oversize-threshold</name>
+    <value>100</value>
+    <description>Teams with more authors than this are counted as OVERSIZE_AUTHOR_TEAM.</description>
+  </property>
+  <property>
+    <name>scholarchain.hadoop.reject.excerpt-chars</name>
+    <value>512</value>
+  </property>
+  <property>
+    <name>scholarchain.hadoop.j01.reducers</name>
+    <value>4</value>
+  </property>
+  <property>
+    <name>scholarchain.hadoop.intermediate-codec</name>
+    <value>org.apache.hadoop.io.compress.DefaultCodec</value>
+    <description>Map-output (shuffle) codec. DefaultCodec (zlib) needs no native library.</description>
+  </property>
+  <property>
+    <name>scholarchain.hadoop.output-codec</name>
+    <value>org.apache.hadoop.io.compress.GzipCodec</value>
+    <description>Final-output codec, or none.</description>
+  </property>
+</configuration>

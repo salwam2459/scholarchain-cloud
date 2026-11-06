@@ -105,3 +105,5 @@ Gate:
 6. Anonymous API use of OpenAlex and ORCID stays bounded and rate limited, with no account and no contact address. Terms stay recorded as unverified limits.
 7. Crossref reuse wording is recorded as terms, not as a license.
 8. The Phase 4 local pipeline uses the journals/ and conf/ DBLP key prefixes with 200 DOIs per enrichment source.
+9. No Test scope logging backend. Tests and the pipeline read counters with Job.getCounters() and write a counters report file.
+10. The YARN and MapReduce mini clusters are not needed.
