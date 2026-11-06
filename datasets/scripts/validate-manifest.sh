@@ -7,7 +7,12 @@
 # (git-ignored), which is removed on exit. Section 9 covers the Phase 4 DOI-driven subset scripts:
 # offline default, bounds and ceilings, rate limiting, bounded retries, idempotent resume, no
 # hardcoded contact or secret, ORCID minimization; each property is also run against a copy of the
-# scripts with one planted defect and must report it.
+# scripts with one planted defect and must report it. Section 10 covers DBLP XML record slices
+# (make-samples.sh --dataset dblp --key-prefix): several prefixes, the 500-record cap outside the
+# data folder (path tricks: '..', sibling prefixes, symlinks or junctions, mount spellings, short
+# names), the higher DBLP cap inside datasets/downloads/ only, and well-formed output, each with
+# planted defects. Junction targets for those tests live in a temporary directory under the
+# git-ignored datasets/cache/, removed on exit together with the links (links are removed first).
 #
 # Usage: bash datasets/scripts/validate-manifest.sh [--manifest FILE]
 # Exit status: 0 when every check passes, 1 otherwise. Prints one PASS or FAIL line per check.
@@ -25,7 +30,7 @@ SAMPLES_TOTAL_MAX_BYTES=$((1024 * 1024))
 while [ $# -gt 0 ]; do
   case "$1" in
     --manifest) MANIFEST="${2:?--manifest needs a file}"; shift 2 ;;
-    -h | --help) sed -n '2,11p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h | --help) sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) ds_die "unknown argument: $1" ;;
   esac
 done
@@ -39,7 +44,15 @@ fail() { CHECKS=$((CHECKS + 1)); FAILS=$((FAILS + 1)); printf 'FAIL %s\n' "$*"; 
 # Temporary files live under the git-ignored datasets/downloads/ (never the system temp directory).
 mkdir -p "$DS_REPO_ROOT/datasets/downloads"
 TMP="$(mktemp -d "$DS_REPO_ROOT/datasets/downloads/.validate.XXXXXX")"
-cleanup() { rm -rf -- "$TMP"; }
+CLEAN_LINKS=()
+CLEAN_DIRS=()
+cleanup() {
+  local x
+  # Links first (rm -f removes a symlink or junction itself, never its target), then directories.
+  for x in ${CLEAN_LINKS[@]+"${CLEAN_LINKS[@]}"}; do rm -f -- "$x"; done
+  for x in ${CLEAN_DIRS[@]+"${CLEAN_DIRS[@]}"}; do rm -rf -- "$x"; done
+  rm -rf -- "$TMP"
+}
 trap cleanup EXIT
 if command -v git >/dev/null 2>&1 && git -C "$DS_REPO_ROOT" rev-parse --git-dir >/dev/null 2>&1; then
   git -C "$DS_REPO_ROOT" check-ignore -q --no-index "${TMP#"$DS_REPO_ROOT"/}/probe" \
@@ -1158,7 +1171,7 @@ M="$(mutant slice-no-dedupe)"
 sed -i 's/^        if doi in seen:$/        if False:/' "$M/subset_tools.py"
 expect_prop violated "duplicate DOIs no longer skipped in the slice" prop_slice_rule "$M"
 M="$(mutant line-based-dblp-extract)"
-sed -i 's/^    for _tag, _attrs, rec in iter_dblp_records(args.input):$/    for rec in iter_lines_tolerant(args.input):/' "$M/sample_tools.py"
+sed -i 's/^            for tag, attrs, rec in iter_dblp_records(args.input, counters):$/            for tag, attrs, rec in (("article", b"", ln.rstrip(b"\\n")) for ln in iter_lines_tolerant(args.input)):/' "$M/sample_tools.py"
 expect_prop violated "make-samples DBLP extraction reverted to one record per line" prop_make_samples_glued_records "$M"
 M="$(mutant orcid-raw)"
 sed -i 's/^    record = sample_tools.minimize_orcid_root(root)$/    record = {"orcid": args.orcid, "raw": raw.decode("utf-8")}/' "$M/subset_tools.py"
@@ -1166,6 +1179,338 @@ expect_prop violated "raw ORCID response stored instead of the allowlist" prop_o
 M="$(mutant too-large-retried)"
 sed -i 's/if \[ "\$rc" = 2 \]; then state=error-too-large; break; fi/if [ "$rc" = 2 ]; then state=error-retryable; fi/' "$M/subset_lib.sh"
 expect_prop violated "oversized responses retried" prop_too_large_not_retried "$M"
+
+# ------------------------------------------------------------------ 10. DBLP XML record slices (Phase 4, chunk A)
+# make-samples.sh --dataset dblp --key-prefix: several prefixes, record caps by resolved output
+# location, and well-formed output. Each property takes a scripts directory; for a mutant the data
+# folder is the mutant tree's own datasets/downloads/ (sample_tools.py derives it from its location).
+# Fixture: 1300 synthetic records in 6-record cycles, some glued on one line:
+#   i%6=0 article journals/syn/r<i> (doi.org ee)   1 inproceedings conf/syn/r<i>   2 book books/syn/r<i>
+#   (title text 'key="journals/fake"')   3 article journalsx/syn/r<i>   4 www homepages/syn/r<i>
+#   5 proceedings conf/syn/r<i> (editor only, dx.doi.org ee). Records of cycle k carry k%6 authors,
+#   each with the DTD entity &auml;; the first author has an orcid attribute (synthetic iD).
+FX10="$TMP/xml-slice-fixtures"
+mkdir -p "$FX10/in"
+awk 'BEGIN {
+  printf "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>\n<!DOCTYPE dblp SYSTEM \"dblp.dtd\">\n<dblp>\n"
+  for (i = 0; i < 1300; i++) {
+    c = i % 6; na = int(i / 6) % 6; a = ""
+    for (j = 0; j < na; j++) a = a (j == 0 ? "<author orcid=\"0000-0000-0000-1012\">" : "<author>") "S" j " M&auml;ller</author>"
+    if (c == 0) printf "<article mdate=\"2020-01-01\" key=\"journals/syn/r%d\">%s<title>T%d.</title><year>2020</year><ee>https://doi.org/10.5555/syn.j%d</ee></article>", i, a, i, i
+    else if (c == 1) printf "<inproceedings mdate=\"2020-01-01\" key=\"conf/syn/r%d\">%s<title>T%d.</title><year>2021</year></inproceedings>\n", i, a, i
+    else if (c == 2) printf "<book mdate=\"2020-01-01\" key=\"books/syn/r%d\">%s<title>key=\"journals/fake\"</title></book>\n", i, a
+    else if (c == 3) printf "<article mdate=\"2020-01-01\" key=\"journalsx/syn/r%d\">%s<title>T%d.</title></article>", i, a, i
+    else if (c == 4) printf "<www mdate=\"2020-01-01\" key=\"homepages/syn/r%d\">%s<title>Home Page</title></www>\n", i, a
+    else printf "<proceedings mdate=\"2020-01-01\" key=\"conf/syn/r%d\"><editor>E</editor><title>P%d.</title><ee type=\"oa\">https://dx.doi.org/10.5555/syn.p%d</ee></proceedings>\n", i, i, i
+  }
+  printf "</dblp>\n"
+}' | gzip -n -c > "$FX10/in/dblp.xml.gz"
+printf '<!-- synthetic stub of dblp.dtd for offline tests -->\n<!ENTITY auml "&#228;">\n' > "$FX10/in/dblp.dtd"
+FX10_IN="$FX10/in/dblp.xml.gz"
+
+# Junction or symlink targets: a directory outside every data folder, under git-ignored datasets/cache/.
+if [ ! -d "$DS_REPO_ROOT/datasets/cache" ]; then
+  mkdir -p "$DS_REPO_ROOT/datasets/cache"
+  CLEAN_DIRS+=("$DS_REPO_ROOT/datasets/cache")
+fi
+JT10="$(mktemp -d "$DS_REPO_ROOT/datasets/cache/.validate-ms10.XXXXXX")"
+CLEAN_DIRS+=("$JT10")
+mk_dirlink() {
+  # mk_dirlink <link> <existing directory>: a symlink, or on Windows a junction; 1 if impossible.
+  if MSYS=winsymlinks:nativestrict ln -s "$2" "$1" 2>/dev/null && [ -L "$1" ]; then CLEAN_LINKS+=("$1"); return 0; fi
+  if command -v cmd >/dev/null 2>&1 && command -v cygpath >/dev/null 2>&1; then
+    if cmd //c "mklink /J $(cygpath -w "$1") $(cygpath -w "$2")" > /dev/null 2>&1 && [ -L "$1" ]; then
+      CLEAN_LINKS+=("$1"); return 0
+    fi
+  fi
+  return 1
+}
+short_of() {
+  # short_of <existing directory>: its Windows 8.3 spelling (forward slashes) when it differs, else nothing.
+  command -v cmd >/dev/null 2>&1 && command -v cygpath >/dev/null 2>&1 || return 0
+  local w s
+  w="$(cygpath -w "$1")"
+  s="$(cmd //c "for %I in ($w) do @echo %~sI" 2>/dev/null | tr -d '\r' | head -n1)"
+  if [ -n "$s" ] && [ "$(ds_lower "$s")" != "$(ds_lower "$w")" ]; then cygpath -m "$s"; fi
+}
+LINK_OK=0
+if mk_dirlink "$TMP/link-probe" "$JT10"; then LINK_OK=1; else printf 'INFO section 10 symlink/junction cases skipped: this system cannot create one\n'; fi
+WIN=0
+command -v cygpath >/dev/null 2>&1 && WIN=1
+
+tree_root() { (cd "$1/../.." && pwd); }
+ms_data_dir() {
+  # ms_data_dir <scripts dir>: a fresh directory inside the data folder served by <scripts dir>.
+  local base
+  if [ "$1" = "$SCRIPTS_DIR" ]; then base="$TMP/ms10"; else base="$(tree_root "$1")/datasets/downloads/ms10"; fi
+  mkdir -p "$base"
+  mktemp -d "$base/r.XXXXXX"
+}
+ms_run() {
+  # ms_run <scripts dir> [make-samples.sh args...]: offline run; sets MS_RC (99 = network tool called).
+  local sd="$1"
+  shift
+  MS_RC=0
+  : > "$TMP/network-calls"
+  PATH="$TMP/bin:$PATH" SCHOLARCHAIN_DATASETS_DIR="$TMP/downloads" bash "$sd/make-samples.sh" "$@" > "$TMP/ms.out" 2>&1 || MS_RC=$?
+  [ ! -s "$TMP/network-calls" ] || MS_RC=99
+}
+xml_ok() {
+  # xml_ok <file> <records> <prefix csv>: strict parse with the real checker (not the mutant's).
+  "${DS_PY[@]}" -I "$SCRIPTS_DIR/sample_tools.py" dblp-check-xml --path "$1" --records "$2" --key-prefixes "$3" > "$TMP/chk.out" 2>&1
+}
+keys_of() { grep -oE '<(article|inproceedings|proceedings|book|www) [^>]*key="[^"]*"' "$1" | sed 's/.*key="//; s/"$//' | tr '\n' ' '; }
+prov_has() { grep -qxF -- "$2" "$1.provenance"; }
+
+prop_prefix_filter() {
+  # <scripts dir>: '--key-prefix journals/,conf/' keeps exactly the journals/ and conf/ records in
+  # document order (journalsx/, books/ with key-like title text, and homepages/ are not kept), the
+  # repeatable form writes identical bytes, and the provenance counts records per prefix.
+  local d want got
+  d="$(ms_data_dir "$1")"
+  ms_run "$1" --dataset dblp --in "$FX10_IN" --n 7 --key-prefix journals/,conf/ --out "$d/comma/s.xml"
+  [ "$MS_RC" = 0 ] || { PROP_MSG="comma form exit $MS_RC: $(tail -n1 "$TMP/ms.out")"; return 1; }
+  want="journals/syn/r0 conf/syn/r1 conf/syn/r5 journals/syn/r6 conf/syn/r7 conf/syn/r11 journals/syn/r12 "
+  got="$(keys_of "$d/comma/s.xml")"
+  [ "$got" = "$want" ] || { PROP_MSG="comma form kept: $got"; return 1; }
+  ms_run "$1" --dataset dblp --in "$FX10_IN" --n 7 --key-prefix journals/ --key-prefix conf/ --out "$d/repeat/s.xml"
+  [ "$MS_RC" = 0 ] && cmp -s "$d/comma/s.xml" "$d/repeat/s.xml" \
+    || { PROP_MSG="repeatable form (exit $MS_RC) differs from the comma form: $(keys_of "$d/repeat/s.xml" 2>/dev/null)"; return 1; }
+  prov_has "$d/comma/s.xml" 'key_prefixes=journals/,conf/' && prov_has "$d/comma/s.xml" 'kept_by_prefix.journals/=3' \
+    && prov_has "$d/comma/s.xml" 'kept_by_prefix.conf/=4' && prov_has "$d/comma/s.xml" 'records_scanned=13' \
+    || { PROP_MSG="provenance counters: $(grep -E '^(key_prefixes|kept_by_prefix|records_scanned)' "$d/comma/s.xml.provenance" | tr '\n' ' ')"; return 1; }
+  ms_run "$1" --dataset dblp --in "$FX10_IN" --n 3 --key-prefix journals/ --out "$d/one/s.xml"
+  got="$(keys_of "$d/one/s.xml")"
+  [ "$MS_RC" = 0 ] && [ "$got" = "journals/syn/r0 journals/syn/r6 journals/syn/r12 " ] \
+    || { PROP_MSG="single prefix journals/ kept: $got"; return 1; }
+}
+prop_prefix_refusals() {
+  # <scripts dir>: malformed, empty, duplicate, and non-DBLP prefix options are refused offline,
+  # with no output written.
+  local d bad
+  d="$(ms_data_dir "$1")"
+  for bad in 'journals/,,conf/' ',journals/' 'journals/,' 'a b/' 'journals/"' "$(printf 'x%.0s' {1..65})"; do
+    ms_run "$1" --dataset dblp --in "$FX10_IN" --n 3 --key-prefix "$bad" --out "$d/bad.xml"
+    [ "$MS_RC" != 0 ] && [ "$MS_RC" != 99 ] && [ ! -e "$d/bad.xml" ] || { PROP_MSG="accepted --key-prefix '$bad'"; return 1; }
+  done
+  ms_run "$1" --dataset dblp --in "$FX10_IN" --n 3 --key-prefix conf/ --key-prefix journals/,conf/ --out "$d/bad.xml"
+  [ "$MS_RC" != 0 ] && grep -q 'duplicate' "$TMP/ms.out" && [ ! -e "$d/bad.xml" ] || { PROP_MSG="accepted a duplicate prefix"; return 1; }
+  ms_run "$1" --dataset crossref --in "$SAMPLES_DIR/crossref/synthetic-crossref-works.jsonl" --n 3 --key-prefix conf/ --out "$d/bad.jsonl"
+  [ "$MS_RC" != 0 ] && [ ! -e "$d/bad.jsonl" ] || { PROP_MSG="accepted --key-prefix for crossref"; return 1; }
+}
+cap_refused_case() {
+  # cap_refused_case <scripts dir> <description> <--out> <path that must not appear> [n]: make-samples.sh
+  # must refuse in the shell guard (its own message) before creating anything.
+  local n="${5:-501}"
+  rm -rf -- "$4"
+  ms_run "$1" --dataset dblp --in "$FX10_IN" --n "$n" --key-prefix journals/,conf/ --out "$3"
+  if [ -e "$4" ]; then rm -rf -- "$4"; PROP_MSG="$2: created $4"; return 1; fi
+  [ "$MS_RC" != 0 ] && [ "$MS_RC" != 99 ] && grep -qE 'requires the output inside|refusing to write into datasets/samples' "$TMP/ms.out" \
+    || { PROP_MSG="$2: exit $MS_RC, not refused by the shell guard: $(tail -n1 "$TMP/ms.out")"; return 1; }
+}
+prop_cap_shell() {
+  # <scripts dir>: --n 501 is refused by the shell guard for every output outside the data folder.
+  local R d s
+  R="$(tree_root "$1")"
+  d="$(ms_data_dir "$1")"
+  cap_refused_case "$1" "datasets/cache (ignored, not the data folder)" "$R/datasets/cache/ms10-cache/s.xml" "$R/datasets/cache/ms10-cache" || return 1
+  cap_refused_case "$1" "'..' out of the data folder" "$R/datasets/downloads/../ms10-dotdot/s.xml" "$R/datasets/ms10-dotdot" || return 1
+  cap_refused_case "$1" "deep '..' from inside the data folder" "$R/datasets/downloads/a/b/../../../ms10-deep/s.xml" "$R/datasets/ms10-deep" || return 1
+  cap_refused_case "$1" "a sibling with the same name prefix" "$R/datasets/downloads-ms10/s.xml" "$R/datasets/downloads-ms10" || return 1
+  cap_refused_case "$1" "the repository root" "$R/ms10-root/s.xml" "$R/ms10-root" || return 1
+  cap_refused_case "$1" "datasets/samples" "$R/datasets/samples/dblp/ms10-samples/s.xml" "$R/datasets/samples/dblp/ms10-samples" 3 || return 1
+  if [ "$LINK_OK" = 1 ]; then
+    mk_dirlink "$d/jn" "$JT10" || { PROP_MSG="could not create a link"; return 1; }
+    cap_refused_case "$1" "a link inside the data folder to a directory outside it" "$d/jn/ms10-link/s.xml" "$JT10/ms10-link" || return 1
+  fi
+  if [ "$WIN" = 1 ]; then
+    local tdir="/tmp/ms10-$$-$RANDOM"
+    cap_refused_case "$1" "the /tmp mount spelling (outside the repository)" "$tdir/s.xml" "$tdir" || return 1
+    s="$(short_of "$R")"
+    if [ -n "$s" ]; then
+      cap_refused_case "$1" "an 8.3 short-name spelling of datasets/cache" "$s/datasets/cache/ms10-short/s.xml" "$R/datasets/cache/ms10-short" || return 1
+      cap_refused_case "$1" "an 8.3 short-name spelling of datasets/samples" "$s/datasets/samples/dblp/ms10-short/s.xml" "$R/datasets/samples/dblp/ms10-short" 3 || return 1
+    fi
+  fi
+}
+py_refused_case() {
+  # py_refused_case <scripts dir> <description> <--out> <expected message> [n]: sample_tools.py on its
+  # own (no shell guard) refuses with its own message.
+  # On Windows, MSYS converts a /c/... argument for a native program with symlinks and junctions
+  # already resolved (so does cygpath), which would hide a lexical-path defect in Python. The
+  # drive form C:/... is built by hand and passed through unchanged.
+  local rc=0 out="$3"
+  if [ "$WIN" = 1 ] && [[ "$out" =~ ^/([A-Za-z])/(.*)$ ]]; then
+    out="$(printf '%s' "${BASH_REMATCH[1]}" | tr '[:lower:]' '[:upper:]'):/${BASH_REMATCH[2]}"
+  fi
+  "${DS_PY[@]}" -I "$1/sample_tools.py" dblp-extract --in "$FX10_IN" --n "${5:-501}" --out "$out" > "$TMP/py10.out" 2>&1 || rc=$?
+  [ "$rc" != 0 ] && grep -qF -- "$4" "$TMP/py10.out" || { PROP_MSG="$2: exit $rc: $(tail -n1 "$TMP/py10.out")"; return 1; }
+}
+prop_cap_python() {
+  # <scripts dir>: the Python guard follows the real path (realpath), independently of the shell.
+  local R d
+  R="$(tree_root "$1")"
+  d="$(ms_data_dir "$1")"
+  py_refused_case "$1" "py: datasets/cache" "$R/datasets/cache/ms10-py/s.xml" "allowed only when the output resolves" || return 1
+  py_refused_case "$1" "py: '..' out of the data folder" "$R/datasets/downloads/a/../../ms10-py/s.xml" "allowed only when the output resolves" || return 1
+  py_refused_case "$1" "py: datasets/samples (n=3)" "$R/datasets/samples/dblp/ms10-py/s.xml" "resolves into datasets/samples" 3 || return 1
+  if [ "$LINK_OK" = 1 ]; then
+    mk_dirlink "$d/jn" "$JT10" || { PROP_MSG="could not create a link"; return 1; }
+    py_refused_case "$1" "py: a link inside the data folder to a directory outside it" "$d/jn/s.xml" "allowed only when the output resolves" || return 1
+    mk_dirlink "$d/jns" "$R/datasets/samples" || { PROP_MSG="could not create a link"; return 1; }
+    py_refused_case "$1" "py: a link inside the data folder to datasets/samples (n=3)" "$d/jns/ms10-py-absent/x.xml" "resolves into datasets/samples" 3 || return 1
+  fi
+  if [ "$WIN" = 1 ]; then
+    py_refused_case "$1" "py: the /tmp mount spelling" "$(cygpath -am /tmp)/ms10-py-$$.xml" "allowed only when the output resolves" || return 1
+  fi
+}
+prop_cap_inside() {
+  # <scripts dir>: inside the data folder --n 600 writes 600 records with record_cap_applied=20000,
+  # also when spelled with backslashes, upper case, or an 8.3 short name (Windows); --n 20001 is
+  # refused there; non-DBLP datasets stay at 500 there.
+  local d R s rel
+  d="$(ms_data_dir "$1")"
+  R="$(tree_root "$1")"
+  ms_run "$1" --dataset dblp --in "$FX10_IN" --n 600 --key-prefix journals/,conf/ --out "$d/in/s.xml"
+  [ "$MS_RC" = 0 ] && xml_ok "$d/in/s.xml" 600 "journals/,conf/" && prov_has "$d/in/s.xml" 'record_cap_applied=20000' \
+    || { PROP_MSG="--n 600 inside: exit $MS_RC $(tail -n1 "$TMP/ms.out") $(tail -n1 "$TMP/chk.out")"; return 1; }
+  if [ "$WIN" = 1 ]; then
+    ms_run "$1" --dataset dblp --in "$FX10_IN" --n 600 --out "$(cygpath -w "$d" | tr '[:lower:]' '[:upper:]')\\WIN\\s.xml"
+    [ "$MS_RC" = 0 ] && [ -f "$d/WIN/s.xml" ] || { PROP_MSG="backslash upper-case spelling inside refused: $(tail -n1 "$TMP/ms.out")"; return 1; }
+    s="$(short_of "$R")"
+    rel="${d#"$R"/}"
+    if [ -n "$s" ]; then
+      ms_run "$1" --dataset dblp --in "$FX10_IN" --n 600 --out "$s/$rel/short/s.xml"
+      [ "$MS_RC" = 0 ] && [ -f "$d/short/s.xml" ] || { PROP_MSG="short-name spelling inside refused: $(tail -n1 "$TMP/ms.out")"; return 1; }
+    fi
+  fi
+  ms_run "$1" --dataset dblp --in "$FX10_IN" --n 20001 --out "$d/big/s.xml"
+  [ "$MS_RC" != 0 ] && [ ! -e "$d/big" ] || { PROP_MSG="--n 20001 inside the data folder was accepted"; return 1; }
+  "${DS_PY[@]}" -I "$1/sample_tools.py" dblp-extract --in "$FX10_IN" --n 20001 --out "$d/big.xml" > "$TMP/py10.out" 2>&1 \
+    && { PROP_MSG="sample_tools.py accepted --n 20001"; return 1; }
+  ms_run "$1" --dataset crossref --in "$SAMPLES_DIR/crossref/synthetic-crossref-works.jsonl" --n 600 --out "$d/c.jsonl"
+  [ "$MS_RC" != 0 ] && grep -q 'between 1 and 500 for --dataset crossref' "$TMP/ms.out" || { PROP_MSG="crossref --n 600 inside accepted"; return 1; }
+}
+prop_well_formed() {
+  # <scripts dir>: the slice is a DBLP document that a strict parser reads with the DTD copied
+  # beside it; the provenance carries source SHA-256 and the author, DOI, and type counters; the
+  # whole fixture without prefixes ends at end-of-input with 1300 records.
+  local d
+  d="$(ms_data_dir "$1")"
+  ms_run "$1" --dataset dblp --in "$FX10_IN" --n 600 --key-prefix journals/,conf/ --out "$d/wf/dblp.xml"
+  [ "$MS_RC" = 0 ] || { PROP_MSG="exit $MS_RC: $(tail -n1 "$TMP/ms.out")"; return 1; }
+  [ "$(sed -n 2p "$d/wf/dblp.xml")" = '<!DOCTYPE dblp SYSTEM "dblp.dtd">' ] || { PROP_MSG="line 2 is not the DBLP DOCTYPE"; return 1; }
+  cmp -s "$d/wf/dblp.dtd" "$FX10/in/dblp.dtd" || { PROP_MSG="dblp.dtd was not copied beside the output"; return 1; }
+  xml_ok "$d/wf/dblp.xml" 600 "journals/,conf/" || { PROP_MSG="strict parse: $(tail -n1 "$TMP/chk.out")"; return 1; }
+  local p
+  for p in "source_sha256=$(ds_sha256 "$FX10_IN")" "dtd_sha256=$(ds_sha256 "$FX10/in/dblp.dtd")" records_kept=600 \
+    records_scanned=1200 stop_reason=n-reached kept_by_type.article=200 kept_by_type.inproceedings=200 \
+    kept_by_type.proceedings=200 records_with_doi_ee=400 max_authors_per_record=5 records_with_authors.0=268 \
+    records_with_authors.1=68 records_with_authors.2=66 records_with_authors.3=66 records_with_authors.4plus=132; do
+    prov_has "$d/wf/dblp.xml" "$p" || { PROP_MSG="provenance lacks $p"; return 1; }
+  done
+  ms_run "$1" --dataset dblp --in "$FX10_IN" --n 2000 --out "$d/all/dblp.xml"
+  [ "$MS_RC" = 0 ] && xml_ok "$d/all/dblp.xml" 1300 "" && prov_has "$d/all/dblp.xml" stop_reason=end-of-input \
+    && prov_has "$d/all/dblp.xml" key_prefixes=any || { PROP_MSG="whole fixture: exit $MS_RC $(tail -n1 "$TMP/chk.out")"; return 1; }
+}
+prop_check_xml_rejects() {
+  # <scripts dir>: dblp-check-xml accepts a good document and rejects each planted malformation.
+  local c="$TMP/chk10" ok rc hdr='<?xml version="1.0" encoding="ISO-8859-1"?>' dt='<!DOCTYPE dblp SYSTEM "dblp.dtd">'
+  mkdir -p "$c"
+  cp "$FX10/in/dblp.dtd" "$c/dblp.dtd"
+  # Literal strings only: bash 5.2 ${var/pat/rep} inserts the match for '&' in rep.
+  local rec='<article mdate="2020-01-01" key="journals/syn/a"><author>M&auml;ller</author><title>T.</title></article>'
+  local rec_undef='<article mdate="2020-01-01" key="journals/syn/a"><author>M&bogus;ller</author><title>T.</title></article>'
+  local rec_books='<article mdate="2020-01-01" key="books/syn/a"><author>M&auml;ller</author><title>T.</title></article>'
+  printf '%s\n%s\n<dblp>\n%s\n</dblp>\n' "$hdr" "$dt" "$rec" > "$c/good.xml"
+  printf '%s\n%s\n<dblp>\n%s\n' "$hdr" "$dt" "$rec" > "$c/unclosed.xml"
+  printf '%s\n%s\n<dblp>\n%s\n</dblp>\n' "$hdr" "$dt" "$rec_undef" > "$c/undefined-entity.xml"
+  grep -qF 'M&bogus;ller' "$c/undefined-entity.xml" || { PROP_MSG="fixture undefined-entity.xml was not built"; return 1; }
+  printf '%s\n<!DOCTYPE dblpx SYSTEM "dblp.dtd">\n<dblpx>\n%s\n</dblpx>\n' "$hdr" "$rec" > "$c/wrong-root.xml"
+  printf '%s\n%s\n<dblp>\n%s\n</dblp>\n' "$hdr" "$dt" "$rec_books" > "$c/wrong-prefix.xml"
+  printf '%s\n%s\n<dblp>\n%s\n%s\n</dblp>\n' "$hdr" "$dt" "$rec" "$rec" > "$c/duplicate-key.xml"
+  printf '%s\n<!DOCTYPE dblp SYSTEM "dblp.dtd" [<!ENTITY x "y">]>\n<dblp>\n%s\n</dblp>\n' "$hdr" "$rec" > "$c/internal-subset.xml"
+  printf '%s\n<dblp>\n%s\n</dblp>\n' "$hdr" "$rec" > "$c/no-doctype.xml"
+  printf '%s\n<!DOCTYPE dblp SYSTEM "other.dtd">\n<dblp>\n%s\n</dblp>\n' "$hdr" "$rec" > "$c/other-dtd.xml"
+  printf '<?xml version="1.0" encoding="UTF-8"?>\n%s\n<dblp>\n%s\n</dblp>\n' "$dt" "$rec" > "$c/wrong-encoding.xml"
+  "${DS_PY[@]}" -I "$1/sample_tools.py" dblp-check-xml --path "$c/good.xml" --records 1 --key-prefixes journals/ > "$TMP/chk.out" 2>&1 \
+    || { PROP_MSG="good document rejected: $(tail -n1 "$TMP/chk.out")"; return 1; }
+  "${DS_PY[@]}" -I "$1/sample_tools.py" dblp-check-xml --path "$c/good.xml" --records 2 > /dev/null 2>&1 \
+    && { PROP_MSG="record count mismatch accepted"; return 1; }
+  for ok in unclosed undefined-entity wrong-root wrong-prefix duplicate-key internal-subset no-doctype other-dtd wrong-encoding; do
+    rc=0
+    "${DS_PY[@]}" -I "$1/sample_tools.py" dblp-check-xml --path "$c/$ok.xml" --key-prefixes journals/ > "$TMP/chk.out" 2>&1 || rc=$?
+    [ "$rc" = 1 ] && grep -q '^FAIL' "$TMP/chk.out" || { PROP_MSG="$ok.xml: exit $rc (expected FAIL): $(tail -n1 "$TMP/chk.out")"; return 1; }
+  done
+}
+
+expect_prop holds "slice: several key prefixes (comma and repeatable forms) filter exactly, in document order" prop_prefix_filter "$SCRIPTS_DIR"
+expect_prop holds "slice: malformed, empty, duplicate, and non-DBLP key prefixes are refused" prop_prefix_refusals "$SCRIPTS_DIR"
+expect_prop holds "slice: --n above 500 refused by the shell guard outside the data folder (cache, '..', sibling, repo root, samples, link, /tmp, short name)" prop_cap_shell "$SCRIPTS_DIR"
+expect_prop holds "slice: sample_tools.py refuses --n above 500 outside the data folder by real path (independent of the shell)" prop_cap_python "$SCRIPTS_DIR"
+expect_prop holds "slice: the 20000 cap applies inside datasets/downloads/ only (and to any spelling of it); 20001 and non-DBLP above 500 refused" prop_cap_inside "$SCRIPTS_DIR"
+expect_prop holds "slice: output is well-formed DBLP XML (strict parse with the copied DTD) with complete provenance counters" prop_well_formed "$SCRIPTS_DIR"
+expect_prop holds "slice: dblp-check-xml rejects unclosed, undefined-entity, wrong-root, wrong-prefix, duplicate, internal-subset, no-DOCTYPE, other-DTD, wrong-encoding documents" prop_check_xml_rejects "$SCRIPTS_DIR"
+if [ "$(gzip -dc "$FX10_IN" | grep -c '</article><inproceedings\|</article><article')" -ge 1 ]; then
+  pass "slice fixture glues records on one line (as in the real dump)"
+else
+  fail "slice fixture does not glue records on one line"
+fi
+
+# Planted defects for section 10.
+M="$(mutant prefix-first-only)"
+sed -i 's/hit = next((p for p in prefixes if key.startswith(p)), None)/hit = next((p for p in prefixes[:1] if key.startswith(p)), None)/' "$M/sample_tools.py"
+expect_prop violated "only the first key prefix is used" prop_prefix_filter "$M"
+M="$(mutant prefix-repeat-overwrites)"
+sed -i 's/--key-prefix) PREFIX_ARGS+=(/--key-prefix) PREFIX_ARGS=(/' "$M/make-samples.sh"
+expect_prop violated "a repeated --key-prefix replaces the earlier one" prop_prefix_filter "$M"
+M="$(mutant prefix-boundary)"
+sed -i 's/hit = next((p for p in prefixes if key.startswith(p)), None)/hit = next((p for p in prefixes if key.startswith(p.rstrip("\/"))), None)/' "$M/sample_tools.py"
+expect_prop violated "prefix compared without its trailing slash (journalsx/ kept)" prop_prefix_filter "$M"
+M="$(mutant prefix-unvalidated)"
+sed -i 's/^  \[\[ "\$v" =~ .*$/  true \\/' "$M/make-samples.sh"
+sed -i 's/^    for p in prefixes:$/    for p in []:/; s/^    if len(set(prefixes)) != len(prefixes):$/    if False:/' "$M/sample_tools.py"
+sed -i 's/^      \[ "\$q" != "\$p" \] || ds_die "duplicate --key-prefix .*$/      :/' "$M/make-samples.sh"
+expect_prop violated "prefix validation and duplicate check removed (shell and Python)" prop_prefix_refusals "$M"
+M="$(mutant shell-cap-anywhere)"
+sed -i 's/^IN_DATA_DIR=0$/IN_DATA_DIR=1/' "$M/make-samples.sh"
+expect_prop violated "shell guard: high cap granted outside the data folder" prop_cap_shell "$M"
+if [ "$LINK_OK" = 1 ]; then
+  M="$(mutant shell-lexical-path)"
+  sed -i 's/head="\$(cd -P "\$head" .. pwd -P)"/head="$(cd "$head" \&\& pwd -L)"/' "$M/lib.sh"
+  expect_prop violated "shell guard: links not resolved (logical path)" prop_cap_shell "$M"
+  M="$(mutant python-lexical-path)"
+  sed -i 's/return os.path.normcase(os.path.realpath(path))/return os.path.normcase(os.path.abspath(path))/' "$M/sample_tools.py"
+  expect_prop violated "Python guard: links not resolved (abspath instead of realpath)" prop_cap_python "$M"
+fi
+M="$(mutant python-cap-anywhere)"
+sed -i 's/^    if n > MAX_SAMPLE_RECORDS and not path_is_under(out, DATA_DIR):$/    if False:/' "$M/sample_tools.py"
+expect_prop violated "Python guard: high cap granted outside the data folder" prop_cap_python "$M"
+M="$(mutant python-samples-unguarded)"
+sed -i 's/^    if path_is_under(out, SAMPLES_DIR) or _real(out) == _real(SAMPLES_DIR):$/    if False:/' "$M/sample_tools.py"
+expect_prop violated "Python guard: datasets/samples no longer refused" prop_cap_python "$M"
+M="$(mutant ceiling-raised)"
+sed -i 's/^DBLP_DATA_DIR_CAP=20000$/DBLP_DATA_DIR_CAP=999999/' "$M/make-samples.sh"
+sed -i 's/^DBLP_DATA_DIR_MAX_RECORDS = 20000$/DBLP_DATA_DIR_MAX_RECORDS = 999999/' "$M/sample_tools.py"
+expect_prop violated "data-folder ceiling raised to 999999 (shell and Python)" prop_cap_inside "$M"
+M="$(mutant high-cap-never)"
+sed -i 's/^DBLP_DATA_DIR_CAP=20000$/DBLP_DATA_DIR_CAP=500/' "$M/make-samples.sh"
+expect_prop violated "high cap never applies inside the data folder" prop_cap_inside "$M"
+M="$(mutant no-footer)"
+sed -i 's/^            out.write(DBLP_XML_FOOTER)$/            pass/' "$M/sample_tools.py"
+expect_prop violated "closing </dblp> not written" prop_well_formed "$M"
+M="$(mutant no-doctype)"
+sed -i '/^    b.<?xml version/ s#<!DOCTYPE dblp SYSTEM "dblp.dtd">\\n##' "$M/sample_tools.py"
+expect_prop violated "DOCTYPE line not written" prop_well_formed "$M"
+M="$(mutant no-dtd-copy)"
+sed -i 's/^      cp "\$DTD_SRC" "\$DTD_DST.tmp" && mv -f "\$DTD_DST.tmp" "\$DTD_DST"$/      :/' "$M/make-samples.sh"
+expect_prop violated "dblp.dtd not copied beside the output" prop_well_formed "$M"
+M="$(mutant author-count)"
+sed -i 's/^DBLP_AUTHOR_RE = re.compile(rb"<author\[\\s>\]")$/DBLP_AUTHOR_RE = re.compile(rb"<author>")/' "$M/sample_tools.py"
+expect_prop violated "author counter misses <author orcid=...> elements" prop_well_formed "$M"
+M="$(mutant check-skips-entities)"
+sed -i 's/^    parser.SkippedEntityHandler = skipped$/    pass/' "$M/sample_tools.py"
+expect_prop violated "checker accepts entities the DTD does not define" prop_check_xml_rejects "$M"
 
 printf '\n%s checks, %s failed\n' "$CHECKS" "$FAILS"
 [ "$FAILS" = 0 ]

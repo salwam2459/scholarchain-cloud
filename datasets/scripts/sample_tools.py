@@ -7,8 +7,12 @@ It uses only the Python standard library and must be run in isolated mode (pytho
 Subcommands
   check-sample     Validate one committed synthetic sample (format, record count, synthetic markers).
   orcid-checksum   Verify ISO 7064 MOD 11-2 check digits of ORCID iDs.
-  dblp-extract     Copy the first N complete records from a local (possibly truncated) DBLP XML
-                   or XML.GZ file into a small XML file.
+  dblp-extract     Copy the first N complete records (optionally only those whose dblp key starts
+                   with one of several prefixes) from a local (possibly truncated) DBLP XML or
+                   XML.GZ file into a well-formed DBLP XML document. N is at most 500, or at most
+                   DBLP_DATA_DIR_MAX_RECORDS when the output really lies under datasets/downloads/.
+  dblp-check-xml   Parse a DBLP XML document with expat, resolving entities only from the dblp.dtd
+                   beside it, and check the root, record elements, keys, and record count.
   jsonl-extract    Copy the first N complete JSON lines from a local (possibly truncated) JSONL or
                    JSONL.GZ file, optionally keeping only allowlisted top-level fields.
   orcid-minimize   Reduce ORCID record XML (directory, .tar, or .tar.gz, possibly truncated) to the
@@ -25,10 +29,21 @@ import os
 import re
 import sys
 import tarfile
+import tempfile
 import xml.etree.ElementTree as ET
+import xml.parsers.expat
 import zlib
 
-MAX_SAMPLE_RECORDS = 500  # hard ceiling for any extracted or committed sample
+MAX_SAMPLE_RECORDS = 500  # hard ceiling for any committed sample and any extract outside the data folder
+# DBLP extracts only: ceiling when the output's real path lies under datasets/downloads/ (git-ignored).
+DBLP_DATA_DIR_MAX_RECORDS = 20000
+DBLP_MAX_KEY_PREFIXES = 16
+DBLP_KEY_PREFIX_RE = re.compile(r"[A-Za-z0-9/_.-]{1,64}")
+# The data folder and the committed samples, derived from this file's own location
+# (<repo>/datasets/scripts/sample_tools.py), never from an argument or the environment.
+_DATASETS_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA_DIR = os.path.join(_DATASETS_DIR, "downloads")
+SAMPLES_DIR = os.path.join(_DATASETS_DIR, "samples")
 SYNTHETIC_MARKER = "SYNTHETIC SAMPLE"
 SYNTHETIC_DOI_PREFIX = "10.5555/"
 SYNTHETIC_ORCID_BLOCK = "0000-0000-0000-"
@@ -475,24 +490,189 @@ def iter_dblp_records(path, counters=None):
         stream.close()
 
 
+def _real(path):
+    """Canonical comparison form: symlinks, junctions, 8.3 short names, and '..' resolved."""
+    return os.path.normcase(os.path.realpath(path))
+
+
+def path_is_under(path, root):
+    p, r = _real(path), _real(root)
+    return p.startswith(r.rstrip(os.sep) + os.sep)
+
+
+def parse_key_prefixes(text):
+    """Comma-separated dblp key prefixes. Empty text means no filter (every record)."""
+    if not text:
+        return []
+    prefixes = text.split(",")
+    if len(prefixes) > DBLP_MAX_KEY_PREFIXES:
+        raise SampleError(f"at most {DBLP_MAX_KEY_PREFIXES} key prefixes, got {len(prefixes)}")
+    for p in prefixes:
+        if not DBLP_KEY_PREFIX_RE.fullmatch(p):
+            raise SampleError(f"key prefix {p!r} must be 1 to 64 of A-Z a-z 0-9 / _ . -")
+    if len(set(prefixes)) != len(prefixes):
+        raise SampleError(f"duplicate key prefix in {text!r}")
+    return prefixes
+
+
+def dblp_extract_limit(n, out):
+    """Second, independent guard (make-samples.sh checks first): the cap follows the real path."""
+    if os.path.islink(out):
+        raise SampleError(f"{out} is a symbolic link; refusing to write through it")
+    if path_is_under(out, SAMPLES_DIR) or _real(out) == _real(SAMPLES_DIR):
+        raise SampleError(f"{out} resolves into datasets/samples/ (committed synthetic samples); refusing")
+    if n < 1 or n > DBLP_DATA_DIR_MAX_RECORDS:
+        raise SampleError(f"record count must be between 1 and {DBLP_DATA_DIR_MAX_RECORDS}, got {n}")
+    if n > MAX_SAMPLE_RECORDS and not path_is_under(out, DATA_DIR):
+        raise SampleError(
+            f"record count {n} is above {MAX_SAMPLE_RECORDS}; that is allowed only when the output resolves "
+            f"under {DATA_DIR} (git-ignored), and {out} resolves to {os.path.realpath(out)}")
+    return n
+
+
+DBLP_KEY_ATTR_RE = re.compile(rb'\skey\s*=\s*"([^"]*)"')
+DBLP_AUTHOR_RE = re.compile(rb"<author[\s>]")
+DBLP_DOI_EE_RE = re.compile(rb"<ee(?:\s[^>]*)?>\s*https?://(?:dx\.)?doi\.org/", re.IGNORECASE)
+DBLP_XML_HEADER = (
+    b'<?xml version="1.0" encoding="ISO-8859-1"?>\n<!DOCTYPE dblp SYSTEM "dblp.dtd">\n'
+    b"<!-- Extracted locally by datasets/scripts/make-samples.sh. NOT for commit without human review. -->\n"
+    b"<dblp>\n"
+)
+DBLP_XML_FOOTER = b"</dblp>\n"
+
+
 def cmd_dblp_extract(args):
-    limit = bounded(args.n)
-    records = []
-    for _tag, _attrs, rec in iter_dblp_records(args.input):
-        records.append(rec + b"\n")
-        if len(records) >= limit:
-            break
-    header = (
-        b'<?xml version="1.0" encoding="ISO-8859-1"?>\n<!DOCTYPE dblp SYSTEM "dblp.dtd">\n'
-        b"<!-- Extracted locally by datasets/scripts/make-samples.sh. NOT for commit without human review. -->\n"
-        b"<dblp>\n"
-    )
-    with open(args.out, "wb") as out:
-        out.write(header)
-        for rec in records:
-            out.write(rec)
-        out.write(b"</dblp>\n")
-    print(f"dblp-extract wrote {len(records)} records to {args.out}")
+    prefixes = parse_key_prefixes(args.key_prefixes)
+    limit = dblp_extract_limit(args.n, args.out)
+    counters = {}
+    scanned = kept = with_doi = max_authors = without_key = 0
+    by_prefix = {p: 0 for p in prefixes}
+    by_type = {}
+    authors_hist = {"0": 0, "1": 0, "2": 0, "3": 0, "4plus": 0}
+    out_dir = os.path.dirname(os.path.abspath(args.out))
+    if not os.path.isdir(out_dir):
+        raise SampleError(f"output directory {out_dir} does not exist")
+    # Write to a fresh temporary file in the output directory (O_EXCL), then rename it over the
+    # output: a symlink planted at the output path is replaced, never written through.
+    fd, tmp = tempfile.mkstemp(prefix=".dblp-extract.", suffix=".tmp", dir=out_dir)
+    stop_reason = "end-of-input"
+    try:
+        with os.fdopen(fd, "wb") as out:
+            out.write(DBLP_XML_HEADER)
+            for tag, attrs, rec in iter_dblp_records(args.input, counters):
+                scanned += 1
+                if prefixes:
+                    m = DBLP_KEY_ATTR_RE.search(attrs)
+                    if m is None:
+                        without_key += 1
+                        continue
+                    key = m.group(1).decode("latin-1")
+                    hit = next((p for p in prefixes if key.startswith(p)), None)
+                    if hit is None:
+                        continue
+                    by_prefix[hit] += 1  # a key matching several prefixes counts for the first one given
+                out.write(rec + b"\n")
+                kept += 1
+                by_type[tag] = by_type.get(tag, 0) + 1
+                n_auth = len(DBLP_AUTHOR_RE.findall(rec))
+                max_authors = max(max_authors, n_auth)
+                authors_hist[str(n_auth) if n_auth < 4 else "4plus"] += 1
+                if DBLP_DOI_EE_RE.search(rec):
+                    with_doi += 1
+                if kept >= limit:
+                    stop_reason = "n-reached"
+                    break
+            out.write(DBLP_XML_FOOTER)
+        os.replace(tmp, args.out)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+    if stop_reason == "end-of-input" and counters.get("truncated_final_record"):
+        stop_reason = "end-of-truncated-input"
+    stats = [
+        ("records_scanned", scanned), ("records_kept", kept), ("stop_reason", stop_reason),
+        ("truncated_final_record", counters.get("truncated_final_record", 0)),
+        ("records_without_key_skipped", without_key),
+        ("records_with_doi_ee", with_doi), ("max_authors_per_record", max_authors),
+    ]
+    stats += [(f"kept_by_prefix.{p}", c) for p, c in by_prefix.items()]
+    stats += [(f"kept_by_type.{t}", by_type[t]) for t in sorted(by_type)]
+    stats += [(f"records_with_authors.{k}", v) for k, v in authors_hist.items()]
+    for k, v in stats:
+        print(f"STAT {k}={v}")
+    print(f"dblp-extract wrote {kept} records (scanned {scanned}) to {args.out}")
+
+
+def cmd_dblp_check_xml(args):
+    """Strict streaming parse. Entities come only from dblp.dtd beside the file; nothing else is
+    loaded (no network, no other external entity). An entity that the DTD does not define fails."""
+    path = args.path
+    dtd = os.path.join(os.path.dirname(os.path.abspath(path)), "dblp.dtd")
+    if not os.path.isfile(dtd):
+        raise SampleError(f"{path}: dblp.dtd not found beside the file; entities cannot be resolved")
+    prefixes = parse_key_prefixes(args.key_prefixes)
+    with open(path, "rb") as fh:
+        head = fh.read(256)
+    if not head.startswith(b'<?xml version="1.0" encoding="ISO-8859-1"?>'):
+        raise SampleError(f"{path}: expected the DBLP XML declaration with ISO-8859-1 encoding")
+    st = {"depth": 0, "root": None, "records": 0, "doctype": None, "keys": set()}
+    parser = xml.parsers.expat.ParserCreate()
+    parser.SetParamEntityParsing(xml.parsers.expat.XML_PARAM_ENTITY_PARSING_ALWAYS)
+
+    def ext_ref(context, base, system_id, public_id):
+        if context is not None or system_id != "dblp.dtd":
+            raise SampleError(f"{path}: external entity {system_id!r} refused (only the dblp.dtd subset is loaded)")
+        sub = parser.ExternalEntityParserCreate(context)
+        with open(dtd, "rb") as dfh:
+            sub.ParseFile(dfh)
+        return 1
+
+    def doctype(name, system_id, public_id, has_internal_subset):
+        if has_internal_subset:
+            raise SampleError(f"{path}: internal DTD subset is not allowed")
+        st["doctype"] = (name, system_id)
+
+    def skipped(name, is_parameter_entity):
+        raise SampleError(f"{path}: entity &{name}; is not defined by dblp.dtd")
+
+    def start(name, attrs):
+        st["depth"] += 1
+        if st["depth"] == 1:
+            st["root"] = name
+        elif st["depth"] == 2:
+            if name not in DBLP_RECORD_TAGS:
+                raise SampleError(f"{path}: unexpected record element {name!r}")
+            key = attrs.get("key")
+            if not key:
+                raise SampleError(f"{path}: a {name} record has no key")
+            if key in st["keys"]:
+                raise SampleError(f"{path}: duplicate record key {key}")
+            st["keys"].add(key)
+            if prefixes and not any(key.startswith(p) for p in prefixes):
+                raise SampleError(f"{path}: record key {key!r} does not start with any of {prefixes}")
+            st["records"] += 1
+
+    def end(name):
+        st["depth"] -= 1
+
+    parser.ExternalEntityRefHandler = ext_ref
+    parser.StartDoctypeDeclHandler = doctype
+    parser.SkippedEntityHandler = skipped
+    parser.StartElementHandler = start
+    parser.EndElementHandler = end
+    try:
+        with open(path, "rb") as fh:
+            parser.ParseFile(fh)
+    except xml.parsers.expat.ExpatError as exc:
+        raise SampleError(f"{path}: XML is not well formed: {exc}")
+    if st["doctype"] != ("dblp", "dblp.dtd"):
+        raise SampleError(f"{path}: expected <!DOCTYPE dblp SYSTEM \"dblp.dtd\">, got {st['doctype']}")
+    if st["root"] != "dblp":
+        raise SampleError(f"{path}: root element is {st['root']!r}, expected 'dblp'")
+    if args.records is not None and st["records"] != args.records:
+        raise SampleError(f"{path}: expected {args.records} records, found {st['records']}")
+    print(f"OK dblp-check-xml {path} records={st['records']} (entities resolved from {dtd})")
 
 
 def cmd_jsonl_extract(args):
@@ -535,6 +715,11 @@ def main(argv=None):
     c = sub.add_parser("orcid-checksum")
     c.add_argument("ids", nargs="+")
     c.set_defaults(fn=cmd_orcid_checksum)
+    c = sub.add_parser("dblp-check-xml")
+    c.add_argument("--path", required=True)
+    c.add_argument("--records", type=int)
+    c.add_argument("--key-prefixes", default="")
+    c.set_defaults(fn=cmd_dblp_check_xml)
     for name, fn in (("dblp-extract", cmd_dblp_extract), ("jsonl-extract", cmd_jsonl_extract), ("orcid-minimize", cmd_orcid_minimize)):
         c = sub.add_parser(name)
         c.add_argument("--in", dest="input", required=True)
@@ -542,6 +727,8 @@ def main(argv=None):
         c.add_argument("--n", type=int, default=200)
         if name == "jsonl-extract":
             c.add_argument("--keep-fields", default="")
+        if name == "dblp-extract":
+            c.add_argument("--key-prefixes", default="")
         c.set_defaults(fn=fn)
     args = p.parse_args(argv)
     try:

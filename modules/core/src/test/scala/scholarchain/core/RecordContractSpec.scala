@@ -26,7 +26,10 @@ final case class RecordCase[A](
 
 object RecordCase {
 
-  /** Every record in the contract: the 20 Phase 3 types plus RunManifest. */
+  /**
+   * Every record in the contract: the 20 Phase 3 types, RunManifest, and the 3 Phase 4
+   * mention-level types.
+   */
   val all: Vector[RecordCase[_]] = {
     import Fixtures._
     Vector(
@@ -50,7 +53,14 @@ object RecordCase {
       RecordCase("QueryPlan", queryPlan, SchemaVersions.QueryPlan),
       RecordCase("AnswerClaim", claim, SchemaVersions.AnswerClaim),
       RecordCase("AnswerResponse", answer, SchemaVersions.AnswerResponse),
-      RecordCase("RunManifest", runManifest, SchemaVersions.RunManifest)
+      RecordCase("RunManifest", runManifest, SchemaVersions.RunManifest),
+      RecordCase(
+        "MentionPublicationTeam",
+        mentionTeam,
+        SchemaVersions.MentionPublicationTeam
+      ),
+      RecordCase("AuthorPaperRecord", authorPaper, SchemaVersions.AuthorPaperRecord),
+      RecordCase("MentionPairCandidate", mentionPair, SchemaVersions.MentionPairCandidate)
     )
   }
 }
@@ -60,11 +70,11 @@ class RecordContractSpec extends AnyFunSuite {
   private def codes(r: Either[Vector[ValidationError], _]): Vector[ValidationCode] =
     r.left.toOption.getOrElse(Vector.empty).map(_.code)
 
-  test("the contract has 21 record types (20 Phase 3 types and RunManifest), distinct schemas") {
-    assert(RecordCase.all.size == 21)
-    assert(RecordCase.all.map(_.name).distinct.size == 21)
-    assert(SchemaVersions.all.size == 21)
-    assert(SchemaVersions.all.map(_.current).distinct.size == 21)
+  test("the contract has 24 record types (21 Phase 3 and 3 Phase 4 mention-level), distinct") {
+    assert(RecordCase.all.size == 24)
+    assert(RecordCase.all.map(_.name).distinct.size == 24)
+    assert(SchemaVersions.all.size == 24)
+    assert(SchemaVersions.all.map(_.current).distinct.size == 24)
     assert(RecordCase.all.map(_.schema).toSet == SchemaVersions.all.toSet)
     RecordCase.all.foreach(c => assert(c.schema.recordType == c.name, c.name))
     SchemaVersions.all.foreach(s => assert(s.accepted.contains(s.current), s.recordType))
@@ -93,6 +103,14 @@ class RecordContractSpec extends AnyFunSuite {
     assert(!ProvenancePolicy.carriesProvenance(SchemaVersions.QueryPlan))
     assert(ProvenancePolicy.carriesProvenance(SchemaVersions.RunManifest))
     assert(ProvenancePolicy.carriesProvenance(SchemaVersions.WorkRecord))
+  }
+
+  test("the Phase 4 mention-level records carry provenance (no new exemption)") {
+    Vector(
+      SchemaVersions.MentionPublicationTeam,
+      SchemaVersions.AuthorPaperRecord,
+      SchemaVersions.MentionPairCandidate
+    ).foreach(s => assert(ProvenancePolicy.carriesProvenance(s), s.recordType))
   }
 
   RecordCase.all.foreach { c =>

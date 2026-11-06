@@ -91,6 +91,7 @@ class DblpExtractJobSpec extends AnyFunSuite with BeforeAndAfterAll {
       DblpExtractJob.WorksDir,
       DblpExtractJob.MentionsDir,
       DblpExtractJob.VenuesDir,
+      DblpExtractJob.LinksDir,
       DblpExtractJob.RejectsDir
     ).flatMap { sub =>
       val d = new Path(r.jobRoot, sub)
@@ -198,7 +199,7 @@ class DblpExtractJobSpec extends AnyFunSuite with BeforeAndAfterAll {
 
     val team = r.report("teamStats")
     assert(team("maxTeamSize").num == 6)
-    assert(team("maxTeamDblpKey").str == "journals/synth/Big23")
+    assert(team("maxTeamSourceRecordId").str == "journals/synth/Big23")
     assert(team("largestPairExpansion").num == 15)
 
     val fs = FileSystem.get(mainConf)
@@ -321,6 +322,49 @@ class DblpExtractJobSpec extends AnyFunSuite with BeforeAndAfterAll {
     val w = Wire.decode[WorkRecord](lines(c, r, DblpExtractJob.WorksDir).head).toOption.get
     assert(w.title == "Ωmega 漢字 𝔘.")
     assert(w.authors.map(_.normalizedName) == Vector("zoe angstrom", "李 小龙"))
+  }
+
+  test("work-links side record: ee, url, record type, publtype, input file, per work ID") {
+    TestSupport.requireHadoopRuntime(this)
+    val links = lines(mainConf, mainRun, DblpExtractJob.LinksDir)
+      .map(l => upickle.default.read[scholarchain.hadoop.dblp.DblpWorkLinks](l))
+    val works = lines(mainConf, mainRun, DblpExtractJob.WorksDir)
+      .map(l => Wire.decode[WorkRecord](l).toOption.get)
+    assert(links.map(_.workId).toSet == works.map(_.workId).toSet)
+    assert(counter(mainRun, "WORK_LINKS_EMITTED") == 7L)
+    val alpha = links.find(_.dblpKey == "journals/synth/Alpha20").get
+    assert(alpha.recordType == "article")
+    assert(alpha.mdate.contains("2020-01-01"))
+    assert(alpha.ees == Vector("https://doi.org/10.0000/SYNTH.Alpha"))
+    assert(alpha.urls == Vector("db/journals/synth/synth1.html#Alpha20"))
+    assert(alpha.inputFiles == Vector(new Path(mainInput.toUri).toString))
+    assert(alpha.provenance.runId == TestSupport.runId())
+    assert(links.find(_.dblpKey == "conf/synth/2021").map(_.recordType).contains("proceedings"))
+  }
+
+  test("several inputs in one run: one snapshot, per-input counters, input files recorded") {
+    TestSupport.requireHadoopRuntime(this)
+    val d = dir("in-multi")
+    val a =
+      writeFile(d, "a.xml", TestSupport.document(TestSupport.mainRecords.take(4)), "ISO-8859-1")
+    val bDir = Files.createDirectories(workDir.resolve("in-multi-dir"))
+    writeFile(bDir, "b.xml", TestSupport.document(TestSupport.mainRecords.drop(8)), "ISO-8859-1")
+    val c = conf(Seq(a, bDir), dir("out-multi"))
+    val r = run(c)
+    val inputs = r.report("inputs").arr
+    assert(inputs.size == 2)
+    assert(inputs.map(_("inputRecords").num.toLong) == Seq(4L, 5L))
+    assert(inputs.map(_("mapAccepted").num.toLong) == Seq(4L, 3L))
+    assert(r.report("counters")(J01Counters.InputGroup)("INPUT_00_RECORDS").num == 4)
+    assert(r.report("counters")(J01Counters.InputGroup)("INPUT_01_RECORDS").num == 5)
+    assert(counter(r, "ACCEPTED_WORKS") == 7L)
+    val works =
+      lines(c, r, DblpExtractJob.WorksDir).map(l => Wire.decode[WorkRecord](l).toOption.get)
+    assert(works.forall(w => w.provenance.snapshot == TestSupport.Snapshot))
+    val links = lines(c, r, DblpExtractJob.LinksDir)
+      .map(l => upickle.default.read[scholarchain.hadoop.dblp.DblpWorkLinks](l))
+    val byFile = links.groupBy(_.inputFiles.head.split("/").last).view.mapValues(_.size).toMap
+    assert(byFile == Map("a.xml" -> 4, "b.xml" -> 3))
   }
 
   test("configuration errors fail before any job is submitted") {

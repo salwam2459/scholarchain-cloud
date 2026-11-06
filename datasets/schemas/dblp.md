@@ -66,6 +66,42 @@ URLs. They link dblp person keys (`dblp_person_key`) to ORCID iDs. In the synthe
 person records are the three `www` records with title `Home Page` and keys `synthetic/person1` to
 `synthetic/person3`.
 
+## XML record slices (`make-samples.sh --dataset dblp`)
+
+The local Hadoop pipeline (Phase 4 scope decision 8) reads a slice of real records, not the DOI
+lists of `extract-dblp-doi-slice.sh`. `make-samples.sh --dataset dblp` writes that slice:
+
+- **Rule.** Stream the input (`dblp.xml.gz` through a gzip decoder, never unpacked) with the byte
+  stream scanner, walk records in document order, and keep a record when its `key` attribute starts
+  with any `--key-prefix`. All record element types count. Stop after `--n` kept records or at the
+  end of the input. Each kept record is copied byte for byte. A key that matches several prefixes
+  counts for the first prefix given.
+- **Prefixes.** `--key-prefix` is repeatable, and each value may be a comma-separated list, so
+  `--key-prefix journals/,conf/` equals `--key-prefix journals/ --key-prefix conf/`. Each prefix is
+  1 to 64 of `A-Z a-z 0-9 / _ . -`, with at most 16 and no duplicates. Prefix matching is a plain
+  string comparison, so `journals/` does not match `journalsx/...`.
+- **Caps.** 500 records everywhere, and for every non-DBLP dataset. For DBLP only, the ceiling is
+  **20000** when the output resolves under this repository's git-ignored `datasets/downloads/`.
+  Resolution covers `..`, symlinks and Windows junctions, 8.3 short names, and MSYS mount spellings
+  such as `/tmp`, and `git check-ignore` must also report the output as ignored.
+  `SCHOLARCHAIN_DATASETS_DIR`, `datasets/raw/`, and `datasets/cache/` do not qualify. The shell
+  checks first. `sample_tools.py` checks again with `os.path.realpath`, using a data folder derived
+  from its own location. An output path that is a symlink is refused, and the file is written to a
+  temporary file and renamed into place.
+- **Output.** The dump's XML declaration (`ISO-8859-1`), `<!DOCTYPE dblp SYSTEM "dblp.dtd">`, a
+  marker comment, `<dblp>`, the records, and `</dblp>`. When `dblp.dtd` lies beside the input, it is
+  copied beside the output if absent there. An existing one that differs is refused. The
+  `.provenance` file records `source_sha256`, `key_prefixes`, `records_requested`,
+  `record_cap_applied`, `dtd_sha256`, the rule text, and the counters `records_scanned`,
+  `records_kept`, `stop_reason`, `kept_by_prefix.<p>`, `kept_by_type.<element>`,
+  `records_with_authors.{0,1,2,3,4plus}`, `max_authors_per_record`, and `records_with_doi_ee` (a
+  doi.org or dx.doi.org `ee`). Authors are counted as `<author>` elements only; editors are not.
+- **Well-formedness check.** `py -3 -I datasets/scripts/sample_tools.py dblp-check-xml --path FILE
+  [--records N] [--key-prefixes a,b]` parses with expat. It loads only the `dblp.dtd` beside the
+  file as the external subset, refuses any other external entity and any internal subset, and fails
+  on an entity that the DTD does not define. ElementTree alone cannot read the real records,
+  because it rejects the DTD-defined entities such as `&uuml;`.
+
 ## Derived linkage fields (definitions owned by domain-engineer and hadoop-engineer)
 
 `doi` (from `ee`), `dblp_record_key`, `dblp_person_key`, `orcid`, `normalized_title`,

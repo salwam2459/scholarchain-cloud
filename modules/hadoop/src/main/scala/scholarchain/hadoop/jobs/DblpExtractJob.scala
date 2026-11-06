@@ -7,34 +7,22 @@ import scala.collection.mutable
 import scala.jdk.CollectionConverters.*
 
 import org.apache.hadoop.conf.{Configuration, Configured}
-import org.apache.hadoop.fs.{FileSystem, Path}
+import org.apache.hadoop.fs.Path
 import org.apache.hadoop.io.{LongWritable, NullWritable, Text}
-import org.apache.hadoop.io.compress.CompressionCodec
-import org.apache.hadoop.mapreduce.{Job, Mapper, Reducer}
+import org.apache.hadoop.mapreduce.{Mapper, Reducer}
 import org.apache.hadoop.mapreduce.lib.input.{FileInputFormat, FileSplit}
-import org.apache.hadoop.mapreduce.lib.output.{
-  FileOutputFormat,
-  LazyOutputFormat,
-  MultipleOutputs,
-  TextOutputFormat
-}
+import org.apache.hadoop.mapreduce.lib.output.MultipleOutputs
 import org.apache.hadoop.util.{Tool, ToolRunner}
 import scholarchain.core.{Provenance, SchemaVersions, SourceType, Venue, Wire, WorkRecord}
-import scholarchain.hadoop.common.{
-  CountersReport,
-  HadoopKeys,
-  J01Settings,
-  JobSettings,
-  OutputLayout,
-  TaggedKeyPartitioner
-}
+import scholarchain.hadoop.common.{HadoopKeys, J01Settings, JobDriver, JobResult, JobSettings}
 import scholarchain.hadoop.dblp.*
 import scholarchain.hadoop.normalize.TextNormalization
 import scholarchain.hadoop.teams.PairExpansion
 
 /**
- * J01 DblpExtractJob: DBLP XML -> normalized WorkRecord, AuthorMention, and Venue records, plus
- * versioned rejects. The full contract is in `modules/hadoop/docs/J01-dblp-extract.md`.
+ * J01 DblpExtractJob: DBLP XML -> normalized WorkRecord, AuthorMention, and Venue records, the
+ * hadoop-local DblpWorkLinks side record, and versioned rejects. Contract:
+ * `modules/hadoop/docs/J01-dblp-extract.md`.
  */
 object DblpExtractJob {
   val Name = "j01-dblp-extract"
@@ -49,42 +37,80 @@ object DblpExtractJob {
   val WorksDir = "works"
   val MentionsDir = "author-mentions"
   val VenuesDir = "venues"
+  val LinksDir = "work-links"
   val RejectsDir = s"rejects/schema=${DblpReject.SchemaVersion}"
   val StatsDir = "stats"
 
-  /** The result of one driver invocation. */
-  final case class Result(jobRoot: Path, reportPath: Path, report: ujson.Value, reused: Boolean)
+  type Result = JobResult
 
   def main(args: Array[String]): Unit =
     sys.exit(ToolRunner.run(new Configuration(), new DblpExtractJob, args))
 
-  /**
-   * Runs J01 with the given configuration.
-   *
-   * Idempotency rule: the output path is fixed by (output root, snapshot, run ID). If it already
-   * holds `_SUCCESS` and a counters report, the run is not repeated and the existing report is
-   * returned (`reused = true`). If it exists without `_SUCCESS` (a failed attempt), the driver
-   * refuses: it never deletes data; a new attempt needs a new run ID.
-   */
-  def run(conf: Configuration): Either[Vector[String], Result] =
+  /** Runs J01 (idempotency rule: [[JobDriver]]). */
+  def run(conf: Configuration): Either[Vector[String], JobResult] =
     JobSettings.j01(conf).flatMap { s =>
-      val jobRoot = OutputLayout.jobRoot(s.outputRoot, Name, s.snapshot, s.runId)
-      val fs = jobRoot.getFileSystem(conf)
-      val reportPath = OutputLayout.countersReport(jobRoot)
-      if (fs.exists(new Path(jobRoot, "_SUCCESS")))
-        if (fs.exists(reportPath))
-          Right(Result(jobRoot, reportPath, CountersReport.read(fs, reportPath), reused = true))
-        else Left(Vector(s"$jobRoot has _SUCCESS but no counters report; inspect it by hand"))
-      else if (fs.exists(jobRoot))
-        Left(
+      JobDriver.run(
+        conf,
+        s.stage,
+        Name,
+        () =>
+          JobDriver
+            .requireInputs(conf, HadoopKeys.DblpInput, s.inputs)
+            .flatMap(_ => loadEntities(s, conf).map(_ => ())),
+        job => {
+          job.setJarByClass(classOf[DblpExtractJob])
+          job.setInputFormatClass(classOf[DblpXmlInputFormat])
+          s.inputs.foreach(p => FileInputFormat.addInputPath(job, p))
+          job.setMapperClass(classOf[DblpExtractMapper])
+          job.setCombinerClass(classOf[DblpExtractCombiner])
+          job.setReducerClass(classOf[DblpExtractReducer])
+        },
+        (job, fs, root) => {
+          val stats = TeamStatsLine.readAll(fs, new Path(root, StatsDir), conf)
+          val inputGroup = job.getCounters.getGroup(J01Counters.InputGroup)
+          val inputs = s.inputs.zipWithIndex.map { case (p, i) =>
+            ujson.Obj(
+              "index" -> i,
+              "path" -> qualified(conf, p),
+              "inputRecords" -> inputGroup
+                .findCounter(J01Counters.inputRecords(i))
+                .getValue
+                .toDouble,
+              "mapAccepted" -> inputGroup
+                .findCounter(J01Counters.inputAccepted(i))
+                .getValue
+                .toDouble
+            )
+          }
           Vector(
-            s"$jobRoot exists without _SUCCESS (a failed or running attempt). It is not deleted; " +
-              "start a new attempt with a new run ID."
+            "inputs" -> ujson.Arr.from(inputs),
+            "outputs" -> ujson.Obj(
+              "works" -> WorksDir,
+              "authorMentions" -> MentionsDir,
+              "venues" -> VenuesDir,
+              "workLinks" -> LinksDir,
+              "rejects" -> RejectsDir,
+              "stats" -> StatsDir
+            ),
+            "teamStats" -> TeamStatsLine.reportJson(
+              stats,
+              "oversizeThreshold" -> ujson.Num(s.oversizeThreshold)
+            ),
+            "notApplicable" -> ujson.Obj(
+              "OVERSIZE_BLOCK" -> "blocking is J05, outside this job",
+              "EMITTED_PAIR" -> "pair expansion is J08; J01 only reports PAIR_EXPANSION_POTENTIAL"
+            )
           )
-        )
-      else
-        loadEntities(s, conf).flatMap(_ => submit(s, conf, jobRoot, fs, reportPath))
+        }
+      )
     }
+
+  def qualified(conf: Configuration, p: Path): String =
+    p.getFileSystem(conf).makeQualified(p).toString
+
+  /** Index of the configured input that `file` came from (a file or a directory prefix). */
+  def inputIndex(qualifiedInputs: Vector[String], file: String): Int =
+    qualifiedInputs.indexWhere(i => file == i || file.startsWith(i.stripSuffix("/") + "/"))
 
   def loadEntities(s: J01Settings, conf: Configuration): Either[Vector[String], DblpEntities] = {
     val fs = s.dtd.getFileSystem(conf)
@@ -97,85 +123,6 @@ object DblpExtractJob {
       DblpEntities.fromDtd(text).left.map(e => Vector(s"${HadoopKeys.DblpDtd}: $e"))
     }
   }
-
-  private def submit(
-      s: J01Settings,
-      baseConf: Configuration,
-      jobRoot: Path,
-      fs: FileSystem,
-      reportPath: Path
-  ): Either[Vector[String], Result] = {
-    val conf = new Configuration(baseConf)
-    conf.setBoolean("mapreduce.map.output.compress", true)
-    conf.set("mapreduce.map.output.compress.codec", s.intermediateCodec)
-    val job = Job.getInstance(conf, s"$Name ${OutputLayout.runToken(s.runId)}")
-    job.setJarByClass(classOf[DblpExtractJob])
-    job.setInputFormatClass(classOf[DblpXmlInputFormat])
-    s.inputs.foreach(p => FileInputFormat.addInputPath(job, p))
-    job.setMapperClass(classOf[DblpExtractMapper])
-    job.setCombinerClass(classOf[DblpExtractCombiner])
-    job.setPartitionerClass(classOf[TaggedKeyPartitioner])
-    job.setReducerClass(classOf[DblpExtractReducer])
-    job.setMapOutputKeyClass(classOf[Text])
-    job.setMapOutputValueClass(classOf[Text])
-    job.setOutputKeyClass(classOf[NullWritable])
-    job.setOutputValueClass(classOf[Text])
-    job.setNumReduceTasks(s.reducers)
-    LazyOutputFormat.setOutputFormatClass(job, classOf[TextOutputFormat[NullWritable, Text]])
-    FileOutputFormat.setOutputPath(job, jobRoot)
-    s.outputCodec.foreach { c =>
-      FileOutputFormat.setCompressOutput(job, true)
-      FileOutputFormat.setOutputCompressorClass(
-        job,
-        conf.getClassByName(c).asSubclass(classOf[CompressionCodec])
-      )
-    }
-    if (!job.waitForCompletion(true)) Left(Vector(s"$Name failed: ${job.getStatus.getFailureInfo}"))
-    else {
-      val counters = CountersReport.toMap(job.getCounters)
-      val stats = readStats(fs, new Path(jobRoot, StatsDir), conf)
-      val maxTeam = stats.flatMap(_.maxTeam).reduceOption(TeamStat.max)
-      val report = ujson.Obj(
-        "schemaVersion" -> CountersReport.SchemaVersion,
-        "job" -> Name,
-        "runId" -> s.runId,
-        "snapshot" -> s.snapshot,
-        "hadoopJobId" -> job.getJobID.toString,
-        "jobRoot" -> jobRoot.toString,
-        "inputs" -> ujson.Arr.from(s.inputs.map(p => ujson.Str(p.toString))),
-        "reducers" -> s.reducers,
-        "partitioner" -> classOf[TaggedKeyPartitioner].getName,
-        "intermediateCodec" -> s.intermediateCodec,
-        "outputCodec" -> s.outputCodec.getOrElse(HadoopKeys.NoCodec),
-        "outputs" -> ujson.Obj(
-          "works" -> WorksDir,
-          "authorMentions" -> MentionsDir,
-          "venues" -> VenuesDir,
-          "rejects" -> RejectsDir,
-          "stats" -> StatsDir
-        ),
-        "teamStats" -> ujson.Obj(
-          "oversizeThreshold" -> s.oversizeThreshold,
-          "maxTeamSize" -> maxTeam.map(t => ujson.Num(t.authorCount)).getOrElse(ujson.Null),
-          "maxTeamDblpKey" -> maxTeam.map(t => ujson.Str(t.dblpKey)).getOrElse(ujson.Null),
-          "maxTeamWorkId" -> maxTeam.map(t => ujson.Str(t.workId)).getOrElse(ujson.Null),
-          "largestPairExpansion" ->
-            maxTeam.map(t => ujson.Num(t.pairExpansion.toDouble)).getOrElse(ujson.Null)
-        ),
-        "notApplicable" -> ujson.Obj(
-          "OVERSIZE_BLOCK" -> "blocking is J05, outside this job",
-          "EMITTED_PAIR" -> "pair expansion is J08; J01 only reports PAIR_EXPANSION_POTENTIAL"
-        ),
-        "counters" -> CountersReport.countersJson(counters)
-      )
-      val written = CountersReport.write(fs, reportPath, report)
-      Right(Result(jobRoot, written, report, reused = false))
-    }
-  }
-
-  /** Reads the per-reducer stats lines (one small file per reducer that saw a work). */
-  def readStats(fs: FileSystem, dir: Path, conf: Configuration): Vector[J01ReducerStats] =
-    OutputFiles.readDir(fs, dir, conf).map(l => upickle.default.read[J01ReducerStats](l))
 
   /** Builds the reject record for one input record. */
   def reject(
@@ -219,16 +166,7 @@ object DblpExtractJob {
 /** Tool entry point (`hadoop jar ... scholarchain.hadoop.jobs.DblpExtractJob -conf ... -D ...`). */
 final class DblpExtractJob extends Configured with Tool {
   override def run(args: Array[String]): Int =
-    DblpExtractJob.run(getConf) match {
-      case Left(errors) =>
-        errors.foreach(e => System.err.println(s"${DblpExtractJob.Name}: $e"))
-        2
-      case Right(r) =>
-        val verb = if (r.reused) "reused existing output" else "completed"
-        System.out.println(s"${DblpExtractJob.Name} $verb: ${r.jobRoot}")
-        System.out.println(s"counters report: ${r.reportPath}")
-        0
-    }
+    StageTool.report(DblpExtractJob.Name, DblpExtractJob.run(getConf))
 }
 
 /**
@@ -243,6 +181,7 @@ final class DblpExtractMapper extends Mapper[LongWritable, RawRecordWritable, Te
   private var context: DblpExtractContext = null
   private var charset: Charset = null
   private var inputFile: String = ""
+  private var inputIndex: Int = -1
   private val outKey = new Text()
   private val outValue = new Text()
 
@@ -266,8 +205,19 @@ final class DblpExtractMapper extends Mapper[LongWritable, RawRecordWritable, Te
       case f: FileSplit => f.getPath.toString
       case other        => other.toString
     }
+    inputIndex = DblpExtractJob.inputIndex(
+      settings.inputs.map(p => DblpExtractJob.qualified(conf, p)),
+      inputFile
+    )
     J01Counters.register(ctx, J01Counters.mapSide)
+    if (inputIndex >= 0) {
+      ctx.getCounter(J01Counters.InputGroup, J01Counters.inputRecords(inputIndex)).increment(0L)
+      ctx.getCounter(J01Counters.InputGroup, J01Counters.inputAccepted(inputIndex)).increment(0L)
+    }
   }
+
+  private def incInput(ctx: Ctx, name: Int => String): Unit =
+    if (inputIndex >= 0) ctx.getCounter(J01Counters.InputGroup, name(inputIndex)).increment(1L)
 
   private def decode(bytes: Array[Byte]): Either[String, String] =
     try
@@ -320,6 +270,7 @@ final class DblpExtractMapper extends Mapper[LongWritable, RawRecordWritable, Te
 
   override def map(offset: LongWritable, raw: RawRecordWritable, ctx: Ctx): Unit = {
     J01Counters.inc(ctx, J01Counters.InputRecords)
+    incInput(ctx, J01Counters.inputRecords)
     val at = offset.get
     if (!settings.recordTypes.contains(raw.element))
       J01Counters.inc(ctx, J01Counters.SkippedElement)
@@ -363,11 +314,12 @@ final class DblpExtractMapper extends Mapper[LongWritable, RawRecordWritable, Te
                     case DblpOutcome.Skipped(code) => J01Counters.inc(ctx, code)
                     case DblpOutcome.Rejected(code, key, reasons) =>
                       emitReject(ctx, code, reasons, key, at, raw)
-                    case DblpOutcome.Accepted(work, venue, issues) =>
+                    case DblpOutcome.Accepted(work, venue, links, issues) =>
                       J01Counters.inc(ctx, J01Counters.MapAccepted)
+                      incInput(ctx, J01Counters.inputAccepted)
                       issues.foreach(i => J01Counters.inc(ctx, i))
                       val candidate =
-                        WorkCandidate(work, raw.element, inputFile, at, raw.totalLength)
+                        WorkCandidate(work, links, raw.element, inputFile, at, raw.totalLength)
                       emit(
                         ctx,
                         DblpExtractJob.WorkTag + work.sourceRecordId,
@@ -414,8 +366,8 @@ final class DblpExtractCombiner extends Reducer[Text, Text, Text, Text] {
 
 /**
  * Reducer: deduplicates works by dblp key, chooses one name per venue, and writes works,
- * author-mentions, venues, rejects, and per-reducer team statistics through MultipleOutputs. Values
- * are sorted before use, so output never depends on shuffle order.
+ * author-mentions, work-links, venues, rejects, and per-reducer team statistics through
+ * MultipleOutputs. Values are sorted before use, so output never depends on shuffle order.
  */
 final class DblpExtractReducer extends Reducer[Text, Text, NullWritable, Text] {
   type Ctx = Reducer[Text, Text, NullWritable, Text]#Context
@@ -457,28 +409,34 @@ final class DblpExtractReducer extends Reducer[Text, Text, NullWritable, Text] {
   }
 
   private def reduceWork(key: String, values: java.lang.Iterable[Text], ctx: Ctx): Unit = {
-    // Distinct works (by their JSON) -> the candidates that carried them, sorted for determinism.
-    val byWork = mutable.TreeMap.empty[String, Vector[WorkCandidate]]
+    // Distinct (work, links) payloads -> the candidates that carried them, sorted for determinism.
+    val byPayload = mutable.TreeMap.empty[String, Vector[WorkCandidate]]
     values.asScala.foreach { v =>
       val c = upickle.default.read[WorkCandidate](v.toString)
-      val w = Wire.encode(c.work)
-      byWork.put(w, byWork.getOrElse(w, Vector.empty) :+ c)
+      val p = Wire.encode(c.work) + "\n" + upickle.default.write(c.links)
+      byPayload.put(p, byPayload.getOrElse(p, Vector.empty) :+ c)
     }
-    val total = byWork.valuesIterator.map(_.size.toLong).sum
-    if (byWork.size == 1) {
+    val total = byPayload.valuesIterator.map(_.size.toLong).sum
+    if (byPayload.size == 1) {
       if (total > 1) J01Counters.inc(ctx, J01Counters.DuplicateRecords, total - 1)
-      val (json, candidates) = byWork.head
-      acceptWork(json, candidates.head.work, ctx)
+      val candidates = byPayload.head._2
+      val files = candidates.map(_.inputFile).distinct.sorted
+      acceptWork(candidates.head.work, candidates.head.links.copy(inputFiles = files), ctx)
     } else {
       J01Counters.inc(ctx, J01Counters.ConflictKeys)
-      byWork.valuesIterator.flatten.toVector
+      J01Counters.inc(
+        ctx,
+        J01Counters.rejectCounter(RejectReason.DuplicateKeyConflict),
+        byPayload.valuesIterator.map(_.size.toLong).sum
+      )
+      byPayload.valuesIterator.flatten.toVector
         .sortBy(c => (c.inputFile, c.byteOffset))
         .foreach { c =>
           writeReject(
             ctx,
             DblpExtractJob.reject(
               RejectReason.DuplicateKeyConflict,
-              Vector(s"${byWork.size} different records share dblp key ${key.drop(2)}"),
+              Vector(s"${byPayload.size} different records share dblp key ${key.drop(2)}"),
               Some(c.work.sourceRecordId),
               c.element,
               c.inputFile,
@@ -493,9 +451,11 @@ final class DblpExtractReducer extends Reducer[Text, Text, NullWritable, Text] {
     }
   }
 
-  private def acceptWork(json: String, work: WorkRecord, ctx: Ctx): Unit = {
+  private def acceptWork(work: WorkRecord, links: DblpWorkLinks, ctx: Ctx): Unit = {
     J01Counters.inc(ctx, J01Counters.AcceptedWorks)
-    write(DblpExtractJob.WorksDir, json)
+    write(DblpExtractJob.WorksDir, Wire.encode(work))
+    write(DblpExtractJob.LinksDir, upickle.default.write(links))
+    J01Counters.inc(ctx, J01Counters.WorkLinksEmitted)
     work.authors.foreach(m => write(DblpExtractJob.MentionsDir, Wire.encode(m)))
     val n = work.authors.size
     J01Counters.inc(ctx, J01Counters.AuthorMentionsEmitted, n.toLong)
@@ -528,8 +488,9 @@ final class DblpExtractReducer extends Reducer[Text, Text, NullWritable, Text] {
         write(
           DblpExtractJob.StatsDir,
           upickle.default.write(
-            J01ReducerStats(
-              J01ReducerStats.SchemaVersion,
+            TeamStatsLine(
+              TeamStatsLine.SchemaVersion,
+              DblpExtractJob.Name,
               settings.runId,
               settings.snapshot,
               worksAccepted,
@@ -539,4 +500,19 @@ final class DblpExtractReducer extends Reducer[Text, Text, NullWritable, Text] {
         )
     } finally mos.close()
   }
+}
+
+/** Shared Tool exit handling. */
+object StageTool {
+  def report(name: String, result: Either[Vector[String], JobResult]): Int =
+    result match {
+      case Left(errors) =>
+        errors.foreach(e => System.err.println(s"$name: $e"))
+        2
+      case Right(r) =>
+        val verb = if (r.reused) "reused existing output" else "completed"
+        System.out.println(s"$name $verb: ${r.jobRoot}")
+        System.out.println(s"$name counters report: ${r.reportPath}")
+        0
+    }
 }

@@ -14,45 +14,80 @@ import scholarchain.hadoop.dblp.DblpSchema
  * `modules/hadoop/conf/local-bounded.xml`.
  */
 object HadoopKeys {
+  // Shared by every job
   val RunId = "scholarchain.run-id"
   val Snapshot = "scholarchain.snapshot"
   val OutputRoot = "scholarchain.hadoop.output-root"
+  val RejectExcerptChars = "scholarchain.hadoop.reject.excerpt-chars"
+  val IntermediateCodec = "scholarchain.hadoop.intermediate-codec"
+  val OutputCodec = "scholarchain.hadoop.output-codec"
+  val TeamOversizeThreshold = "scholarchain.hadoop.team.oversize-threshold"
+
+  // J01
   val DblpInput = "scholarchain.hadoop.dblp.input"
   val DblpDtd = "scholarchain.hadoop.dblp.dtd"
   val DblpEncoding = "scholarchain.hadoop.dblp.encoding"
   val DblpRecordTypes = "scholarchain.hadoop.dblp.record-types"
   val DblpKeyPrefixes = "scholarchain.hadoop.dblp.key-prefixes"
   val DblpMaxRecordBytes = "scholarchain.hadoop.dblp.max-record-bytes"
-  val TeamOversizeThreshold = "scholarchain.hadoop.team.oversize-threshold"
-  val RejectExcerptChars = "scholarchain.hadoop.reject.excerpt-chars"
   val J01Reducers = "scholarchain.hadoop.j01.reducers"
-  val IntermediateCodec = "scholarchain.hadoop.intermediate-codec"
-  val OutputCodec = "scholarchain.hadoop.output-codec"
+
+  // J07
+  val J07Input = "scholarchain.hadoop.j07.input"
+  val J07Reducers = "scholarchain.hadoop.j07.reducers"
+
+  // J08
+  val J08Input = "scholarchain.hadoop.j08.input"
+  val J08Reducers = "scholarchain.hadoop.j08.reducers"
+  val TeamMaxExpansionSize = "scholarchain.hadoop.team.max-expansion-size"
 
   /** The value of [[DblpKeyPrefixes]] that selects every key. */
   val AllKeys = "*"
 
   /** The value of [[OutputCodec]] that writes uncompressed final outputs. */
   val NoCodec = "none"
+
+  /** Upper bound on J01 input paths: each gets two per-input counters (Hadoop's limit is 120). */
+  val MaxDblpInputs = 16
 }
 
-/** Validated settings of J01 DblpExtractJob. */
-final case class J01Settings(
+/** Settings every job shares. */
+final case class StageSettings(
     runId: String,
     snapshot: String,
     outputRoot: Path,
+    reducers: Int,
+    intermediateCodec: String,
+    outputCodec: Option[String],
+    excerptChars: Int,
+    oversizeThreshold: Int
+)
+
+/** Validated settings of J01 DblpExtractJob. */
+final case class J01Settings(
+    stage: StageSettings,
     inputs: Vector[Path],
     dtd: Path,
     encoding: String,
     recordTypes: Set[String],
     keyPrefixes: Vector[String],
-    maxRecordBytes: Int,
-    oversizeThreshold: Int,
-    excerptChars: Int,
-    reducers: Int,
-    intermediateCodec: String,
-    outputCodec: Option[String]
-)
+    maxRecordBytes: Int
+) {
+  def runId: String = stage.runId
+  def snapshot: String = stage.snapshot
+  def outputRoot: Path = stage.outputRoot
+  def reducers: Int = stage.reducers
+  def intermediateCodec: String = stage.intermediateCodec
+  def outputCodec: Option[String] = stage.outputCodec
+  def excerptChars: Int = stage.excerptChars
+  def oversizeThreshold: Int = stage.oversizeThreshold
+}
+
+/** Validated settings of J07 PublicationTeamJob. */
+final case class J07Settings(stage: StageSettings, inputs: Vector[Path])
+
+/** Validated settings of J08 CoauthorPairExpansionJob. */
+final case class J08Settings(stage: StageSettings, inputs: Vector[Path], maxExpansionTeamSize: Int)
 
 object JobSettings {
 
@@ -76,6 +111,13 @@ object JobSettings {
     }
     def list(key: String): Vector[String] =
       string(key).split(',').toVector.map(_.trim).filter(_.nonEmpty)
+    def paths(key: String): Vector[Path] = {
+      val l = list(key)
+      if (l.isEmpty && Option(conf.getTrimmed(key)).exists(_.nonEmpty))
+        errors += s"$key needs at least one path"
+      if (l.distinct.size != l.size) errors += s"$key lists a path twice"
+      l.map(new Path(_))
+    }
     def codec(key: String, allowNone: Boolean): String = {
       val v = string(key)
       if (v.nonEmpty && !(allowNone && v == HadoopKeys.NoCodec)) {
@@ -95,8 +137,7 @@ object JobSettings {
     else Left(s"${HadoopKeys.RunId} must be a run:v1: ID, got '$v'")
   }
 
-  def j01(conf: Configuration): Either[Vector[String], J01Settings] = {
-    val r = new Reader(conf)
+  private def stage(r: Reader, reducersKey: String): StageSettings = {
     val runIdValue = r.string(HadoopKeys.RunId)
     if (runIdValue.nonEmpty && !RunId.isWellFormed(runIdValue))
       r.errors += s"${HadoopKeys.RunId} must be a run:v1: ID, got '$runIdValue'"
@@ -104,48 +145,79 @@ object JobSettings {
     if (snapshot.nonEmpty && !SnapshotPattern.matcher(snapshot).matches())
       r.errors += s"${HadoopKeys.Snapshot} must match [A-Za-z0-9][A-Za-z0-9._-]*, got '$snapshot'"
     val outputRoot = r.string(HadoopKeys.OutputRoot)
-    val inputs = r.list(HadoopKeys.DblpInput)
-    if (inputs.isEmpty) r.errors += s"${HadoopKeys.DblpInput} needs at least one path"
+    val excerpt = r.positiveInt(HadoopKeys.RejectExcerptChars)
+    val oversize = r.positiveInt(HadoopKeys.TeamOversizeThreshold)
+    val reducers = r.positiveInt(reducersKey)
+    val intermediate = r.codec(HadoopKeys.IntermediateCodec, allowNone = false)
+    val output = r.codec(HadoopKeys.OutputCodec, allowNone = true)
+    StageSettings(
+      runIdValue,
+      snapshot,
+      new Path(if (outputRoot.isEmpty) "." else outputRoot),
+      reducers,
+      intermediate,
+      if (output == HadoopKeys.NoCodec) None else Some(output),
+      excerpt,
+      oversize
+    )
+  }
+
+  private def finish[A](r: Reader, value: => A): Either[Vector[String], A] = {
+    val errors = r.errors.result()
+    if (errors.nonEmpty) Left(errors) else Right(value)
+  }
+
+  def j01(conf: Configuration): Either[Vector[String], J01Settings] = {
+    val r = new Reader(conf)
+    val s = stage(r, HadoopKeys.J01Reducers)
+    val inputs = r.paths(HadoopKeys.DblpInput)
+    if (inputs.size > HadoopKeys.MaxDblpInputs)
+      r.errors += s"${HadoopKeys.DblpInput} lists ${inputs.size} paths; at most ${HadoopKeys.MaxDblpInputs}"
     val dtd = r.string(HadoopKeys.DblpDtd)
     val encoding = r.string(HadoopKeys.DblpEncoding)
     if (encoding.nonEmpty && !Charset.isSupported(encoding))
       r.errors += s"${HadoopKeys.DblpEncoding}: unsupported charset '$encoding'"
     val types = r.list(HadoopKeys.DblpRecordTypes)
-    if (types.isEmpty) r.errors += s"${HadoopKeys.DblpRecordTypes} needs at least one element"
+    if (types.isEmpty && Option(conf.getTrimmed(HadoopKeys.DblpRecordTypes)).exists(_.nonEmpty))
+      r.errors += s"${HadoopKeys.DblpRecordTypes} needs at least one element"
     types.filterNot(DblpSchema.TopLevelElements.contains).foreach { t =>
       r.errors += s"${HadoopKeys.DblpRecordTypes}: '$t' is not a dblp record element"
     }
     val prefixList = r.list(HadoopKeys.DblpKeyPrefixes)
     val prefixes = if (prefixList == Vector(HadoopKeys.AllKeys)) Vector.empty else prefixList
-    if (prefixList.isEmpty)
-      r.errors += s"${HadoopKeys.DblpKeyPrefixes} needs prefixes or '${HadoopKeys.AllKeys}'"
     val maxBytes = r.positiveInt(HadoopKeys.DblpMaxRecordBytes)
-    val oversize = r.positiveInt(HadoopKeys.TeamOversizeThreshold)
-    val excerpt = r.positiveInt(HadoopKeys.RejectExcerptChars)
-    val reducers = r.positiveInt(HadoopKeys.J01Reducers)
-    val intermediate = r.codec(HadoopKeys.IntermediateCodec, allowNone = false)
-    val output = r.codec(HadoopKeys.OutputCodec, allowNone = true)
-    val errors = r.errors.result()
-    if (errors.nonEmpty) Left(errors)
-    else
-      Right(
-        J01Settings(
-          runIdValue,
-          snapshot,
-          new Path(outputRoot),
-          inputs.map(new Path(_)),
-          new Path(dtd),
-          encoding,
-          types.toSet,
-          prefixes,
-          maxBytes,
-          oversize,
-          excerpt,
-          reducers,
-          intermediate,
-          if (output == HadoopKeys.NoCodec) None else Some(output)
-        )
+    finish(
+      r,
+      J01Settings(
+        s,
+        inputs,
+        new Path(if (dtd.isEmpty) "." else dtd),
+        encoding,
+        types.toSet,
+        prefixes,
+        maxBytes
       )
+    )
+  }
+
+  def j07(conf: Configuration): Either[Vector[String], J07Settings] = {
+    val r = new Reader(conf)
+    val s = stage(r, HadoopKeys.J07Reducers)
+    val inputs = r.paths(HadoopKeys.J07Input)
+    finish(r, J07Settings(s, inputs))
+  }
+
+  def j08(conf: Configuration): Either[Vector[String], J08Settings] = {
+    val r = new Reader(conf)
+    val s = stage(r, HadoopKeys.J08Reducers)
+    val inputs = r.paths(HadoopKeys.J08Input)
+    val cap = r.positiveInt(HadoopKeys.TeamMaxExpansionSize)
+    if (cap > 0 && s.oversizeThreshold > 0 && cap < s.oversizeThreshold)
+      r.errors += s"${HadoopKeys.TeamMaxExpansionSize} ($cap) must be >= " +
+        s"${HadoopKeys.TeamOversizeThreshold} (${s.oversizeThreshold})"
+    if (s.oversizeThreshold == 1)
+      r.errors += s"${HadoopKeys.TeamOversizeThreshold} must be >= 2 for pair expansion"
+    finish(r, J08Settings(s, inputs, cap))
   }
 }
 

@@ -27,6 +27,7 @@ object J01Counters {
   val AcceptedWorks = "ACCEPTED_WORKS"
   val AuthorMentionsEmitted = "AUTHOR_MENTIONS_EMITTED"
   val VenuesEmitted = "VENUES_EMITTED"
+  val WorkLinksEmitted = "WORK_LINKS_EMITTED"
   val VenueNameVariants = "VENUE_NAME_VARIANTS"
   val RejectedRecords = "REJECTED_RECORDS"
   val DuplicateRecords = "DUPLICATE_RECORDS"
@@ -62,6 +63,7 @@ object J01Counters {
     AcceptedWorks,
     AuthorMentionsEmitted,
     VenuesEmitted,
+    WorkLinksEmitted,
     VenueNameVariants,
     RejectedRecords,
     DuplicateRecords,
@@ -71,6 +73,11 @@ object J01Counters {
   ) ++ TeamSizeBuckets.map(_._2)
 
   val all: Vector[String] = (mapSide ++ reduceSide).distinct
+
+  /** Per-input counters (group [[InputGroup]]): index i is the i-th configured input path. */
+  val InputGroup = "scholarchain.j01.inputs"
+  def inputRecords(i: Int): String = f"INPUT_$i%02d_RECORDS"
+  def inputAccepted(i: Int): String = f"INPUT_$i%02d_MAP_ACCEPTED"
 
   def register(ctx: TaskInputOutputContext[?, ?, ?, ?], names: Vector[String]): Unit =
     names.foreach(n => ctx.getCounter(Group, n).increment(0L))

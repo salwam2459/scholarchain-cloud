@@ -5,6 +5,7 @@ import scholarchain.core.{
   EntityKeyId,
   IdNamespace,
   MentionId,
+  MentionYear,
   Provenance,
   SchemaVersions,
   SourceType,
@@ -29,6 +30,7 @@ final case class DblpExtractContext(
 object FieldIssue {
   val YearMissing = "YEAR_MISSING"
   val YearMalformed = "YEAR_MALFORMED"
+  val YearOutOfRange = "YEAR_OUT_OF_RANGE"
   val DoiInvalidDropped = "DOI_INVALID_DROPPED"
   val MultipleDois = "MULTIPLE_DOIS"
   val OrcidInvalidDropped = "ORCID_INVALID_DROPPED"
@@ -40,6 +42,7 @@ object FieldIssue {
   val all: Vector[String] = Vector(
     YearMissing,
     YearMalformed,
+    YearOutOfRange,
     DoiInvalidDropped,
     MultipleDois,
     OrcidInvalidDropped,
@@ -82,8 +85,12 @@ object SkipReason {
 /** The outcome of normalizing one parsed record. */
 sealed trait DblpOutcome
 object DblpOutcome {
-  final case class Accepted(work: WorkRecord, venue: Option[Venue], issues: Vector[String])
-      extends DblpOutcome
+  final case class Accepted(
+      work: WorkRecord,
+      venue: Option[Venue],
+      links: DblpWorkLinks,
+      issues: Vector[String]
+  ) extends DblpOutcome
   final case class Rejected(code: String, key: Option[String], reasons: Vector[String])
       extends DblpOutcome
   final case class Skipped(code: String) extends DblpOutcome
@@ -100,15 +107,18 @@ object DblpOutcome {
  *     flattened); a missing or blank title rejects the record. More than one title is a field issue
  *     (the first is kept). Raw author names and venue names are cleaned the same way; only
  *     `normalizedTitle` and `normalizedName` use NFKC folding.
- *   - year: the first `<year>` if it is four digits, else None and a field issue.
+ *   - year: the first `<year>` if it is four digits and at least core's MentionYear.Minimum (1);
+ *     else None with YEAR_MISSING, YEAR_MALFORMED, or YEAR_OUT_OF_RANGE (for example `0000`). The
+ *     record is kept, so a work without a usable year still yields a team and its pairs.
+ *   - links: `<ee>`, `<url>`, the record element, `publtype`, and `mdate` go to the hadoop-local
+ *     [[DblpWorkLinks]] side record (core WorkRecord has no fields for them).
  *   - authors: `<author>` elements in document order, positions 1..n, mention ID
  *     `MentionId.of(DBLP, key, position)`. A repeated name is kept as its own mention (field
  *     issue). An invalid `orcid` attribute is dropped (field issue), never guessed.
  *   - venue: `venueSourceKey(key)` plus the first `<journal>` (or `<booktitle>`) gives a Venue with
  *     source namespace `dblp-venue`; otherwise no venue (field issue).
  *   - DOI and arXiv ID: from the first `<ee>` resolver link of each kind; further distinct DOIs are
- *     a field issue. `<url>` links and the record element are parsed but WorkRecord has no field
- *     for them (reported as a contract gap).
+ *     a field issue. Every `<ee>` is also kept verbatim in DblpWorkLinks.
  *   - every produced record is checked by core's validator; any error rejects the whole record.
  */
 object DblpNormalizer {
@@ -159,7 +169,8 @@ object DblpNormalizer {
             case None => issues += FieldIssue.YearMissing; None
             case Some(raw) =>
               TextNormalization.year(raw) match {
-                case Right(y) => Some(y)
+                case Right(y) if y >= MentionYear.Minimum => Some(y)
+                case Right(_) => issues += FieldIssue.YearOutOfRange; None
                 case Left(_)  => issues += FieldIssue.YearMalformed; None
               }
           }
@@ -227,7 +238,21 @@ object DblpNormalizer {
                   Some(key),
                   errors.map(e => s"${e.path} ${e.code.wire}: ${e.message}")
                 )
-              else DblpOutcome.Accepted(work, venue, issues.result().distinct)
+              else {
+                val links = DblpWorkLinks(
+                  DblpWorkLinks.SchemaVersion,
+                  workId,
+                  key,
+                  record.element,
+                  record.publtype.map(TextNormalization.clean).filter(_.nonEmpty),
+                  record.mdate.map(TextNormalization.clean).filter(_.nonEmpty),
+                  record.ees.map(TextNormalization.clean).filter(_.nonEmpty),
+                  record.urls.map(TextNormalization.clean).filter(_.nonEmpty),
+                  Vector.empty,
+                  prov
+                )
+                DblpOutcome.Accepted(work, venue, links, issues.result().distinct)
+              }
           }
       }
   }

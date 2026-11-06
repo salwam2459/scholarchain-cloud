@@ -57,7 +57,7 @@ Output:
 
 | Map output key (`Text`) | Map output value (`Text`, JSON) | When |
 |---|---|---|
-| `W|<dblp key>` | `WorkCandidate` (WorkRecord, element, input file, offset, record bytes) | accepted record |
+| `W|<dblp key>` | `WorkCandidate` (WorkRecord, DblpWorkLinks with empty `inputFiles`, element, input file, offset, record bytes) | accepted record |
 | `V|<venue ID>` | `VenueTally` (Venue, count = 1) | accepted record with a venue |
 | `R|<dblp key or empty>|<input file>@<offset>` | `DblpReject` | rejected record |
 
@@ -68,8 +68,11 @@ Mapping onto core contracts (normalization version `hadoop-normalization-v1`):
 - `title` is the first `<title>` in NFC with whitespace collapsed. Inline markup is flattened, and
   the text is lossless. `normalizedTitle` is NFKC, with marks stripped, lowercased, and non
   alphanumerics turned into spaces.
-- `year` is the first `<year>` when it has exactly four digits. Otherwise it is None, with
-  `YEAR_MISSING` or `YEAR_MALFORMED`.
+- `year` is the first `<year>` when it has exactly four digits and is at least 1 (core's
+  `MentionYear.Minimum`). Otherwise it is None, with `YEAR_MISSING`, `YEAR_MALFORMED`, or
+  `YEAR_OUT_OF_RANGE` (for example `0000`). Chosen rule: the work is kept without a year instead of
+  being rejected, so its team and pairs still reach J07 and J08, which require a present year to
+  be >= 1.
 - `doi` comes from the first doi.org `<ee>` link, normalized by core. `arxivId` comes from the first
   arxiv.org/abs `<ee>` link.
 - `authors` are the `<author>` elements in order, with positions 1..n and
@@ -89,8 +92,33 @@ Mapping onto core contracts (normalization version `hadoop-normalization-v1`):
   - `producer = hadoop.j01-dblp-extract`
   - `policyVersion = hadoop-normalization-v1`
 
-`<url>` links and the record element are parsed, but `WorkRecord` has no field for them. This is a
-contract gap reported to domain-engineer.
+Side record `DblpWorkLinks` (schema `dblp-work-links-v1`, output `work-links/`, one line per
+accepted work, keyed by `workId`) carries what `WorkRecord` has no field for:
+
+- `dblpKey`, `recordType` (the record element), `publtype` and `mdate` (attributes, when present)
+- `ees` and `urls`: every `<ee>` and `<url>` value in document order, NFC with whitespace collapsed
+- `inputFiles`: the input files that carried the record, sorted and distinct
+- `provenance`: the same Provenance as the WorkRecord
+
+### Several inputs in one run
+
+`scholarchain.hadoop.dblp.input` takes up to 16 comma-separated files or directories. A path
+listed twice is refused. The local pipeline passes both slices (conf/ and journals/) in one run.
+
+- One run has exactly one snapshot (`scholarchain.snapshot`). Every input must come from that
+  snapshot. The two Phase 4 slices are cut from the same verified dump (source SHA-256
+  `8868153c...`) and have byte-identical `dblp.dtd` files, so one DTD and one snapshot apply.
+  Inputs from different snapshots belong in separate runs.
+- Provenance identifies a record by (DBLP, dblp key, snapshot, run ID), which does not depend on
+  the file. A dblp key is unique within a snapshot, so the file is not needed to identify a record.
+  The file is recorded in three places: `DblpWorkLinks.inputFiles`, `DblpReject.inputFile` (with
+  the byte offset), and the counters report.
+- Counters: group `scholarchain.j01.inputs` has `INPUT_<ii>_RECORDS` and `INPUT_<ii>_MAP_ACCEPTED`
+  for the input at 0-based index `ii` of the configured list. The report's `inputs` array maps
+  each index to its qualified path with both values. A file inside a configured directory counts
+  toward that directory's index.
+- The same record read from two inputs is a duplicate (`DUPLICATE_RECORDS`, both files listed in
+  `inputFiles`). Two different records with one key are a conflict.
 
 ## Combiner (`DblpExtractCombiner`)
 
@@ -109,8 +137,8 @@ the JVM or the input order. All values for one dblp key (duplicates included) me
 Input is `Text` key and `Iterable[Text]`. Output is `NullWritable` and `Text` (JSON lines) through
 `MultipleOutputs`, with `LazyOutputFormat` over `TextOutputFormat`.
 
-- `W|key`: values are grouped by their WorkRecord JSON. One distinct work is accepted (`works/` plus
-  one `author-mentions/` line per author), and its extra copies count toward `DUPLICATE_RECORDS`.
+- `W|key`: values are grouped by their (WorkRecord, DblpWorkLinks) JSON. One distinct payload is
+  accepted (`works/`, `work-links/`, and one `author-mentions/` line per author), and its extra copies count toward `DUPLICATE_RECORDS`.
   More than one distinct work counts `CONFLICT_KEYS`, and every copy is written to rejects as
   `DUPLICATE_KEY_CONFLICT`, ordered by (file, offset). Each accepted work also updates the team-size
   counters (histogram, `OVERSIZE_AUTHOR_TEAM`, `PAIR_EXPANSION_POTENTIAL` += n(n-1)/2) and the
@@ -118,7 +146,7 @@ Input is `Text` key and `Iterable[Text]`. Output is `NullWritable` and `Text` (J
 - `V|venueId`: the most frequent name wins, and a tie goes to the smallest name. Extra names count
   toward `VENUE_NAME_VARIANTS`. One line is written to `venues/`.
 - `R|...`: values are sorted and written to `rejects/schema=dblp-reject-v1/`.
-- Cleanup writes one `stats/` line per reducer that accepted a work (`j01-team-stats-v1`: works
+- Cleanup writes one `stats/` line per reducer that accepted a work (`hadoop-team-stats-v1`: works
   accepted, largest team). The driver merges these lines into the counters report: largest team
   first, and on equal size the smallest dblp key.
 
@@ -131,15 +159,17 @@ runs for the same input and reducer count, whatever the split layout. Tests chec
   - `INPUT_RECORDS`, `MAP_ACCEPTED`, `MAP_REJECTED`, `SKIPPED_ELEMENT`, `SKIPPED_KEY_PREFIX`
   - `REJECT_<reason>` for `MISSING_KEY`, `MISSING_TITLE`, `SCHEMA_FAILURE`, `MALFORMED_XML`,
     `UNDECLARED_ENTITY`, `OVERSIZE_RECORD`, `TRUNCATED_RECORD`, `DUPLICATE_KEY_CONFLICT`
-  - field issues: `YEAR_MISSING`, `YEAR_MALFORMED`, `DOI_INVALID_DROPPED`, `MULTIPLE_DOIS`,
+  - field issues: `YEAR_MISSING`, `YEAR_MALFORMED`, `YEAR_OUT_OF_RANGE`, `DOI_INVALID_DROPPED`, `MULTIPLE_DOIS`,
     `ORCID_INVALID_DROPPED`, `NO_AUTHORS`, `DUPLICATE_AUTHOR_NAME`, `VENUE_MISSING`,
     `MULTIPLE_TITLES`
 - Reduce side:
-  - `ACCEPTED_WORKS`, `AUTHOR_MENTIONS_EMITTED`, `VENUES_EMITTED`, `VENUE_NAME_VARIANTS`
+  - `ACCEPTED_WORKS`, `AUTHOR_MENTIONS_EMITTED`, `VENUES_EMITTED`, `WORK_LINKS_EMITTED`,
+    `VENUE_NAME_VARIANTS`
   - `REJECTED_RECORDS`, `DUPLICATE_RECORDS`, `CONFLICT_KEYS`, `OVERSIZE_AUTHOR_TEAM`,
     `PAIR_EXPANSION_POTENTIAL`
   - `TEAM_SIZE_0`, `_1`, `_2`, `_3`, `_4_5`, `_6_10`, `_11_20`, `_21_50`, `_51_100`, `_101_500`,
     `_501_1000`, `_GT_1000`
+- Per input (group `scholarchain.j01.inputs`): `INPUT_<ii>_RECORDS`, `INPUT_<ii>_MAP_ACCEPTED`
 
 Required operational counters map as follows:
 
@@ -158,8 +188,9 @@ Required operational counters map as follows:
 
 The driver reads `Job.getCounters()` after the job and writes
 `<job root>/_reports/counters.json` (schema `hadoop-counters-report-v1`). The report holds every
-counter group sorted by name, the team statistics (`maxTeamSize`, `maxTeamDblpKey`,
-`maxTeamWorkId`, `largestPairExpansion`), the codecs, the reducer count, and the partitioner.
+counter group sorted by name, the team statistics (`teams`, `maxTeamSize`,
+`maxTeamSourceRecordId`, `maxTeamWorkId`, `largestPairExpansion`), the per-input `inputs` array,
+the codecs, the reducer count, and the partitioner.
 
 ## Reject conditions
 
@@ -202,7 +233,8 @@ not.
   author-mentions/part-r-NNNNN[.gz]               AuthorMention JSON lines (author-mention-v1)
   venues/part-r-NNNNN[.gz]                        Venue JSON lines (venue-v1)
   rejects/schema=dblp-reject-v1/part-r-NNNNN[.gz] DblpReject JSON lines
-  stats/part-r-NNNNN[.gz]                         j01-team-stats-v1, one line per reducer
+  work-links/part-r-NNNNN[.gz]                    DblpWorkLinks JSON lines (dblp-work-links-v1)
+  stats/part-r-NNNNN[.gz]                         hadoop-team-stats-v1, one line per reducer
   _SUCCESS
   _reports/counters.json                          hadoop-counters-report-v1
   ```
@@ -220,7 +252,8 @@ not.
 
 ## Idempotency rule
 
-The output path is a pure function of (output root, snapshot, run ID).
+The output path is a pure function of (output root, snapshot, run ID). The rule is implemented
+once in `scholarchain.hadoop.common.JobDriver` and shared by J01, J07, and J08.
 
 - If the path holds `_SUCCESS` and a counters report, the driver does not run again. It returns the
   existing report (`reused`).
@@ -254,7 +287,8 @@ The output path is a pure function of (output root, snapshot, run ID).
     the `<booktitle>` and `<book>` prefix, oversize, truncation, UTF-8
   - `DblpParserSpec`: entities, Unicode, missing fields, repeated authors, malformed XML, hostile
     DOCTYPE
-  - `DblpNormalizerSpec`, `TextNormalizationSpec`
+  - `DblpNormalizerSpec` (including links and year `0000`), `TextNormalizationSpec`
   - `DblpExtractJobSpec`: end to end, split determinism, idempotency, duplicates and conflicts,
-    gzip input, oversize, UTF-8
+    gzip input, oversize, UTF-8, the `work-links/` side record, and several inputs in one run
+    (per-input counters, `inputFiles`, one snapshot)
   - Hadoop-runtime tests cancel on Windows and run on Linux.

@@ -83,6 +83,34 @@ class DblpNormalizerSpec extends AnyFunSuite {
     assert(a.venue.map(_.name).contains("Journal 𝔘"))
   }
 
+  test("links side record keeps every ee and url, the record type, publtype, and mdate") {
+    val r = parser.parse(
+      "<article mdate=\"2024-02-02\" publtype=\"informal\" key=\"journals/synth/Links24\">" +
+        "<title>T.</title><ee>https://doi.org/10.0000/a</ee><ee>https://example.org/x</ee>" +
+        "<url>db/journals/synth/s.html#L</url></article>"
+    )
+    val a = DblpNormalizer.normalize(r.toOption.get, ctx).asInstanceOf[DblpOutcome.Accepted]
+    val l = a.links
+    assert(l.schemaVersion == "dblp-work-links-v1")
+    assert(l.workId == a.work.workId && l.dblpKey == "journals/synth/Links24")
+    assert(l.recordType == "article")
+    assert(l.publtype.contains("informal") && l.mdate.contains("2024-02-02"))
+    assert(l.ees == Vector("https://doi.org/10.0000/a", "https://example.org/x"))
+    assert(l.urls == Vector("db/journals/synth/s.html#L"))
+    assert(l.inputFiles.isEmpty, "the J01 reducer fills inputFiles")
+    assert(l.provenance == a.work.provenance)
+  }
+
+  test("year 0000 is below core's minimum: the work is kept with no year and YEAR_OUT_OF_RANGE") {
+    val r = parser.parse(
+      "<article key=\"journals/synth/Zero00\"><author>Z Person</author><title>T.</title>" +
+        "<year>0000</year></article>"
+    )
+    val a = DblpNormalizer.normalize(r.toOption.get, ctx).asInstanceOf[DblpOutcome.Accepted]
+    assert(a.work.year.isEmpty)
+    assert(a.issues.contains(FieldIssue.YearOutOfRange))
+  }
+
   test("arXiv IDs come from ee links") {
     assert(accepted(1).work.arxivId.contains("0000.00001"))
   }

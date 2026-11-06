@@ -21,6 +21,8 @@ class WireContractSpec extends AnyFunSuite {
   private val Run = "run:v1:1440bea4e58c96eabba4fdba8c46c870cdaef9ee5db35d8d3359f9f08426717c"
   private val M1 = "mention:v1:b13905a5eee298ecd519b1a69fd0d379f02c2ff160351f5e013b5183db383f40"
   private val M2 = "mention:v1:81682bbf9a85583abba20313f0d67472965d4c4f535a1c9e61e28d452f4b4422"
+  // printf 'mention\x1fv1\x1fDBLP\x1fsynthetic/conf/Example1\x1f3' | sha256sum (Phase 4 oracle)
+  private val M3 = "mention:v1:7ebeaf98130f2d77864f4ae07c2f286894652ceb540280a453066217e8fa5bb5"
   private val A = "researcher:v1:orcid:0000-0000-0000-001X"
   private val B = "researcher:v1:orcid:0000-0000-0000-0028"
   private val Venue = "venue:v1:9f2d7f76aeff876c9f20615f7a5df79b3bc73561fb14d9a95942b68185189dad"
@@ -221,6 +223,39 @@ class WireContractSpec extends AnyFunSuite {
       s""""sourceRecordId":"$InDigest","snapshot":"2026-10-31","runId":"$Run",""" +
       """"producer":"hadoop.parse-dblp","policyVersion":null,"derivedFrom":[]}}"""
 
+  // ---- Phase 4 mention-level records
+
+  /** Members in source author order (positions 1, 2, 3), which is not sorted order. */
+  val frozenMentionTeam: String =
+    s"""{"schemaVersion":"mention-publication-team-v1","workId":"$Work","source":"DBLP",""" +
+      """"sourceRecordId":"synthetic/conf/Example1","year":2020,""" +
+      s""""memberMentionIds":["$M1","$M2","$M3"],""" +
+      s""""provenance":${prov("hadoop.publication-team")}}"""
+
+  val frozenMentionTeamNoYear: String =
+    s"""{"schemaVersion":"mention-publication-team-v1","workId":"$Work","source":"DBLP",""" +
+      """"sourceRecordId":"synthetic/conf/Example1","year":null,""" +
+      s""""memberMentionIds":["$M1","$M2","$M3"],""" +
+      s""""provenance":${prov("hadoop.publication-team")}}"""
+
+  val frozenAuthorPaper: String =
+    s"""{"schemaVersion":"author-paper-v1","mentionId":"$M2","workId":"$Work",""" +
+      """"source":"DBLP","sourceRecordId":"synthetic/conf/Example1","authorPosition":2,""" +
+      s""""year":2020,"provenance":${prov("hadoop.publication-team")}}"""
+
+  /** M3 (7ebe...) sorts before M1 (b139...), so A is the author at position 3. */
+  val frozenMentionPair: String =
+    s"""{"schemaVersion":"mention-pair-candidate-v1","mentionA":"$M3","mentionB":"$M1",""" +
+      s""""workId":"$Work","source":"DBLP","sourceRecordId":"synthetic/conf/Example1",""" +
+      """"year":2020,"positionA":3,"positionB":1,"teamSize":3,""" +
+      s""""provenance":${prov("hadoop.pair-expansion")}}"""
+
+  val frozenMentionPairNoYear: String =
+    s"""{"schemaVersion":"mention-pair-candidate-v1","mentionA":"$M3","mentionB":"$M1",""" +
+      s""""workId":"$Work","source":"DBLP","sourceRecordId":"synthetic/conf/Example1",""" +
+      """"year":null,"positionA":3,"positionB":1,"teamSize":3,""" +
+      s""""provenance":${prov("hadoop.pair-expansion")}}"""
+
   /** Record types that have at least one frozen example. */
   private val covered = mutable.LinkedHashSet.empty[String]
 
@@ -266,6 +301,32 @@ class WireContractSpec extends AnyFunSuite {
   frozen("AnswerClaim", "verified", Fixtures.claim, frozenClaim)
   frozen("AnswerResponse", "one claim", Fixtures.answer, frozenAnswer)
   frozen("RunManifest", "first attempt", Fixtures.runManifest, frozenRunManifest)
+  frozen(
+    "MentionPublicationTeam",
+    "three mentions in author order",
+    Fixtures.mentionTeam,
+    frozenMentionTeam
+  )
+  frozen(
+    "MentionPublicationTeam",
+    "no year",
+    Fixtures.mentionTeam.copy(year = None),
+    frozenMentionTeamNoYear
+  )
+  frozen("AuthorPaperRecord", "second author", Fixtures.authorPaper, frozenAuthorPaper)
+  frozen("MentionPairCandidate", "year present", Fixtures.mentionPair, frozenMentionPair)
+  frozen(
+    "MentionPairCandidate",
+    "year absent",
+    Fixtures.mentionPair.copy(year = None),
+    frozenMentionPairNoYear
+  )
+
+  test("the frozen mention IDs match the fixture mention IDs") {
+    assert(Fixtures.mention1.mentionId == M1)
+    assert(Fixtures.mention2.mentionId == M2)
+    assert(Fixtures.mentionId3 == M3)
+  }
 
   test("every record type in SchemaVersions has a frozen wire example") {
     assert(covered.toSet == SchemaVersions.all.map(_.recordType).toSet)

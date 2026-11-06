@@ -78,3 +78,8 @@ final case class TeamSizePolicy(oversizeThreshold: Int, maxExpansionTeamSize: In
   def isOversize(teamSize: Int): Boolean = teamSize > oversizeThreshold
   def mayExpand(teamSize: Int): Boolean = teamSize <= maxExpansionTeamSize
 }
+
+/** Version of the team and pair rules applied by J07 and J08 (recorded in provenance). */
+object TeamPolicy {
+  val Version = "hadoop-team-v1"
+}

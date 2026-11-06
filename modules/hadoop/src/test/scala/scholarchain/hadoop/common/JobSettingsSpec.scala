@@ -65,6 +65,11 @@ class JobSettingsSpec extends AnyFunSuite {
     val s = JobSettings.j01(c).fold(e => fail(e.mkString("; ")), identity)
     assert(s.keyPrefixes == Vector("journals/", "conf/"))
     assert(s.encoding == "ISO-8859-1")
+    c.set(HadoopKeys.J07Input, "file:///tmp/j01/works")
+    c.set(HadoopKeys.J08Input, "file:///tmp/j07/teams")
+    val j08 = JobSettings.j08(c).fold(e => fail(e.mkString("; ")), identity)
+    assert(JobSettings.j07(c).isRight)
+    assert(j08.maxExpansionTeamSize >= j08.stage.oversizeThreshold)
   }
 
   test("an empty configuration fails closed and names every missing key") {
@@ -135,5 +140,68 @@ class JobSettingsSpec extends AnyFunSuite {
       TaggedKeyPartitioner.partitionOf(bytes, bytes.length, 7)
     }.toSet
     assert(used.size == 7, "500 keys spread over all 7 reducers")
+  }
+}
+
+class StageSettingsSpec extends AnyFunSuite {
+
+  private val base: Map[String, String] = Map(
+    HadoopKeys.RunId -> TestSupport.runId(),
+    HadoopKeys.Snapshot -> TestSupport.Snapshot,
+    HadoopKeys.OutputRoot -> "file:///tmp/out",
+    HadoopKeys.TeamOversizeThreshold -> "5",
+    HadoopKeys.RejectExcerptChars -> "64",
+    HadoopKeys.IntermediateCodec -> "org.apache.hadoop.io.compress.DefaultCodec",
+    HadoopKeys.OutputCodec -> "none",
+    HadoopKeys.J07Input -> "file:///tmp/a/works",
+    HadoopKeys.J07Reducers -> "2",
+    HadoopKeys.J08Input -> "file:///tmp/b/teams",
+    HadoopKeys.J08Reducers -> "3",
+    HadoopKeys.TeamMaxExpansionSize -> "8"
+  )
+
+  private def conf(m: Map[String, String]): Configuration = {
+    val c = new Configuration(false)
+    m.foreach { case (k, v) => c.set(k, v) }
+    c
+  }
+
+  test("J07 and J08 settings parse; each job has its own reducer count") {
+    val j07 = JobSettings.j07(conf(base)).fold(e => fail(e.mkString("; ")), identity)
+    val j08 = JobSettings.j08(conf(base)).fold(e => fail(e.mkString("; ")), identity)
+    assert(j07.stage.reducers == 2 && j08.stage.reducers == 3)
+    assert(j08.maxExpansionTeamSize == 8)
+    assert(j07.inputs.map(_.toString) == Vector("file:/tmp/a/works"))
+  }
+
+  test("J07 and J08 fail closed on missing inputs, and J08 refuses a cap below the threshold") {
+    assert(
+      JobSettings
+        .j07(conf(base - HadoopKeys.J07Input))
+        .left
+        .toOption
+        .get
+        .exists(_.startsWith(HadoopKeys.J07Input))
+    )
+    assert(JobSettings.j08(conf(base - HadoopKeys.TeamMaxExpansionSize)).isLeft)
+    val low = JobSettings.j08(conf(base + (HadoopKeys.TeamMaxExpansionSize -> "4")))
+    assert(low.left.toOption.get.exists(_.contains(HadoopKeys.TeamMaxExpansionSize)))
+  }
+
+  test("J01 refuses a path listed twice and more inputs than the per-input counter bound") {
+    val j01 = base ++ Map(
+      HadoopKeys.DblpDtd -> "file:///tmp/d.dtd",
+      HadoopKeys.DblpEncoding -> "UTF-8",
+      HadoopKeys.DblpRecordTypes -> "article",
+      HadoopKeys.DblpKeyPrefixes -> "*",
+      HadoopKeys.DblpMaxRecordBytes -> "100",
+      HadoopKeys.J01Reducers -> "1"
+    )
+    val twice = JobSettings.j01(conf(j01 + (HadoopKeys.DblpInput -> "file:///a.xml,file:///a.xml")))
+    assert(twice.left.toOption.get.exists(_.contains("twice")))
+    val many = (0 to HadoopKeys.MaxDblpInputs).map(i => s"file:///in/$i.xml").mkString(",")
+    assert(JobSettings.j01(conf(j01 + (HadoopKeys.DblpInput -> many))).isLeft)
+    val two = JobSettings.j01(conf(j01 + (HadoopKeys.DblpInput -> "file:///a.xml,file:///b.xml")))
+    assert(two.map(_.inputs.size) == Right(2))
   }
 }

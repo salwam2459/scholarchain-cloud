@@ -36,6 +36,12 @@ object SchemaVersions {
   val AnswerResponse: Schema = only("AnswerResponse", "answer-response-v1")
   val RunManifest: Schema = only("RunManifest", "run-manifest-v1")
 
+  // Phase 4: mention-level records written by Hadoop before entity resolution.
+  val MentionPublicationTeam: Schema =
+    only("MentionPublicationTeam", "mention-publication-team-v1")
+  val AuthorPaperRecord: Schema = only("AuthorPaperRecord", "author-paper-v1")
+  val MentionPairCandidate: Schema = only("MentionPairCandidate", "mention-pair-candidate-v1")
+
   val all: Vector[Schema] = Vector(
     Provenance,
     WorkRecord,
@@ -57,7 +63,10 @@ object SchemaVersions {
     QueryPlan,
     AnswerClaim,
     AnswerResponse,
-    RunManifest
+    RunManifest,
+    MentionPublicationTeam,
+    AuthorPaperRecord,
+    MentionPairCandidate
   )
 }
 

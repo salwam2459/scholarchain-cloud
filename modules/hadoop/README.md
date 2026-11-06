@@ -9,13 +9,13 @@ Owner: hadoop-engineer. This is the Hadoop MapReduce stage of ScholarChain (Scal
 dblp.xml(.gz) + dblp.dtd
       |
       v
-J01 DblpExtractJob  -- implemented --> works/, author-mentions/, venues/, rejects/, stats/, _reports/
+J01 DblpExtractJob  -- implemented --> works/, author-mentions/, venues/, work-links/, rejects/, stats/, _reports/
       |
       v
-J07 PublicationTeamJob        -- BLOCKED-ON domain-engineer (no mention-level team record in core)
+J07 PublicationTeamJob        -- implemented --> teams/, author-paper/, rejects/, stats/, _reports/
       |
       v
-J08 CoauthorPairExpansionJob  -- BLOCKED-ON domain-engineer (no mention-level pair record in core)
+J08 CoauthorPairExpansionJob  -- implemented --> pair-candidates/, oversize-teams/, rejects/, stats/, _reports/
 ```
 
 The jobs J02 to J06 and J09 are outside this chunk.
@@ -23,7 +23,7 @@ The jobs J02 to J06 and J09 are outside this chunk.
 | Job | Contract | Status |
 |---|---|---|
 | J01 | [docs/J01-dblp-extract.md](docs/J01-dblp-extract.md) | implemented, tested |
-| J07, J08 | [docs/J07-J08-team-and-pairs.md](docs/J07-J08-team-and-pairs.md) | pair-expansion algorithm and team-size policy tested; jobs blocked on core records |
+| J07, J08 | [docs/J07-J08-team-and-pairs.md](docs/J07-J08-team-and-pairs.md) | implemented, tested |
 
 ## Packages
 
@@ -33,9 +33,9 @@ The jobs J02 to J06 and J09 are outside this chunk.
 | `scholarchain.hadoop.dblp` | record scanner (split synchronization), DTD entities, StAX record parser, normalizer onto core records, input format | scanner, parser, normalizer: no; input format: yes |
 | `scholarchain.hadoop.teams` | pair expansion, team-size policy | no |
 | `scholarchain.hadoop.common` | job configuration keys and validation, output layout, partitioner, counters report | layout and partitioner: no |
-| `scholarchain.hadoop.jobs` | J01 driver, mapper, combiner, reducer, records | yes |
+| `scholarchain.hadoop.jobs` | J01, J07, J08 drivers, mappers, reducers, records; `HadoopPipeline` (J01 -> J07 -> J08); `RunIdTool` | yes (record builders `PublicationTeamJob.build` and `CoauthorPairExpansionJob.expand`: no) |
 
-## Running J01
+## Running J01 alone
 
 The assembly (`sbt hadoop/assembly`) excludes Hadoop, which the cluster supplies.
 
@@ -50,6 +50,13 @@ hadoop jar scholarchain-hadoop-0.1.0.jar scholarchain.hadoop.jobs.DblpExtractJob
 Every setting is required, and none has a default in code. A missing or invalid setting stops the
 driver before submission, and the driver lists every problem. EMR submission and smoke-run scripts
 belong to infra-engineer (`scripts/**`).
+
+## Running the local bounded pipeline
+
+`scholarchain.hadoop.jobs.HadoopPipeline` takes the same options and runs J01, J07, and J08 under
+one run ID. Locally (WSL), the classpath comes from `sbt "export hadoop/Compile/fullClasspath"`
+(Hadoop is Provided, so it is on the compile classpath) with `-D mapreduce.framework.name=local`
+and `-D fs.defaultFS=file:///`. Write outputs outside the repository.
 
 ## Tests
 

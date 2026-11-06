@@ -221,6 +221,48 @@ object Fixtures {
     provenance.copy(producer = "hadoop.pair-expansion")
   )
 
+  // ---- Phase 4 mention-level records (before entity resolution)
+
+  /** The third author slot of the synthetic work (mention1 and mention2 are slots 1 and 2). */
+  val mentionId3: String = ok(MentionId.of(SourceType.Dblp, DblpKey, 3))
+
+  /** Three author mentions in source author order (not sorted: b139..., 8168..., 7ebe...). */
+  val mentionTeam: MentionPublicationTeam = MentionPublicationTeam(
+    SchemaVersions.MentionPublicationTeam.current,
+    workId,
+    SourceType.Dblp,
+    DblpKey,
+    Some(2020),
+    Vector(mention1.mentionId, mention2.mentionId, mentionId3),
+    provenance.copy(producer = "hadoop.publication-team")
+  )
+
+  val authorPaper: AuthorPaperRecord = AuthorPaperRecord(
+    SchemaVersions.AuthorPaperRecord.current,
+    mention2.mentionId,
+    workId,
+    SourceType.Dblp,
+    DblpKey,
+    2,
+    Some(2020),
+    provenance.copy(producer = "hadoop.publication-team")
+  )
+
+  /** Slots 3 and 1 of the team: mention 3 (7ebe...) sorts first, so A is at position 3. */
+  val mentionPair: MentionPairCandidate = MentionPairCandidate(
+    SchemaVersions.MentionPairCandidate.current,
+    mentionId3,
+    mention1.mentionId,
+    workId,
+    SourceType.Dblp,
+    DblpKey,
+    Some(2020),
+    3,
+    1,
+    3,
+    provenance.copy(producer = "hadoop.pair-expansion")
+  )
+
   val coauthorEdge: CoauthorEdge = CoauthorEdge(
     SchemaVersions.CoauthorEdge.current,
     coauthorEdgeId,

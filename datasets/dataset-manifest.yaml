@@ -166,6 +166,57 @@ datasets:
         dois_sha256: "8fed3a275e3be1b4708ce4c4eecfe88c90969bb273913ed78e130cfc89017830"
         status: UNVERIFIED
         verify_step: "Copied by dataset-engineer from slice.provenance of the run. Human re-runs the run_command (offline, about 5 s) and compares; the re-run prints 'slice already present and verified'."
+      xml_record_slice:
+        text: "XML record slice for the local Hadoop pipeline (Phase 4 scope decision 8). Stream the local dblp.xml.gz (never unpacked) with the byte-stream record scanner and keep, in document order, the first n records whose key attribute starts with any of the given key prefixes (all record element types; records copied byte for byte; a key matching several prefixes counts for the first given). Output is a well-formed DBLP document: the dump's XML declaration (ISO-8859-1), <!DOCTYPE dblp SYSTEM \"dblp.dtd\">, root <dblp>; dblp.dtd is copied beside it. --key-prefix is repeatable and each value may be comma-separated."
+        script: "datasets/scripts/make-samples.sh"
+        run_command: "bash datasets/scripts/make-samples.sh --dataset dblp --in datasets/downloads/dblp/md5=d60b639854632d9839a840226b705e51/dblp.xml.gz --n 10000 --key-prefix journals/,conf/ --out datasets/downloads/dblp-xml-slices/dblp-sha256=8868153cf225c407/prefixes=journals+conf_n=10000/dblp.xml"
+        check_command: "py -3 -I datasets/scripts/sample_tools.py dblp-check-xml --path <out>/dblp.xml --records 10000 --key-prefixes journals/,conf/"
+        bounds: "n at most 500 everywhere and for every non-DBLP dataset; for DBLP at most 20000 only when the output resolves (symlinks, junctions, '..', 8.3 short names, mount spellings) under <repo>/datasets/downloads/ and git check-ignore confirms it; enforced in make-samples.sh and again in sample_tools.py by real path. SCHOLARCHAIN_DATASETS_DIR, datasets/raw/, and datasets/cache/ do not qualify. One record at most 8 MiB, else fail closed."
+        output: "datasets/downloads/dblp-xml-slices/dblp-sha256=<first 16 hex of the dump SHA-256>/prefixes=<p1+p2>_n=<n>/{dblp.xml,dblp.xml.provenance,dblp.dtd} (git-ignored); the provenance records source_sha256, key_prefixes, records_requested, record_cap_applied, dtd_sha256, the rule, and the scan counters"
+        idempotency: "Deterministic for a given input and arguments; a re-run rewrites identical dblp.xml bytes (atomic rename); only retrieved_at_utc in the provenance changes."
+        documentation: "datasets/schemas/dblp.md"
+        last_run:
+          run_on: "2026-11-06"
+          observed_by: dataset-engineer
+          file: "datasets/downloads/dblp-xml-slices/dblp-sha256=8868153cf225c407/prefixes=journals+conf_n=10000/dblp.xml"
+          source_sha256: "8868153cf225c4071fd65035556e10798ee1be67022a7726e14cdff2b1b76878"
+          size_bytes: 5099337
+          sha256: "196a0b139dbc9af70f35aba7897341faa002b7475615e26a431e244f0779c3f4"
+          records_scanned: 90447
+          records_kept: 10000
+          kept_journals: 0
+          kept_conf: 10000
+          kept_inproceedings: 9934
+          kept_proceedings: 66
+          records_with_doi_ee: 8863
+          max_authors_per_record: 33
+          author_count_histogram: "0: 68, 1: 1242, 2: 2189, 3: 2077, 4 or more: 4424"
+          strict_parse: "dblp-check-xml OK (expat with the copied dblp.dtd), xml.dom.minidom OK"
+          observation: "In document order the first journals/ record is record 8361225 of the dump (journals/ijlt/Garcia20, an article), after 4049241 conf/ records (dataset-engineer stream scan, 2026-11-06). So any journals/,conf/ slice within the 20000 cap holds only conf/ records (no article elements, no journal venue field). Options for the human: a second slice with --key-prefix journals/ (merged downstream), or a per-prefix quota rule (not implemented)."
+          status: UNVERIFIED
+          verify_step: "Copied by dataset-engineer from dblp.xml.provenance and sha256sum. Human re-runs run_command (offline, about 15 s), then sha256sum on the output and the check_command, and compares."
+        journals_run:
+          run_on: "2026-11-06"
+          observed_by: dataset-engineer
+          decision: "Human chose a second journals/-only slice (option 1) because the journals/,conf/ slice holds no journals/ records; the two slices are merged downstream."
+          run_command: "bash datasets/scripts/make-samples.sh --dataset dblp --in datasets/downloads/dblp/md5=d60b639854632d9839a840226b705e51/dblp.xml.gz --n 5000 --key-prefix journals/ --out datasets/downloads/dblp-xml-slices/dblp-sha256=8868153cf225c407/prefixes=journals_n=5000/dblp.xml"
+          check_command: "py -3 -I datasets/scripts/sample_tools.py dblp-check-xml --path <out>/dblp.xml --records 5000 --key-prefixes journals/"
+          file: "datasets/downloads/dblp-xml-slices/dblp-sha256=8868153cf225c407/prefixes=journals_n=5000/dblp.xml"
+          source_sha256: "8868153cf225c4071fd65035556e10798ee1be67022a7726e14cdff2b1b76878"
+          size_bytes: 2813224
+          sha256: "ba0b1d7989b7f26c4a1518a4f5142605cbe5a7829a3718138c2f56b4614d4744"
+          records_scanned: 8366224
+          records_kept: 5000
+          kept_journals: 5000
+          kept_article: 5000
+          records_with_doi_ee: 4953
+          max_authors_per_record: 37
+          author_count_histogram: "0: 9, 1: 752, 2: 1358, 3: 1247, 4 or more: 1634"
+          strict_parse: "dblp-check-xml OK (expat with the copied dblp.dtd), xml.dom.minidom OK"
+          first_key: "journals/ijlt/Garcia20"
+          overlap_with_conf_slice: "none (disjoint key prefixes)"
+          status: UNVERIFIED
+          verify_step: "Copied by dataset-engineer from dblp.xml.provenance and sha256sum. Human re-runs run_command (offline, about 1 min), then sha256sum on the output and the check_command, and compares."
     update_strategy:
       text: "Full replacement. Each download lands in a new content-addressed directory (md5=<published-md5>) and a new S3 snapshot_date prefix. Earlier snapshots are never overwritten. Downstream runs pin one snapshot_date."
       status: UNVERIFIED
@@ -792,10 +843,12 @@ known_limits:
     state: open
   - id: r2-symlink
     finding: "ds_resolve_path (datasets/scripts/lib.sh) does not resolve a final-component symlink to a file or a dangling symlink, and runs a logical cd before pwd -P, so an --out symlink pointing into datasets/samples can pass the make-samples.sh guard. Not tested: this Windows setup cannot create native symlinks."
-    state: open
+    state: partly-mitigated
+    update: "Phase 4 chunk A (dataset-engineer): ds_resolve_path now uses cd -P; make-samples.sh and sample_tools.py refuse an output path that is a symlink; sample_tools.py writes a temporary file and renames it over the output (a planted link is replaced, not followed) and re-checks the location with os.path.realpath. Directory links are tested with Windows junctions in validate-manifest.sh section 10. Final-component file symlinks remain untested here (no native symlinks on this system)."
   - id: r2-shortname
     finding: "Windows 8.3 short names (for example SCHOLA~1) may not be normalised by cygpath -am or pwd -P, which could bypass the datasets/samples guard in make-samples.sh. UNVERIFIED."
-    state: open
+    state: mitigated-on-this-system
+    update: "Phase 4 chunk A (dataset-engineer) observed that cd -P/pwd -P expands SCHOLA~1 for existing directories (cygpath -am alone does not), and sample_tools.py re-checks with os.path.realpath, which expands short names. validate-manifest.sh section 10 tests short-name spellings of datasets/samples, datasets/cache, and datasets/downloads when the volume has short names."
   - id: r2-test-manifest
     finding: "fetch-crossref.sh --manifest lets a caller supply a stub manifest with a VERIFIED URL. It exists for validate-manifest.sh only; human-run commands must use the default manifest (datasets/dataset-manifest.yaml)."
     state: open

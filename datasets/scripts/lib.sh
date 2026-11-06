@@ -79,7 +79,7 @@ ds_size() { wc -c < "$1" | tr -d '[:space:]'; }
 
 # ds_resolve_path <path>: print an absolute, normalized form of <path> without creating anything.
 # Backslashes become slashes, Windows drive paths are converted with cygpath when available, the
-# longest existing ancestor is resolved with 'pwd -P' (which resolves symlinks), and the remaining
+# longest existing ancestor is resolved with 'cd -P' and 'pwd -P' (which resolve symlinks), and the remaining
 # components are normalized lexically ('.' dropped, '..' pops). Components that do not exist yet
 # cannot be symlinks, so lexical handling of them is exact. With cygpath, the result is the
 # absolute Windows form with forward slashes (for example C:/Users/...), which removes mount aliases.
@@ -97,7 +97,9 @@ ds_resolve_path() {
     tail="$(basename "$head")${tail:+/$tail}"
     head="$parent"
   done
-  head="$(cd "$head" && pwd -P)" || return 1
+  # cd -P: resolve symlinks (and, on Windows, junctions and 8.3 short names) physically, so that
+  # 'link/..' means the parent of the link target, as the kernel sees it.
+  head="$(cd -P "$head" && pwd -P)" || return 1
   out="$head"
   [ -z "$tail" ] || IFS='/' read -r -a parts <<< "$tail"
   for comp in ${parts[@]+"${parts[@]}"}; do

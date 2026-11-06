@@ -1,6 +1,7 @@
 package scholarchain.hadoop.jobs
 
 import scholarchain.core.{Provenance, Venue, WorkRecord}
+import scholarchain.hadoop.dblp.DblpWorkLinks
 import upickle.default.{macroRW, ReadWriter}
 
 /**
@@ -28,12 +29,14 @@ object DblpReject {
 }
 
 /**
- * J01 map-output value for a work (`W|<dblp key>`): the normalized WorkRecord plus where it came
- * from. Duplicate detection compares only `work`, so the same record read twice is a duplicate, not
- * a conflict. Internal to J01 (never written as a job output).
+ * J01 map-output value for a work (`W|<dblp key>`): the normalized WorkRecord, its side record
+ * (with empty `inputFiles`), and where it came from. Duplicate detection compares `work` and
+ * `links` only, so the same record read twice (from one or two files) is a duplicate, not a
+ * conflict. Internal to J01 (never written as a job output).
  */
 final case class WorkCandidate(
     work: WorkRecord,
+    links: DblpWorkLinks,
     element: String,
     inputFile: String,
     byteOffset: Long,
@@ -51,31 +54,4 @@ final case class VenueTally(venue: Venue, count: Long)
 
 object VenueTally {
   implicit val rw: ReadWriter[VenueTally] = macroRW
-}
-
-/** The largest author team one reducer saw (ties broken by the smaller dblp key). */
-final case class TeamStat(dblpKey: String, workId: String, authorCount: Int, pairExpansion: Long)
-
-object TeamStat {
-  implicit val rw: ReadWriter[TeamStat] = macroRW
-
-  /** The larger team; on equal size, the smaller key (a total, order-independent choice). */
-  def max(a: TeamStat, b: TeamStat): TeamStat =
-    if (a.authorCount != b.authorCount) (if (a.authorCount > b.authorCount) a else b)
-    else if (a.dblpKey.compareTo(b.dblpKey) <= 0) a
-    else b
-}
-
-/** One line of J01's `stats/` output per reducer (schema `j01-team-stats-v1`). */
-final case class J01ReducerStats(
-    schemaVersion: String,
-    runId: String,
-    snapshot: String,
-    worksAccepted: Long,
-    maxTeam: Option[TeamStat]
-)
-
-object J01ReducerStats {
-  val SchemaVersion = "j01-team-stats-v1"
-  implicit val rw: ReadWriter[J01ReducerStats] = macroRW
 }
