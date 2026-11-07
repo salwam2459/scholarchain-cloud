@@ -98,7 +98,7 @@ Gate:
 ## Project scope decisions
 
 1. Enrichment datasets (OpenAlex, Crossref, ORCID) are built as bounded DOI driven subsets taken from a bounded DBLP slice. No full dataset downloads. DBLP may be used as a smaller subset, with actual counts reported and experiments run at several sizes.
-2. AWS spending stays under $25.
+2. AWS spend is kept under $25 as a recommended maximum for the whole project, not an enforced cap.
 3. Only critical and major review findings are fixed. Minor findings go to known limits. One review and one repair per phase.
 4. Evidence files for the phase are written once, at the end, in one pass.
 5. Local Hadoop tests run on Linux in WSL Ubuntu with JDK 17. Tests that need the Hadoop runtime cancel with a clear message on Windows so sbt check stays green there.
@@ -107,3 +107,5 @@ Gate:
 8. The Phase 4 local pipeline uses the journals/ and conf/ DBLP key prefixes with 200 DOIs per enrichment source.
 9. No Test scope logging backend. Tests and the pipeline read counters with Job.getCounters() and write a counters report file.
 10. The YARN and MapReduce mini clusters are not needed.
+11. AWS work runs in the human's own AWS account. Bedrock pricing and credit eligibility are checked before Bedrock is enabled.
+12. Dataset subsets are documented with their selection criteria, actual sizes and limitations, and the experiments must show performance at more than one dataset size.

@@ -1,0 +1,119 @@
+{
+  "schemaVersion": "hadoop-counters-report-v1",
+  "job": "j04-exact-identifier-join",
+  "runId": "run:v1:7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213",
+  "snapshot": "dblp-2026-11-05",
+  "hadoopJobId": "job_local84415492_0006",
+  "jobRoot": "file:/home/salwamajeed4/scholarchain-runs/local/run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/output/j04-exact-identifier-join/snapshot=dblp-2026-11-05/run_id=run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213",
+  "reducers": 4,
+  "partitioner": "scholarchain.hadoop.common.TaggedKeyPartitioner",
+  "intermediateCodec": "org.apache.hadoop.io.compress.DefaultCodec",
+  "outputCodec": "org.apache.hadoop.io.compress.GzipCodec",
+  "inputs": {
+    "index": [
+      "file:/home/salwamajeed4/scholarchain-runs/local/run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/output/j03-exact-identifier-index/snapshot=dblp-2026-11-05/run_id=run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/index"
+    ],
+    "works": [
+      "file:/home/salwamajeed4/scholarchain-runs/local/run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/output/j01-dblp-extract/snapshot=dblp-2026-11-05/run_id=run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/works",
+      "file:/home/salwamajeed4/scholarchain-runs/local/run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/output/j02-source-normalize/snapshot=dblp-2026-11-05/run_id=run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/works"
+    ]
+  },
+  "outputs": [
+    "exact-matches",
+    "exact-conflicts",
+    "unmatched/works",
+    "unmatched/mentions",
+    "rejects/schema=hadoop-stage-reject-v1"
+  ],
+  "exactMatchRates": {
+    "DBLP": {
+      "works": 0.0132,
+      "mentions": 0.1143
+    },
+    "OPENALEX": {
+      "works": 1,
+      "mentions": 0.4713
+    },
+    "CROSSREF": {
+      "works": 1,
+      "mentions": 0.096
+    }
+  },
+  "counters": {
+    "Shuffle Errors": {
+      "BAD_ID": 0,
+      "CONNECTION": 0,
+      "IO_ERROR": 0,
+      "WRONG_LENGTH": 0,
+      "WRONG_MAP": 0,
+      "WRONG_REDUCE": 0
+    },
+    "org.apache.hadoop.mapreduce.FileSystemCounter": {
+      "FILE_BYTES_READ": 2928278788,
+      "FILE_BYTES_WRITTEN": 3165915058,
+      "FILE_LARGE_READ_OPS": 0,
+      "FILE_READ_OPS": 0,
+      "FILE_WRITE_OPS": 0
+    },
+    "org.apache.hadoop.mapreduce.TaskCounter": {
+      "COMBINE_INPUT_RECORDS": 0,
+      "COMBINE_OUTPUT_RECORDS": 0,
+      "COMMITTED_HEAP_BYTES": 24822939648,
+      "FAILED_SHUFFLE": 0,
+      "GC_TIME_MILLIS": 102,
+      "MAP_INPUT_RECORDS": 53342,
+      "MAP_OUTPUT_BYTES": 131801755,
+      "MAP_OUTPUT_MATERIALIZED_BYTES": 19040906,
+      "MAP_OUTPUT_RECORDS": 116621,
+      "MERGED_MAP_OUTPUTS": 140,
+      "REDUCE_INPUT_GROUPS": 70314,
+      "REDUCE_INPUT_RECORDS": 116621,
+      "REDUCE_OUTPUT_RECORDS": 0,
+      "REDUCE_SHUFFLE_BYTES": 19040906,
+      "SHUFFLED_MAPS": 140,
+      "SPILLED_RECORDS": 233242,
+      "SPLIT_RAW_BYTES": 12525
+    },
+    "org.apache.hadoop.mapreduce.lib.input.FileInputFormatCounter": {
+      "BYTES_READ": 7851888
+    },
+    "org.apache.hadoop.mapreduce.lib.output.FileOutputFormatCounter": {
+      "BYTES_WRITTEN": 0
+    },
+    "scholarchain.j04": {
+      "BLANK_LINES": 0,
+      "ENTITIES": 70314,
+      "ENTITY_STUBS": 70115,
+      "EXACT_CONFLICT": 0,
+      "EXACT_MATCHES": 23230,
+      "EXACT_MATCHES_MENTION_MENTION": 22145,
+      "EXACT_MATCHES_MENTION_PROFILE": 494,
+      "EXACT_MATCHES_WORK_WORK": 591,
+      "INPUT_INDEX": 38014,
+      "INPUT_RECORDS": 53342,
+      "INPUT_WORKS": 15328,
+      "LINKS_SKIPPED_CONFLICT": 0,
+      "LINK_HALVES": 46506,
+      "MAP_ACCEPTED": 53342,
+      "MAP_REJECTED": 0,
+      "MATCHED_MENTIONS_CROSSREF": 67,
+      "MATCHED_MENTIONS_DBLP": 6101,
+      "MATCHED_MENTIONS_OPENALEX": 329,
+      "MATCHED_WORKS_CROSSREF": 197,
+      "MATCHED_WORKS_DBLP": 197,
+      "MATCHED_WORKS_OPENALEX": 197,
+      "REJECTED_RECORDS": 0,
+      "REJECT_DUPLICATE_KEY_CONFLICT": 0,
+      "REJECT_MISSING_KEY": 0,
+      "REJECT_MIXED_SOURCE_TEAM": 0,
+      "REJECT_SCHEMA_FAILURE": 0,
+      "REJECT_SNAPSHOT_MISMATCH": 0,
+      "UNMATCHED_MENTIONS_CROSSREF": 631,
+      "UNMATCHED_MENTIONS_DBLP": 47290,
+      "UNMATCHED_MENTIONS_OPENALEX": 369,
+      "UNMATCHED_WORKS_CROSSREF": 0,
+      "UNMATCHED_WORKS_DBLP": 14737,
+      "UNMATCHED_WORKS_OPENALEX": 0
+    }
+  }
+}

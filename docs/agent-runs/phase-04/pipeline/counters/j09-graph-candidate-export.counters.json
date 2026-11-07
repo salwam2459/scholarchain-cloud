@@ -1,0 +1,160 @@
+{
+  "schemaVersion": "hadoop-counters-report-v1",
+  "job": "j09-graph-candidate-export",
+  "runId": "run:v1:7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213",
+  "snapshot": "dblp-2026-11-05",
+  "hadoopJobId": "job_local2086384498_0009",
+  "jobRoot": "file:/home/salwamajeed4/scholarchain-runs/local/run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/output/j09-graph-candidate-export/snapshot=dblp-2026-11-05/run_id=run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213",
+  "reducers": 4,
+  "partitioner": "scholarchain.hadoop.common.TaggedKeyPartitioner",
+  "intermediateCodec": "org.apache.hadoop.io.compress.DefaultCodec",
+  "outputCodec": "org.apache.hadoop.io.compress.GzipCodec",
+  "inputs": {
+    "works": [
+      "file:/home/salwamajeed4/scholarchain-runs/local/run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/output/j01-dblp-extract/snapshot=dblp-2026-11-05/run_id=run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/works",
+      "file:/home/salwamajeed4/scholarchain-runs/local/run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/output/j02-source-normalize/snapshot=dblp-2026-11-05/run_id=run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/works"
+    ],
+    "author-mentions": [
+      "file:/home/salwamajeed4/scholarchain-runs/local/run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/output/j01-dblp-extract/snapshot=dblp-2026-11-05/run_id=run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/author-mentions",
+      "file:/home/salwamajeed4/scholarchain-runs/local/run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/output/j02-source-normalize/snapshot=dblp-2026-11-05/run_id=run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/author-mentions"
+    ],
+    "venues": [
+      "file:/home/salwamajeed4/scholarchain-runs/local/run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/output/j01-dblp-extract/snapshot=dblp-2026-11-05/run_id=run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/venues",
+      "file:/home/salwamajeed4/scholarchain-runs/local/run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/output/j02-source-normalize/snapshot=dblp-2026-11-05/run_id=run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/venues"
+    ],
+    "institutions": [
+      "file:/home/salwamajeed4/scholarchain-runs/local/run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/output/j02-source-normalize/snapshot=dblp-2026-11-05/run_id=run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/institutions"
+    ],
+    "topics": [
+      "file:/home/salwamajeed4/scholarchain-runs/local/run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/output/j02-source-normalize/snapshot=dblp-2026-11-05/run_id=run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/topics"
+    ],
+    "teams": [
+      "file:/home/salwamajeed4/scholarchain-runs/local/run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/output/j07-publication-team/snapshot=dblp-2026-11-05/run_id=run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/teams"
+    ],
+    "author-paper": [
+      "file:/home/salwamajeed4/scholarchain-runs/local/run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/output/j07-publication-team/snapshot=dblp-2026-11-05/run_id=run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/author-paper"
+    ],
+    "pair-candidates": [
+      "file:/home/salwamajeed4/scholarchain-runs/local/run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/output/j08-coauthor-pair-expansion/snapshot=dblp-2026-11-05/run_id=run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/pair-candidates"
+    ],
+    "work-links": [
+      "file:/home/salwamajeed4/scholarchain-runs/local/run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/output/j01-dblp-extract/snapshot=dblp-2026-11-05/run_id=run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/work-links"
+    ],
+    "source-extras": [
+      "file:/home/salwamajeed4/scholarchain-runs/local/run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/output/j02-source-normalize/snapshot=dblp-2026-11-05/run_id=run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/source-extras"
+    ],
+    "abstracts": [
+      "file:/home/salwamajeed4/scholarchain-runs/local/run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/output/j02-source-normalize/snapshot=dblp-2026-11-05/run_id=run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/abstracts"
+    ],
+    "orcid-profiles": [
+      "file:/home/salwamajeed4/scholarchain-runs/local/run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/output/j02-source-normalize/snapshot=dblp-2026-11-05/run_id=run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/orcid-profiles"
+    ],
+    "exact-matches": [
+      "file:/home/salwamajeed4/scholarchain-runs/local/run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/output/j04-exact-identifier-join/snapshot=dblp-2026-11-05/run_id=run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/exact-matches"
+    ],
+    "match-candidates": [
+      "file:/home/salwamajeed4/scholarchain-runs/local/run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/output/j06-candidate-join/snapshot=dblp-2026-11-05/run_id=run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/candidates"
+    ]
+  },
+  "exportManifest": "file:/home/salwamajeed4/scholarchain-runs/local/run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/output/j09-graph-candidate-export/snapshot=dblp-2026-11-05/run_id=run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/_reports/export-manifest.json",
+  "outputs": [
+    "export/works/source=<value>",
+    "export/author-mentions/source=<value>",
+    "export/venues/namespace=<value>",
+    "export/institutions/namespace=<value>",
+    "export/topics/namespace=<value>",
+    "export/teams/year=<value>",
+    "export/author-paper/year=<value>",
+    "export/pair-candidates/year=<value>",
+    "export/work-links/source=<value>",
+    "export/source-extras/source=<value>",
+    "export/abstracts/source=<value>",
+    "export/orcid-profiles/source=<value>",
+    "export/exact-matches/kind=<value>",
+    "export/match-candidates/kind=<value>"
+  ],
+  "counters": {
+    "Shuffle Errors": {
+      "BAD_ID": 0,
+      "CONNECTION": 0,
+      "IO_ERROR": 0,
+      "WRONG_LENGTH": 0,
+      "WRONG_MAP": 0,
+      "WRONG_REDUCE": 0
+    },
+    "org.apache.hadoop.mapreduce.FileSystemCounter": {
+      "FILE_BYTES_READ": 68693491322,
+      "FILE_BYTES_WRITTEN": 72710725821,
+      "FILE_LARGE_READ_OPS": 0,
+      "FILE_READ_OPS": 0,
+      "FILE_WRITE_OPS": 0
+    },
+    "org.apache.hadoop.mapreduce.TaskCounter": {
+      "COMBINE_INPUT_RECORDS": 0,
+      "COMBINE_OUTPUT_RECORDS": 0,
+      "COMMITTED_HEAP_BYTES": 104087945216,
+      "FAILED_SHUFFLE": 0,
+      "GC_TIME_MILLIS": 271,
+      "MAP_INPUT_RECORDS": 671637,
+      "MAP_OUTPUT_BYTES": 987503345,
+      "MAP_OUTPUT_MATERIALIZED_BYTES": 75811799,
+      "MAP_OUTPUT_RECORDS": 671637,
+      "MERGED_MAP_OUTPUTS": 364,
+      "REDUCE_INPUT_GROUPS": 671637,
+      "REDUCE_INPUT_RECORDS": 671637,
+      "REDUCE_OUTPUT_RECORDS": 0,
+      "REDUCE_SHUFFLE_BYTES": 75811799,
+      "SHUFFLED_MAPS": 364,
+      "SPILLED_RECORDS": 1711769,
+      "SPLIT_RAW_BYTES": 32219
+    },
+    "org.apache.hadoop.mapreduce.lib.input.FileInputFormatCounter": {
+      "BYTES_READ": 61518354
+    },
+    "org.apache.hadoop.mapreduce.lib.output.FileOutputFormatCounter": {
+      "BYTES_WRITTEN": 0
+    },
+    "scholarchain.j09": {
+      "BLANK_LINES": 0,
+      "CONFLICT_KEYS": 0,
+      "DUPLICATE_RECORDS": 0,
+      "EXPORTED_ABSTRACTS": 194,
+      "EXPORTED_AUTHOR_MENTIONS": 54787,
+      "EXPORTED_AUTHOR_PAPER": 53391,
+      "EXPORTED_EXACT_MATCHES": 23230,
+      "EXPORTED_INSTITUTIONS": 405,
+      "EXPORTED_MATCH_CANDIDATES": 384514,
+      "EXPORTED_ORCID_PROFILES": 199,
+      "EXPORTED_PAIR_CANDIDATES": 109129,
+      "EXPORTED_RECORDS": 671637,
+      "EXPORTED_SOURCE_EXTRAS": 394,
+      "EXPORTED_TEAMS": 14923,
+      "EXPORTED_TOPICS": 160,
+      "EXPORTED_VENUES": 49,
+      "EXPORTED_WORKS": 15328,
+      "EXPORTED_WORK_LINKS": 14934,
+      "INPUT_ABSTRACTS": 194,
+      "INPUT_AUTHOR_MENTIONS": 54787,
+      "INPUT_AUTHOR_PAPER": 53391,
+      "INPUT_EXACT_MATCHES": 23230,
+      "INPUT_INSTITUTIONS": 405,
+      "INPUT_MATCH_CANDIDATES": 384514,
+      "INPUT_ORCID_PROFILES": 199,
+      "INPUT_PAIR_CANDIDATES": 109129,
+      "INPUT_RECORDS": 671637,
+      "INPUT_SOURCE_EXTRAS": 394,
+      "INPUT_TEAMS": 14923,
+      "INPUT_TOPICS": 160,
+      "INPUT_VENUES": 49,
+      "INPUT_WORKS": 15328,
+      "INPUT_WORK_LINKS": 14934,
+      "MAP_ACCEPTED": 671637,
+      "MAP_REJECTED": 0,
+      "REJECTED_RECORDS": 0,
+      "REJECT_DUPLICATE_KEY_CONFLICT": 0,
+      "REJECT_OVERSIZE_RECORD": 0,
+      "REJECT_SCHEMA_FAILURE": 0,
+      "REJECT_SNAPSHOT_MISMATCH": 0
+    }
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "schemaVersion": "hadoop-counters-report-v1",
+  "job": "j03-exact-identifier-index",
+  "runId": "run:v1:7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213",
+  "snapshot": "dblp-2026-11-05",
+  "hadoopJobId": "job_local838419830_0005",
+  "jobRoot": "file:/home/salwamajeed4/scholarchain-runs/local/run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/output/j03-exact-identifier-index/snapshot=dblp-2026-11-05/run_id=run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213",
+  "reducers": 4,
+  "partitioner": "scholarchain.hadoop.common.TaggedKeyPartitioner",
+  "intermediateCodec": "org.apache.hadoop.io.compress.DefaultCodec",
+  "outputCodec": "org.apache.hadoop.io.compress.GzipCodec",
+  "inputs": {
+    "works": [
+      "file:/home/salwamajeed4/scholarchain-runs/local/run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/output/j01-dblp-extract/snapshot=dblp-2026-11-05/run_id=run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/works",
+      "file:/home/salwamajeed4/scholarchain-runs/local/run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/output/j02-source-normalize/snapshot=dblp-2026-11-05/run_id=run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/works"
+    ],
+    "orcid-profiles": [
+      "file:/home/salwamajeed4/scholarchain-runs/local/run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/output/j02-source-normalize/snapshot=dblp-2026-11-05/run_id=run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/orcid-profiles"
+    ],
+    "doi-requests": [
+      "file:/home/salwamajeed4/scholarchain-runs/local/run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/output/j02-source-normalize/snapshot=dblp-2026-11-05/run_id=run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/doi-requests"
+    ]
+  },
+  "maxPostings": 1000,
+  "outputs": [
+    "index",
+    "conflicts",
+    "oversize-identifiers",
+    "rejects/schema=hadoop-stage-reject-v1"
+  ],
+  "requestedDoiMatchRates": {
+    "requested": 200,
+    "openalex": 0.985,
+    "crossref": 0.985,
+    "dblpWork": 1,
+    "missingBoth": 3
+  },
+  "largestIdentifierGroup": {
+    "identifier": "orcid|0000-0001-8274-9688",
+    "postings": 64,
+    "oversize": false
+  },
+  "counters": {
+    "Shuffle Errors": {
+      "BAD_ID": 0,
+      "CONNECTION": 0,
+      "IO_ERROR": 0,
+      "WRONG_LENGTH": 0,
+      "WRONG_MAP": 0,
+      "WRONG_REDUCE": 0
+    },
+    "org.apache.hadoop.mapreduce.FileSystemCounter": {
+      "FILE_BYTES_READ": 1483427323,
+      "FILE_BYTES_WRITTEN": 1368642881,
+      "FILE_LARGE_READ_OPS": 0,
+      "FILE_READ_OPS": 0,
+      "FILE_WRITE_OPS": 0
+    },
+    "org.apache.hadoop.mapreduce.TaskCounter": {
+      "COMBINE_INPUT_RECORDS": 0,
+      "COMBINE_OUTPUT_RECORDS": 0,
+      "COMMITTED_HEAP_BYTES": 13586399232,
+      "FAILED_SHUFFLE": 0,
+      "GC_TIME_MILLIS": 60,
+      "MAP_INPUT_RECORDS": 15727,
+      "MAP_OUTPUT_BYTES": 11380560,
+      "MAP_OUTPUT_MATERIALIZED_BYTES": 1732729,
+      "MAP_OUTPUT_RECORDS": 43366,
+      "MERGED_MAP_OUTPUTS": 80,
+      "REDUCE_INPUT_GROUPS": 38014,
+      "REDUCE_INPUT_RECORDS": 43366,
+      "REDUCE_OUTPUT_RECORDS": 0,
+      "REDUCE_SHUFFLE_BYTES": 1732729,
+      "SHUFFLED_MAPS": 80,
+      "SPILLED_RECORDS": 86732,
+      "SPLIT_RAW_BYTES": 6976
+    },
+    "org.apache.hadoop.mapreduce.lib.input.FileInputFormatCounter": {
+      "BYTES_READ": 5919265
+    },
+    "org.apache.hadoop.mapreduce.lib.output.FileOutputFormatCounter": {
+      "BYTES_WRITTEN": 0
+    },
+    "scholarchain.j03": {
+      "BLANK_LINES": 0,
+      "CONFLICT_IDENTIFIERS": 0,
+      "CROSS_SOURCE_IDENTIFIERS": 509,
+      "DUPLICATE_POSTINGS": 0,
+      "IDENTIFIERS": 38014,
+      "INDEX_ENTRIES": 38014,
+      "INDEX_ENTRIES_ARXIV": 5,
+      "INDEX_ENTRIES_DBLP_KEY": 14934,
+      "INDEX_ENTRIES_DOI": 13805,
+      "INDEX_ENTRIES_OPENALEX_AUTHOR": 638,
+      "INDEX_ENTRIES_OPENALEX_WORK": 197,
+      "INDEX_ENTRIES_ORCID": 8435,
+      "INPUT_DOI_REQUESTS": 200,
+      "INPUT_ORCID_PROFILES": 199,
+      "INPUT_RECORDS": 15727,
+      "INPUT_WORKS": 15328,
+      "INVALID_IDENTIFIER_ARXIV": 0,
+      "INVALID_IDENTIFIER_DBLP_KEY": 0,
+      "INVALID_IDENTIFIER_DOI": 0,
+      "INVALID_IDENTIFIER_OPENALEX_AUTHOR": 0,
+      "INVALID_IDENTIFIER_OPENALEX_WORK": 0,
+      "INVALID_IDENTIFIER_ORCID": 0,
+      "MAP_ACCEPTED": 15727,
+      "MAP_REJECTED": 0,
+      "OVERSIZE_IDENTIFIER_GROUP": 0,
+      "POSTINGS_ARXIV": 5,
+      "POSTINGS_DBLP_KEY": 14934,
+      "POSTINGS_DOI": 14399,
+      "POSTINGS_EMITTED": 43366,
+      "POSTINGS_OPENALEX_AUTHOR": 664,
+      "POSTINGS_OPENALEX_WORK": 197,
+      "POSTINGS_ORCID": 13167,
+      "PROFILES_WITH_MENTIONS": 199,
+      "REJECTED_RECORDS": 0,
+      "REJECT_DUPLICATE_KEY_CONFLICT": 0,
+      "REJECT_MISSING_KEY": 0,
+      "REJECT_MIXED_SOURCE_TEAM": 0,
+      "REJECT_SCHEMA_FAILURE": 0,
+      "REJECT_SNAPSHOT_MISMATCH": 0,
+      "REQUESTED_BY_SEVERAL_DBLP_KEYS": 0,
+      "REQUESTED_DOIS": 200,
+      "REQUESTED_MISSING_BOTH": 3,
+      "REQUESTED_MISSING_CROSSREF": 3,
+      "REQUESTED_MISSING_OPENALEX": 3,
+      "REQUESTED_WITH_CROSSREF": 197,
+      "REQUESTED_WITH_DBLP_WORK": 200,
+      "REQUESTED_WITH_OPENALEX": 197
+    }
+  }
+}

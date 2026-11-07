@@ -1,0 +1,142 @@
+{
+  "schemaVersion": "hadoop-counters-report-v1",
+  "job": "j01-dblp-extract",
+  "runId": "run:v1:7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213",
+  "snapshot": "dblp-2026-11-05",
+  "hadoopJobId": "job_local1907378136_0001",
+  "jobRoot": "file:/home/salwamajeed4/scholarchain-runs/local/run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/output/j01-dblp-extract/snapshot=dblp-2026-11-05/run_id=run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213",
+  "reducers": 4,
+  "partitioner": "scholarchain.hadoop.common.TaggedKeyPartitioner",
+  "intermediateCodec": "org.apache.hadoop.io.compress.DefaultCodec",
+  "outputCodec": "org.apache.hadoop.io.compress.GzipCodec",
+  "inputs": [
+    {
+      "index": 0,
+      "path": "file:/mnt/c/Users/majee/scholarchain-cloud/datasets/downloads/dblp-xml-slices/dblp-sha256=8868153cf225c407/prefixes=journals+conf_n=10000/dblp.xml",
+      "inputRecords": 10000,
+      "mapAccepted": 9934
+    },
+    {
+      "index": 1,
+      "path": "file:/mnt/c/Users/majee/scholarchain-cloud/datasets/downloads/dblp-xml-slices/dblp-sha256=8868153cf225c407/prefixes=journals_n=5000/dblp.xml",
+      "inputRecords": 5000,
+      "mapAccepted": 5000
+    }
+  ],
+  "outputs": {
+    "works": "works",
+    "authorMentions": "author-mentions",
+    "venues": "venues",
+    "workLinks": "work-links",
+    "rejects": "rejects/schema=dblp-reject-v1",
+    "stats": "stats"
+  },
+  "teamStats": {
+    "teams": 14934,
+    "maxTeamSize": 37,
+    "maxTeamSourceRecordId": "journals/te/AsfawBBCCCCDDEE22",
+    "maxTeamWorkId": "work:v1:dblp:journals/te/AsfawBBCCCCDDEE22",
+    "largestPairExpansion": 666,
+    "oversizeThreshold": 100
+  },
+  "notApplicable": {
+    "OVERSIZE_BLOCK": "blocking is J05, outside this job",
+    "EMITTED_PAIR": "pair expansion is J08; J01 only reports PAIR_EXPANSION_POTENTIAL"
+  },
+  "counters": {
+    "Shuffle Errors": {
+      "BAD_ID": 0,
+      "CONNECTION": 0,
+      "IO_ERROR": 0,
+      "WRONG_LENGTH": 0,
+      "WRONG_MAP": 0,
+      "WRONG_REDUCE": 0
+    },
+    "org.apache.hadoop.mapreduce.FileSystemCounter": {
+      "FILE_BYTES_READ": 78223822,
+      "FILE_BYTES_WRITTEN": 83121182,
+      "FILE_LARGE_READ_OPS": 0,
+      "FILE_READ_OPS": 0,
+      "FILE_WRITE_OPS": 0
+    },
+    "org.apache.hadoop.mapreduce.TaskCounter": {
+      "COMBINE_INPUT_RECORDS": 29868,
+      "COMBINE_OUTPUT_RECORDS": 14946,
+      "COMMITTED_HEAP_BYTES": 2188378112,
+      "FAILED_SHUFFLE": 0,
+      "GC_TIME_MILLIS": 129,
+      "MAP_INPUT_RECORDS": 15000,
+      "MAP_OUTPUT_BYTES": 70797902,
+      "MAP_OUTPUT_MATERIALIZED_BYTES": 6667737,
+      "MAP_OUTPUT_RECORDS": 29868,
+      "MERGED_MAP_OUTPUTS": 8,
+      "REDUCE_INPUT_GROUPS": 14941,
+      "REDUCE_INPUT_RECORDS": 14946,
+      "REDUCE_OUTPUT_RECORDS": 0,
+      "REDUCE_SHUFFLE_BYTES": 6667737,
+      "SHUFFLED_MAPS": 8,
+      "SPILLED_RECORDS": 29892,
+      "SPLIT_RAW_BYTES": 418
+    },
+    "org.apache.hadoop.mapreduce.lib.input.FileInputFormatCounter": {
+      "BYTES_READ": 7912561
+    },
+    "org.apache.hadoop.mapreduce.lib.output.FileOutputFormatCounter": {
+      "BYTES_WRITTEN": 0
+    },
+    "scholarchain.j01": {
+      "ACCEPTED_WORKS": 14934,
+      "AUTHOR_MENTIONS_EMITTED": 53391,
+      "CONFLICT_KEYS": 0,
+      "DOI_INVALID_DROPPED": 0,
+      "DUPLICATE_AUTHOR_NAME": 0,
+      "DUPLICATE_RECORDS": 0,
+      "INPUT_RECORDS": 15000,
+      "MAP_ACCEPTED": 14934,
+      "MAP_REJECTED": 0,
+      "MULTIPLE_DOIS": 179,
+      "MULTIPLE_TITLES": 0,
+      "NO_AUTHORS": 11,
+      "ORCID_INVALID_DROPPED": 0,
+      "OVERSIZE_AUTHOR_TEAM": 0,
+      "PAIR_EXPANSION_POTENTIAL": 109129,
+      "REJECTED_RECORDS": 0,
+      "REJECT_DUPLICATE_KEY_CONFLICT": 0,
+      "REJECT_MALFORMED_XML": 0,
+      "REJECT_MISSING_KEY": 0,
+      "REJECT_MISSING_TITLE": 0,
+      "REJECT_OVERSIZE_RECORD": 0,
+      "REJECT_SCHEMA_FAILURE": 0,
+      "REJECT_TRUNCATED_RECORD": 0,
+      "REJECT_UNCLOSED_RECORD": 0,
+      "REJECT_UNDECLARED_ENTITY": 0,
+      "SKIPPED_ELEMENT": 66,
+      "SKIPPED_KEY_PREFIX": 0,
+      "TEAM_SIZE_0": 11,
+      "TEAM_SIZE_1": 1994,
+      "TEAM_SIZE_101_500": 0,
+      "TEAM_SIZE_11_20": 163,
+      "TEAM_SIZE_2": 3547,
+      "TEAM_SIZE_21_50": 16,
+      "TEAM_SIZE_3": 3324,
+      "TEAM_SIZE_4_5": 3655,
+      "TEAM_SIZE_501_1000": 0,
+      "TEAM_SIZE_51_100": 0,
+      "TEAM_SIZE_6_10": 2224,
+      "TEAM_SIZE_GT_1000": 0,
+      "VENUES_EMITTED": 7,
+      "VENUE_MISSING": 0,
+      "VENUE_NAME_VARIANTS": 5,
+      "WORK_LINKS_EMITTED": 14934,
+      "YEAR_MALFORMED": 0,
+      "YEAR_MISSING": 0,
+      "YEAR_OUT_OF_RANGE": 0
+    },
+    "scholarchain.j01.inputs": {
+      "INPUT_00_MAP_ACCEPTED": 9934,
+      "INPUT_00_RECORDS": 10000,
+      "INPUT_01_MAP_ACCEPTED": 5000,
+      "INPUT_01_RECORDS": 5000
+    }
+  }
+}

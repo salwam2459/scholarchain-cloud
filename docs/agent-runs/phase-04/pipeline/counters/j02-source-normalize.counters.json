@@ -1,0 +1,197 @@
+{
+  "schemaVersion": "hadoop-counters-report-v1",
+  "job": "j02-source-normalize",
+  "runId": "run:v1:7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213",
+  "snapshot": "dblp-2026-11-05",
+  "hadoopJobId": "job_local1035646083_0002",
+  "jobRoot": "file:/home/salwamajeed4/scholarchain-runs/local/run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213/output/j02-source-normalize/snapshot=dblp-2026-11-05/run_id=run-v1-7db6dae6b9d699cde880fdee3830fbfa5574abbe6ad26bbb06cbb3a54e4d9213",
+  "reducers": 4,
+  "partitioner": "scholarchain.hadoop.common.TaggedKeyPartitioner",
+  "intermediateCodec": "org.apache.hadoop.io.compress.DefaultCodec",
+  "outputCodec": "org.apache.hadoop.io.compress.GzipCodec",
+  "inputs": {
+    "openalex": [
+      "file:/mnt/c/Users/majee/scholarchain-cloud/datasets/downloads/subsets/dblp-sha256=ba0b1d7989b7f26c/n=100_rule=c4c6598ef8/openalex/works.jsonl",
+      "file:/mnt/c/Users/majee/scholarchain-cloud/datasets/downloads/subsets/dblp-sha256=196a0b139dbc9af7/n=100_rule=9d2f24e6cc/openalex/works.jsonl"
+    ],
+    "crossref": [
+      "file:/mnt/c/Users/majee/scholarchain-cloud/datasets/downloads/subsets/dblp-sha256=ba0b1d7989b7f26c/n=100_rule=c4c6598ef8/crossref/works.jsonl",
+      "file:/mnt/c/Users/majee/scholarchain-cloud/datasets/downloads/subsets/dblp-sha256=196a0b139dbc9af7/n=100_rule=9d2f24e6cc/crossref/works.jsonl"
+    ],
+    "orcid": [
+      "file:/mnt/c/Users/majee/scholarchain-cloud/datasets/downloads/subsets/dblp-sha256=ba0b1d7989b7f26c/n=100_rule=c4c6598ef8/orcid/orcid-minimized.jsonl",
+      "file:/mnt/c/Users/majee/scholarchain-cloud/datasets/downloads/subsets/dblp-sha256=196a0b139dbc9af7/n=100_rule=9d2f24e6cc/orcid/orcid-minimized.jsonl"
+    ],
+    "doi-requests": [
+      "file:/mnt/c/Users/majee/scholarchain-cloud/datasets/downloads/subsets/dblp-sha256=ba0b1d7989b7f26c/n=100_rule=c4c6598ef8/slice/dois.tsv",
+      "file:/mnt/c/Users/majee/scholarchain-cloud/datasets/downloads/subsets/dblp-sha256=196a0b139dbc9af7/n=100_rule=9d2f24e6cc/slice/dois.tsv"
+    ],
+    "status-openalex": [
+      "file:/mnt/c/Users/majee/scholarchain-cloud/datasets/downloads/subsets/dblp-sha256=ba0b1d7989b7f26c/n=100_rule=c4c6598ef8/openalex/status.tsv",
+      "file:/mnt/c/Users/majee/scholarchain-cloud/datasets/downloads/subsets/dblp-sha256=196a0b139dbc9af7/n=100_rule=9d2f24e6cc/openalex/status.tsv"
+    ],
+    "status-crossref": [
+      "file:/mnt/c/Users/majee/scholarchain-cloud/datasets/downloads/subsets/dblp-sha256=ba0b1d7989b7f26c/n=100_rule=c4c6598ef8/crossref/status.tsv",
+      "file:/mnt/c/Users/majee/scholarchain-cloud/datasets/downloads/subsets/dblp-sha256=196a0b139dbc9af7/n=100_rule=9d2f24e6cc/crossref/status.tsv"
+    ],
+    "status-orcid": [
+      "file:/mnt/c/Users/majee/scholarchain-cloud/datasets/downloads/subsets/dblp-sha256=ba0b1d7989b7f26c/n=100_rule=c4c6598ef8/orcid/status.tsv",
+      "file:/mnt/c/Users/majee/scholarchain-cloud/datasets/downloads/subsets/dblp-sha256=196a0b139dbc9af7/n=100_rule=9d2f24e6cc/orcid/status.tsv"
+    ]
+  },
+  "snapshots": {
+    "run": "dblp-2026-11-05",
+    "openalex": "openalex-api-2026-11-06",
+    "crossref": "crossref-api-2026-11-06",
+    "orcid": "orcid-api-2026-11-06"
+  },
+  "outputs": [
+    "works",
+    "author-mentions",
+    "source-extras",
+    "abstracts",
+    "orcid-profiles",
+    "doi-requests",
+    "fetch-gaps",
+    "venues",
+    "institutions",
+    "topics",
+    "rejects/schema=hadoop-stage-reject-v1"
+  ],
+  "joinHazards": {
+    "returnedDoiDiffersFromRequested": {
+      "openalex": 35,
+      "crossref": 2,
+      "handling": "joined on requested_doi (WorkRecord.doi); returned DOI kept in source-extras"
+    },
+    "requestedButNotFetched": {
+      "openalexMiss": 3,
+      "crossrefMiss": 3,
+      "handling": "written to fetch-gaps/; J03 counts requested DOIs without a source record"
+    },
+    "orcidDiscarded": {
+      "errorTooLarge": 1,
+      "handling": "written to fetch-gaps/; no profile is produced for that iD"
+    }
+  },
+  "counters": {
+    "Shuffle Errors": {
+      "BAD_ID": 0,
+      "CONNECTION": 0,
+      "IO_ERROR": 0,
+      "WRONG_LENGTH": 0,
+      "WRONG_MAP": 0,
+      "WRONG_REDUCE": 0
+    },
+    "org.apache.hadoop.mapreduce.FileSystemCounter": {
+      "FILE_BYTES_READ": 503709849,
+      "FILE_BYTES_WRITTEN": 454025975,
+      "FILE_LARGE_READ_OPS": 0,
+      "FILE_READ_OPS": 0,
+      "FILE_WRITE_OPS": 0
+    },
+    "org.apache.hadoop.mapreduce.TaskCounter": {
+      "COMBINE_INPUT_RECORDS": 0,
+      "COMBINE_OUTPUT_RECORDS": 0,
+      "COMMITTED_HEAP_BYTES": 7293894656,
+      "FAILED_SHUFFLE": 0,
+      "GC_TIME_MILLIS": 51,
+      "MAP_INPUT_RECORDS": 1395,
+      "MAP_OUTPUT_BYTES": 4178525,
+      "MAP_OUTPUT_MATERIALIZED_BYTES": 518667,
+      "MAP_OUTPUT_RECORDS": 2292,
+      "MERGED_MAP_OUTPUTS": 56,
+      "REDUCE_INPUT_GROUPS": 1407,
+      "REDUCE_INPUT_RECORDS": 2292,
+      "REDUCE_OUTPUT_RECORDS": 0,
+      "REDUCE_SHUFFLE_BYTES": 518667,
+      "SHUFFLED_MAPS": 56,
+      "SPILLED_RECORDS": 4584,
+      "SPLIT_RAW_BYTES": 2888
+    },
+    "org.apache.hadoop.mapreduce.lib.input.FileInputFormatCounter": {
+      "BYTES_READ": 7186304
+    },
+    "org.apache.hadoop.mapreduce.lib.output.FileOutputFormatCounter": {
+      "BYTES_WRITTEN": 0
+    },
+    "scholarchain.j02": {
+      "ABSTRACTS_EMITTED": 194,
+      "ACCEPTED_CROSSREF": 197,
+      "ACCEPTED_DOI_REQUEST": 200,
+      "ACCEPTED_FETCH_GAP": 7,
+      "ACCEPTED_OPENALEX": 197,
+      "ACCEPTED_ORCID": 199,
+      "ACCEPTED_RECORDS": 800,
+      "BLANK_LINES": 0,
+      "CONFLICT_KEYS": 0,
+      "CROSSREF_ABSTRACT_KEPT": 0,
+      "CROSSREF_DOI_MISMATCH_REQUESTED_USED": 2,
+      "CROSSREF_INSTITUTION_DROPPED": 0,
+      "CROSSREF_NO_AUTHORS": 0,
+      "CROSSREF_OPENALEX_AUTHOR_ID_INVALID_DROPPED": 0,
+      "CROSSREF_ORCID_INVALID_DROPPED": 0,
+      "CROSSREF_PROFILE_WORK_DOI_INVALID_DROPPED": 0,
+      "CROSSREF_RETURNED_DOI_MISSING": 0,
+      "CROSSREF_TOPIC_DROPPED": 0,
+      "CROSSREF_VENUE_MISSING": 0,
+      "CROSSREF_YEAR_MISSING": 0,
+      "DUPLICATE_RECORDS": 0,
+      "ENTITY_NAME_VARIANTS": 1,
+      "FETCH_GAP_CROSSREF_MISS": 3,
+      "FETCH_GAP_OPENALEX_MISS": 3,
+      "FETCH_GAP_ORCID_ERROR_TOO_LARGE": 1,
+      "FETCH_OK": 593,
+      "HEADER_ROW": 2,
+      "INPUT_CROSSREF": 197,
+      "INPUT_DOI_REQUESTS": 202,
+      "INPUT_OPENALEX": 197,
+      "INPUT_ORCID": 199,
+      "INPUT_RECORDS": 1395,
+      "INPUT_STATUS_CROSSREF": 200,
+      "INPUT_STATUS_OPENALEX": 200,
+      "INPUT_STATUS_ORCID": 200,
+      "INSTITUTIONS_EMITTED": 405,
+      "MAP_ACCEPTED": 800,
+      "MAP_REJECTED": 0,
+      "MENTIONS_CROSSREF": 698,
+      "MENTIONS_OPENALEX": 698,
+      "MERGED_REQUESTED_DOIS": 0,
+      "OPENALEX_ABSTRACT_KEPT": 194,
+      "OPENALEX_DOI_MISMATCH_REQUESTED_USED": 35,
+      "OPENALEX_INSTITUTION_DROPPED": 0,
+      "OPENALEX_NO_AUTHORS": 0,
+      "OPENALEX_OPENALEX_AUTHOR_ID_INVALID_DROPPED": 0,
+      "OPENALEX_ORCID_INVALID_DROPPED": 0,
+      "OPENALEX_PROFILE_WORK_DOI_INVALID_DROPPED": 0,
+      "OPENALEX_RETURNED_DOI_MISSING": 0,
+      "OPENALEX_TOPIC_DROPPED": 0,
+      "OPENALEX_VENUE_MISSING": 1,
+      "OPENALEX_YEAR_MISSING": 0,
+      "ORCID_ABSTRACT_KEPT": 0,
+      "ORCID_DOI_MISMATCH_REQUESTED_USED": 0,
+      "ORCID_INSTITUTION_DROPPED": 0,
+      "ORCID_NO_AUTHORS": 0,
+      "ORCID_OPENALEX_AUTHOR_ID_INVALID_DROPPED": 0,
+      "ORCID_ORCID_INVALID_DROPPED": 0,
+      "ORCID_PROFILE_WORK_DOI_INVALID_DROPPED": 2,
+      "ORCID_RETURNED_DOI_MISSING": 0,
+      "ORCID_TOPIC_DROPPED": 0,
+      "ORCID_VENUE_MISSING": 0,
+      "ORCID_YEAR_MISSING": 0,
+      "REJECTED_RECORDS": 0,
+      "REJECT_DUPLICATE_KEY_CONFLICT": 0,
+      "REJECT_MALFORMED_JSON": 0,
+      "REJECT_MALFORMED_ROW": 0,
+      "REJECT_MISSING_AUTHOR_NAME": 0,
+      "REJECT_MISSING_KEY": 0,
+      "REJECT_MISSING_TITLE": 0,
+      "REJECT_ORCID_MISMATCH": 0,
+      "REJECT_OVERSIZE_RECORD": 0,
+      "REJECT_SCHEMA_FAILURE": 0,
+      "REJECT_UNSUPPORTED_ENVELOPE": 0,
+      "TOPICS_EMITTED": 160,
+      "VENUES_EMITTED": 42
+    }
+  }
+}
