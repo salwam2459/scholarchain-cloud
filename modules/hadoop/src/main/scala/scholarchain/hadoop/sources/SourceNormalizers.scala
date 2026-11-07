@@ -118,7 +118,15 @@ object SourceOutcome {
  * record is checked by core's validator, and any error rejects the line as SCHEMA_FAILURE.
  */
 object SourceNormalizers {
-  val Version = "hadoop-source-normalization-v1"
+  val Version = "hadoop-source-normalization-v2"
+
+  /**
+   * The `policyVersion` of every J02 record: this normalizer version plus the text-normalization
+   * version ([[TextNormalization.Version]]) that derives its normalized names, titles, and
+   * name-keyed institution IDs, so a change to either rule set is visible in provenance. v2 of the
+   * source normalizers changed no source mapping; it marks the move to `hadoop-normalization-v2`.
+   */
+  val PolicyVersion: String = s"$Version+${TextNormalization.Version}"
 
   private type Obj = upickle.core.LinkedHashMap[String, ujson.Value]
 
@@ -148,7 +156,7 @@ object SourceNormalizers {
       snapshot,
       ctx.runId,
       ctx.producer,
-      Some(Version),
+      Some(PolicyVersion),
       derivedFrom
     )
 

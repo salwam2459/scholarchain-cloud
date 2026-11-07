@@ -4,7 +4,9 @@ Owner: hadoop-engineer. Status: implemented and tested (Phase 4, chunk B, step 2
 Code: `src/main/scala/scholarchain/hadoop/jobs/SourceNormalizeJob.scala` (driver
 `scholarchain.hadoop.jobs.SourceNormalizeJob`) and the normalizers in
 `src/main/scala/scholarchain/hadoop/sources/SourceNormalizers.scala`
-(`hadoop-source-normalization-v1`).
+(`hadoop-source-normalization-v2`). Normalized names, titles, and name-keyed institution IDs come
+from `TextNormalization` (`hadoop-normalization-v2`, which removes default-ignorable characters such
+as zero width space and soft hyphen from keys; see `J01-dblp-extract.md`).
 
 Purpose: normalize the bounded DOI-driven enrichment subsets (Phase 4 scope decisions 1 and 8) into
 core records without losing source-specific IDs. There is one normalizer per selected dataset
@@ -135,7 +137,11 @@ on shuffle order. The output is `NullWritable` and `Text` (JSON lines) through `
 - `snapshot`: the per-source snapshot label, or the run snapshot for DOI requests
 - `runId`: the run ID
 - `producer`: `hadoop.j02-source-normalize`
-- `policyVersion`: `hadoop-source-normalization-v1`
+- `policyVersion`: `hadoop-source-normalization-v2+hadoop-normalization-v2`, which names both the
+  source normalizer version and the text-normalization version that derived the keys and IDs
+  (`SourceNormalizers.PolicyVersion`). v1 records said only `hadoop-source-normalization-v1`;
+  their normalized names, titles, and name-keyed institution IDs came from
+  `hadoop-normalization-v1`, so they can differ from v2 for text with invisible characters.
 - `derivedFrom`: `doi:<requested DOI>`, one per requested DOI
 
 ## Counters (group `scholarchain.j02`; every name is registered at setup, so zeros are reported)

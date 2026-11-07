@@ -207,6 +207,64 @@ class SourceNormalizersSpec extends AnyFunSuite {
     assert(p.provenance.snapshot == "orcid-snap")
   }
 
+  // Review repair: J02 provenance names the text-normalization rules behind its keys and IDs.
+  private def provenances(b: SourceBundle): Vector[Provenance] =
+    b.work.toVector.flatMap(w => w.provenance +: w.authors.map(_.provenance)) ++
+      b.extras.map(_.provenance) ++ b.abstractText.map(_.provenance) ++
+      b.venues.map(_.provenance) ++ b.institutions.map(_.provenance) ++
+      b.topics.map(_.provenance) ++ b.profile.map(_.provenance) ++
+      b.request.map(_.provenance) ++ b.gap.map(_.provenance)
+
+  test("review repair: every J02 record states the source and text normalization versions") {
+    val expected = "hadoop-source-normalization-v2+hadoop-normalization-v2"
+    assert(SourceNormalizers.PolicyVersion == expected)
+    val bundles = Vector(
+      accepted(SourceNormalizers.openAlex(openAlex(), ctx)),
+      accepted(SourceNormalizers.crossref(crossref(), ctx)),
+      accepted(SourceNormalizers.orcid(orcid(), ctx)),
+      accepted(SourceNormalizers.doiRequest(doiRequest(), ctx))
+    )
+    bundles.foreach { b =>
+      val ps = provenances(b)
+      assert(ps.nonEmpty)
+      ps.foreach(p => assert(p.policyVersion.contains(expected), b.recordKey))
+    }
+    assert(provenances(bundles(0)).size > 3, "OpenAlex work, mentions, extras, side entities")
+  }
+
+  test(
+    "review repair: invisible characters do not change J02 names or name-keyed institution IDs"
+  ) {
+    // OpenAlex raw author name with a zero width space.
+    val oa = openAlex(authors =
+      Seq(
+        ujson.Obj(
+          "author_position" -> "first",
+          "raw_author_name" -> "Ana Syn​th",
+          "author" -> ujson.Obj("id" -> "https://openalex.org/A1")
+        )
+      )
+    )
+    val w = accepted(SourceNormalizers.openAlex(oa, ctx)).work.get
+    assert(w.authors.map(_.normalizedName) == Vector("ana synth"))
+    assert(w.authors.head.rawName == "Ana Syn​th", "the raw name stays lossless")
+
+    // ORCID employment without ROR: the institution ID is keyed by the normalized name.
+    def withOrg(name: String): String = {
+      val j = ujson.read(orcid())
+      j("record")("employments")(1)("organization_name") = name
+      ujson.write(j)
+    }
+    def nameKeyed(line: String) =
+      accepted(SourceNormalizers.orcid(line, ctx)).institutions
+        .filter(_.sourceNamespace == "orcid-organization")
+        .map(i => (i.institutionId, i.sourceKey))
+    val plain = nameKeyed(withOrg("Example Lab"))
+    assert(plain.map(_._2) == Vector("example lab"))
+    assert(nameKeyed(withOrg("Exam­ple Lab")) == plain, "soft hyphen")
+    assert(nameKeyed(withOrg("Example​ Lab")) == plain, "zero width space")
+  }
+
   test("ORCID rejects: requested iD differs from the record, invalid iD, missing record") {
     assert(
       rejected(
