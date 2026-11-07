@@ -27,6 +27,16 @@ rejects.
 - A record longer than `scholarchain.hadoop.dblp.max-record-bytes` keeps only a bounded prefix and
   is rejected as `OVERSIZE_RECORD`. A record cut off by the end of the input is rejected as
   `TRUNCATED_RECORD`.
+- **Unclosed records (Phase 4 repair D1).** A record start tag (one of the ten record names
+  followed by whitespace, `>`, or `/`) is recognized inside a record exactly as between records.
+  Records never nest, so when a start tag appears before the open record's closing tag, the open
+  record ends just before that `<` with status `Unclosed` and is rejected as `UNCLOSED_RECORD`. The
+  new record starts at that `<` and is read normally. Without this rule an unclosed record
+  swallowed the records after it, up to the next matching closing tag, and the result depended on
+  the split layout. Now every valid record after an unclosed one is read exactly once, and the
+  records read are the same for a whole-file scan, an unsplit gzip file, and any split points. An
+  unclosed **last** record (no later start tag) still runs to the end of the input and is
+  `TRUNCATED_RECORD`.
 - Known limit: the scanner does not understand XML comments or CDATA between records. The dump has
   none, and a test pins this behavior.
 
@@ -35,13 +45,13 @@ rejects.
 | | Type | Meaning |
 |---|---|---|
 | key | `LongWritable` | absolute byte offset of the record's `<` in its file |
-| value | `RawRecordWritable` | element name, status (`Complete`, `Oversize`, `Truncated`), full length, record bytes |
+| value | `RawRecordWritable` | element name, status (`Complete`, `Oversize`, `Truncated`, `Unclosed`), full length, record bytes |
 
 ## Mapper (`DblpExtractMapper`)
 
 Per record:
 1. Count `INPUT_RECORDS`. If the element is not in `record-types`, count `SKIPPED_ELEMENT` and stop.
-2. Reject oversize and truncated records.
+2. Reject oversize, truncated, and unclosed records.
 3. Decode the bytes strictly with `scholarchain.hadoop.dblp.encoding`. Invalid bytes are rejected as
    `MALFORMED_XML`.
 4. Substitute dblp.dtd entities (`DblpEntities`). Every non-built-in `&name;` becomes numeric
@@ -61,13 +71,16 @@ Output:
 | `V|<venue ID>` | `VenueTally` (Venue, count = 1) | accepted record with a venue |
 | `R|<dblp key or empty>|<input file>@<offset>` | `DblpReject` | rejected record |
 
-Mapping onto core contracts (normalization version `hadoop-normalization-v1`):
+Mapping onto core contracts (normalization version `hadoop-normalization-v2`):
 
 - `workId = WorkId.of(dblp, key)`; `workIdNamespace = dblp`; `sourceRecordId = key`. Which ID is
   authoritative across sources is decided later.
 - `title` is the first `<title>` in NFC with whitespace collapsed. Inline markup is flattened, and
-  the text is lossless. `normalizedTitle` is NFKC, with marks stripped, lowercased, and non
-  alphanumerics turned into spaces.
+  the text is lossless. `normalizedTitle` is NFKC, with default-ignorable characters removed
+  (zero width space, joiners, word joiner, soft hyphen, BOM, bidi controls; they never split a
+  word), marks stripped, lowercased, and non alphanumerics turned into spaces. Author
+  `normalizedName` follows the same rule after the homonym number is dropped. Version
+  `hadoop-normalization-v2` (repair D2); v1 turned those characters into spaces.
 - `year` is the first `<year>` when it has exactly four digits and is at least 1 (core's
   `MentionYear.Minimum`). Otherwise it is None, with `YEAR_MISSING`, `YEAR_MALFORMED`, or
   `YEAR_OUT_OF_RANGE` (for example `0000`). Chosen rule: the work is kept without a year instead of
@@ -90,7 +103,7 @@ Mapping onto core contracts (normalization version `hadoop-normalization-v1`):
     without a key)
   - `snapshot` and `runId` come from the configuration
   - `producer = hadoop.j01-dblp-extract`
-  - `policyVersion = hadoop-normalization-v1`
+  - `policyVersion = hadoop-normalization-v2`
 
 Side record `DblpWorkLinks` (schema `dblp-work-links-v1`, output `work-links/`, one line per
 accepted work, keyed by `workId`) carries what `WorkRecord` has no field for:
@@ -158,7 +171,8 @@ runs for the same input and reducer count, whatever the split layout. Tests chec
 - Map side:
   - `INPUT_RECORDS`, `MAP_ACCEPTED`, `MAP_REJECTED`, `SKIPPED_ELEMENT`, `SKIPPED_KEY_PREFIX`
   - `REJECT_<reason>` for `MISSING_KEY`, `MISSING_TITLE`, `SCHEMA_FAILURE`, `MALFORMED_XML`,
-    `UNDECLARED_ENTITY`, `OVERSIZE_RECORD`, `TRUNCATED_RECORD`, `DUPLICATE_KEY_CONFLICT`
+    `UNDECLARED_ENTITY`, `OVERSIZE_RECORD`, `TRUNCATED_RECORD`, `UNCLOSED_RECORD`,
+    `DUPLICATE_KEY_CONFLICT`
   - field issues: `YEAR_MISSING`, `YEAR_MALFORMED`, `YEAR_OUT_OF_RANGE`, `DOI_INVALID_DROPPED`, `MULTIPLE_DOIS`,
     `ORCID_INVALID_DROPPED`, `NO_AUTHORS`, `DUPLICATE_AUTHOR_NAME`, `VENUE_MISSING`,
     `MULTIPLE_TITLES`
@@ -207,6 +221,7 @@ and provenance.
 | `UNDECLARED_ENTITY` | `&name;` not declared in dblp.dtd |
 | `OVERSIZE_RECORD` | more bytes than `max-record-bytes` |
 | `TRUNCATED_RECORD` | the input ended before the closing tag |
+| `UNCLOSED_RECORD` | another record's start tag appeared before the closing tag; the record ends there and the next record is read normally |
 | `DUPLICATE_KEY_CONFLICT` | two different records share one dblp key (all copies are rejected) |
 
 The excerpt is untrusted source text, stored as data only.

@@ -22,8 +22,9 @@ Shared plumbing (input routing, rejects, driver, partitioner, codecs, idempotenc
 
 ## Blocking keys (`Blocking`, pure, unit-tested in `MatchingUnitSpec`)
 
-Names and titles are already normalized (`hadoop-normalization-v1`: NFKC, lower case, accents
-removed, dblp homonym number dropped from names, punctuation collapsed).
+Names and titles are already normalized (`hadoop-normalization-v2`: NFKC, lower case, accents
+removed, default-ignorable characters such as zero width space and soft hyphen removed so they
+never split a word, dblp homonym number dropped from names, punctuation collapsed).
 
 | Family | Level | Key | Source fields |
 |---|---|---|---|

@@ -52,7 +52,7 @@ class DblpNormalizerSpec extends AnyFunSuite {
       assert(p.runId == ctx.runId)
       assert(p.snapshot == TestSupport.Snapshot)
       assert(p.producer == "hadoop.j01-dblp-extract")
-      assert(p.policyVersion.contains("hadoop-normalization-v1"))
+      assert(p.policyVersion.contains("hadoop-normalization-v2"))
       assert(Wire.validate(p).isRight)
     }
     assert(a.work.provenance.sourceRecordId == "conf/synth/Beta21")

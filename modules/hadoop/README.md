@@ -53,7 +53,7 @@ Every job also writes `rejects/schema=<version>/...`, `_SUCCESS`, and `_reports/
 
 | Package | Contents | Needs the Hadoop runtime |
 |---|---|---|
-| `scholarchain.hadoop.normalize` | text normalization and key functions (`hadoop-normalization-v1`) | no |
+| `scholarchain.hadoop.normalize` | text normalization and key functions (`hadoop-normalization-v2`) | no |
 | `scholarchain.hadoop.dblp` | record scanner (split synchronization), DTD entities, StAX record parser, normalizer onto core records, input format | scanner, parser, normalizer: no; input format: yes |
 | `scholarchain.hadoop.teams` | pair expansion, team-size policy | no |
 | `scholarchain.hadoop.common` | job configuration keys and validation (`JobSettings`, `ChainSettings`), input routing, output layout, partitioner, counters report | layout and partitioner: no |

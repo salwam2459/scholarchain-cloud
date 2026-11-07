@@ -30,6 +30,62 @@ class TextNormalizationSpec extends AnyFunSuite {
     assert(normalizeName("李 小龙") == "李 小龙", "non-Latin letters are kept")
   }
 
+  // Repair D2: invisible format characters must not split tokens.
+  private val invisibles = Vector(
+    "​" -> "zero width space",
+    "‌" -> "zero width non-joiner",
+    "‍" -> "zero width joiner",
+    "⁠" -> "word joiner",
+    "­" -> "soft hyphen",
+    "﻿" -> "BOM",
+    "‮" -> "right-to-left override",
+    "ㅤ" -> "Hangul filler"
+  )
+
+  test(
+    "repair D2: default-ignorable characters inside a name are removed, not turned into spaces"
+  ) {
+    invisibles.foreach { case (ch, label) =>
+      assert(normalizeName("Ana Syn" + ch + "th") == "ana synth", label)
+      assert(normalizeName(ch + "Ana " + ch + "Synth" + ch) == "ana synth", label)
+      assert(normalizeName("Wei Wang" + ch + " 0001") == "wei wang", label)
+    }
+    // Keys only: stored text stays lossless.
+    assert(clean("Syn​th") == "Syn​th")
+    assert(Version == "hadoop-normalization-v2")
+  }
+
+  test("repair D2: a soft hyphen or joiner inside a title word does not change title or keys") {
+    val plain = "Efficient Graph Algorithms"
+    val hyphenated = "Ef­ficient Graph Algo­rithms"
+    val joined = "Effi‍cient⁠ Graph Algorithms"
+    assert(normalizeTitle(hyphenated) == "efficient graph algorithms")
+    assert(normalizeTitle(joined) == "efficient graph algorithms")
+    def workKeys(t: String) =
+      scholarchain.hadoop.matching.Blocking
+        .workKeys(
+          scholarchain.hadoop.matching.BlockMember(
+            "w1",
+            scholarchain.hadoop.matching.Blocking.WorkFamily,
+            "DBLP",
+            "w1",
+            "",
+            normalizeTitle(t),
+            Some(2020),
+            None,
+            Vector("ana synth"),
+            None,
+            None,
+            1
+          )
+        )
+        .map(_.key)
+    assert(workKeys(hyphenated) == workKeys(plain))
+    assert(workKeys(plain).head == "W0|efficient|graph")
+    // Visible separators still split words.
+    assert(normalizeTitle("Graph-Algorithms") == "graph algorithms")
+  }
+
   test("homonym number is extracted from the raw name") {
     assert(homonymNumber("Wei Wang 0001").contains("0001"))
     assert(homonymNumber("Wei Wang").isEmpty)

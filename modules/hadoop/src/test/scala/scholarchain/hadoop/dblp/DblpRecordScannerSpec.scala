@@ -118,6 +118,74 @@ class DblpRecordScannerSpec extends AnyFunSuite {
     assert(rs.map(_.status) == Vector(RecordStatus.Complete, RecordStatus.Truncated))
   }
 
+  // Repair D1: an unclosed record in the middle of the input.
+  private val unclosedRecords = Vector(
+    "<article key=\"a/b/1\"><title>One</title></article>",
+    "<article key=\"a/b/Broken\"><author>Bro Ken</author><title>Missing close.</title>",
+    "<inproceedings key=\"c/d/AfterOne\"><title>After one.</title><booktitle>B</booktitle>" +
+      "</inproceedings>",
+    "<article key=\"a/b/AfterTwo\"><title>After two.</title></article>",
+    "<book key=\"b/c/Book\"><title>Book.</title></book>"
+  )
+  private val unclosedText = "<dblp>" + unclosedRecords.mkString("\n") + "\n</dblp>\n"
+  private val unclosedBytes = unclosedText.getBytes(StandardCharsets.US_ASCII)
+
+  test("repair D1: an unclosed record ends at the next record start tag; nothing is swallowed") {
+    val rs = scan(unclosedBytes, 0, Long.MaxValue)
+    assert(rs.map(_.offset) == unclosedRecords.map(r => unclosedText.indexOf(r).toLong))
+    assert(
+      rs.map(_.status) == Vector(
+        RecordStatus.Complete,
+        RecordStatus.Unclosed,
+        RecordStatus.Complete,
+        RecordStatus.Complete,
+        RecordStatus.Complete
+      )
+    )
+    // The unclosed record keeps its bytes up to (not including) the next record's '<'.
+    assert(new String(rs(1).bytes, StandardCharsets.US_ASCII) == unclosedRecords(1) + "\n")
+    assert(rs(1).totalLength == unclosedRecords(1).length + 1L)
+    rs.drop(2).zip(unclosedRecords.drop(2)).foreach { case (r, expected) =>
+      assert(new String(r.bytes, StandardCharsets.US_ASCII) == expected)
+    }
+  }
+
+  test("repair D1: with an unclosed record, every two-way and small split layout reads the same") {
+    val whole = summary(scan(unclosedBytes, 0, Long.MaxValue))
+    (0 to unclosedBytes.length).foreach { k =>
+      val parts =
+        scan(unclosedBytes, 0, k.toLong) ++ scan(unclosedBytes, k, unclosedBytes.length.toLong)
+      assert(summary(parts) == whole, s"split at $k")
+    }
+    (1 to 40).foreach { size =>
+      val parts = (0 until unclosedBytes.length by size).toVector.flatMap { s =>
+        scan(unclosedBytes, s, math.min(s + size, unclosedBytes.length).toLong)
+      }
+      assert(summary(parts) == whole, s"split size $size")
+    }
+  }
+
+  test("repair D1: an opening tag left open by a missing quote is also ended by the next record") {
+    val text = "<dblp><article key=\"a/b/1><title>T</title></article>" +
+      "<article key=\"a/b/2\"><title>U</title></article></dblp>"
+    val bytes = text.getBytes(StandardCharsets.US_ASCII)
+    val whole = scan(bytes, 0, Long.MaxValue)
+    assert(whole.map(_.status) == Vector(RecordStatus.Unclosed, RecordStatus.Complete))
+    assert(whole(1).offset == text.indexOf("<article key=\"a/b/2\"").toLong)
+    (0 to bytes.length).foreach { k =>
+      val parts = scan(bytes, 0, k.toLong) ++ scan(bytes, k, bytes.length.toLong)
+      assert(summary(parts) == summary(whole), s"split at $k")
+    }
+  }
+
+  test("repair D1: an unclosed last record still runs to the end of input as truncated") {
+    val text = "<dblp><article key=\"a/b/1\"><title>T</title></article>" +
+      "<article key=\"a/b/2\"><title>U</title></dblp>\n"
+    val rs = scan(text.getBytes(StandardCharsets.US_ASCII), 0, Long.MaxValue)
+    assert(rs.map(_.status) == Vector(RecordStatus.Complete, RecordStatus.Truncated))
+    assert(new String(rs(1).bytes, StandardCharsets.US_ASCII).endsWith("</dblp>\n"))
+  }
+
   test("UTF-8 multibyte characters pass through unchanged and never look like markup") {
     val text = "<dblp><article key=\"a/b/1\"><author>Jürgen Müller</author>" +
       "<title>漢字 and Ωmega ≤ 𝔘</title></article></dblp>"

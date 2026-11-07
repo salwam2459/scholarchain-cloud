@@ -18,7 +18,15 @@ object RecordStatus {
   /** The input ended before the closing tag (for example a byte-range prefix of the dump). */
   case object Truncated extends RecordStatus(2)
 
-  val values: Vector[RecordStatus] = Vector(Complete, Oversize, Truncated)
+  /**
+   * The start tag of another record appeared before this record's closing tag (records never nest,
+   * so this record is unclosed). Bytes end just before that start tag, which begins the next
+   * record. Without this rule an unclosed record would swallow the records after it, and the result
+   * would depend on the split layout.
+   */
+  case object Unclosed extends RecordStatus(3)
+
+  val values: Vector[RecordStatus] = Vector(Complete, Oversize, Truncated, Unclosed)
   def fromCode(code: Int): RecordStatus =
     values.find(_.code == code).getOrElse(throw new IllegalArgumentException(s"status $code"))
 }
@@ -79,6 +87,13 @@ object DblpSchema {
  * `/` occurs only as markup, and record elements do not nest. Field elements that share a prefix
  * with a record name (`<booktitle>` versus `<book>`) are rejected by the delimiter check.
  *
+ * Unclosed records: a record start tag (`<name` + delimiter, for a record element name) is
+ * recognized everywhere, inside a record exactly as between records. When one appears before the
+ * open record's closing tag, the open record ends there as [[RecordStatus.Unclosed]] and the new
+ * record starts at that `<`. A split that starts inside the unclosed record finds the same start
+ * tag first, so every record is read exactly once and the result does not depend on the split
+ * points (or on whether the file is one unsplit gzip stream).
+ *
  * Memory is bounded: at most `maxRecordBytes` bytes of a record are kept; a longer record is still
  * scanned to its end and returned as [[RecordStatus.Oversize]]. The scanner holds no static state.
  */
@@ -100,6 +115,12 @@ final class DblpRecordScanner(
   private var pushedBack = -1
   private var pos: Long = startPos
   private var finished = false
+
+  /** Bytes read by a tag-name lookahead inside a record that still belong to that record. */
+  private val queued = new java.util.ArrayDeque[Integer]()
+
+  /** A record start tag found inside an unclosed record: (offset, name, delimiter byte). */
+  private var pending: Option[(Long, String, Int)] = None
 
   /** Absolute position of the next unread byte. */
   def position: Long = pos
@@ -132,8 +153,66 @@ final class DblpRecordScanner(
   private def isLowerAscii(b: Int): Boolean = b >= 'a' && b <= 'z'
   private def isXmlSpace(b: Int): Boolean = b == ' ' || b == '\t' || b == '\n' || b == '\r'
 
+  /** After a consumed `<`: the lower-case name that follows and the byte after it (or -1). */
+  private def readTagName(): (String, Int) = {
+    val name = new StringBuilder
+    var c = read()
+    while (c >= 0 && isLowerAscii(c) && name.length <= maxNameLength) {
+      name.append(c.toChar)
+      c = read()
+    }
+    (name.toString, c)
+  }
+
+  private def isRecordStart(name: String, c: Int): Boolean =
+    c >= 0 && (isXmlSpace(c) || c == '>' || c == '/') && elements.contains(name)
+
+  private val EndOfInput = -1
+  private val Interrupted = -2
+
+  /**
+   * The next byte of an open record: a byte, -1 at the end of the input, or [[Interrupted]] when a
+   * record start tag begins here (it is then stored in `pending` and is not part of this record).
+   */
+  private def recordByte(): Int =
+    if (!queued.isEmpty) queued.poll().intValue
+    else {
+      val b = read()
+      if (b != '<') b
+      else {
+        val tagStart = pos - 1
+        val (name, c) = readTagName()
+        if (isRecordStart(name, c)) {
+          pending = Some((tagStart, name, c))
+          Interrupted
+        } else {
+          name.foreach(ch => queued.add(Integer.valueOf(ch.toInt)))
+          if (c == '<') unread(c) // re-examined as a possible record start
+          else if (c >= 0) queued.add(Integer.valueOf(c))
+          '<'
+        }
+      }
+    }
+
   /** The next record owned by this split, or None when the split is exhausted. */
   def next(): Option[ScannedRecord] = {
+    var result: Option[ScannedRecord] = None
+    while (result.isEmpty && !finished) {
+      val start = pending
+      pending = None
+      start match {
+        // A record that interrupted an unclosed one: owned by this split only if it starts here.
+        case Some((offset, name, delimiter)) =>
+          if (offset >= endPos) finished = true
+          else result = Some(readRecord(offset, name, delimiter))
+        case None => result = scanForRecord()
+      }
+    }
+    result
+  }
+
+  /** Scans between records for the next record start tag owned by this split. */
+  private def scanForRecord(): Option[ScannedRecord] = {
     var result: Option[ScannedRecord] = None
     while (result.isEmpty && !finished) {
       val b = read()
@@ -142,15 +221,8 @@ final class DblpRecordScanner(
         val tagStart = pos - 1
         if (tagStart >= endPos) finished = true
         else {
-          val name = new StringBuilder
-          var c = read()
-          while (c >= 0 && isLowerAscii(c) && name.length <= maxNameLength) {
-            name.append(c.toChar)
-            c = read()
-          }
-          val delimiter = c >= 0 && (isXmlSpace(c) || c == '>' || c == '/')
-          if (delimiter && elements.contains(name.toString))
-            result = Some(readRecord(tagStart, name.toString, c))
+          val (name, c) = readTagName()
+          if (isRecordStart(name, c)) result = Some(readRecord(tagStart, name, c))
           else if (c >= 0) unread(c) // c may itself be '<'
         }
       }
@@ -170,16 +242,19 @@ final class DblpRecordScanner(
     name.getBytes(StandardCharsets.US_ASCII).foreach(x => keep(x & 0xff))
     keep(delimiter)
 
-    // 1. Finish the opening tag; '>' inside a quoted attribute value does not end it.
+    // 1. Finish the opening tag; '>' inside a quoted attribute value does not end it. In both
+    //    steps a record start tag ends the record as Unclosed (XML allows no raw '<' in a tag).
     var selfClosing = false
     var eof = false
+    var interrupted = false
     if (delimiter != '>') {
       var quote = -1
       var prev = delimiter
       var done = false
       while (!done) {
-        val c = read()
-        if (c < 0) { eof = true; done = true }
+        val c = recordByte()
+        if (c == Interrupted) { interrupted = true; done = true }
+        else if (c == EndOfInput) { eof = true; done = true }
         else {
           keep(c)
           if (quote >= 0) { if (c == quote) quote = -1 }
@@ -191,13 +266,14 @@ final class DblpRecordScanner(
     }
 
     // 2. Find the closing tag. '<' occurs only once in the pattern, so a mismatch restarts cleanly.
-    if (!eof && !selfClosing) {
+    if (!eof && !interrupted && !selfClosing) {
       val closing = ("</" + name + ">").getBytes(StandardCharsets.US_ASCII)
       var matched = 0
       var done = false
       while (!done) {
-        val c = read()
-        if (c < 0) { eof = true; done = true }
+        val c = recordByte()
+        if (c == Interrupted) { interrupted = true; done = true }
+        else if (c == EndOfInput) { eof = true; done = true }
         else {
           keep(c)
           if (c == closing(matched)) {
@@ -209,7 +285,8 @@ final class DblpRecordScanner(
     }
 
     val status =
-      if (eof) RecordStatus.Truncated
+      if (interrupted) RecordStatus.Unclosed
+      else if (eof) RecordStatus.Truncated
       else if (total > maxRecordBytes) RecordStatus.Oversize
       else RecordStatus.Complete
     if (eof) finished = true

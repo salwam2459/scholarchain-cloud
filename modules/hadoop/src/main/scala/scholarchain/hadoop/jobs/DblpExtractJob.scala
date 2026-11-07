@@ -294,6 +294,18 @@ final class DblpExtractMapper extends Mapper[LongWritable, RawRecordWritable, Te
             at,
             raw
           )
+        case RecordStatus.Unclosed =>
+          emitReject(
+            ctx,
+            RejectReason.UnclosedRecord,
+            Vector(
+              s"no closing tag: the next record starts at byte ${at + raw.totalLength}, " +
+                "so this record ends there"
+            ),
+            None,
+            at,
+            raw
+          )
         case RecordStatus.Complete =>
           decode(raw.bytes) match {
             case Left(reason) =>

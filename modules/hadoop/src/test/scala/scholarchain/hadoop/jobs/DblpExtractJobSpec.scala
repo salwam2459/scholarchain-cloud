@@ -292,6 +292,59 @@ class DblpExtractJobSpec extends AnyFunSuite with BeforeAndAfterAll {
     )
   }
 
+  test(
+    "repair D1: an unclosed record is rejected as UNCLOSED_RECORD and later records are kept, " +
+      "the same for one split, many splits, and gzip"
+  ) {
+    TestSupport.requireHadoopRuntime(this)
+    val broken = "<article mdate=\"2020-01-01\" key=\"journals/synth/Broken20\">" +
+      "<author>Bro Ken</author><title>Missing close.</title>"
+    val afterOne = "<inproceedings mdate=\"2020-01-01\" key=\"conf/synth/AfterOne20\">" +
+      "<author>Af Ter</author><title>After one.</title><year>2020</year></inproceedings>"
+    val afterTwo = "<article mdate=\"2020-01-01\" key=\"journals/synth/AfterTwo20\">" +
+      "<author>Af Ter Two</author><title>After two.</title><year>2020</year></article>"
+    val doc = TestSupport.document(
+      Vector(TestSupport.mainRecords(0), broken, afterOne, afterTwo, TestSupport.mainRecords(2))
+    )
+    val plainIn = writeFile(dir("in-unclosed"), "unclosed.xml", doc, "ISO-8859-1")
+    val plain = conf(Seq(plainIn), dir("out-unclosed"))
+    val split = conf(
+      Seq(plainIn),
+      dir("out-unclosed-splits"),
+      "mapreduce.input.fileinputformat.split.maxsize" -> "64"
+    )
+    val gz = conf(
+      Seq(gzip(dir("in-unclosed-gz"), "unclosed.xml.gz", doc)),
+      dir("out-unclosed-gz")
+    )
+    val results = Vector(plain, split, gz).map(c => (c, run(c)))
+    results.foreach { case (c, r) =>
+      assert(counter(r, "REJECT_UNCLOSED_RECORD") == 1L)
+      assert(counter(r, "REJECT_MALFORMED_XML") == 0L)
+      assert(counter(r, "ACCEPTED_WORKS") == 4L, "Alpha20, AfterOne20, AfterTwo20, Gamma21")
+      val keys = lines(c, r, DblpExtractJob.WorksDir)
+        .map(l => Wire.decode[WorkRecord](l).toOption.get.sourceRecordId)
+        .sorted
+      assert(
+        keys == Vector(
+          "conf/synth/AfterOne20",
+          "conf/synth/Gamma21",
+          "journals/synth/AfterTwo20",
+          "journals/synth/Alpha20"
+        )
+      )
+      val rej = lines(c, r, DblpExtractJob.RejectsDir).map(upickle.default.read[DblpReject](_))
+      assert(
+        rej.map(r => (r.reasonCode, r.recordBytes)) == Vector(
+          ("UNCLOSED_RECORD", broken.length.toLong)
+        )
+      )
+      assert(rej.head.byteOffset == doc.indexOf(broken).toLong)
+    }
+    val works = results.map { case (c, r) => lines(c, r, DblpExtractJob.WorksDir).sorted }
+    assert(works.distinct.size == 1, "one split, 64-byte splits, and gzip give the same works")
+  }
+
   test("an oversize record is rejected with its size and does not stop the job") {
     TestSupport.requireHadoopRuntime(this)
     val huge = "<article mdate=\"2020-01-01\" key=\"journals/synth/Huge20\"><author>Huge</author>" +

@@ -62,6 +62,7 @@ object RejectReason {
   val UndeclaredEntity = "UNDECLARED_ENTITY"
   val OversizeRecord = "OVERSIZE_RECORD"
   val TruncatedRecord = "TRUNCATED_RECORD"
+  val UnclosedRecord = "UNCLOSED_RECORD"
   val DuplicateKeyConflict = "DUPLICATE_KEY_CONFLICT"
 
   val all: Vector[String] = Vector(
@@ -72,6 +73,7 @@ object RejectReason {
     UndeclaredEntity,
     OversizeRecord,
     TruncatedRecord,
+    UnclosedRecord,
     DuplicateKeyConflict
   )
 }
