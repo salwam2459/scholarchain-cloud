@@ -11,6 +11,7 @@ import org.apache.hadoop.fs.Path
 import org.scalatest.BeforeAndAfterAll
 import org.scalatest.funsuite.AnyFunSuite
 import scholarchain.core.*
+import scholarchain.core.resolution.{MatchCandidate, MatchCandidateKind, OrcidProfile}
 import scholarchain.hadoop.TestSupport
 import scholarchain.hadoop.common.{ChainKeys, HadoopKeys, JobResult}
 import scholarchain.hadoop.matching.*
@@ -167,6 +168,8 @@ class ChainSpec extends AnyFunSuite with BeforeAndAfterAll {
     OutputFiles.readDir(r.jobRoot.getFileSystem(c), new Path(r.jobRoot, sub), c)
   private def ctrOf(r: JobResult, group: String, name: String): Long =
     r.report("counters")(group)(name).num.toLong
+  private def candidate(line: String): MatchCandidate =
+    Wire.decode[MatchCandidate](line).fold(e => fail(e.mkString("; ")), identity)
 
   private lazy val mainConf = conf("out-main")
   private lazy val main = full(mainConf)
@@ -204,6 +207,11 @@ class ChainSpec extends AnyFunSuite with BeforeAndAfterAll {
     assert(fs.exists(new Path(r.jobRoot, s"${StageKeys.RejectsDir}/source=openalex")))
     assert(fs.exists(new Path(r.jobRoot, s"${StageKeys.RejectsDir}/source=orcid")))
     assert(r.report("joinHazards")("orcidDiscarded")("errorTooLarge").num == 1)
+    assert(ctrOf(r, g, "REJECT_SCHEMA_FAILURE") == 0L, "the stricter core validators reject none")
+    val profiles = lines(mainConf, r, SourceNormalizeJob.ProfilesDir)
+      .map(l => Wire.decode[OrcidProfile](l).fold(e => fail(e.mkString("; ")), identity))
+    assert(profiles.map(_.orcid) == Vector(orcidFor(1)))
+    assert(profiles.forall(_.schemaVersion == "orcid-profile-v1"))
     works.foreach(w =>
       assert(Set(snapshots.openAlex, snapshots.crossref).contains(w.provenance.snapshot))
     )
@@ -426,14 +434,23 @@ class ChainSpec extends AnyFunSuite with BeforeAndAfterAll {
     )
     assert(blocks.exists(_.blockKey == "M0|example|b"))
     val cands = lines(mainConf, main(CandidateJoinJob.Name), CandidateJoinJob.CandidatesDir)
-      .map(upickle.default.read[MatchCandidate](_))
+      .map(candidate)
     val ana = cands.find(c =>
-      c.kind == "mention" && Set(c.sourceA, c.sourceB) == Set("DBLP", "OPENALEX") && c.blockKeys
-        .contains("M0|synth|a")
+      c.kind == MatchCandidateKind.Mention &&
+        Set(c.sourceA, c.sourceB) == Set(SourceType.Dblp, SourceType.OpenAlex) &&
+        c.blockKeys.contains("M0|synth|a")
     )
     assert(ana.isDefined, "DBLP Beta's Ana and OpenAlex W200's Ana")
+    assert(
+      ctrOf(main(CandidateJoinJob.Name), CandidateJoinJob.ctr.group, "REJECT_SCHEMA_FAILURE") == 0L
+    )
     cands.foreach { c =>
-      assert(c.entityA.compareTo(c.entityB) < 0 && c.workA != c.workB || c.kind == "work")
+      assert(c.schemaVersion == SchemaVersions.MatchCandidate.current)
+      assert(
+        c.entityA.compareTo(
+          c.entityB
+        ) < 0 && c.workA != c.workB || c.kind == MatchCandidateKind.Work
+      )
       assert(c.features.map(_._1) == c.features.map(_._1).sorted)
       assert(!upickle.default.write(c).toLowerCase.contains("decision"))
     }
@@ -452,7 +469,7 @@ class ChainSpec extends AnyFunSuite with BeforeAndAfterAll {
     assert(over.exists(o => o.blockKey == "M0|example|b" && o.size == 3 && o.maxBlockSize == 2))
     assert(r5.report("largestBlockingGroup")("oversize").bool)
     val cands = lines(c, rs(CandidateJoinJob.Name), CandidateJoinJob.CandidatesDir)
-      .map(upickle.default.read[MatchCandidate](_))
+      .map(candidate)
     val bo = cands.filter(x => x.blockKeys.exists(_.startsWith("M1|example|b|")))
     assert(bo.nonEmpty, "DBLP Bo and OpenAlex Bo (both 2020) meet in M1|example|b|y2020")
     assert(bo.forall(!_.blockKeys.contains("M0|example|b")))

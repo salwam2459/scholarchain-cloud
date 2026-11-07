@@ -1,50 +1,13 @@
 package scholarchain.hadoop.matching
 
+import org.apache.hadoop.fs.Path
 import org.scalatest.funsuite.AnyFunSuite
-import scholarchain.hadoop.normalize.Identifiers
-
-class IdentifiersSpec extends AnyFunSuite {
-  import Identifiers.*
-
-  test("DOI: case, resolver, and doi: prefix forms meet on one key") {
-    val forms = Vector(
-      "10.0000/SYNTH.Alpha",
-      "https://doi.org/10.0000/synth.alpha",
-      "http://dx.doi.org/10.0000/Synth.Alpha",
-      "doi:10.0000/synth.alpha",
-      " 10.0000/synth.alpha "
-    )
-    assert(forms.map(doi).distinct == Vector(Right("10.0000/synth.alpha")))
-    assert(doi("not-a-doi").isLeft)
-  }
-
-  test("arXiv: prefix, URL, and version forms meet; malformed IDs are refused") {
-    val forms = Vector(
-      "arXiv:0000.00001v2",
-      "0000.00001",
-      "https://arxiv.org/abs/0000.00001v1",
-      "http://arxiv.org/pdf/0000.00001v3.pdf",
-      "ARXIV:0000.00001"
-    )
-    assert(forms.map(arxiv).distinct == Vector(Right("0000.00001")))
-    assert(arxiv("cs/0000001v2") == Right("cs/0000001"))
-    assert(arxiv("12345").isLeft)
-  }
-
-  test("OpenAlex IDs: prefix stripped, uppercase, letter checked") {
-    assert(openAlexWork("https://openalex.org/w123") == Right("W123"))
-    assert(openAlexAuthor("A9") == Right("A9"))
-    assert(openAlexWork("A9").isLeft && openAlexAuthor("W1").isLeft && openAlexWork("Wx").isLeft)
-  }
-
-  test("ORCID and dblp keys use core normalization; unknown schemes fail") {
-    assert(orcid("https://orcid.org/0000-0000-0000-001x") == Right("0000-0000-0000-001X"))
-    assert(orcid("0000-0000-0000-0000").isLeft)
-    assert(dblpKey(" conf/x/Y20 ") == Right("conf/x/Y20"))
-    assert(normalize("s2", "1").isLeft)
-    assert(key(Doi_, "10.0000/a") == "doi|10.0000/a")
-  }
-}
+import scholarchain.core.*
+import scholarchain.core.normalization.TextNormalization
+import scholarchain.core.resolution.{MatchCandidate, MatchCandidateKind}
+import scholarchain.hadoop.TestSupport
+import scholarchain.hadoop.common.StageSettings
+import scholarchain.hadoop.jobs.CandidateJoinJob
 
 class BlockingSpec extends AnyFunSuite {
 
@@ -211,5 +174,119 @@ class FeaturesSpec extends AnyFunSuite {
     assert(f("titleExact") == 0.0 && f("titleTokenJaccard") == 0.5)
     assert(f("authorCountGap") == 1.0 && f("authorLastNameJaccard") == 0.5)
     assert(f("doiBothKnown") == 0.0 && f("sameSource") == 0.0)
+  }
+}
+
+/** J06 writes core's MatchCandidate only through the core validator (Phase 5, chunk A2). */
+class CandidateContractSpec extends AnyFunSuite {
+
+  private val stage =
+    StageSettings(TestSupport.runId('6'), TestSupport.Snapshot, new Path("/o"), 1, "c", None, 64, 5)
+
+  private def wid(k: String) = WorkId.of(WorkIdNamespace.DblpKey, k).toOption.get
+  private def mid(k: String) = MentionId.of(SourceType.Dblp, k, 1).toOption.get
+
+  private def member(key: String, source: String = "DBLP") =
+    BlockMember(
+      mid(key),
+      Blocking.MentionFamily,
+      source,
+      wid(key),
+      "ana synth",
+      "a title",
+      Some(2021),
+      None,
+      Vector("bo example"),
+      None,
+      None,
+      2
+    )
+
+  private def pair(a: BlockMember, b: BlockMember, keys: String*) = {
+    val (x, y) = if (a.entityId.compareTo(b.entityId) < 0) (a, b) else (b, a)
+    keys.toVector.map(k => PairEvidence(k, x, y))
+  }
+
+  test("a valid pair encodes to a core MatchCandidate that decodes with the core validator") {
+    val ev = pair(member("conf/x/A20"), member("conf/x/B21", "OPENALEX"), "M1|b", "M0|a")
+    val (c, json) = CandidateJoinJob.encode(stage, ev).fold(e => fail(e.mkString("; ")), identity)
+    assert(Wire.decode[MatchCandidate](json) == Right(c))
+    assert(c.schemaVersion == "hadoop-match-candidate-v1")
+    assert(
+      c.kind == MatchCandidateKind.Mention && Set(c.sourceA, c.sourceB) == Set(
+        SourceType.Dblp,
+        SourceType.OpenAlex
+      )
+    )
+    assert(c.candidateKey == MatchCandidate.keyOf(c.entityA, c.entityB))
+    assert(c.blockKeys == Vector("M0|a", "M1|b"))
+    assert(c.featureVersion == "hadoop-candidate-features-v1")
+    assert(c.features.map(_._1) == c.features.map(_._1).sorted.distinct)
+    // The Phase 4 wire shape: kind and sources stay plain strings, features [name, value] arrays.
+    val j = ujson.read(json)
+    assert(j("kind").str == "mention" && j("sourceA").str == c.sourceA.wire)
+    assert(Set(j("sourceA").str, j("sourceB").str) == Set("DBLP", "OPENALEX"))
+    assert(j("features").arr.head.arr.size == 2)
+  }
+
+  test("a candidate the core validator refuses is a Left (rejected), never JSON") {
+    val a = member("conf/x/A20")
+    // Two mentions of one work: the validator refuses workA == workB.
+    val sameWork = pair(
+      a,
+      a.copy(entityId = MentionId.of(SourceType.Dblp, "conf/x/A20", 2).toOption.get),
+      "M0|a"
+    )
+    val r1 = CandidateJoinJob.encode(stage, sameWork)
+    assert(r1.left.exists(_.exists(_.contains("workB"))), r1.toString)
+    // An empty block key.
+    val r2 = CandidateJoinJob.encode(stage, pair(a, member("conf/x/B21"), ""))
+    assert(r2.left.exists(_.exists(_.contains("blockKeys"))), r2.toString)
+    // A malformed entity ID.
+    val r3 =
+      CandidateJoinJob.encode(stage, pair(a, member("conf/x/B21").copy(entityId = "x"), "M0|a"))
+    assert(r3.isLeft)
+  }
+
+  test("an unknown source or family token is a Left naming the field") {
+    val r =
+      CandidateJoinJob.encode(stage, pair(member("conf/x/A20"), member("conf/x/B21", "NOPE"), "k"))
+    assert(r.left.exists(_.exists(_.contains("unknown token 'NOPE'"))), r.toString)
+    val f = member("conf/x/B21").copy(family = "team")
+    val r2 =
+      CandidateJoinJob.encode(stage, pair(member("conf/x/A20").copy(family = "team"), f, "k"))
+    assert(r2.left.exists(_.exists(_.contains("kind"))), r2.toString)
+  }
+
+  // Moved from the deleted hadoop TextNormalizationSpec: blocking keys use core's normalization.
+  test("repair D2: a soft hyphen or joiner inside a title word does not change work keys") {
+    import TextNormalization.normalizeTitle
+    val plain = "Efficient Graph Algorithms"
+    val hyphenated = "Ef­ficient Graph Algo­rithms"
+    val joined = "Effi‍cient⁠ Graph Algorithms"
+    assert(normalizeTitle(hyphenated) == "efficient graph algorithms")
+    assert(normalizeTitle(joined) == "efficient graph algorithms")
+    def workKeys(t: String) =
+      Blocking
+        .workKeys(
+          BlockMember(
+            "w1",
+            Blocking.WorkFamily,
+            "DBLP",
+            "w1",
+            "",
+            normalizeTitle(t),
+            Some(2020),
+            None,
+            Vector("ana synth"),
+            None,
+            None,
+            1
+          )
+        )
+        .map(_.key)
+    assert(workKeys(hyphenated) == workKeys(plain))
+    assert(workKeys(plain).head == "W0|efficient|graph")
+    assert(TextNormalization.Version == "hadoop-normalization-v2")
   }
 }

@@ -27,8 +27,8 @@ final case class RecordCase[A](
 object RecordCase {
 
   /**
-   * Every record in the contract: the 20 Phase 3 types, RunManifest, and the 3 Phase 4
-   * mention-level types.
+   * Every record in the contract: the 20 Phase 3 types, RunManifest, the 3 Phase 4 mention-level
+   * types, and the 2 Phase 5 entity-resolution inputs.
    */
   val all: Vector[RecordCase[_]] = {
     import Fixtures._
@@ -60,7 +60,9 @@ object RecordCase {
         SchemaVersions.MentionPublicationTeam
       ),
       RecordCase("AuthorPaperRecord", authorPaper, SchemaVersions.AuthorPaperRecord),
-      RecordCase("MentionPairCandidate", mentionPair, SchemaVersions.MentionPairCandidate)
+      RecordCase("MentionPairCandidate", mentionPair, SchemaVersions.MentionPairCandidate),
+      RecordCase("MatchCandidate", matchCandidate, SchemaVersions.MatchCandidate),
+      RecordCase("OrcidProfile", orcidProfile, SchemaVersions.OrcidProfile)
     )
   }
 }
@@ -70,11 +72,11 @@ class RecordContractSpec extends AnyFunSuite {
   private def codes(r: Either[Vector[ValidationError], _]): Vector[ValidationCode] =
     r.left.toOption.getOrElse(Vector.empty).map(_.code)
 
-  test("the contract has 24 record types (21 Phase 3 and 3 Phase 4 mention-level), distinct") {
-    assert(RecordCase.all.size == 24)
-    assert(RecordCase.all.map(_.name).distinct.size == 24)
-    assert(SchemaVersions.all.size == 24)
-    assert(SchemaVersions.all.map(_.current).distinct.size == 24)
+  test("the contract has 26 record types (21 Phase 3, 3 Phase 4, 2 Phase 5), distinct") {
+    assert(RecordCase.all.size == 26)
+    assert(RecordCase.all.map(_.name).distinct.size == 26)
+    assert(SchemaVersions.all.size == 26)
+    assert(SchemaVersions.all.map(_.current).distinct.size == 26)
     assert(RecordCase.all.map(_.schema).toSet == SchemaVersions.all.toSet)
     RecordCase.all.foreach(c => assert(c.schema.recordType == c.name, c.name))
     SchemaVersions.all.foreach(s => assert(s.accepted.contains(s.current), s.recordType))

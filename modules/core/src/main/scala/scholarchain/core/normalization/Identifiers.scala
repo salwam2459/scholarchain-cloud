@@ -1,4 +1,4 @@
-package scholarchain.hadoop.normalize
+package scholarchain.core.normalization
 
 import java.util.Locale
 import java.util.regex.Pattern
@@ -6,7 +6,9 @@ import java.util.regex.Pattern
 import scholarchain.core.{Doi, Orcid, WorkId, WorkIdNamespace}
 
 /**
- * Exact-identifier schemes and their join-key normalization (version [[Identifiers.Version]]). The
+ * Exact-identifier schemes and their join-key normalization (version [[Identifiers.Version]]),
+ * shared by the Hadoop stage and entity resolution. Moved unchanged from the Phase 4 Hadoop module,
+ * including the version string and the scheme tokens, so Phase 4 index keys are reproducible. The
  * value of an index key is always the normalized form below, so two spellings of one identifier
  * meet in one reducer.
  *
@@ -14,8 +16,8 @@ import scholarchain.core.{Doi, Orcid, WorkId, WorkIdNamespace}
  *     must start with `10.` and contain `/`).
  *   - `arxiv`: an `arXiv:` prefix or an arxiv.org abs/pdf URL is stripped, the text is lowercased,
  *     and a trailing version (`v2`) is removed, so `arXiv:2101.00001v2` and `2101.00001` agree.
- *   - `openalex-work` and `openalex-author`: the `https://openalex.org/` prefix is stripped and the
- *     ID is uppercased (`W123`, `A123`); it must be one letter followed by digits.
+ *   - `openalex-work` and `openalex-author`: the `https://openalex.org/` prefix (either scheme) is
+ *     stripped and the ID is uppercased (`W123`, `A123`); it must be one letter followed by digits.
  *   - `orcid`: core's [[Orcid.normalize]] (check digit verified).
  *   - `dblp-key`: core's work-ID normalization of the dblp key (trimmed).
  *

@@ -31,13 +31,17 @@ Shared plumbing (input routing, rejects, driver, partitioner, codecs, idempotenc
 | `work-links` | J01 `work-links/` | `DblpWorkLinks` | hadoop-local | `source` | work ID |
 | `source-extras` | J02 `source-extras/` | `SourceWorkExtras` | hadoop-local | `source` | work ID |
 | `abstracts` | J02 `abstracts/` | `SourceAbstract` | hadoop-local | `source` | work ID |
-| `orcid-profiles` | J02 `orcid-profiles/` | `OrcidProfile` | hadoop-local | `source` | researcher ID |
+| `orcid-profiles` | J02 `orcid-profiles/` | `OrcidProfile` | core | `source` | researcher ID |
 | `exact-matches` | J04 `exact-matches/` | `ExactMatch` | hadoop-local | `kind` | `entityA|entityB` |
-| `match-candidates` | J06 `candidates/` | `MatchCandidate` | hadoop-local | `kind` | candidate key |
+| `match-candidates` | J06 `candidates/` | `MatchCandidate` | core | `kind` | candidate key |
 
 - `year` is `unknown` when the record has no year.
 - Each table's schema version is the current core `SchemaVersions` value, or the hadoop-local
-  `SchemaVersion` constant. The manifest lists the version for each table.
+  `SchemaVersion` constant. The manifest lists the version for each table. Since Phase 5,
+  `orcid-profiles` and `match-candidates` are core contracts (`scholarchain.core.resolution`):
+  they are decoded with `Wire.decode` (parse and validate) and the manifest lists their contract
+  as `core`. Their schema versions (`orcid-profile-v1`, `hadoop-match-candidate-v1`) and record
+  JSON are unchanged.
 - Not exported: match decisions. Entity resolution has produced none yet; the manifest records
   this under `notExported`.
 - Not exported: J03 to J06 diagnostics (index, conflicts, oversize records, blocks) and every

@@ -4,6 +4,7 @@ import org.apache.hadoop.conf.{Configuration, Configured}
 import org.apache.hadoop.fs.Path
 import org.apache.hadoop.util.{Tool, ToolRunner}
 import scholarchain.core.*
+import scholarchain.core.resolution.OrcidProfile
 import scholarchain.hadoop.common.*
 import scholarchain.hadoop.sources.*
 import upickle.default.{macroRW, ReadWriter}
@@ -67,7 +68,8 @@ object SourceNormalizeJob {
         "TOPICS_EMITTED",
         "ENTITY_NAME_VARIANTS",
         "ABSTRACTS_EMITTED",
-        s"REJECT_${SourceReject.DuplicateKeyConflict}"
+        s"REJECT_${SourceReject.DuplicateKeyConflict}",
+        s"REJECT_${SourceReject.SchemaFailure}"
       ) ++
       Vector("OPENALEX_MISS", "CROSSREF_MISS", "ORCID_ERROR_TOO_LARGE").map(s => s"FETCH_GAP_$s")
 
@@ -137,6 +139,24 @@ object SourceNormalizeJob {
   def settings(conf: Configuration): J02Settings = ChainSettings.orThrow(ChainSettings.j02(conf))
 
   def context(s: J02Settings): SourceContext = SourceContext(s.stage.runId, s.snapshots, Producer)
+
+  /**
+   * The merged work and its mentions as wire JSON, written only when every record passes its core
+   * validator (`Wire.encodeValid`); Left is every error, mention paths prefixed `authors[i]:`.
+   */
+  def encodeWork(w: WorkRecord): Either[Vector[ValidationError], (String, Vector[String])] = {
+    val mentions = w.authors.zipWithIndex.map { case (m, i) =>
+      Wire.encodeValid(m).left.map(_.map(e => e.copy(path = s"authors[$i]:${e.path}")))
+    }
+    val errs = Wire.encodeValid(w).left.toOption.toVector.flatten ++
+      mentions.collect { case Left(es) => es }.flatten
+    if (errs.nonEmpty) Left(errs)
+    else Right((Wire.encode(w), mentions.collect { case Right(j) => j }))
+  }
+
+  /** The merged ORCID profile as wire JSON, only when it passes the core validator. */
+  def encodeProfile(p: OrcidProfile): Either[Vector[ValidationError], String] =
+    Wire.encodeValid(p)
 }
 
 final class SourceNormalizeJob extends Configured with Tool {
@@ -286,12 +306,11 @@ final class SourceNormalizeReducer extends ChainReducer {
     } else {
       val copies = cs.sortBy(c => (c.inputFile, c.byteOffset))
       if (copies.size > 1) inc(ctx, "DUPLICATE_RECORDS", copies.size - 1L)
-      inc(ctx, "ACCEPTED_RECORDS")
-      val b = copies.head.bundle
+      val first = copies.head
+      val b = first.bundle
       b.work.foreach { w0 =>
         val requested =
           copies.flatMap(_.bundle.extras.toVector.flatMap(_.requestedDois)).distinct.sorted
-        if (requested.size > 1) inc(ctx, "MERGED_REQUESTED_DOIS", requested.size - 1L)
         val e0 = b.extras.get
         val doi = e0.returnedDoi.filter(requested.contains).orElse(requested.headOption)
         val derived = requested.map(d => s"doi:$d")
@@ -303,28 +322,41 @@ final class SourceNormalizeReducer extends ChainReducer {
             copies.flatMap(_.bundle.extras.toVector.flatMap(_.retrievedAtUtc)).distinct.sorted,
           provenance = e0.provenance.copy(derivedFrom = derived)
         )
-        val src = lower(w.source)
-        inc(ctx, s"ACCEPTED_${w.source.wire}")
-        write(s"$WorksDir/source=$src", Wire.encode(w))
-        w.authors.foreach(m => write(s"$MentionsDir/source=$src", Wire.encode(m)))
-        inc(ctx, s"MENTIONS_${w.source.wire}", w.authors.size.toLong)
-        write(s"$ExtrasDir/source=$src", upickle.default.write(e))
-        b.abstractText.foreach { a =>
-          inc(ctx, "ABSTRACTS_EMITTED")
-          write(s"$AbstractsDir/source=$src", upickle.default.write(a))
+        encodeWork(w) match {
+          case Left(errs) => schemaReject(key, first, Some(w.workId), errs, ctx)
+          case Right((wj, ms)) =>
+            inc(ctx, "ACCEPTED_RECORDS")
+            if (requested.size > 1) inc(ctx, "MERGED_REQUESTED_DOIS", requested.size - 1L)
+            val src = lower(w.source)
+            inc(ctx, s"ACCEPTED_${w.source.wire}")
+            write(s"$WorksDir/source=$src", wj)
+            ms.foreach(m => write(s"$MentionsDir/source=$src", m))
+            inc(ctx, s"MENTIONS_${w.source.wire}", w.authors.size.toLong)
+            write(s"$ExtrasDir/source=$src", upickle.default.write(e))
+            b.abstractText.foreach { a =>
+              inc(ctx, "ABSTRACTS_EMITTED")
+              write(s"$AbstractsDir/source=$src", upickle.default.write(a))
+            }
         }
       }
       b.profile.foreach { p0 =>
         val retrieved =
           copies.flatMap(_.bundle.profile.flatMap(_.retrievedAtUtc)).distinct.sorted.headOption
-        inc(ctx, "ACCEPTED_ORCID")
-        write(ProfilesDir, upickle.default.write(p0.copy(retrievedAtUtc = retrieved)))
+        encodeProfile(p0.copy(retrievedAtUtc = retrieved)) match {
+          case Left(errs) => schemaReject(key, first, None, errs, ctx)
+          case Right(json) =>
+            inc(ctx, "ACCEPTED_RECORDS")
+            inc(ctx, "ACCEPTED_ORCID")
+            write(ProfilesDir, json)
+        }
       }
       b.request.foreach { r =>
+        inc(ctx, "ACCEPTED_RECORDS")
         inc(ctx, "ACCEPTED_DOI_REQUEST")
         write(RequestsDir, upickle.default.write(r))
       }
       b.gap.foreach { g =>
+        inc(ctx, "ACCEPTED_RECORDS")
         inc(ctx, "ACCEPTED_FETCH_GAP")
         inc(ctx, s"FETCH_GAP_${g.source}_${Ctr.token(g.state)}")
         write(
@@ -333,6 +365,35 @@ final class SourceNormalizeReducer extends ChainReducer {
         )
       }
     }
+  }
+
+  /** A record that fails its core validator after the merge is rejected, never written. */
+  private def schemaReject(
+      key: String,
+      c: SourceCandidate,
+      workId: Option[String],
+      errs: Vector[ValidationError],
+      ctx: Ctx
+  ): Unit = {
+    val sourceName = key.split('|')(1)
+    inc(ctx, s"REJECT_${SourceReject.SchemaFailure}")
+    writeReject(
+      ctx,
+      sourceName,
+      StageRejects.build(
+        Name,
+        Producer,
+        stage,
+        SourceReject.SchemaFailure,
+        StageRejects.describe(errs),
+        workId,
+        SourceType.fromWire(sourceName).orElse(Some(SourceType.ScholarChain)),
+        Some(key.split('|').drop(2).mkString("|")),
+        c.inputFile,
+        c.byteOffset,
+        upickle.default.write(c.bundle).take(stage.excerptChars)
+      )
+    )
   }
 }
 

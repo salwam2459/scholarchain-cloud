@@ -1,5 +1,12 @@
 package scholarchain.core
 
+import scholarchain.core.resolution.{
+  MatchCandidate,
+  MatchCandidateKind,
+  OrcidEmployment,
+  OrcidProfile
+}
+
 /**
  * Synthetic records used by the core tests. All identifiers, names, and DOIs are synthetic: the DOI
  * uses prefix 10.0000 with a `synthetic` suffix, and the ORCID iDs are in the 0000-0000-0000 block
@@ -261,6 +268,98 @@ object Fixtures {
     1,
     3,
     provenance.copy(producer = "hadoop.pair-expansion")
+  )
+
+  // ---- Phase 5 entity-resolution inputs
+
+  val OpenAlexWorkKey = "W0000000001"
+  val openAlexWorkId: String = ok(WorkId.of(WorkIdNamespace.OpenAlexWork, OpenAlexWorkKey))
+
+  /** The first author slot of the synthetic OpenAlex work (94bc..., which sorts before b139...). */
+  val openAlexMentionId: String = ok(MentionId.of(SourceType.OpenAlex, OpenAlexWorkKey, 1))
+
+  val CandidateFeatureVersion = "candidate-features-1"
+
+  /** A cross-source mention candidate: OpenAlex slot 1 (A) and DBLP slot 1 (B). */
+  val matchCandidate: MatchCandidate = MatchCandidate(
+    SchemaVersions.MatchCandidate.current,
+    MatchCandidate.keyOf(openAlexMentionId, mention1.mentionId),
+    MatchCandidateKind.Mention,
+    openAlexMentionId,
+    mention1.mentionId,
+    SourceType.OpenAlex,
+    SourceType.Dblp,
+    openAlexWorkId,
+    workId,
+    Vector("M0|example|a", "M1|example|a|y2020"),
+    Vector(
+      "blockCount" -> 2.0,
+      "nameExact" -> 1.0,
+      "nameJaroWinkler" -> 0.987654,
+      "yearGap" -> -1.0
+    ),
+    CandidateFeatureVersion,
+    Provenance(
+      SchemaVersions.Provenance.current,
+      SourceType.ScholarChain,
+      MatchCandidate.keyOf(openAlexMentionId, mention1.mentionId),
+      Snapshot,
+      runId,
+      "hadoop.j06-candidate-join",
+      Some(CandidateFeatureVersion),
+      Vector(openAlexMentionId, mention1.mentionId)
+    )
+  )
+
+  /** A work candidate: the DOI work (A) and the OpenAlex work (B). */
+  val workCandidate: MatchCandidate = matchCandidate.copy(
+    candidateKey = MatchCandidate.keyOf(workId, openAlexWorkId),
+    kind = MatchCandidateKind.Work,
+    entityA = workId,
+    entityB = openAlexWorkId,
+    sourceA = SourceType.Dblp,
+    sourceB = SourceType.OpenAlex,
+    workA = workId,
+    workB = openAlexWorkId,
+    blockKeys = Vector("W0|synthetic|work"),
+    features = Vector("doiBothKnown" -> 0.0, "titleExact" -> 1.0),
+    provenance = matchCandidate.provenance.copy(
+      sourceRecordId = MatchCandidate.keyOf(workId, openAlexWorkId),
+      derivedFrom = Vector(workId, openAlexWorkId)
+    )
+  )
+
+  val orcidEmployment: OrcidEmployment = OrcidEmployment(
+    Some(institution.institutionId),
+    "Synthetic Institute",
+    None,
+    Some(2015),
+    None
+  )
+
+  val orcidProfile: OrcidProfile = OrcidProfile(
+    SchemaVersions.OrcidProfile.current,
+    OrcidA,
+    researcherA,
+    Some("Ada"),
+    Some("Example"),
+    None,
+    "ada example",
+    Vector(orcidEmployment),
+    Vector(DoiValue),
+    2,
+    Some("2026-10-01T00:00:00Z"),
+    None,
+    Provenance(
+      SchemaVersions.Provenance.current,
+      SourceType.Orcid,
+      OrcidA,
+      Snapshot,
+      runId,
+      "hadoop.j02-source-normalize",
+      Some("source-normalization-1"),
+      Vector.empty
+    )
   )
 
   val coauthorEdge: CoauthorEdge = CoauthorEdge(

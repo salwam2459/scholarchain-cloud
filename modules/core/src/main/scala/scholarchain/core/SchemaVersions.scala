@@ -42,6 +42,12 @@ object SchemaVersions {
   val AuthorPaperRecord: Schema = only("AuthorPaperRecord", "author-paper-v1")
   val MentionPairCandidate: Schema = only("MentionPairCandidate", "mention-pair-candidate-v1")
 
+  // Phase 5: entity-resolution inputs written by Hadoop (J06 candidates, J02 ORCID profiles). The
+  // version strings are the ones the Phase 4 Hadoop stand-ins already wrote, so existing outputs
+  // stay readable.
+  val MatchCandidate: Schema = only("MatchCandidate", "hadoop-match-candidate-v1")
+  val OrcidProfile: Schema = only("OrcidProfile", "orcid-profile-v1")
+
   val all: Vector[Schema] = Vector(
     Provenance,
     WorkRecord,
@@ -66,7 +72,9 @@ object SchemaVersions {
     RunManifest,
     MentionPublicationTeam,
     AuthorPaperRecord,
-    MentionPairCandidate
+    MentionPairCandidate,
+    MatchCandidate,
+    OrcidProfile
   )
 }
 

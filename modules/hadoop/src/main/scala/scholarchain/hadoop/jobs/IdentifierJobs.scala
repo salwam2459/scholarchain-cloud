@@ -5,8 +5,9 @@ import org.apache.hadoop.util.{Tool, ToolRunner}
 import scholarchain.core.*
 import scholarchain.hadoop.common.*
 import scholarchain.hadoop.matching.*
-import scholarchain.hadoop.normalize.Identifiers
-import scholarchain.hadoop.sources.{DoiRequest, OrcidProfile}
+import scholarchain.core.normalization.Identifiers
+import scholarchain.core.resolution.OrcidProfile
+import scholarchain.hadoop.sources.DoiRequest
 
 /** Shared helpers of J03 to J09. */
 object ChainRecords {
@@ -43,6 +44,16 @@ object ChainRecords {
         )
       case Right(w) => Right(w)
     }
+
+  /** Decodes and validates a core record line; Left is (reject code, reasons). */
+  def decode[A: upickle.default.ReadWriter: Validator](
+      line: String,
+      keyPath: String
+  ): Either[(String, Vector[String]), A] =
+    Wire
+      .decode[A](line)
+      .left
+      .map(errs => (StageRejects.decodeReason(errs, keyPath), StageRejects.describe(errs)))
 
   def read[A: upickle.default.Reader](line: String): Either[(String, Vector[String]), A] =
     scala.util
@@ -282,7 +293,7 @@ final class ExactIdentifierIndexMapper extends RoutedLineMapper {
       }
     case "orcid-profiles" =>
       ChainRecords
-        .read[OrcidProfile](line)
+        .decode[OrcidProfile](line, "$.orcid")
         .filterOrElse(
           p => snapshots.all.contains(p.provenance.snapshot),
           (StageRejectReason.SnapshotMismatch, Vector("snapshot is not a run snapshot"))

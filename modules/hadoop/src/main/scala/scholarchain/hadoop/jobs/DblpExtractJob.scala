@@ -16,7 +16,7 @@ import org.apache.hadoop.util.{Tool, ToolRunner}
 import scholarchain.core.{Provenance, SchemaVersions, SourceType, Venue, Wire, WorkRecord}
 import scholarchain.hadoop.common.{HadoopKeys, J01Settings, JobDriver, JobResult, JobSettings}
 import scholarchain.hadoop.dblp.*
-import scholarchain.hadoop.normalize.TextNormalization
+import scholarchain.core.normalization.TextNormalization
 import scholarchain.hadoop.teams.PairExpansion
 
 /**

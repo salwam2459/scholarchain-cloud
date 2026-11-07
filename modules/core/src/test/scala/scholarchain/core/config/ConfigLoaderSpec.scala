@@ -53,7 +53,10 @@ class ConfigLoaderSpec extends AnyFunSuite {
     assert(c.storage.get.rawBucket == "test-raw-bucket-placeholder")
     assert(c.graph.get.windows == Vector(TimeWindow(2000, 2005), TimeWindow(2006, 2010)))
     assert(c.graph.get.bridge == BridgeSettings("test-bridge-measure", 10, 7L))
-    assert(c.entityResolution.get == EntityResolutionSettings("test-er-policy", 0.9, 0.3))
+    assert(
+      c.entityResolution.get ==
+        EntityResolutionSettings("test-er-policy", 0.9, 0.3, 0.5, 0.8, 25)
+    )
     assert(c.bounds.get == RuntimeBounds(3, 20, 10, 15, 2, 1000))
     assert(l.origins.values.toSet == Set[ConfigLayer](ConfigLayer.File))
   }
@@ -141,7 +144,119 @@ class ConfigLoaderSpec extends AnyFunSuite {
       ConfigLoader.ConfigFileEnvVar -> fixturePath,
       "SCHOLARCHAIN_ER_REJECT_THRESHOLD" -> "0.95"
     )
-    assert(errorsOf(ConfigLoader.load(env)).map(_.key) == Vector(ConfigKeys.ErRejectThreshold.path))
+    // 0.95 is above accept (0.9) and above the fixture's llm-band-min (0.5): both are reported.
+    assert(
+      errorsOf(ConfigLoader.load(env)).map(_.key) ==
+        Vector(ConfigKeys.ErRejectThreshold.path, ConfigKeys.ErLlmBandMin.path)
+    )
+  }
+
+  // ---- LLM adjudication band and bound (Phase 5)
+
+  private def erErrors(overrides: (String, String)*): Vector[ConfigError] =
+    errorsOf(
+      ConfigLoader.load(
+        Map(ConfigLoader.ConfigFileEnvVar -> fixturePath) ++ overrides.toMap,
+        Set(ConfigGroup.EntityResolution)
+      )
+    )
+
+  private def erLoaded(overrides: (String, String)*): EntityResolutionSettings =
+    loaded(
+      ConfigLoader.load(
+        Map(ConfigLoader.ConfigFileEnvVar -> fixturePath) ++ overrides.toMap,
+        Set(ConfigGroup.EntityResolution)
+      )
+    ).config.entityResolution.get
+
+  test("the LLM band and adjudication bound are entity-resolution keys with placeholders") {
+    val erKeys = ConfigKeys.inGroup(ConfigGroup.EntityResolution)
+    assert(
+      erKeys.map(_.path) == Vector(
+        "scholarchain.entity-resolution.policy-version",
+        "scholarchain.entity-resolution.accept-threshold",
+        "scholarchain.entity-resolution.reject-threshold",
+        "scholarchain.entity-resolution.llm-band-min",
+        "scholarchain.entity-resolution.llm-band-max",
+        "scholarchain.entity-resolution.max-adjudications-per-run"
+      )
+    )
+    assert(
+      erKeys.map(_.envVar).drop(3) == Vector(
+        "SCHOLARCHAIN_ER_LLM_BAND_MIN",
+        "SCHOLARCHAIN_ER_LLM_BAND_MAX",
+        "SCHOLARCHAIN_ER_MAX_ADJUDICATIONS_PER_RUN"
+      )
+    )
+    val noFile = errorsOf(
+      ConfigLoader.load(envFor(ConfigGroup.Core), Set(ConfigGroup.EntityResolution))
+    )
+    assert(noFile.map(_.key).toSet == erKeys.map(_.path).toSet)
+  }
+
+  test("environment variables override the file for the band and the bound") {
+    val s = erLoaded(
+      "SCHOLARCHAIN_ER_LLM_BAND_MIN" -> "0.4",
+      "SCHOLARCHAIN_ER_LLM_BAND_MAX" -> "0.9",
+      "SCHOLARCHAIN_ER_MAX_ADJUDICATIONS_PER_RUN" -> "3"
+    )
+    assert(s == EntityResolutionSettings("test-er-policy", 0.9, 0.3, 0.4, 0.9, 3))
+  }
+
+  test("band edges may touch the thresholds and each other (inclusive order)") {
+    val s = erLoaded(
+      "SCHOLARCHAIN_ER_LLM_BAND_MIN" -> "0.3",
+      "SCHOLARCHAIN_ER_LLM_BAND_MAX" -> "0.3"
+    )
+    assert(s.llmBandMin == 0.3 && s.llmBandMax == 0.3)
+    assert(erLoaded("SCHOLARCHAIN_ER_LLM_BAND_MAX" -> "0.9").llmBandMax == 0.9)
+  }
+
+  test("llm-band-min below reject-threshold is rejected at llm-band-min") {
+    val errors = erErrors("SCHOLARCHAIN_ER_LLM_BAND_MIN" -> "0.2")
+    assert(errors.map(_.key) == Vector(ConfigKeys.ErLlmBandMin.path))
+    assert(errors.head.message.contains("SCHOLARCHAIN_ER_LLM_BAND_MIN"))
+  }
+
+  test("llm-band-max below llm-band-min is rejected at llm-band-max") {
+    val errors = erErrors(
+      "SCHOLARCHAIN_ER_LLM_BAND_MIN" -> "0.7",
+      "SCHOLARCHAIN_ER_LLM_BAND_MAX" -> "0.6"
+    )
+    assert(errors.map(_.key) == Vector(ConfigKeys.ErLlmBandMax.path))
+    assert(errors.head.message.contains("below llm-band-min"))
+  }
+
+  test("llm-band-max above accept-threshold is rejected at llm-band-max") {
+    val errors = erErrors("SCHOLARCHAIN_ER_LLM_BAND_MAX" -> "0.95")
+    assert(errors.map(_.key) == Vector(ConfigKeys.ErLlmBandMax.path))
+    assert(errors.head.message.contains("exceed accept-threshold"))
+  }
+
+  test("band values must be numbers in [0, 1]") {
+    assert(
+      erErrors("SCHOLARCHAIN_ER_LLM_BAND_MIN" -> "-0.1").map(_.key) ==
+        Vector(ConfigKeys.ErLlmBandMin.path)
+    )
+    assert(
+      erErrors("SCHOLARCHAIN_ER_LLM_BAND_MAX" -> "wide").map(_.key) ==
+        Vector(ConfigKeys.ErLlmBandMax.path)
+    )
+    assert(
+      erErrors("SCHOLARCHAIN_ER_LLM_BAND_MAX" -> "NaN").map(_.key) ==
+        Vector(ConfigKeys.ErLlmBandMax.path)
+    )
+  }
+
+  test("max-adjudications-per-run must be an integer of at least 1") {
+    Vector("0", "-5", "many", "2.5").foreach { v =>
+      assert(
+        erErrors("SCHOLARCHAIN_ER_MAX_ADJUDICATIONS_PER_RUN" -> v).map(_.key) ==
+          Vector(ConfigKeys.ErMaxAdjudicationsPerRun.path),
+        v
+      )
+    }
+    assert(erLoaded("SCHOLARCHAIN_ER_MAX_ADJUDICATIONS_PER_RUN" -> "1").maxAdjudicationsPerRun == 1)
   }
 
   test("a missing configuration file is an error, not an empty layer") {
@@ -191,12 +306,15 @@ class ConfigLoaderSpec extends AnyFunSuite {
       .flatMap(ConfigKeys.inGroup)
       .map { k =>
         val value = k match {
-          case ConfigKeys.GraphWindows            => "2000-2005"
-          case ConfigKeys.ErAcceptThreshold       => "0.9"
-          case ConfigKeys.ErRejectThreshold       => "0.3"
-          case ConfigKeys.BridgeSeed              => "7"
-          case _ if k.group == ConfigGroup.Bounds => "5"
-          case ConfigKeys.BridgeSampleSize        => "10"
+          case ConfigKeys.GraphWindows             => "2000-2005"
+          case ConfigKeys.ErAcceptThreshold        => "0.9"
+          case ConfigKeys.ErRejectThreshold        => "0.3"
+          case ConfigKeys.ErLlmBandMin             => "0.5"
+          case ConfigKeys.ErLlmBandMax             => "0.8"
+          case ConfigKeys.ErMaxAdjudicationsPerRun => "25"
+          case ConfigKeys.BridgeSeed               => "7"
+          case _ if k.group == ConfigGroup.Bounds  => "5"
+          case ConfigKeys.BridgeSampleSize         => "10"
           case _ => "env-" + k.envVar.toLowerCase(java.util.Locale.ROOT)
         }
         k.envVar -> value
@@ -213,7 +331,7 @@ class ConfigLoaderSpec extends AnyFunSuite {
         "core" -> 2,
         "storage" -> 7,
         "graph" -> 5,
-        "entity-resolution" -> 3,
+        "entity-resolution" -> 6,
         "models" -> 2,
         "bounds" -> 6
       )

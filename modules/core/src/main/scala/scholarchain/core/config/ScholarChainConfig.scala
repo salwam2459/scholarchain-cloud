@@ -27,14 +27,21 @@ final case class GraphSettings(
 )
 
 /**
- * Entity-resolution policy slots. The values (and their meaning) belong to the entity-resolution
- * policy; core only carries and range-checks them (`rejectThreshold <= acceptThreshold`, both in
- * [0, 1]).
+ * Entity-resolution policy slots. The values (and their meaning, including whether each bound is
+ * inclusive) belong to the entity-resolution policy; core only carries and range-checks them:
+ *
+ *   - the four scores are in [0, 1] and ordered `rejectThreshold <= llmBandMin <= llmBandMax <=
+ *     acceptThreshold` (the LLM adjudication band lies inside the unresolved range);
+ *   - `maxAdjudicationsPerRun`, the most unresolved candidates one run may send to LLM
+ *     adjudication, is at least 1.
  */
 final case class EntityResolutionSettings(
     policyVersion: String,
     acceptThreshold: Double,
-    rejectThreshold: Double
+    rejectThreshold: Double,
+    llmBandMin: Double,
+    llmBandMax: Double,
+    maxAdjudicationsPerRun: Int
 )
 
 /** Model identifiers. */
@@ -130,6 +137,16 @@ object ConfigKeys {
     k(EntityResolution, "entity-resolution.accept-threshold", "SCHOLARCHAIN_ER_ACCEPT_THRESHOLD")
   val ErRejectThreshold: ConfigKey =
     k(EntityResolution, "entity-resolution.reject-threshold", "SCHOLARCHAIN_ER_REJECT_THRESHOLD")
+  val ErLlmBandMin: ConfigKey =
+    k(EntityResolution, "entity-resolution.llm-band-min", "SCHOLARCHAIN_ER_LLM_BAND_MIN")
+  val ErLlmBandMax: ConfigKey =
+    k(EntityResolution, "entity-resolution.llm-band-max", "SCHOLARCHAIN_ER_LLM_BAND_MAX")
+  val ErMaxAdjudicationsPerRun: ConfigKey =
+    k(
+      EntityResolution,
+      "entity-resolution.max-adjudications-per-run",
+      "SCHOLARCHAIN_ER_MAX_ADJUDICATIONS_PER_RUN"
+    )
   val LlmModelId: ConfigKey = k(Models, "models.llm-model-id", "SCHOLARCHAIN_LLM_MODEL_ID")
   val EmbeddingModelId: ConfigKey =
     k(Models, "models.embedding-model-id", "SCHOLARCHAIN_EMBEDDING_MODEL_ID")
@@ -161,6 +178,9 @@ object ConfigKeys {
     ErPolicyVersion,
     ErAcceptThreshold,
     ErRejectThreshold,
+    ErLlmBandMin,
+    ErLlmBandMax,
+    ErMaxAdjudicationsPerRun,
     LlmModelId,
     EmbeddingModelId,
     MaxPathDepth,

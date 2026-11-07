@@ -183,6 +183,25 @@ object Checks {
   def nested[A](path: String, value: A)(implicit v: Validator[A]): Errors =
     v.errorsAt(value, path)
 
+  /**
+   * Elements in strictly ascending `String` order (so also distinct). A null element is reported by
+   * the caller's element check, not here; a null list is MISSING_FIELD.
+   */
+  def strictlyAscending(path: String, items: Vector[String]): Errors =
+    if (items eq null) error(path, ValidationCode.MissingField, "list is missing or null")
+    else
+      items
+        .zip(items.drop(1))
+        .zipWithIndex
+        .collect {
+          case ((a, b), i) if (a ne null) && (b ne null) && a.compareTo(b) >= 0 =>
+            ValidationError(
+              s"$path[${i + 1}]",
+              ValidationCode.InvalidValue,
+              if (a == b) s"duplicate element '$b'" else s"'$b' must sort after '$a'"
+            )
+        }
+
   def distinct(path: String, items: Vector[String]): Errors =
     when((items ne null) && items.distinct.size != items.size)(
       error(path, ValidationCode.InvalidValue, "list contains duplicates")

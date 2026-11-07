@@ -178,12 +178,33 @@ object ConfigLoader {
       entityResolution = section(ConfigGroup.EntityResolution) {
         val accept = r.unitInterval(ErAcceptThreshold)
         val reject = r.unitInterval(ErRejectThreshold)
-        if (accept.isDefined && reject.isDefined && reject.get > accept.get)
-          r.fail(ErRejectThreshold, "reject-threshold must not exceed accept-threshold")
+        val bandMin = r.unitInterval(ErLlmBandMin)
+        val bandMax = r.unitInterval(ErLlmBandMax)
+        // Order: reject <= bandMin <= bandMax <= accept. Each violation is reported once, at the
+        // key named in the message; a check runs only when both of its values are usable.
+        def ordered(
+            lower: Option[Double],
+            upper: Option[Double],
+            at: ConfigKey,
+            message: String
+        ): Unit =
+          if (lower.isDefined && upper.isDefined && lower.get > upper.get) r.fail(at, message)
+        ordered(
+          reject,
+          accept,
+          ErRejectThreshold,
+          "reject-threshold must not exceed accept-threshold"
+        )
+        ordered(reject, bandMin, ErLlmBandMin, "llm-band-min must not be below reject-threshold")
+        ordered(bandMin, bandMax, ErLlmBandMax, "llm-band-max must not be below llm-band-min")
+        ordered(bandMax, accept, ErLlmBandMax, "llm-band-max must not exceed accept-threshold")
         EntityResolutionSettings(
           policyVersion = r.string(ErPolicyVersion),
           acceptThreshold = accept.getOrElse(Double.NaN),
-          rejectThreshold = reject.getOrElse(Double.NaN)
+          rejectThreshold = reject.getOrElse(Double.NaN),
+          llmBandMin = bandMin.getOrElse(Double.NaN),
+          llmBandMax = bandMax.getOrElse(Double.NaN),
+          maxAdjudicationsPerRun = r.positiveInt(ErMaxAdjudicationsPerRun)
         )
       },
       models = section(ConfigGroup.Models)(

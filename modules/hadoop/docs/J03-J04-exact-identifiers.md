@@ -2,7 +2,8 @@
 
 Owner: hadoop-engineer. Status: implemented and tested (Phase 4, chunk B, step 2).
 Code: `src/main/scala/scholarchain/hadoop/jobs/IdentifierJobs.scala`, identifier normalization in
-`src/main/scala/scholarchain/hadoop/normalize/Identifiers.scala` (`hadoop-identifiers-v1`), and
+core's `scholarchain.core.normalization.Identifiers` (`hadoop-identifiers-v1`, moved unchanged from
+this module in Phase 5), and
 records in `src/main/scala/scholarchain/hadoop/matching/MatchingRecords.scala`.
 
 Purpose: extract and normalize exact identifiers, then join records that share one, before any
@@ -17,7 +18,7 @@ Exact matches are evidence for entity resolution, not decisions.
 Shared plumbing (input routing, rejects, driver, partitioner, codecs, idempotency) is described in
 `J02-source-normalize.md` and `J01-dblp-extract.md`.
 
-## Identifier normalization (`Identifiers`, pure, unit-tested in `MatchingUnitSpec`)
+## Identifier normalization (core `Identifiers`, pure, unit-tested in core `IdentifiersSpec`)
 
 | Scheme | Normalized form | Level |
 |---|---|---|
@@ -57,7 +58,9 @@ set. Locally the values are 4 reducers each and `max-postings` 1000.
 - **Input format, key, and value:** `TextInputFormat`, `LongWritable` and `Text` (one JSON line).
   The input kinds are `works`, `orcid-profiles`, and `doi-requests`.
 - **Mapper (`ExactIdentifierIndexMapper`):** decodes the line. A WorkRecord goes through
-  `Wire.decode` (parse and validate); the hadoop-local records go through uPickle. The mapper then
+  `Wire.decode` (parse and validate), and so does an OrcidProfile (core
+  `scholarchain.core.resolution.OrcidProfile`; a missing `orcid` is `MISSING_KEY`, any other
+  validator error `SCHEMA_FAILURE`). The hadoop-local DoiRequest goes through uPickle. The mapper then
   checks the snapshot and emits one posting per identifier:
 
   | Source record | Postings (`IdentifierPosting.kind`) |

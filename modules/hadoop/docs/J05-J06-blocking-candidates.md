@@ -14,8 +14,8 @@ Purpose:
 
 No job here makes a match decision, applies a threshold, or scores confidence. Those belong to
 entity resolution (`entity-resolution-engineer`). `MatchCandidate` (`hadoop-match-candidate-v1`)
-is a hadoop-local stand-in, because core has no match-candidate contract yet (routed to
-`domain-engineer`).
+is the core contract `scholarchain.core.resolution.MatchCandidate` (Phase 5). Its wire shape is the
+one the Phase 4 hadoop stand-in wrote.
 
 Shared plumbing (input routing, rejects, driver, partitioner, codecs, idempotency) is described in
 `J02-source-normalize.md` and `J01-dblp-extract.md`.
@@ -154,10 +154,18 @@ block), 5 coauthor keys, and an oversize threshold of 100.
   `DUPLICATE_PAIRS`.
   - The features come from the evidence with the smallest block key (the member fields are equal
     in every block). `blockKeys` lists the distinct block keys, sorted.
-  - The output is one `MatchCandidate` in `candidates/kind=<mention or work>/` with these fields:
-    - candidate key `a|b`, kind, both entities, both sources, both work IDs
+  - The output is one core `MatchCandidate` in `candidates/kind=<mention or work>/` with these
+    fields:
+    - candidate key `MatchCandidate.keyOf(a, b)` = `a|b`, kind (`MatchCandidateKind`, wire
+      `mention` or `work`), both entities, both sources (core `SourceType`), both work IDs
     - block keys, `features` (name to finite Double, sorted by name), feature version
     - provenance
+  - The candidate is written only through `Wire.encodeValid` (`CandidateJoinJob.encode`). A member
+    `family` or `source` that is not a core token, or any core validator error (for example
+    entityA not before entityB, a self pair, two mentions of one work, an empty or unsorted block
+    key list, unsorted or non-finite features), rejects the pair as `SCHEMA_FAILURE` under
+    `input=blocks` (`sourceRecordId` = the pair key, `inputFile` = `block:<smallest block key>`,
+    `byteOffset` = -1, excerpt = that block's evidence) and nothing is written.
   - **Mention features:**
     - name: `nameExact`, `lastNameEqual`, `firstInitialEqual`, `firstTokenEqual`,
       `nameTokenJaccard`, `nameJaroWinkler`
@@ -184,7 +192,8 @@ block), 5 coauthor keys, and an oversize threshold of 100.
 
   The counters report adds `featureVersion` and `decisions: none`.
 - **Reject conditions** (`rejects/schema=hadoop-stage-reject-v1/input=blocks/`):
-  - `SCHEMA_FAILURE`: not a `BlockRecord`
+  - `SCHEMA_FAILURE`: not a `BlockRecord` (mapper), or a pair that is not a valid core
+    `MatchCandidate` (reducer)
   - `OVERSIZE_BLOCK`: more members than the bound
 - **Expected number of reducers:** `scholarchain.hadoop.j06.reducers`. Locally 4. Size by
   `PAIRS_FROM_BLOCKS`.

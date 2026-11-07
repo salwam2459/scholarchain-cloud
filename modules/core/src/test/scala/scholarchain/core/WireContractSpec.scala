@@ -256,6 +256,51 @@ class WireContractSpec extends AnyFunSuite {
       """"year":null,"positionA":3,"positionB":1,"teamSize":3,""" +
       s""""provenance":${prov("hadoop.pair-expansion")}}"""
 
+  // ---- Phase 5 entity-resolution inputs (same wire shape as the Phase 4 Hadoop stand-ins)
+
+  // printf 'mention\x1fv1\x1fOPENALEX\x1fW0000000001\x1f1' | sha256sum
+  private val MOa = "mention:v1:94bcb5a43d6c75a435244157162d1bca8bdb1c8ae6c0ee770990f05456e7baa4"
+  private val OaWork = "work:v1:openalex:W0000000001"
+
+  private def candidateProv(key: String, from: String): String =
+    """{"schemaVersion":"provenance-v1","sourceDataset":"SCHOLARCHAIN",""" +
+      s""""sourceRecordId":"$key","snapshot":"2026-10-31","runId":"$Run",""" +
+      """"producer":"hadoop.j06-candidate-join","policyVersion":"candidate-features-1",""" +
+      s""""derivedFrom":$from}"""
+
+  /** Features are `[name, value]` arrays sorted by name; whole doubles are written as integers. */
+  val frozenMentionCandidate: String =
+    s"""{"schemaVersion":"hadoop-match-candidate-v1","candidateKey":"$MOa|$M1",""" +
+      s""""kind":"mention","entityA":"$MOa","entityB":"$M1","sourceA":"OPENALEX",""" +
+      s""""sourceB":"DBLP","workA":"$OaWork","workB":"$Work",""" +
+      """"blockKeys":["M0|example|a","M1|example|a|y2020"],""" +
+      """"features":[["blockCount",2],["nameExact",1],["nameJaroWinkler",0.987654],""" +
+      """["yearGap",-1]],"featureVersion":"candidate-features-1",""" +
+      s""""provenance":${candidateProv(s"$MOa|$M1", s"""["$MOa","$M1"]""")}}"""
+
+  val frozenWorkCandidate: String =
+    s"""{"schemaVersion":"hadoop-match-candidate-v1","candidateKey":"$Work|$OaWork",""" +
+      s""""kind":"work","entityA":"$Work","entityB":"$OaWork","sourceA":"DBLP",""" +
+      s""""sourceB":"OPENALEX","workA":"$Work","workB":"$OaWork",""" +
+      """"blockKeys":["W0|synthetic|work"],""" +
+      """"features":[["doiBothKnown",0],["titleExact",1]],"featureVersion":"candidate-features-1",""" +
+      s""""provenance":${candidateProv(s"$Work|$OaWork", s"""["$Work","$OaWork"]""")}}"""
+
+  private val orcidProv: String =
+    """{"schemaVersion":"provenance-v1","sourceDataset":"ORCID",""" +
+      s""""sourceRecordId":"0000-0000-0000-001X","snapshot":"2026-10-31","runId":"$Run",""" +
+      """"producer":"hadoop.j02-source-normalize","policyVersion":"source-normalization-1",""" +
+      """"derivedFrom":[]}"""
+
+  val frozenOrcidProfile: String =
+    s"""{"schemaVersion":"orcid-profile-v1","orcid":"0000-0000-0000-001X","researcherId":"$A",""" +
+      """"givenNames":"Ada","familyName":"Example","creditName":null,""" +
+      s""""normalizedName":"ada example","employments":[{"institutionId":"$Inst",""" +
+      """"organizationName":"Synthetic Institute","rorId":null,"startYear":2015,""" +
+      """"endYear":null}],"workDois":["10.0000/synthetic.work.1"],"workCount":2,""" +
+      """"lastModified":"2026-10-01T00:00:00Z","retrievedAtUtc":null,""" +
+      s""""provenance":$orcidProv}"""
+
   /** Record types that have at least one frozen example. */
   private val covered = mutable.LinkedHashSet.empty[String]
 
@@ -321,6 +366,15 @@ class WireContractSpec extends AnyFunSuite {
     Fixtures.mentionPair.copy(year = None),
     frozenMentionPairNoYear
   )
+
+  frozen("MatchCandidate", "cross-source mentions", Fixtures.matchCandidate, frozenMentionCandidate)
+  frozen("MatchCandidate", "works", Fixtures.workCandidate, frozenWorkCandidate)
+  frozen("OrcidProfile", "one employment", Fixtures.orcidProfile, frozenOrcidProfile)
+
+  test("the frozen Phase 5 IDs match the fixture IDs") {
+    assert(Fixtures.openAlexMentionId == MOa)
+    assert(Fixtures.openAlexWorkId == OaWork)
+  }
 
   test("the frozen mention IDs match the fixture mention IDs") {
     assert(Fixtures.mention1.mentionId == M1)

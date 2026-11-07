@@ -6,9 +6,10 @@ import org.apache.hadoop.conf.{Configuration, Configured}
 import org.apache.hadoop.fs.Path
 import org.apache.hadoop.util.{Tool, ToolRunner}
 import scholarchain.core.*
+import scholarchain.core.resolution.{MatchCandidate, OrcidProfile}
 import scholarchain.hadoop.common.*
 import scholarchain.hadoop.dblp.DblpWorkLinks
-import scholarchain.hadoop.matching.{ExactMatch, MatchCandidate}
+import scholarchain.hadoop.matching.ExactMatch
 import scholarchain.hadoop.sources.*
 
 /**
@@ -126,10 +127,10 @@ object GraphCandidateExportJob {
     ),
     ExportTable(
       "orcid-profiles",
-      OrcidProfile.SchemaVersion,
-      "hadoop-local",
+      SchemaVersions.OrcidProfile.current,
+      "core",
       "source",
-      local[OrcidProfile](p => (p.researcherId, "orcid"))
+      core[OrcidProfile](p => (p.researcherId, "orcid"))
     ),
     ExportTable(
       "exact-matches",
@@ -140,10 +141,10 @@ object GraphCandidateExportJob {
     ),
     ExportTable(
       "match-candidates",
-      MatchCandidate.SchemaVersion,
-      "hadoop-local",
+      SchemaVersions.MatchCandidate.current,
+      "core",
       "kind",
-      local[MatchCandidate](c => (c.candidateKey, c.kind))
+      core[MatchCandidate](c => (c.candidateKey, c.kind.wire))
     )
   )
 

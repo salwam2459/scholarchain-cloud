@@ -1,4 +1,4 @@
-package scholarchain.hadoop.normalize
+package scholarchain.core.normalization
 
 import java.text.Normalizer
 import java.util.Locale
@@ -7,9 +7,11 @@ import java.util.regex.Pattern
 import scholarchain.core.{Doi, Orcid}
 
 /**
- * Text normalization and key functions used by the Hadoop stage (version
- * [[TextNormalization.Version]]). Every function is pure and deterministic: no locale other than
- * `Locale.ROOT`, no clock, no randomness, and no shared mutable state.
+ * Text normalization and key functions shared by the Hadoop stage and entity resolution (version
+ * [[TextNormalization.Version]]). Moved unchanged from the Phase 4 Hadoop module, including the
+ * version string, so blocking keys and name keys written in Phase 4 are reproducible. Every
+ * function is pure and deterministic: no locale other than `Locale.ROOT`, no clock, no randomness,
+ * and no shared mutable state.
  *
  * Rules (version `hadoop-normalization-v2`; v2 differs from v1 only in the removal of
  * default-ignorable characters from keys, described under `normalizeName`):
@@ -37,6 +39,9 @@ import scholarchain.core.{Doi, Orcid}
  *     three segments (`conf/kdd/Smith19` gives `conf/kdd`), otherwise none.
  *   - `doiFromLink` / `arxivFromLink`: a DOI from a `doi.org` resolver link, or an arXiv ID from an
  *     `arxiv.org/abs/` link. DOIs are normalized by core's [[Doi.normalize]].
+ *
+ * Results depend on the Unicode tables of the JVM (NFKC, NFD, and the `\p{..}` classes); every
+ * stage runs on the Java release pinned by the build.
  */
 object TextNormalization {
 

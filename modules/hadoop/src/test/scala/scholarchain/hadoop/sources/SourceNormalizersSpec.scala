@@ -2,6 +2,8 @@ package scholarchain.hadoop.sources
 
 import org.scalatest.funsuite.AnyFunSuite
 import scholarchain.core.*
+import scholarchain.core.resolution.OrcidProfile
+import scholarchain.hadoop.jobs.SourceNormalizeJob
 import scholarchain.hadoop.sources.SourceFixtures.*
 
 class SourceNormalizersSpec extends AnyFunSuite {
@@ -336,5 +338,45 @@ class SourceNormalizersSpec extends AnyFunSuite {
     assert(
       SourceNormalizers.openAlex(openAlex(), ctx) == SourceNormalizers.openAlex(openAlex(), ctx)
     )
+  }
+
+  // ---- Core contracts (Phase 5, chunk A2): J02 writes only records its core validator accepts.
+
+  test("ORCID: the profile is core's OrcidProfile and passes the core validator") {
+    val p = accepted(SourceNormalizers.orcid(orcid(), ctx)).profile.get
+    assert(p.schemaVersion == SchemaVersions.OrcidProfile.current)
+    assert(p.schemaVersion == "orcid-profile-v1")
+    val json = SourceNormalizeJob.encodeProfile(p).fold(e => fail(e.toString), identity)
+    assert(Wire.decode[OrcidProfile](json) == Right(p))
+  }
+
+  test("J02 encodeProfile refuses a profile the core validator rejects") {
+    val p = accepted(SourceNormalizers.orcid(orcid(), ctx)).profile.get
+    val bad = Vector(
+      p.copy(workDois = Vector("10.0000/b", "10.0000/a")) -> "workDois",
+      p.copy(researcherId = "researcher:v1:orcid:0000-0000-0000-0099") -> "researcherId",
+      p.copy(provenance =
+        p.provenance.copy(sourceDataset = SourceType.OpenAlex)
+      ) -> "sourceDataset",
+      p.copy(employments = p.employments.map(_.copy(organizationName = ""))) -> "organizationName"
+    )
+    bad.foreach { case (q, field) =>
+      val r = SourceNormalizeJob.encodeProfile(q)
+      assert(r.left.exists(_.exists(_.path.contains(field))), s"$field: $r")
+    }
+  }
+
+  test("J02 encodeWork writes a valid work and its mentions; any invalid record is a Left") {
+    val w = accepted(SourceNormalizers.openAlex(openAlex(), ctx)).work.get
+    val (wj, ms) = SourceNormalizeJob.encodeWork(w).fold(e => fail(e.toString), identity)
+    assert(Wire.decode[WorkRecord](wj) == Right(w))
+    assert(ms.map(Wire.decode[AuthorMention](_)) == w.authors.map(Right(_)))
+    val badWork = SourceNormalizeJob.encodeWork(w.copy(schemaVersion = "work-record-v0"))
+    assert(badWork.left.exists(_.exists(_.path == "$.schemaVersion")), badWork.toString)
+    val badMention = w.copy(authors =
+      w.authors.updated(0, w.authors.head.copy(schemaVersion = "author-mention-v0"))
+    )
+    val r = SourceNormalizeJob.encodeWork(badMention)
+    assert(r.left.exists(_.exists(_.path.startsWith("authors[0]:"))), r.toString)
   }
 }

@@ -5,7 +5,8 @@ Code: `src/main/scala/scholarchain/hadoop/jobs/SourceNormalizeJob.scala` (driver
 `scholarchain.hadoop.jobs.SourceNormalizeJob`) and the normalizers in
 `src/main/scala/scholarchain/hadoop/sources/SourceNormalizers.scala`
 (`hadoop-source-normalization-v2`). Normalized names, titles, and name-keyed institution IDs come
-from `TextNormalization` (`hadoop-normalization-v2`, which removes default-ignorable characters such
+from core's `scholarchain.core.normalization.TextNormalization` (`hadoop-normalization-v2`, moved
+unchanged from this module in Phase 5, which removes default-ignorable characters such
 as zero width space and soft hyphen from keys; see `J01-dblp-extract.md`).
 
 Purpose: normalize the bounded DOI-driven enrichment subsets (Phase 4 scope decisions 1 and 8) into
@@ -114,6 +115,13 @@ on shuffle order. The output is `NullWritable` and `Text` (JSON lines) through `
     it is one of the requested ones, and otherwise the smallest requested DOI.
   - **Several signatures:** `CONFLICT_KEYS` += 1, and every copy is rejected as
     `DUPLICATE_KEY_CONFLICT`.
+  - **Write through the core validators:** the merged `WorkRecord` and its `AuthorMention`s
+    (`SourceNormalizeJob.encodeWork`) and the merged `OrcidProfile`
+    (`SourceNormalizeJob.encodeProfile`) are written only through `Wire.encodeValid`. A record that
+    fails is not written: it is rejected as `SCHEMA_FAILURE` (one reject at the first copy's
+    location, `REJECT_SCHEMA_FAILURE` += 1), and `ACCEPTED_RECORDS` counts only written records.
+    The mapper already validates every produced core record (the ORCID profile included), so on
+    valid inputs this reject is a guard and stays 0.
 - **`V|`, `I|`, `T|` keys:** the most frequent JSON wins, with ties going to the smallest.
   `ENTITY_NAME_VARIANTS` counts the losing variants.
 - **`X|` keys:** sorted and written to rejects.
@@ -124,7 +132,7 @@ on shuffle order. The output is `NullWritable` and `Text` (JSON lines) through `
 | `author-mentions/source=<s>/` | core `AuthorMention` |
 | `source-extras/source=<s>/` | `SourceWorkExtras` (`source-work-extras-v1`) |
 | `abstracts/source=<s>/` | `SourceAbstract` (`source-abstract-v1`); untrusted text, kept as data |
-| `orcid-profiles/` | `OrcidProfile` (`orcid-profile-v1`, a hadoop-local stand-in: core has no profile record) |
+| `orcid-profiles/` | core `OrcidProfile` (`scholarchain.core.resolution`, `orcid-profile-v1`; same wire shape as the Phase 4 stand-in) |
 | `doi-requests/` | `DoiRequest` (`doi-request-v1`) |
 | `fetch-gaps/source=<s>/` | `FetchGap` (`fetch-gap-v1`): requested but not fetched (a miss, or `error-too-large`) |
 | `venues/`, `institutions/`, `topics/` | core `Venue`, `Institution`, `Topic` |
@@ -186,7 +194,7 @@ the partition in lower case, with every character other than a letter or digit r
 | `MISSING_TITLE` | the work has no title |
 | `MISSING_AUTHOR_NAME` | an author entry has no usable name |
 | `ORCID_MISMATCH` | the returned record is for another iD than the one requested |
-| `SCHEMA_FAILURE` | a produced core record fails core validation |
+| `SCHEMA_FAILURE` | a produced core record (WorkRecord, AuthorMention, Venue, Institution, Topic, OrcidProfile) fails core validation, in the mapper or, after the merge, in the reducer |
 | `OVERSIZE_RECORD` | the line is longer than `source.max-line-bytes` |
 | `MALFORMED_ROW` | a TSV row with the wrong column count |
 | `DUPLICATE_KEY_CONFLICT` | several different records share one record key (every copy) |

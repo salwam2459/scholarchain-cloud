@@ -15,7 +15,7 @@ import scholarchain.core.{
   WorkIdNamespace,
   WorkRecord
 }
-import scholarchain.hadoop.normalize.TextNormalization
+import scholarchain.core.normalization.TextNormalization
 
 /** Run-level inputs of the DBLP extraction (validated by the job settings). */
 final case class DblpExtractContext(

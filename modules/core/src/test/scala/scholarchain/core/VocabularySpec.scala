@@ -1,6 +1,7 @@
 package scholarchain.core
 
 import org.scalatest.funsuite.AnyFunSuite
+import scholarchain.core.resolution.MatchCandidateKind
 import upickle.default.{read, write}
 
 /** Frozen wire tokens of every closed vocabulary. Changing a list is a wire change. */
@@ -93,6 +94,7 @@ class VocabularySpec extends AnyFunSuite {
   )
   frozen(WorkIdNamespace, Vector("doi", "dblp", "openalex", "arxiv"))
   frozen(ExternalIdScheme, Vector("orcid", "openalex-author", "dblp-person"))
+  frozen(MatchCandidateKind, Vector("mention", "work"))
 
   test("only COAUTHORED_WITH is undirected") {
     assert(EdgeType.values.filter(_.undirected) == Vector(EdgeType.CoauthoredWith))

@@ -7,8 +7,8 @@ import upickle.default.{macroRW, ReadWriter}
  * Hadoop-local side records of J02 SourceNormalizeJob. Core has WorkRecord, AuthorMention, Venue,
  * Institution, and Topic, and J02 emits those. The records below carry what those contracts have no
  * field for. They are Hadoop output formats (each schema is versioned and documented in
- * modules/hadoop/docs/J02-source-normalize.md), not cross-stage core contracts. OrcidProfile is a
- * stand-in for a missing core "source person" record (reported as a gap to domain-engineer).
+ * modules/hadoop/docs/J02-source-normalize.md), not cross-stage core contracts. ORCID profiles are
+ * core's `scholarchain.core.resolution.OrcidProfile` records.
  */
 
 /** One author slot's affiliations on a source work. */
@@ -72,41 +72,6 @@ final case class SourceAbstract(
 object SourceAbstract {
   val SchemaVersion = "source-abstract-v1"
   implicit val rw: ReadWriter[SourceAbstract] = macroRW
-}
-
-/** One ORCID employment, linked to an Institution record when the organization is identified. */
-final case class OrcidEmployment(
-    institutionId: Option[String],
-    organizationName: String,
-    rorId: Option[String],
-    startYear: Option[Int],
-    endYear: Option[Int]
-)
-object OrcidEmployment { implicit val rw: ReadWriter[OrcidEmployment] = macroRW }
-
-/**
- * Schema `orcid-profile-v1` (hadoop-local stand-in; see the core gap in the J02 contract): one
- * minimized ORCID record. `researcherId` is core's `ResearcherId.orcid`. `workDois` are the
- * normalized `self` DOIs of the profile's works (sorted, distinct).
- */
-final case class OrcidProfile(
-    schemaVersion: String,
-    orcid: String,
-    researcherId: String,
-    givenNames: Option[String],
-    familyName: Option[String],
-    creditName: Option[String],
-    normalizedName: String,
-    employments: Vector[OrcidEmployment],
-    workDois: Vector[String],
-    workCount: Int,
-    lastModified: Option[String],
-    retrievedAtUtc: Option[String],
-    provenance: Provenance
-)
-object OrcidProfile {
-  val SchemaVersion = "orcid-profile-v1"
-  implicit val rw: ReadWriter[OrcidProfile] = macroRW
 }
 
 /**

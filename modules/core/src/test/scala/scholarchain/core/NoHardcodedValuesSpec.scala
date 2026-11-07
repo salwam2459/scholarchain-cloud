@@ -37,6 +37,7 @@ class NoHardcodedValuesSpec extends AnyFunSuite {
     "https://dx.doi.org/",
     "http://dx.doi.org/",
     "https://openalex.org/",
+    "http://openalex.org/",
     "https://orcid.org/",
     "http://orcid.org/"
   )

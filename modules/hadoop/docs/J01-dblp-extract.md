@@ -302,7 +302,8 @@ once in `scholarchain.hadoop.common.JobDriver` and shared by J01, J07, and J08.
     the `<booktitle>` and `<book>` prefix, oversize, truncation, UTF-8
   - `DblpParserSpec`: entities, Unicode, missing fields, repeated authors, malformed XML, hostile
     DOCTYPE
-  - `DblpNormalizerSpec` (including links and year `0000`), `TextNormalizationSpec`
+  - `DblpNormalizerSpec` (including links and year `0000`); the text normalization rules are
+    tested in core (`scholarchain.core.normalization.TextNormalizationSpec`)
   - `DblpExtractJobSpec`: end to end, split determinism, idempotency, duplicates and conflicts,
     gzip input, oversize, UTF-8, the `work-links/` side record, and several inputs in one run
     (per-input counters, `inputFiles`, one snapshot)

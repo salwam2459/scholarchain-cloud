@@ -4,7 +4,8 @@ import scala.util.Try
 
 import scholarchain.core.*
 import scholarchain.hadoop.common.SnapshotSet
-import scholarchain.hadoop.normalize.{Identifiers, TextNormalization}
+import scholarchain.core.normalization.{Identifiers, TextNormalization}
+import scholarchain.core.resolution.{OrcidEmployment, OrcidProfile}
 
 /** Run-level inputs of the source normalizers. */
 final case class SourceContext(runId: String, snapshots: SnapshotSet, producer: String)
@@ -754,7 +755,7 @@ object SourceNormalizers {
                   .distinct
                   .sorted
                 val profile = OrcidProfile(
-                  OrcidProfile.SchemaVersion,
+                  SchemaVersions.OrcidProfile.current,
                   o,
                   ResearcherId.orcid(o).toOption.get,
                   givenNames,
@@ -769,7 +770,7 @@ object SourceNormalizers {
                   prov
                 )
                 val insts = emps.flatMap(_._2)
-                val errs = errors(prov) ++ insts.flatMap(errors(_))
+                val errs = errors(profile) ++ insts.flatMap(errors(_))
                 if (errs.nonEmpty) SourceOutcome.Rejected(SourceReject.SchemaFailure, Some(o), errs)
                 else
                   SourceOutcome.Accepted(

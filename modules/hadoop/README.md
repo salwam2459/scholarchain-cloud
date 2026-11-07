@@ -53,12 +53,12 @@ Every job also writes `rejects/schema=<version>/...`, `_SUCCESS`, and `_reports/
 
 | Package | Contents | Needs the Hadoop runtime |
 |---|---|---|
-| `scholarchain.hadoop.normalize` | text normalization and key functions (`hadoop-normalization-v2`) | no |
+| `scholarchain.hadoop.normalize` | no code: two compatibility aliases of core's `scholarchain.core.normalization.TextNormalization` (`hadoop-normalization-v2`) and `Identifiers` (`hadoop-identifiers-v1`), kept only until the `tests/contracts` suites import core directly. Hadoop code uses core's objects. | no |
 | `scholarchain.hadoop.dblp` | record scanner (split synchronization), DTD entities, StAX record parser, normalizer onto core records, input format | scanner, parser, normalizer: no; input format: yes |
 | `scholarchain.hadoop.teams` | pair expansion, team-size policy | no |
 | `scholarchain.hadoop.common` | job configuration keys and validation (`JobSettings`, `ChainSettings`), input routing, output layout, partitioner, counters report | layout and partitioner: no |
-| `scholarchain.hadoop.sources` | one normalizer per enrichment dataset (OpenAlex, Crossref, ORCID), DOI-request and fetch-status parsers, hadoop-local side records | no |
-| `scholarchain.hadoop.matching` | blocking keys, candidate features, J03 to J06 records | no |
+| `scholarchain.hadoop.sources` | one normalizer per enrichment dataset (OpenAlex, Crossref, ORCID), DOI-request and fetch-status parsers, hadoop-local side records (ORCID profiles are core's `scholarchain.core.resolution.OrcidProfile`) | no |
+| `scholarchain.hadoop.matching` | blocking keys, candidate features, J03 to J05 records (J06 writes core's `scholarchain.core.resolution.MatchCandidate`) | no |
 | `scholarchain.hadoop.jobs` | J01 to J09 drivers, mappers, reducers, records; `HadoopPipeline` (scope `teams`: J01 -> J07 -> J08; scope `full`: J01 to J09); `RunIdTool` | yes (record builders `PublicationTeamJob.build` and `CoauthorPairExpansionJob.expand`: no) |
 
 ## Running J01 alone

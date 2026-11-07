@@ -4,9 +4,9 @@ import scholarchain.core.Provenance
 import upickle.default.{macroRW, ReadWriter}
 
 /*
- * Hadoop-local records of J03 to J06. Core has no exact-identifier index, block, or match-candidate
- * record. MatchCandidate below is a stand-in for the missing core contract (reported to
- * domain-engineer); it carries features only and never a match decision, threshold, or outcome.
+ * Hadoop-local records of J03 to J06. Core has no exact-identifier index or block record. J06
+ * writes core's `scholarchain.core.resolution.MatchCandidate` (features only, never a match
+ * decision, threshold, or outcome).
  */
 
 /** One entity that carries one identifier. `kind` is work, mention, profile, or request. */
@@ -240,28 +240,3 @@ object BlockStatsLine {
 /** J06 internal: one member pair found in one block. */
 final case class PairEvidence(blockKey: String, a: BlockMember, b: BlockMember)
 object PairEvidence { implicit val rw: ReadWriter[PairEvidence] = macroRW }
-
-/**
- * Schema `hadoop-match-candidate-v1` (J06 `candidates/kind=<kind>/`; hadoop-local stand-in for the
- * missing core MatchCandidate): one candidate pair with deterministic features. `features` is
- * sorted by name. No decision, threshold, or confidence: those belong to entity resolution.
- */
-final case class MatchCandidate(
-    schemaVersion: String,
-    candidateKey: String,
-    kind: String,
-    entityA: String,
-    entityB: String,
-    sourceA: String,
-    sourceB: String,
-    workA: String,
-    workB: String,
-    blockKeys: Vector[String],
-    features: Vector[(String, Double)],
-    featureVersion: String,
-    provenance: Provenance
-)
-object MatchCandidate {
-  val SchemaVersion = "hadoop-match-candidate-v1"
-  implicit val rw: ReadWriter[MatchCandidate] = macroRW
-}

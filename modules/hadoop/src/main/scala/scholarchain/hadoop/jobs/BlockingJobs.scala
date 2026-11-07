@@ -5,6 +5,7 @@ import org.apache.hadoop.fs.Path
 import org.apache.hadoop.io.Text
 import org.apache.hadoop.util.{Tool, ToolRunner}
 import scholarchain.core.*
+import scholarchain.core.resolution.{MatchCandidate, MatchCandidateKind}
 import scholarchain.hadoop.common.*
 import scholarchain.hadoop.matching.*
 
@@ -284,7 +285,8 @@ object CandidateJoinJob {
       "DUPLICATE_PAIRS",
       "CROSS_SOURCE_CANDIDATES",
       "CANDIDATES_MENTION",
-      "CANDIDATES_WORK"
+      "CANDIDATES_WORK",
+      s"REJECT_${StageRejectReason.SchemaFailure}"
     )
 
   def main(args: Array[String]): Unit =
@@ -319,23 +321,36 @@ object CandidateJoinJob {
       )
     }
 
-  /** The candidate for one pair, from the evidence of every block that produced it. */
-  def candidate(stage: StageSettings, evidence: Vector[PairEvidence]): MatchCandidate = {
+  /**
+   * The candidate for one pair, from the evidence of every block that produced it. Left: a member
+   * field that is not a core vocabulary token. The reducer writes the result only through
+   * `Wire.encodeValid`, so a candidate the core validator refuses is rejected, never written.
+   */
+  def candidate(
+      stage: StageSettings,
+      evidence: Vector[PairEvidence]
+  ): Either[Vector[String], MatchCandidate] = {
     val e = evidence.minBy(_.blockKey)
     val keys = evidence.map(_.blockKey).distinct.sorted
     val (a, b) = (e.a, e.b)
     val feats =
       if (a.family == Blocking.MentionFamily) Features.mention(a, b, keys.size)
       else Features.work(a, b, keys.size)
-    val ck = s"${a.entityId}|${b.entityId}"
-    MatchCandidate(
-      MatchCandidate.SchemaVersion,
+    val ck = MatchCandidate.keyOf(a.entityId, b.entityId)
+    def field[T](name: String, value: Option[T], raw: String): Either[Vector[String], T] =
+      value.toRight(Vector(s"$$.$name: unknown token '$raw'"))
+    for {
+      kind <- field("kind", MatchCandidateKind.fromWire(a.family), a.family)
+      sourceA <- field("sourceA", SourceType.fromWire(a.source), a.source)
+      sourceB <- field("sourceB", SourceType.fromWire(b.source), b.source)
+    } yield MatchCandidate(
+      SchemaVersions.MatchCandidate.current,
       ck,
-      a.family,
+      kind,
       a.entityId,
       b.entityId,
-      a.source,
-      b.source,
+      sourceA,
+      sourceB,
       a.workId,
       b.workId,
       keys,
@@ -344,6 +359,15 @@ object CandidateJoinJob {
       ChainRecords.derived(stage, Producer, ck, Features.Version, Vector(a.entityId, b.entityId))
     )
   }
+
+  /** The candidate's wire JSON, or the reasons it is rejected (SCHEMA_FAILURE). */
+  def encode(
+      stage: StageSettings,
+      evidence: Vector[PairEvidence]
+  ): Either[Vector[String], (MatchCandidate, String)] =
+    candidate(stage, evidence).flatMap(c =>
+      Wire.encodeValid(c).left.map(StageRejects.describe).map(j => (c, j))
+    )
 }
 
 final class CandidateJoinJob extends Configured with Tool {
@@ -419,10 +443,32 @@ final class CandidateJoinReducer extends ChainReducer {
   protected def reduceKey(key: String, values: Vector[String], ctx: Ctx): Unit = {
     val ev = values.map(upickle.default.read[PairEvidence](_))
     if (ev.size > 1) inc(ctx, "DUPLICATE_PAIRS", ev.size - 1L)
-    val c = candidate(stage, ev)
-    inc(ctx, "CANDIDATES")
-    inc(ctx, s"CANDIDATES_${Ctr.token(c.kind)}")
-    if (c.sourceA != c.sourceB) inc(ctx, "CROSS_SOURCE_CANDIDATES")
-    write(s"$CandidatesDir/kind=${c.kind}", upickle.default.write(c))
+    encode(stage, ev) match {
+      case Left(reasons) =>
+        val first = ev.minBy(_.blockKey)
+        inc(ctx, s"REJECT_${StageRejectReason.SchemaFailure}")
+        writeReject(
+          ctx,
+          "blocks",
+          StageRejects.build(
+            Name,
+            Producer,
+            stage,
+            StageRejectReason.SchemaFailure,
+            reasons,
+            None,
+            None,
+            Some(key.drop(2)),
+            s"block:${first.blockKey}",
+            -1L,
+            upickle.default.write(first)
+          )
+        )
+      case Right((c, json)) =>
+        inc(ctx, "CANDIDATES")
+        inc(ctx, s"CANDIDATES_${Ctr.token(c.kind.wire)}")
+        if (c.sourceA != c.sourceB) inc(ctx, "CROSS_SOURCE_CANDIDATES")
+        write(s"$CandidatesDir/kind=${c.kind.wire}", json)
+    }
   }
 }
