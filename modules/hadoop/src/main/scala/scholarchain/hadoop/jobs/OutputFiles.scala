@@ -20,15 +20,19 @@ object OutputFiles {
     finally reader.close()
   }
 
-  /** Every line of every visible part file in `dir`, files in name order (empty if no dir). */
+  /**
+   * Every line of every visible part file under `dir`, recursing into visible subdirectories (for
+   * example `source=openalex/`), files in path order (empty if no dir). Names starting with `_` or
+   * `.` are skipped, as Hadoop input listing does.
+   */
   def readDir(fs: FileSystem, dir: Path, conf: Configuration): Vector[String] =
     if (!fs.exists(dir)) Vector.empty
     else
       fs.listStatus(dir)
         .toVector
-        .filter(_.isFile)
-        .map(_.getPath)
-        .filter(p => !p.getName.startsWith("_") && !p.getName.startsWith("."))
-        .sortBy(_.getName)
-        .flatMap(p => readLines(fs, p, conf))
+        .filter(s => !s.getPath.getName.startsWith("_") && !s.getPath.getName.startsWith("."))
+        .sortBy(_.getPath.getName)
+        .flatMap(s =>
+          if (s.isDirectory) readDir(fs, s.getPath, conf) else readLines(fs, s.getPath, conf)
+        )
 }

@@ -3,27 +3,51 @@
 Owner: hadoop-engineer. This is the Hadoop MapReduce stage of ScholarChain (Scala 3.3.6, Hadoop
 3.4.1 client API, `Provided`). It depends only on `core`.
 
-## Job graph (Phase 4, chunk A)
+## Job graph (Phase 4)
 
 ```text
-dblp.xml(.gz) + dblp.dtd
-      |
-      v
-J01 DblpExtractJob  -- implemented --> works/, author-mentions/, venues/, work-links/, rejects/, stats/, _reports/
-      |
-      v
-J07 PublicationTeamJob        -- implemented --> teams/, author-paper/, rejects/, stats/, _reports/
-      |
-      v
-J08 CoauthorPairExpansionJob  -- implemented --> pair-candidates/, oversize-teams/, rejects/, stats/, _reports/
+dblp.xml slices + dblp.dtd             OpenAlex / Crossref / ORCID subsets, dois.tsv, status.tsv
+      |                                       |
+      v                                       v
+J01 DblpExtractJob                      J02 SourceNormalizeJob
+  works/ author-mentions/ venues/         works/ author-mentions/ source-extras/ abstracts/
+  work-links/                             orcid-profiles/ doi-requests/ fetch-gaps/ venues/
+      |                                   institutions/ topics/
+      +----------------+----------------------+
+      |                |
+      v                v
+J07 PublicationTeamJob J03 ExactIdentifierIndexJob (J01 + J02 works, profiles, requests)
+  teams/ author-paper/   index/ conflicts/ oversize-identifiers/
+      |                |
+      v                v
+J08 CoauthorPair-      J04 ExactIdentifierJoinJob (index + works)
+    ExpansionJob         exact-matches/ exact-conflicts/ unmatched/{works,mentions}/
+  pair-candidates/     |
+  oversize-teams/      v
+      |                J05 BlockingKeyJob (unmatched records)
+      |                  blocks/ oversize-blocks/
+      |                |
+      |                v
+      |                J06 CandidateJoinJob
+      |                  candidates/ (MatchCandidate, features only)
+      |                |
+      +-------+--------+
+              v
+J09 GraphCandidateExportJob (every prepared record) -> export/<table>/<column>=<value>/,
+    _reports/export-manifest.json
 ```
 
-The jobs J02 to J06 and J09 are outside this chunk.
+Every job also writes `rejects/schema=<version>/...`, `_SUCCESS`, and `_reports/counters.json`.
+`HadoopPipeline` runs the chain in the order J01, J02, J07, J08, J03, J04, J05, J06, J09.
 
 | Job | Contract | Status |
 |---|---|---|
 | J01 | [docs/J01-dblp-extract.md](docs/J01-dblp-extract.md) | implemented, tested |
+| J02 | [docs/J02-source-normalize.md](docs/J02-source-normalize.md) | implemented, tested |
+| J03, J04 | [docs/J03-J04-exact-identifiers.md](docs/J03-J04-exact-identifiers.md) | implemented, tested |
+| J05, J06 | [docs/J05-J06-blocking-candidates.md](docs/J05-J06-blocking-candidates.md) | implemented, tested |
 | J07, J08 | [docs/J07-J08-team-and-pairs.md](docs/J07-J08-team-and-pairs.md) | implemented, tested |
+| J09 | [docs/J09-graph-candidate-export.md](docs/J09-graph-candidate-export.md) | implemented, tested |
 
 ## Packages
 
@@ -32,8 +56,10 @@ The jobs J02 to J06 and J09 are outside this chunk.
 | `scholarchain.hadoop.normalize` | text normalization and key functions (`hadoop-normalization-v1`) | no |
 | `scholarchain.hadoop.dblp` | record scanner (split synchronization), DTD entities, StAX record parser, normalizer onto core records, input format | scanner, parser, normalizer: no; input format: yes |
 | `scholarchain.hadoop.teams` | pair expansion, team-size policy | no |
-| `scholarchain.hadoop.common` | job configuration keys and validation, output layout, partitioner, counters report | layout and partitioner: no |
-| `scholarchain.hadoop.jobs` | J01, J07, J08 drivers, mappers, reducers, records; `HadoopPipeline` (J01 -> J07 -> J08); `RunIdTool` | yes (record builders `PublicationTeamJob.build` and `CoauthorPairExpansionJob.expand`: no) |
+| `scholarchain.hadoop.common` | job configuration keys and validation (`JobSettings`, `ChainSettings`), input routing, output layout, partitioner, counters report | layout and partitioner: no |
+| `scholarchain.hadoop.sources` | one normalizer per enrichment dataset (OpenAlex, Crossref, ORCID), DOI-request and fetch-status parsers, hadoop-local side records | no |
+| `scholarchain.hadoop.matching` | blocking keys, candidate features, J03 to J06 records | no |
+| `scholarchain.hadoop.jobs` | J01 to J09 drivers, mappers, reducers, records; `HadoopPipeline` (scope `teams`: J01 -> J07 -> J08; scope `full`: J01 to J09); `RunIdTool` | yes (record builders `PublicationTeamJob.build` and `CoauthorPairExpansionJob.expand`: no) |
 
 ## Running J01 alone
 
@@ -53,8 +79,10 @@ belong to infra-engineer (`scripts/**`).
 
 ## Running the local bounded pipeline
 
-`scholarchain.hadoop.jobs.HadoopPipeline` takes the same options and runs J01, J07, and J08 under
-one run ID. Locally (WSL), the classpath comes from `sbt "export hadoop/Compile/fullClasspath"`
+`scholarchain.hadoop.jobs.HadoopPipeline` takes the same options plus
+`-D scholarchain.hadoop.pipeline.scope=teams` (J01, J07, J08) or `full` (J01 to J09, which also
+needs the J02 inputs and per-source snapshot labels listed in `conf/local-bounded.xml`). It runs
+every job under one run ID and wires each downstream input from the upstream job roots. Locally (WSL), the classpath comes from `sbt "export hadoop/Compile/fullClasspath"`
 (Hadoop is Provided, so it is on the compile classpath) with `-D mapreduce.framework.name=local`
 and `-D fs.defaultFS=file:///`. Write outputs outside the repository.
 

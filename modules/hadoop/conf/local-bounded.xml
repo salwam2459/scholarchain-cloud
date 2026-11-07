@@ -8,6 +8,11 @@
     -D scholarchain.hadoop.output-root=<directory or s3:// prefix>
     -D scholarchain.hadoop.dblp.input=<comma-separated XML files or directories>
     -D scholarchain.hadoop.dblp.dtd=<path to the dblp.dtd that matches the input>
+    -D scholarchain.hadoop.pipeline.scope=teams or full (HadoopPipeline only)
+  and, for J02 to J09 (scope full), the enrichment inputs and their snapshot labels:
+    -D scholarchain.hadoop.snapshot.{openalex,crossref,orcid}=<label>
+    -D scholarchain.hadoop.j02.{openalex,crossref,orcid,doi-requests}.input=<files>
+    -D scholarchain.hadoop.j02.fetch-status.{openalex,crossref,orcid}.input=<status.tsv files>
   J07 and J08 run through scholarchain.hadoop.jobs.HadoopPipeline, which sets
     scholarchain.hadoop.j07.input and scholarchain.hadoop.j08.input from the upstream job roots.
   The values below are bounded starting values for a journals/ + conf/ slice; change them here,
@@ -59,6 +64,51 @@
     <value>500</value>
     <description>J08 does not expand teams with more authors than this (n(n-1)/2 = 124750 pairs at
       500); they go to oversize-teams/ with their pair count. Must be &gt;= oversize-threshold.</description>
+  </property>
+  <property>
+    <name>scholarchain.hadoop.j02.reducers</name>
+    <value>4</value>
+  </property>
+  <property>
+    <name>scholarchain.hadoop.j03.reducers</name>
+    <value>4</value>
+  </property>
+  <property>
+    <name>scholarchain.hadoop.j04.reducers</name>
+    <value>4</value>
+  </property>
+  <property>
+    <name>scholarchain.hadoop.j05.reducers</name>
+    <value>4</value>
+  </property>
+  <property>
+    <name>scholarchain.hadoop.j06.reducers</name>
+    <value>4</value>
+  </property>
+  <property>
+    <name>scholarchain.hadoop.j09.reducers</name>
+    <value>4</value>
+  </property>
+  <property>
+    <name>scholarchain.hadoop.source.max-line-bytes</name>
+    <value>4194304</value>
+    <description>J02 rejects an enrichment line above this many bytes as OVERSIZE_RECORD.</description>
+  </property>
+  <property>
+    <name>scholarchain.hadoop.identifier.max-postings</name>
+    <value>1000</value>
+    <description>J03: an identifier with more postings is not indexed (OVERSIZE_IDENTIFIER_GROUP).</description>
+  </property>
+  <property>
+    <name>scholarchain.hadoop.block.max-size</name>
+    <value>200</value>
+    <description>J05: a blocking key with more members is not expanded (OVERSIZE_BLOCK); J06
+      therefore expands at most 200 * 199 / 2 = 19900 pairs per block.</description>
+  </property>
+  <property>
+    <name>scholarchain.hadoop.block.max-coauthor-keys</name>
+    <value>5</value>
+    <description>J05: at most this many coauthor fallback keys per mention.</description>
   </property>
   <property>
     <name>scholarchain.hadoop.intermediate-codec</name>

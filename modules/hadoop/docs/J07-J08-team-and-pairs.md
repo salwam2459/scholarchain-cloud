@@ -21,7 +21,8 @@ Shared with J01 (see `J01-dblp-extract.md`):
 - the team-stats lines (`hadoop-team-stats-v1`)
 
 Run them in a chain with `scholarchain.hadoop.jobs.HadoopPipeline`, which uses one run ID and
-snapshot for J01, J07, and J08. It wires J07's input to `<J01 root>/works` and J08's input to
+snapshot for J01, J07, and J08. Set `scholarchain.hadoop.pipeline.scope` to `teams` to run only
+these three jobs, or to `full` to run J01 to J09. It wires J07's input to `<J01 root>/works` and J08's input to
 `<J07 root>/teams`, unless `scholarchain.hadoop.j07.input` or `scholarchain.hadoop.j08.input` is
 set.
 

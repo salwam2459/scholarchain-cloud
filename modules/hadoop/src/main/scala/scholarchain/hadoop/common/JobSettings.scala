@@ -93,7 +93,8 @@ object JobSettings {
 
   private val SnapshotPattern = "[A-Za-z0-9][A-Za-z0-9._-]*".r.pattern
 
-  final private class Reader(conf: Configuration) {
+  /** Collects every configuration problem; read values are used only when none occurred. */
+  final class ConfReader(conf: Configuration) {
     val errors = Vector.newBuilder[String]
     def string(key: String): String = {
       val v = Option(conf.getTrimmed(key)).getOrElse("")
@@ -137,7 +138,7 @@ object JobSettings {
     else Left(s"${HadoopKeys.RunId} must be a run:v1: ID, got '$v'")
   }
 
-  private def stage(r: Reader, reducersKey: String): StageSettings = {
+  def stage(r: ConfReader, reducersKey: String): StageSettings = {
     val runIdValue = r.string(HadoopKeys.RunId)
     if (runIdValue.nonEmpty && !RunId.isWellFormed(runIdValue))
       r.errors += s"${HadoopKeys.RunId} must be a run:v1: ID, got '$runIdValue'"
@@ -162,13 +163,13 @@ object JobSettings {
     )
   }
 
-  private def finish[A](r: Reader, value: => A): Either[Vector[String], A] = {
+  def finish[A](r: ConfReader, value: => A): Either[Vector[String], A] = {
     val errors = r.errors.result()
     if (errors.nonEmpty) Left(errors) else Right(value)
   }
 
   def j01(conf: Configuration): Either[Vector[String], J01Settings] = {
-    val r = new Reader(conf)
+    val r = new ConfReader(conf)
     val s = stage(r, HadoopKeys.J01Reducers)
     val inputs = r.paths(HadoopKeys.DblpInput)
     if (inputs.size > HadoopKeys.MaxDblpInputs)
@@ -201,14 +202,14 @@ object JobSettings {
   }
 
   def j07(conf: Configuration): Either[Vector[String], J07Settings] = {
-    val r = new Reader(conf)
+    val r = new ConfReader(conf)
     val s = stage(r, HadoopKeys.J07Reducers)
     val inputs = r.paths(HadoopKeys.J07Input)
     finish(r, J07Settings(s, inputs))
   }
 
   def j08(conf: Configuration): Either[Vector[String], J08Settings] = {
-    val r = new Reader(conf)
+    val r = new ConfReader(conf)
     val s = stage(r, HadoopKeys.J08Reducers)
     val inputs = r.paths(HadoopKeys.J08Input)
     val cap = r.positiveInt(HadoopKeys.TeamMaxExpansionSize)

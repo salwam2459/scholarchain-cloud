@@ -62,7 +62,7 @@ class PipelineSpec extends AnyFunSuite with BeforeAndAfterAll {
   }
 
   private def pipeline(c: Configuration): Map[String, JobResult] =
-    HadoopPipeline.run(c).fold(e => fail(e.mkString("; ")), _.toMap)
+    HadoopPipeline.runTeams(c).fold(e => fail(e.mkString("; ")), _.toMap)
 
   private def lines(c: Configuration, r: JobResult, sub: String): Vector[String] =
     OutputFiles.readDir(r.jobRoot.getFileSystem(c), new Path(r.jobRoot, sub), c)

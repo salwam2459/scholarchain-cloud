@@ -217,6 +217,40 @@ datasets:
           overlap_with_conf_slice: "none (disjoint key prefixes)"
           status: UNVERIFIED
           verify_step: "Copied by dataset-engineer from dblp.xml.provenance and sha256sum. Human re-runs run_command (offline, about 1 min), then sha256sum on the output and the check_command, and compares."
+      xml_slice_doi_runs:
+        text: "DOI subsets for the two XML record slices (Phase 4 chunk B step 1; scope decisions 1, 6, 7, 8). Fixed 100/100 split, one DOI slice per XML slice: extract-dblp-doi-slice.sh reads the XML slice file itself (plain XML is accepted by the same stream scanner) and keeps the first 100 distinct DOIs in document order from records of the default types with at least 2 author elements and a doi.org or dx.doi.org ee (first such DOI per record, lower case). journals/ half: the journals_n=5000 slice with --key-prefix journals/; conf/ half: the journals+conf_n=10000 slice with --key-prefix conf/. Each half is fetched separately with --max-dois 100 (OpenAlex, Crossref) and --max-orcids 100 (ORCID), giving 200 DOIs per source and at most 200 ORCID records. ORCID iDs come from the slice author orcid attributes, the fetched OpenAlex authorships, and the fetched Crossref authors, ranked by their first DOI's position in the half. Each half's slice.provenance records its own rule (input SHA-256 of the XML slice, key_prefix, n, min_authors); the 100/100 split is recorded here only. Defaults: 1000 ms between requests, 3 attempts with backoff, 4 MiB per response, no contact parameter (SCHOLARCHAIN_API_CONTACT unset), no account. Crossref reuse wording stays recorded as terms, not a license."
+        run_on: "2026-11-06"
+        observed_by: dataset-engineer
+        commands:
+          - "bash datasets/scripts/extract-dblp-doi-slice.sh --run --input datasets/downloads/dblp-xml-slices/dblp-sha256=8868153cf225c407/prefixes=journals_n=5000/dblp.xml --n 100 --key-prefix journals/"
+          - "bash datasets/scripts/extract-dblp-doi-slice.sh --run --input datasets/downloads/dblp-xml-slices/dblp-sha256=8868153cf225c407/prefixes=journals+conf_n=10000/dblp.xml --n 100 --key-prefix conf/"
+          - "for each half: fetch-openalex-subset.sh --fetch --slice <half> --max-dois 100; fetch-crossref-subset.sh --fetch --slice <half> --max-dois 100; fetch-orcid-subset.sh --fetch --slice <half> --max-orcids 100"
+        journals_half:
+          slice_dir: "datasets/downloads/subsets/dblp-sha256=ba0b1d7989b7f26c/n=100_rule=c4c6598ef8"
+          records_scanned: 123
+          records_below_min_authors: 23
+          records_without_doi: 0
+          dois_written: 100
+          dblp_orcid_links: 70
+          dois_sha256: "d07dd07307b0e5e2568bb16063e7a4ca75076d07c9f1f1285b5ec71ab016e4a5"
+          openalex: "requests 100, ok 100, miss 0, error 0, doi_mismatch 14, works.jsonl 1577604 bytes, sha256 35e013013aa89b88a6d41b30ad2bcbfaea39b5b0e10a7f0539545edba62e02e3, 217 s"
+          crossref: "requests 100, ok 100, miss 0, error 0, doi_mismatch 2, works.jsonl 231199 bytes, sha256 6a3a6158e5ab1800e373406a655fe49a1bed352b2583b6851c73cfa7daa5e40d, 210 s"
+          orcid: "reachable 195 (links dblp 70, openalex 191, crossref 0), requests 100, ok 99, error-too-large 1, pending 95, orcid-minimized.jsonl 1991418 bytes, sha256 0b97a2be8c0510f39021b4b5c195c422967764d0c4a6282159631755d78f81fa, 227 s"
+        conf_half:
+          slice_dir: "datasets/downloads/subsets/dblp-sha256=196a0b139dbc9af7/n=100_rule=9d2f24e6cc"
+          records_scanned: 119
+          records_below_min_authors: 10
+          records_without_doi: 9
+          dois_written: 100
+          dblp_orcid_links: 78
+          dois_sha256: "bca807e6d74c7ea21443231db653cad92cb3373f73c2a2f696564817bf648e5f"
+          openalex: "requests 100, ok 97, miss 3, error 0, doi_mismatch 21, works.jsonl 1566126 bytes, sha256 8dd1bd360361803a042d6e52f44c56f128656b0092135c8eaf85e6c4ada5d38b, 213 s"
+          crossref: "requests 100, ok 97, miss 3, error 0, doi_mismatch 0, works.jsonl 567541 bytes, sha256 e526c481fe8b4cd176b13cbd1dd2a59eadca0a6aa04f17a6f02241b918d5b7c4, 209 s"
+          orcid: "reachable 275 (links dblp 78, openalex 278, crossref 71), requests 100, ok 100, error 0, pending 175, orcid-minimized.jsonl 1207275 bytes, sha256 31a526e671e3474d89e08b00c5b562ddc5e9f92afaba5f6589f97e566671c637, 218 s"
+        totals: "DOIs 200 (no overlap between halves); OpenAlex ok 197 miss 3; Crossref ok 197 miss 3; ORCID reachable 470 distinct, fetched ok 199, error 1, pending 270; elapsed about 1294 s of requests"
+        observations: "doi_mismatch: the API returned a different DOI than requested and the envelope keeps requested_doi with doi_match=false. All journals/ cases are Inderscience 10.1504/ijlt.* DOIs, apparently a second DOI for the same article (inferred from the pattern, not confirmed). The 3 conf/ misses (404 at both OpenAlex and Crossref) are 10.1145/3770743.* DOIs."
+        status: UNVERIFIED
+        verify_step: "Copied by dataset-engineer from slice.provenance, the works.jsonl and orcid-minimized.jsonl provenance files, and sha256sum. Human re-runs an OpenAlex or Crossref fetch command: it must make 0 requests (every item is ok or miss) and leave works.jsonl byte-identical. An ORCID re-run would request up to 100 of the pending iDs, so run it only to extend the ORCID subset."
     update_strategy:
       text: "Full replacement. Each download lands in a new content-addressed directory (md5=<published-md5>) and a new S3 snapshot_date prefix. Earlier snapshots are never overwritten. Downstream runs pin one snapshot_date."
       status: UNVERIFIED
@@ -369,6 +403,7 @@ datasets:
       output: "<slice dir>/openalex/{plan.tsv,status.tsv,records/<sha256(doi)[:32]>.json,works.jsonl,works.jsonl.provenance} (git-ignored). works.jsonl has one envelope per fetched DOI: source, requested_doi, doi_match, endpoint, http_status, retrieved_at_utc, record (the work object as returned)."
       idempotency: "status.tsv keeps the latest state per DOI. A re-run skips ok and miss (404) DOIs without a request and retries error DOIs, so it resumes after an interruption; a finished slice makes no request and works.jsonl is rewritten byte-identical."
       documentation: "datasets/schemas/doi-subsets.md"
+      xml_slice_runs: "2026-11-06 run for the two DBLP XML slices (100 DOIs per half, 200 in total): see datasets.dblp.subset_rule.xml_slice_doi_runs"
       last_run:
         run_on: "2026-11-05"
         command: "bash datasets/scripts/fetch-openalex-subset.sh --fetch --slice <n=50 slice> --max-dois 50"
@@ -555,6 +590,7 @@ datasets:
       output: "<slice dir>/orcid/{orcids.tsv,plan.tsv,status.tsv,records/<orcid>.json,orcid-minimized.jsonl,orcid-minimized.jsonl.provenance} (git-ignored). orcids.tsv lists orcid, first_doi, and sources; records hold the minimized record only."
       idempotency: "Same as OpenAlex: ok and miss iDs are skipped on a re-run, error iDs are retried, and the tmp directory with raw responses is cleared at the start of every run."
       documentation: "datasets/schemas/doi-subsets.md"
+      xml_slice_runs: "2026-11-06 run for the two DBLP XML slices (100 DOIs per half, 200 in total): see datasets.dblp.subset_rule.xml_slice_doi_runs"
       last_run:
         run_on: "2026-11-05"
         command: "bash datasets/scripts/fetch-orcid-subset.sh --fetch --slice <n=50 slice> --max-orcids 25"
@@ -745,6 +781,7 @@ datasets:
       output: "<slice dir>/crossref/{plan.tsv,status.tsv,records/<sha256(doi)[:32]>.json,works.jsonl,works.jsonl.provenance} (git-ignored). works.jsonl has one envelope per fetched DOI with record = the message object of the response."
       idempotency: "Same as OpenAlex (resumable status.tsv; a finished slice makes no request)."
       documentation: "datasets/schemas/doi-subsets.md"
+      xml_slice_runs: "2026-11-06 run for the two DBLP XML slices (100 DOIs per half, 200 in total): see datasets.dblp.subset_rule.xml_slice_doi_runs"
       last_run:
         run_on: "2026-11-05"
         command: "bash datasets/scripts/fetch-crossref-subset.sh --fetch --slice <n=50 slice> --max-dois 50"
