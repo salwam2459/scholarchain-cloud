@@ -103,22 +103,70 @@ class ErPolicySpec extends AnyFunSuite {
     assert(ResearcherFeatures.scored.forall(f => r.contains(s"weight.$f=")))
   }
 
-  test("no label leakage: matching code never references gold or review data") {
+  private def mainSources: Vector[java.nio.file.Path] = {
     val root = Paths.get("modules/entity-resolution/src/main/scala")
     val base = if (Files.isDirectory(root)) root else Paths.get("src/main/scala")
-    val all = Files.walk(base).iterator().asScala.filter(_.toString.endsWith(".scala")).toVector
+    Files.walk(base).iterator().asScala.filter(_.toString.endsWith(".scala")).toVector
+  }
+
+  private def inPackage(p: java.nio.file.Path, pkg: String): Boolean =
+    p.toString.replace('\\', '/').contains(s"/scholarchain/er/$pkg/")
+
+  private def text(p: java.nio.file.Path): String = new String(Files.readAllBytes(p), "UTF-8")
+
+  test("no label leakage: matching code never references gold or review data") {
     // The review-queue generator (package scholarchain.er.review) writes the labeling sheet, so it
-    // names labels; it is not matching code, and matching code must never depend on it.
-    def inReview(p: java.nio.file.Path) =
-      p.toString.replace('\\', '/').contains("/scholarchain/er/review/")
-    val (review, sources) = all.partition(inReview)
-    assert(sources.nonEmpty && review.nonEmpty)
+    // names labels; the evaluation (package scholarchain.er.evaluation) is the only code that reads
+    // them. Neither is scoring or decision code, which must never mention labels at all.
+    val (review, rest) = mainSources.partition(inPackage(_, "review"))
+    val (evaluation, sources) = rest.partition(inPackage(_, "evaluation"))
+    assert(sources.nonEmpty && review.nonEmpty && evaluation.nonEmpty)
     sources.foreach { s =>
-      val text = new String(Files.readAllBytes(s), "UTF-8").toLowerCase
+      val t = text(s).toLowerCase
       Vector("gold", "label", "review-queue", "ground truth", "scholarchain.er.review").foreach(w =>
-        assert(!text.contains(w), s"$s: $w")
+        assert(!t.contains(w), s"$s: $w")
       )
     }
+  }
+
+  test("no label leakage: only the evaluation package reads labels, and no matching code uses it") {
+    val all = mainSources
+    val evaluation = all.filter(inPackage(_, "evaluation"))
+    // Matching code is everything else: policy, features, rules, scoring, decision engine,
+    // adjudication, runner, and the review-queue generator.
+    val matching = all.filterNot(inPackage(_, "evaluation"))
+    assert(evaluation.nonEmpty && matching.exists(inPackage(_, "review")))
+    // Every top-level type of the evaluation package (GoldLabel, GoldSet, EvaluateGoldSet, ...).
+    val declared =
+      """(?m)^(?:final\s+|sealed\s+|abstract\s+|case\s+)*(?:class|object|trait)\s+([A-Z]\w*)""".r
+    val types = evaluation.flatMap(e => declared.findAllMatchIn(text(e)).map(_.group(1))).distinct
+    assert(Vector("GoldLabel", "GoldSet", "EvaluateGoldSet", "Metrics").forall(types.contains))
+    val packageRef = """\bevaluation\.[A-Za-z_{]""".r
+    matching.foreach { s =>
+      val t = text(s)
+      assert(!t.contains("scholarchain.er.evaluation"), s"$s imports the evaluation package")
+      assert(packageRef.findFirstIn(t).isEmpty, s"$s refers to the evaluation package")
+      types.foreach(n => assert(s"\\b$n\\b".r.findFirstIn(t).isEmpty, s"$s refers to $n"))
+    }
+    // The review-queue generator writes the labeling sheet with an empty label column and has no
+    // label input: no labels flag, and no read of the label column of a parsed row.
+    matching.filter(inPackage(_, "review")).foreach { s =>
+      val t = text(s)
+      assert(!t.contains("--labels"), s.toString)
+      assert("""\(\s*(?:ReviewQueue\.)?LabelColumn\s*\)""".r.findFirstIn(t).isEmpty, s.toString)
+    }
+  }
+
+  test("the leakage guard catches a matching source that names the evaluation package") {
+    // Self-test of the two patterns above on hand-written text (no file is changed).
+    val packageRef = """\bevaluation\.[A-Za-z_{]""".r
+    assert(packageRef.findFirstIn("import evaluation.GoldSet").isDefined)
+    assert(packageRef.findFirstIn("import scholarchain.er.evaluation._").isDefined)
+    assert(packageRef.findFirstIn("used by the first evaluation. It makes no call").isEmpty)
+    assert("""\bGoldLabel\b""".r.findFirstIn("val l: GoldLabel = x").isDefined)
+    assert(
+      """\(\s*(?:ReviewQueue\.)?LabelColumn\s*\)""".r.findFirstIn("row(LabelColumn)").isDefined
+    )
   }
 
   test("source reliabilities: curated sources at 1.0, aggregated OpenAlex lowest") {

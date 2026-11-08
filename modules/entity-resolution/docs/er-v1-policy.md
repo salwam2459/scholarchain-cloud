@@ -1,8 +1,9 @@
 # Entity-resolution policy er-v1
 
 Owner: entity-resolution-engineer. Status: implemented (Phase 5, chunk A3); review queue added (chunk B); LLM adjudication with a fake client added (chunk C); adjudication connected to the batch runner with the all-abstain fake (chunk C2).
-Not yet evaluated. There is no gold set yet. These values are a priori and must be evaluated on human-reviewed labels
-(stage L08) before anyone relies on them.
+The values are a priori. They were set before any human-reviewed label existed and were not changed after
+evaluation. The gold-set evaluation (chunk D, all-abstain fake adjudicator) is in
+[`er-v1-evaluation.md`](er-v1-evaluation.md), with metrics in `er-v1-evaluation-metrics.json`.
 
 Code: `src/main/scala/scholarchain/er/`. Policy values: `src/main/resources/scholarchain/er/er-policy-v1.conf`.
 
