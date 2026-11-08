@@ -62,3 +62,6 @@ Gate:
 7. Pairs with different ORCIDs or different DOIs stay CONFLICT, with their reason codes. In the evaluation a CONFLICT pair counts as not merged.
 8. The rule SOURCE_ID_DISAGREEMENT_BLOCKS_ACCEPT stays. It is documented in the policy file with its reason, and the documentation says it was added after looking at unlabeled outputs, with no gold labels used. The reviewer checks it at the end.
 9. The cap of 500 adjudications per run stays. A value of 0 is not allowed.
+10. The ORCID profile and affiliation features are built and tested, but no hadoop change is made, so no affiliation or profile data reaches candidate pairs (known limit).
+11. The first evaluation uses the all-abstain fake client. The LLM adjudicated path is measured later by one real model run on the labeled gold pairs that are eligible for the model, after I check Bedrock pricing and credit eligibility.
+12. Recommendations R1 and R2 from the evaluation are recorded but not adopted, because adopting them needs a new policy version and a fresh gold sample.
