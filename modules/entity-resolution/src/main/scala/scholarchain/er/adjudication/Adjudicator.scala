@@ -39,8 +39,11 @@ final case class Selection(
  *   1. it was not adjudicated before: no model or prompt version (`ALREADY_ADJUDICATED`);
  *   1. the outcome is UNRESOLVED: ACCEPTED, REJECTED, and CONFLICT never go (`OUTCOME_<OUTCOME>`);
  *   1. it is on the probabilistic path (`NOT_PROBABILISTIC`);
- *   1. it is not held by `SOURCE_ID_DISAGREEMENT_BLOCKS_ACCEPT` (`SOURCE_ID_BLOCKED`): no answer
- *      could accept it, so sending it would only spend the budget;
+ *   1. no source ID disagrees (`SOURCE_ID_BLOCKED`): the decision carries neither
+ *      `SOURCE_ID_DISAGREEMENT_BLOCKS_ACCEPT` nor any `SOURCE_ID_DISAGREES_*` code. The source-ID
+ *      rule also applies to the LLM path: a source that separated the two people is never overruled
+ *      by a model answer, so such a pair is never sent and stays UNRESOLVED with its base reason
+ *      codes;
  *   1. its `er.score` exists and lies in [llmBandMin, llmBandMax], both inclusive (`NO_SCORE`,
  *      `OUTSIDE_BAND`).
  *
@@ -51,6 +54,12 @@ final case class Selection(
  */
 object BandSelection {
   val Version = "er-adjudication-selection-v1"
+
+  /** Reason code of the base guard: a score accept held because a source ID disagrees. */
+  val SourceIdBlocksAccept = "SOURCE_ID_DISAGREEMENT_BLOCKS_ACCEPT"
+
+  /** Prefix of the reason codes that record a disagreeing source ID (dblp person, OpenAlex). */
+  val SourceIdDisagreesPrefix = "SOURCE_ID_DISAGREES_"
 
   def rank(candidateKey: String): String = Sha256.hexOfUtf8(Version + "|" + candidateKey)
 
@@ -64,7 +73,9 @@ object BandSelection {
     else if (d.modelVersion.isDefined || d.promptVersion.isDefined) Left("ALREADY_ADJUDICATED")
     else if (d.decision != MatchOutcome.Unresolved) Left("OUTCOME_" + d.decision.wire)
     else if (item.decided.path != MatchPath.Probabilistic) Left("NOT_PROBABILISTIC")
-    else if (d.reasonCodes.contains("SOURCE_ID_DISAGREEMENT_BLOCKS_ACCEPT"))
+    else if (
+      d.reasonCodes.exists(r => r == SourceIdBlocksAccept || r.startsWith(SourceIdDisagreesPrefix))
+    )
       Left("SOURCE_ID_BLOCKED")
     else
       d.features.get("er.score") match {

@@ -93,6 +93,15 @@ Researcher (mention) candidates:
   homonym number, OpenAlex author ID). It records rule `source-id.disagreement.blocks-accept` and
   reason code `SOURCE_ID_DISAGREEMENT_BLOCKS_ACCEPT`. It never accepts or rejects anything; the
   pair keeps its score, and a pair in the LLM band stays marked `LLM_BAND_ELIGIBLE`.
+- The source-ID rule also applies to the LLM path. A pair whose source IDs disagree (any
+  `SOURCE_ID_DISAGREES_*` reason code, or `SOURCE_ID_DISAGREEMENT_BLOCKS_ACCEPT`) is never sent
+  to the adjudicator, whatever its score: band selection excludes it as `SOURCE_ID_BLOCKED`. It
+  stays **UNRESOLVED** with its base decision and reason codes unchanged (it may still carry
+  `LLM_BAND_ELIGIBLE`, which marks the score band only). So neither a score nor a model answer
+  can make such a pair **ACCEPTED**. This closes a gap found by the Phase 5 code review: before the
+  repair, an in-band pair with disagreeing source IDs (score below the accept threshold, so
+  without `SOURCE_ID_DISAGREEMENT_BLOCKS_ACCEPT`) could be sent to the model and accepted. The
+  repair changed no weight, threshold, or other rule, and no base decision.
 - Reason: dblp homonym numbers (`Wei Wang 0001` and `Wei Wang 0002`) are a curated, explicit
   statement by the source that two people with the same name are different. OpenAlex author IDs
   are an automatic split of the same kind. Rule 3 already accepts on agreement of these IDs, so
@@ -295,7 +304,7 @@ and the reason code of the first failing check is counted in `Selection.excluded
 | The decision has no model or prompt version (it was not adjudicated before) | `ALREADY_ADJUDICATED` |
 | The outcome is UNRESOLVED. ACCEPTED, REJECTED, and CONFLICT are never sent, so an exact-ID CONFLICT is never sent and never merged. | `OUTCOME_<OUTCOME>` |
 | The match path is probabilistic | `NOT_PROBABILISTIC` |
-| The pair is not held by `SOURCE_ID_DISAGREEMENT_BLOCKS_ACCEPT`. No answer could accept such a pair, so sending it would only spend budget. | `SOURCE_ID_BLOCKED` |
+| No source ID disagrees: the decision carries neither `SOURCE_ID_DISAGREEMENT_BLOCKS_ACCEPT` nor any `SOURCE_ID_DISAGREES_*` reason code. The source-ID rule applies to the LLM path too: a model answer never overrules a source that separated the two people, so such a pair is never sent and stays UNRESOLVED with its base reason codes. | `SOURCE_ID_BLOCKED` |
 | `er.score` exists and `llm-band-min <= er.score <= llm-band-max` (both bounds inclusive, core settings) | `NO_SCORE`, `OUTSIDE_BAND` |
 
 The eligible pairs are ordered by rank = hex SHA-256 of

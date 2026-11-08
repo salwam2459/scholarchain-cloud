@@ -205,6 +205,33 @@ class AdjudicatorSpec extends AnyFunSuite {
     )
   }
 
+  test("an in-band pair whose source IDs disagree never becomes ACCEPTED through the LLM path") {
+    // Different dblp homonym numbers with a shared coauthor: a probabilistic UNRESOLVED score in
+    // the LLM band, not at the accept threshold, so SOURCE_ID_DISAGREEMENT_BLOCKS_ACCEPT is absent.
+    val wa = dblp("conf/a/A1", "Graph mining", Author("Wei Wang 0001"), Author("Bo Lee"))
+    val wb = dblp("conf/b/B1", "Query processing", Author("Wei Wang 0002"), Author("Bo Lee"))
+    val ctx = TestData.context(Vector(wa, wb))
+    val c = TestData.mentionCandidate(wa, 1, wb, 1, bandJ06)
+    val item = AdjudicationItem(c, decide(c, ctx))
+    val base = item.decided.decision
+    assert(base.decision == MatchOutcome.Unresolved)
+    assert(item.decided.path == MatchPath.Probabilistic)
+    val score = base.features("er.score")
+    assert(score >= settings.llmBandMin && score < settings.acceptThreshold, score)
+    assert(base.reasonCodes.contains("SOURCE_ID_DISAGREES_DBLP_PERSON"))
+    assert(base.reasonCodes.contains("LLM_BAND_ELIGIBLE"))
+    assert(!base.reasonCodes.contains("SOURCE_ID_DISAGREEMENT_BLOCKS_ACCEPT"))
+    val client = script(FakeReply.Verdict(LlmOutcome.Accept, 0.95))
+    val r = run(Vector(item), client, ctx)
+    assert(!r.decisions.exists(_.decision == MatchOutcome.Accepted), r.decisions)
+    assert(client.calls == 0)
+    assert(r.records.isEmpty)
+    assert(r.selection.eligible == 0)
+    assert(r.selection.excluded == Vector("SOURCE_ID_BLOCKED" -> 1))
+    // The base decision is unchanged and keeps its reason codes.
+    assert(item.decided.decision == base)
+  }
+
   test("a decision already adjudicated is not sent again") {
     val first = only(run(Vector(bandItem(1)), script(FakeReply.Verdict(LlmOutcome.Abstain, 0.0))))
     val again = bandItem(1).copy(decided = bandItem(1).decided.copy(decision = first.decision))
