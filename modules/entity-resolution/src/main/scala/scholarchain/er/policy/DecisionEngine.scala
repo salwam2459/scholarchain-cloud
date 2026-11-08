@@ -26,8 +26,31 @@ object MatchPath {
   /** Work candidates without exact-ID evidence: er-v1 does not model work resolution. */
   case object NotModeled extends MatchPath("not-modeled")
 
+  /**
+   * A probabilistic UNRESOLVED researcher pair in the LLM band that was sent to LLM adjudication
+   * (`scholarchain.er.adjudication.Adjudicator`), whatever the adjudicated outcome.
+   */
+  case object LlmAdjudicated extends MatchPath("llm-adjudicated")
+
   val all: Vector[MatchPath] =
-    Vector(ExactId, DeterministicBibliographic, Probabilistic, NotModeled)
+    Vector(ExactId, DeterministicBibliographic, Probabilistic, LlmAdjudicated, NotModeled)
+
+  /** The rule every LLM-adjudicated decision carries (it marks the path). */
+  val LlmAdjudicatedRule = "llm-adjudication.adjudicated"
+
+  /**
+   * The path of a written decision, recovered from its `rulesFired` (core MatchDecision has no path
+   * field). None when the rules match no path of [[DecisionEngine]] or the adjudicator.
+   */
+  def fromRulesFired(rules: Vector[String]): Option[MatchPath] =
+    if (rules.contains(LlmAdjudicatedRule)) Some(LlmAdjudicated)
+    else if (rules.contains("work.exact-id-only")) {
+      if (rules.exists(_.startsWith("exact-id."))) Some(ExactId) else Some(NotModeled)
+    } else if (rules.contains("probabilistic.score")) Some(Probabilistic)
+    else if (rules.exists(_.startsWith("deterministic."))) Some(DeterministicBibliographic)
+    else if (rules.exists(r => r.startsWith("exact-id.") || r.startsWith("source-id.")))
+      Some(ExactId)
+    else None
 }
 
 /** The run identity stamped on every decision. `decidedAt` is the run's decision instant. */
@@ -246,8 +269,11 @@ object DecisionEngine {
       )
     else {
       val byScore = Thresholds.classify(sb.score, s)
-      // A source that separated the two people (different dblp homonym numbers, different
-      // OpenAlex author IDs) is never overruled by a score: the pair stays UNRESOLVED.
+      // SOURCE_ID_DISAGREEMENT_BLOCKS_ACCEPT: a source that separated the two people (different
+      // dblp homonym numbers, different OpenAlex author IDs) is never overruled by a score: the
+      // pair stays UNRESOLVED. Added in Phase 5 chunk A3 after looking at the system outputs of
+      // the first real run, before any human review existed; no human-reviewed data was used.
+      // Reason and evidence: docs/er-v1-policy.md, rule 5 guard.
       val blocked = byScore == MatchOutcome.Accepted && ids.sourceDisagreements.nonEmpty
       val outcome = if (blocked) MatchOutcome.Unresolved else byScore
       val band = outcome == MatchOutcome.Unresolved && Thresholds.inLlmBand(sb.score, s)

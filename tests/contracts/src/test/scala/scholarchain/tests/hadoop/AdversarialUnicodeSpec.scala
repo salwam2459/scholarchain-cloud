@@ -5,7 +5,7 @@ import java.text.Normalizer
 import org.scalatest.funsuite.AnyFunSuite
 import scholarchain.core.*
 import scholarchain.hadoop.matching.{Blocking, BlockMember}
-import scholarchain.hadoop.normalize.TextNormalization
+import scholarchain.core.normalization.TextNormalization
 import scholarchain.tests.hadoop.AdversarialSupport.*
 
 /**

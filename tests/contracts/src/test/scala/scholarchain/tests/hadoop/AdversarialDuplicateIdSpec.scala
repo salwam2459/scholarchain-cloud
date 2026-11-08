@@ -2,7 +2,7 @@ package scholarchain.tests.hadoop
 
 import org.scalatest.funsuite.AnyFunSuite
 import scholarchain.core.*
-import scholarchain.hadoop.normalize.{Identifiers, TextNormalization}
+import scholarchain.core.normalization.{Identifiers, TextNormalization}
 import scholarchain.hadoop.sources.{SourceNormalizers, SourceOutcome}
 import scholarchain.tests.hadoop.AdversarialSupport.*
 import scholarchain.tests.hadoop.SourceEnvelopes.*

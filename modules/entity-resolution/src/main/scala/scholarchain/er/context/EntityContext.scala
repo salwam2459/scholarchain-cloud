@@ -24,10 +24,14 @@ object Affiliations {
     )
 }
 
-/** What entity resolution knows about one source work (read-only view of a core WorkRecord). */
+/**
+ * What entity resolution knows about one source work (read-only view of a core WorkRecord). `title`
+ * is the source title as given: untrusted text, used only as data in LLM adjudication requests.
+ */
 final case class WorkView(
     workId: String,
     source: SourceType,
+    title: String,
     titleKey: String,
     titleTokens: Set[String],
     year: Option[Int],
@@ -104,6 +108,7 @@ object EntityContext {
     WorkView(
       w.workId,
       w.source,
+      w.title,
       ErNormalization.titleKey(w.title),
       ErNormalization.titleTokens(w.title),
       w.year,

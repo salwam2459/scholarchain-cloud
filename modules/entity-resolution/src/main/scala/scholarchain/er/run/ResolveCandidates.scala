@@ -18,6 +18,20 @@ import scala.collection.mutable
 
 import scholarchain.core.{MatchOutcome, RunId, Sha256, Wire, WorkRecord}
 import scholarchain.core.resolution.{MatchCandidate, MatchCandidateKind, OrcidProfile}
+import scholarchain.er.adjudication.{
+  AdjudicationConfig,
+  AdjudicationItem,
+  AdjudicationPrompt,
+  AdjudicationRecord,
+  AdjudicationRun,
+  Adjudicator,
+  BandEntry,
+  InMemoryAdjudicationCache,
+  LlmClient,
+  LlmClientChoice,
+  Selection,
+  StreamingBandSelection
+}
 import scholarchain.er.context.EntityContext
 import scholarchain.er.policy.{Decided, DecisionEngine, ErPolicy, MatchPath, RunStamp}
 
@@ -28,14 +42,16 @@ final case class ResolveArgs(
     orcidProfiles: Vector[Path],
     output: Path,
     attemptNonce: String,
-    decidedAt: String
+    decidedAt: String,
+    llmClient: String
 )
 
 object ResolveArgs {
   val Usage: String =
     "usage: ResolveCandidates --candidates <dir> [--candidates <dir>...] [--works <dir>...] " +
       "[--orcid-profiles <dir>...] --output <new dir> --attempt-nonce <32 hex> " +
-      "--decided-at <ISO-8601 UTC instant>"
+      "--decided-at <ISO-8601 UTC instant> --llm-client <" +
+      LlmClientChoice.Supported.mkString("|") + ">"
 
   def parse(args: Vector[String]): Either[String, ResolveArgs] = {
     val multi = mutable.LinkedHashMap.empty[String, Vector[String]]
@@ -56,7 +72,8 @@ object ResolveArgs {
       "--orcid-profiles",
       "--output",
       "--attempt-nonce",
-      "--decided-at"
+      "--decided-at",
+      "--llm-client"
     )
     for {
       _ <- loop(args.toList)
@@ -64,6 +81,7 @@ object ResolveArgs {
       out <- one("--output")
       nonce <- one("--attempt-nonce")
       at <- one("--decided-at")
+      client <- one("--llm-client")
       cands = multi.getOrElse("--candidates", Vector.empty).map(Paths.get(_))
       _ <- if (cands.isEmpty) Left(s"--candidates is required\n$Usage") else Right(())
     } yield ResolveArgs(
@@ -72,7 +90,8 @@ object ResolveArgs {
       multi.getOrElse("--orcid-profiles", Vector.empty).map(Paths.get(_)),
       Paths.get(out),
       nonce,
-      at
+      at,
+      client
     )
   }
 }
@@ -133,20 +152,64 @@ final class RunCounts {
   }
 }
 
+/** The adjudication stage of one run: versions, prompt, and the explicitly chosen client. */
+final case class AdjudicationSetup(
+    config: AdjudicationConfig,
+    prompt: AdjudicationPrompt,
+    clientName: String,
+    client: LlmClient
+) {
+
+  /** Every value of the stage that can change an adjudicated decision (part of the run ID). */
+  def render: String =
+    Vector(
+      s"adjudication-version=${config.adjudicationVersion}",
+      s"selection-version=${scholarchain.er.adjudication.BandSelection.Version}",
+      s"prompt-version=${config.promptVersion}",
+      s"prompt-template-hash=${prompt.templateHash}",
+      s"llm-client=$clientName",
+      s"model-version=${client.modelVersion}",
+      s"max-field-chars=${config.maxFieldChars}",
+      s"max-coauthors-per-side=${config.maxCoauthorsPerSide}",
+      s"max-response-chars=${config.maxResponseChars}",
+      s"max-cited-fields=${config.maxCitedFields}",
+      s"max-cited-identifiers=${config.maxCitedIdentifiers}",
+      s"max-reason-codes=${config.maxReasonCodes}"
+    ).mkString("\n")
+}
+
 /**
- * Batch runner: decides every J06 candidate and writes core MatchDecision JSON lines.
+ * Batch runner: decides every J06 candidate, writes core MatchDecision JSON lines, then sends the
+ * bounded LLM band to the adjudicator and writes its outputs separately.
  *
  * Inputs are core contracts only: MatchCandidate (J06 `candidates/`), WorkRecord (J01 and J02
  * `works/`), OrcidProfile (J02 `orcid-profiles/`), as gzip or plain JSON lines in `part-*` files.
  * Files are read in sorted path order and candidates are streamed, so the output is a function of
- * the inputs, the policy, the nonce, and `--decided-at`. The run ID is core `RunId.of(stage, code
- * version, input digest, policy digest, nonce)`.
+ * the inputs, the policy, the adjudication setup, the nonce, and `--decided-at`. The run ID is core
+ * `RunId.of(stage, code version, input digest, policy and adjudication digest, nonce)`.
+ *
+ * The adjudication client is named explicitly with `--llm-client`; there is no default and no live
+ * client ([[LlmClientChoice]]). The band (`llm-band-min`, `llm-band-max`) and the cap
+ * (`max-adjudications-per-run`) come from the loaded policy's core settings.
  *
  * Output (a new directory; an existing one is refused):
- * `decisions/kind=<k>/outcome=<OUTCOME>/part-00000.jsonl.gz`, `rejects/candidates.jsonl` (lines
- * that are not valid candidates), `_reports/summary.json`, and `_SUCCESS`. No AWS call is made.
+ *   - base decisions: `decisions/kind=<k>/outcome=<OUTCOME>/part-00000.jsonl.gz`;
+ *   - `rejects/candidates.jsonl` (lines that are not valid candidates);
+ *   - adjudicated decisions:
+ *     `adjudicated-decisions/kind=mention/outcome=<OUTCOME>/part-00000.jsonl.gz`;
+ *   - `adjudication-audit/part-00000.jsonl.gz` (one audit record per adjudicated pair);
+ *   - `adjudication-over-cap/part-00000.jsonl.gz` (eligible pairs beyond the cap);
+ *   - `_reports/adjudication-selection.json` (cap, counts, exclusions by reason);
+ *   - `_reports/summary.json` and `_SUCCESS`.
+ *
+ * No AWS call is made.
  */
 object ResolveCandidates {
+
+  val SummarySchemaVersion = "er-decision-summary-v2"
+  val AuditSchemaVersion = "er-adjudication-audit-v1"
+  val OverCapSchemaVersion = "er-adjudication-over-cap-v1"
+  val SelectionReportSchemaVersion = "er-adjudication-selection-report-v1"
 
   def main(args: Array[String]): Unit =
     run(args.toVector, sys.env) match {
@@ -213,7 +276,19 @@ object ResolveCandidates {
     Sha256.contentHash(lines.mkString("\n"))
   }
 
+  /** Runs with the client named by `--llm-client`, resolved by [[LlmClientChoice.resolve]]. */
   def run(rawArgs: Vector[String], env: Map[String, String]): Either[Vector[String], ujson.Obj] =
+    runWith(rawArgs, env, LlmClientChoice.resolve)
+
+  /**
+   * Runs with the client that `clientFor` returns for the `--llm-client` name (tests pass a
+   * scripted fake; `main` passes [[LlmClientChoice.resolve]]).
+   */
+  def runWith(
+      rawArgs: Vector[String],
+      env: Map[String, String],
+      clientFor: String => Either[String, LlmClient]
+  ): Either[Vector[String], ujson.Obj] =
     for {
       args <- ResolveArgs.parse(rawArgs).left.map(Vector(_))
       _ <-
@@ -221,6 +296,10 @@ object ResolveCandidates {
           Left(Vector(s"output ${args.output} exists; refusing to overwrite"))
         else Right(())
       policy <- ErPolicy.load(env)
+      config <- AdjudicationConfig.load(policy)
+      prompt <- AdjudicationPrompt.load(config)
+      client <- clientFor(args.llmClient).left.map(Vector(_))
+      setup = AdjudicationSetup(config, prompt, args.llmClient, client)
       roles = Vector(
         "candidates" -> args.candidates,
         "works" -> args.works,
@@ -231,17 +310,29 @@ object ResolveCandidates {
           DecisionEngine.Producer,
           policy.provenanceVersion,
           inputDigest(roles),
-          Sha256.contentHash(policy.render),
+          Sha256.contentHash(policy.render + "\n" + setup.render),
           args.attemptNonce
         )
         .left
         .map(Vector(_))
-      summary <- execute(args, policy, RunStamp(runId, args.decidedAt))
+      summary <- execute(args, policy, setup, RunStamp(runId, args.decidedAt))
     } yield summary
+
+  private def gzWriter(file: Path): BufferedWriter = {
+    Files.createDirectories(file.getParent)
+    new BufferedWriter(
+      new OutputStreamWriter(
+        new GZIPOutputStream(new FileOutputStream(file.toFile), 1 << 16),
+        StandardCharsets.UTF_8
+      ),
+      1 << 16
+    )
+  }
 
   private def execute(
       args: ResolveArgs,
       policy: ErPolicy,
+      setup: AdjudicationSetup,
       stamp: RunStamp
   ): Either[Vector[String], ujson.Obj] = {
     var contextRejects = 0L
@@ -273,26 +364,17 @@ object ResolveCandidates {
     val writers = mutable.LinkedHashMap.empty[(String, String), BufferedWriter]
     def writerFor(kind: String, outcome: String): BufferedWriter =
       writers.getOrElseUpdate(
-        kind -> outcome, {
-          val dir = args.output.resolve(s"decisions/kind=$kind/outcome=$outcome")
-          Files.createDirectories(dir)
-          new BufferedWriter(
-            new OutputStreamWriter(
-              new GZIPOutputStream(
-                new FileOutputStream(dir.resolve("part-00000.jsonl.gz").toFile),
-                1 << 16
-              ),
-              StandardCharsets.UTF_8
-            ),
-            1 << 16
-          )
-        }
+        kind -> outcome,
+        gzWriter(
+          args.output.resolve(s"decisions/kind=$kind/outcome=$outcome/part-00000.jsonl.gz")
+        )
       )
     val rejectsDir = args.output.resolve("rejects")
     Files.createDirectories(rejectsDir)
     val rejects =
       Files.newBufferedWriter(rejectsDir.resolve("candidates.jsonl"), StandardCharsets.UTF_8)
     val counts = new RunCounts
+    val selector = new StreamingBandSelection(policy.settings)
     var read = 0L
     var rejected = 0L
     val files = args.candidates.flatMap(partFiles)
@@ -304,10 +386,11 @@ object ResolveCandidates {
             .decode[MatchCandidate](line)
             .left
             .map(_.map(e => s"${e.path}: ${e.code} ${e.message}"))
-            .flatMap(c => DecisionEngine.decide(c, ctx, policy, stamp))
+            .flatMap(c => DecisionEngine.decide(c, ctx, policy, stamp).map(c -> _))
           result match {
-            case Right(d) =>
+            case Right((c, d)) =>
               counts.add(d)
+              selector.offer(AdjudicationItem(c, d))
               val w = writerFor(d.kind.wire, d.decision.decision.wire)
               w.write(Wire.encode(d.decision))
               w.newLine()
@@ -330,46 +413,215 @@ object ResolveCandidates {
       writers.values.foreach(_.close())
       rejects.close()
     }
-    val s = policy.settings
-    val summary = ujson.Obj(
-      "schemaVersion" -> "er-decision-summary-v1",
-      "runId" -> stamp.runId,
-      "decidedAt" -> stamp.decidedAt,
-      "policyVersion" -> policy.policyVersion,
-      "provenanceVersion" -> policy.provenanceVersion,
-      "modelVersion" -> ujson.Null,
-      "promptVersion" -> ujson.Null,
-      "thresholds" -> ujson.Obj(
-        "accept" -> s.acceptThreshold,
-        "reject" -> s.rejectThreshold,
-        "llmBandMin" -> s.llmBandMin,
-        "llmBandMax" -> s.llmBandMax
-      ),
-      "inputs" -> ujson.Obj(
-        "candidateFiles" -> ujson.Num(files.size.toDouble),
-        "candidatesRead" -> ujson.Num(read.toDouble),
-        "candidatesRejected" -> ujson.Num(rejected.toDouble),
-        "worksRead" -> ujson.Num(worksRead.toDouble),
-        "contextWorks" -> ujson.Num(ctx.works.size.toDouble),
-        "contextMentions" -> ujson.Num(ctx.mentions.size.toDouble),
-        "orcidProfilesRead" -> ujson.Num(profilesRead.toDouble),
-        "contextRecordsRejected" -> ujson.Num(contextRejects.toDouble)
-      ),
-      "byKind" -> counts.toJson
-    )
-    val reports = args.output.resolve("_reports")
-    Files.createDirectories(reports)
-    Files.write(
-      reports.resolve("summary.json"),
-      ujson.write(summary, indent = 2).getBytes(StandardCharsets.UTF_8)
-    )
-    Files.write(args.output.resolve("_SUCCESS"), Array.emptyByteArray)
-    Right(summary)
+
+    for {
+      selected <- selector.result
+      (selection, items) = selected
+      adjudication <- Adjudicator.run(
+        items,
+        ctx,
+        policy,
+        setup.config,
+        setup.prompt,
+        setup.client,
+        new InMemoryAdjudicationCache,
+        stamp
+      )
+      _ <-
+        if (
+          adjudication.selection.selected.map(_.candidateKey) !=
+            selection.selected.map(_.candidateKey) ||
+            adjudication.selection.overCap.nonEmpty || adjudication.selection.excluded.nonEmpty
+        ) Left(Vector("adjudicator selection differs from the run's band selection"))
+        else Right(())
+    } yield {
+      val kindOf = items.map(i => i.candidate.candidateKey -> i.decided.kind.wire).toMap
+      writeAdjudication(args.output, stamp, selection, adjudication, kindOf, selector.offered)
+      val s = policy.settings
+      val summary = ujson.Obj(
+        "schemaVersion" -> SummarySchemaVersion,
+        "runId" -> stamp.runId,
+        "decidedAt" -> stamp.decidedAt,
+        "policyVersion" -> policy.policyVersion,
+        "provenanceVersion" -> policy.provenanceVersion,
+        // The base decisions use no model or prompt; the adjudication block names both.
+        "modelVersion" -> ujson.Null,
+        "promptVersion" -> ujson.Null,
+        "thresholds" -> ujson.Obj(
+          "accept" -> s.acceptThreshold,
+          "reject" -> s.rejectThreshold,
+          "llmBandMin" -> s.llmBandMin,
+          "llmBandMax" -> s.llmBandMax
+        ),
+        "inputs" -> ujson.Obj(
+          "candidateFiles" -> ujson.Num(files.size.toDouble),
+          "candidatesRead" -> ujson.Num(read.toDouble),
+          "candidatesRejected" -> ujson.Num(rejected.toDouble),
+          "worksRead" -> ujson.Num(worksRead.toDouble),
+          "contextWorks" -> ujson.Num(ctx.works.size.toDouble),
+          "contextMentions" -> ujson.Num(ctx.mentions.size.toDouble),
+          "orcidProfilesRead" -> ujson.Num(profilesRead.toDouble),
+          "contextRecordsRejected" -> ujson.Num(contextRejects.toDouble)
+        ),
+        "byKind" -> counts.toJson,
+        "adjudication" -> adjudicationSummary(setup, selection, adjudication, selector.offered)
+      )
+      val reports = args.output.resolve("_reports")
+      Files.createDirectories(reports)
+      Files.write(
+        reports.resolve("summary.json"),
+        ujson.write(summary, indent = 2).getBytes(StandardCharsets.UTF_8)
+      )
+      Files.write(args.output.resolve("_SUCCESS"), Array.emptyByteArray)
+      summary
+    }
   }
 
-  /** Reads every decision line under an output directory (used by tests). */
-  def readDecisions(output: Path): Vector[String] = {
-    val dir = output.resolve("decisions")
+  private def num(n: Long): ujson.Num = ujson.Num(n.toDouble)
+
+  private def outcomeCounts(run: AdjudicationRun): ujson.Obj =
+    ujson.Obj.from(MatchOutcome.values.map { o =>
+      o.wire -> num(run.decisions.count(_.decision == o).toLong)
+    })
+
+  private def selectionCounts(selection: Selection, offered: Long): Vector[(String, ujson.Value)] =
+    Vector(
+      "cap" -> num(selection.cap.toLong),
+      "offered" -> num(offered),
+      "eligible" -> num(selection.eligible.toLong),
+      "selected" -> num(selection.selected.size.toLong),
+      "overCap" -> num(selection.overCap.size.toLong),
+      "excludedByReason" -> ujson.Obj.from(selection.excluded.map { case (r, n) =>
+        r -> num(n.toLong)
+      })
+    )
+
+  private def adjudicationSummary(
+      setup: AdjudicationSetup,
+      selection: Selection,
+      run: AdjudicationRun,
+      offered: Long
+  ): ujson.Obj =
+    ujson.Obj.from(
+      Vector[(String, ujson.Value)](
+        "adjudicationVersion" -> setup.config.adjudicationVersion,
+        "selectionVersion" -> selection.version,
+        "llmClient" -> setup.clientName,
+        "modelVersion" -> setup.client.modelVersion,
+        "promptVersion" -> setup.config.promptVersion,
+        "promptTemplateHash" -> setup.prompt.templateHash
+      ) ++ selectionCounts(selection, offered) ++ Vector[(String, ujson.Value)](
+        "clientCalls" -> num(run.records.count(_.clientCalled).toLong),
+        "cacheHits" -> num(run.records.count(_.cacheHit).toLong),
+        "invalidResponses" -> num(run.records.count(_.invalidCodes.nonEmpty).toLong),
+        "adjudicatedDecisions" -> num(run.records.size.toLong),
+        "byOutcome" -> outcomeCounts(run),
+        "byVerdict" -> ujson.Obj.from(
+          (Vector("accept", "reject", "abstain", "invalid")).map { v =>
+            v -> num(
+              run.records
+                .count(r => r.verdict.map(_.outcome.wire).getOrElse("invalid") == v)
+                .toLong
+            )
+          }
+        )
+      )
+    )
+
+  /** One audit line: the record of chunk C plus its schema version (decision as core JSON). */
+  def auditJson(r: AdjudicationRecord): ujson.Obj = {
+    def opt(o: Option[String]): ujson.Value = o.fold[ujson.Value](ujson.Null)(ujson.Str(_))
+    def arr(v: Vector[String]): ujson.Arr = ujson.Arr.from(v.map(ujson.Str(_)))
+    ujson.Obj(
+      "schemaVersion" -> AuditSchemaVersion,
+      "runId" -> r.decision.runId,
+      "candidateKey" -> r.candidateKey,
+      "inputHash" -> r.inputHash,
+      "cacheKey" -> r.cacheKey,
+      "promptVersion" -> r.promptVersion,
+      "promptTemplateHash" -> r.promptTemplateHash,
+      "declaredModelVersion" -> r.declaredModelVersion,
+      "respondedModelVersion" -> opt(r.respondedModelVersion),
+      "cacheHit" -> r.cacheHit,
+      "clientCalled" -> r.clientCalled,
+      "responseText" -> opt(r.responseText),
+      "verdict" -> r.verdict.fold[ujson.Value](ujson.Null)(v =>
+        ujson.Obj(
+          "outcome" -> v.outcome.wire,
+          "confidence" -> v.confidence,
+          "candidateIds" -> arr(v.candidateIds),
+          "citedFields" -> arr(v.citedFields),
+          "citedIdentifiers" -> arr(v.citedIdentifiers),
+          "reasonCodes" -> arr(v.reasonCodes)
+        )
+      ),
+      "invalidCodes" -> arr(r.invalidCodes),
+      "decision" -> ujson.read(Wire.encode(r.decision))
+    )
+  }
+
+  private def overCapJson(e: BandEntry, stamp: RunStamp): ujson.Obj =
+    ujson.Obj(
+      "schemaVersion" -> OverCapSchemaVersion,
+      "runId" -> stamp.runId,
+      "selectionVersion" -> scholarchain.er.adjudication.BandSelection.Version,
+      "candidateKey" -> e.candidateKey,
+      "score" -> e.score,
+      "rank" -> e.rank
+    )
+
+  private def writeLines(file: Path, lines: Iterator[String]): Unit = {
+    val w = gzWriter(file)
+    try
+      lines.foreach { l =>
+        w.write(l); w.newLine()
+      }
+    finally w.close()
+  }
+
+  private def writeAdjudication(
+      out: Path,
+      stamp: RunStamp,
+      selection: Selection,
+      run: AdjudicationRun,
+      kindOf: Map[String, String],
+      offered: Long
+  ): Unit = {
+    val byFile = run.records.groupBy(r => kindOf(r.candidateKey) -> r.decision.decision.wire)
+    byFile.keys.toVector.sorted.foreach { case k @ (kind, outcome) =>
+      writeLines(
+        out.resolve(s"adjudicated-decisions/kind=$kind/outcome=$outcome/part-00000.jsonl.gz"),
+        byFile(k).iterator.map(r => Wire.encode(r.decision))
+      )
+    }
+    writeLines(
+      out.resolve("adjudication-audit/part-00000.jsonl.gz"),
+      run.records.iterator.map(r => ujson.write(auditJson(r)))
+    )
+    writeLines(
+      out.resolve("adjudication-over-cap/part-00000.jsonl.gz"),
+      selection.overCap.iterator.map(e => ujson.write(overCapJson(e, stamp)))
+    )
+    val report = ujson.Obj.from(
+      Vector[(String, ujson.Value)](
+        "schemaVersion" -> SelectionReportSchemaVersion,
+        "runId" -> stamp.runId,
+        "selectionVersion" -> selection.version
+      ) ++ selectionCounts(selection, offered)
+    )
+    val reports = out.resolve("_reports")
+    Files.createDirectories(reports)
+    Files.write(
+      reports.resolve("adjudication-selection.json"),
+      ujson.write(report, indent = 2).getBytes(StandardCharsets.UTF_8)
+    )
+  }
+
+  /** Reads every base decision line under an output directory (used by tests). */
+  def readDecisions(output: Path): Vector[String] = readParts(output.resolve("decisions"))
+
+  /** Reads every line of the `part-*` files under a directory (used by tests). */
+  def readParts(dir: Path): Vector[String] = {
     val b = Vector.newBuilder[String]
     partFiles(dir).foreach(p => eachLine(p)((l, _) => b += l))
     b.result()

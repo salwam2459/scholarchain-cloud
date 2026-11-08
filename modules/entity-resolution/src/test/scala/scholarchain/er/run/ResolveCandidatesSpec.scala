@@ -85,7 +85,9 @@ class ResolveCandidatesSpec extends AnyFunSuite with BeforeAndAfterAll {
     "--attempt-nonce",
     nonce,
     "--decided-at",
-    "2026-11-07T00:00:00Z"
+    "2026-11-07T00:00:00Z",
+    "--llm-client",
+    "fake-abstain-all"
   )
 
   private lazy val first = ResolveCandidates.run(args("out1"), TestData.env)

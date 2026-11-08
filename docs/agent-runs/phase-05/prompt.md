@@ -59,3 +59,6 @@ Gate:
 4. The MatchCandidate and OrcidProfile stand ins in the hadoop module move into core as versioned contracts with schema tests, and hadoop uses them.
 5. Only critical and major findings are fixed, with one review and one repair, and evidence is written once at the end.
 6. No AWS calls in Phase 5 except the Bedrock adjudication run after my go ahead.
+7. Pairs with different ORCIDs or different DOIs stay CONFLICT, with their reason codes. In the evaluation a CONFLICT pair counts as not merged.
+8. The rule SOURCE_ID_DISAGREEMENT_BLOCKS_ACCEPT stays. It is documented in the policy file with its reason, and the documentation says it was added after looking at unlabeled outputs, with no gold labels used. The reviewer checks it at the end.
+9. The cap of 500 adjudications per run stays. A value of 0 is not allowed.

@@ -106,11 +106,16 @@ class ErPolicySpec extends AnyFunSuite {
   test("no label leakage: matching code never references gold or review data") {
     val root = Paths.get("modules/entity-resolution/src/main/scala")
     val base = if (Files.isDirectory(root)) root else Paths.get("src/main/scala")
-    val sources = Files.walk(base).iterator().asScala.filter(_.toString.endsWith(".scala")).toVector
-    assert(sources.nonEmpty)
+    val all = Files.walk(base).iterator().asScala.filter(_.toString.endsWith(".scala")).toVector
+    // The review-queue generator (package scholarchain.er.review) writes the labeling sheet, so it
+    // names labels; it is not matching code, and matching code must never depend on it.
+    def inReview(p: java.nio.file.Path) =
+      p.toString.replace('\\', '/').contains("/scholarchain/er/review/")
+    val (review, sources) = all.partition(inReview)
+    assert(sources.nonEmpty && review.nonEmpty)
     sources.foreach { s =>
       val text = new String(Files.readAllBytes(s), "UTF-8").toLowerCase
-      Vector("gold", "label", "review-queue", "ground truth").foreach(w =>
+      Vector("gold", "label", "review-queue", "ground truth", "scholarchain.er.review").foreach(w =>
         assert(!text.contains(w), s"$s: $w")
       )
     }

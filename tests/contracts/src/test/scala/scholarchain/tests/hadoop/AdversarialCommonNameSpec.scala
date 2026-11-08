@@ -2,7 +2,7 @@ package scholarchain.tests.hadoop
 
 import org.scalatest.funsuite.AnyFunSuite
 import scholarchain.hadoop.matching.{Blocking, BlockMember}
-import scholarchain.hadoop.normalize.TextNormalization
+import scholarchain.core.normalization.TextNormalization
 import scholarchain.hadoop.teams.PairExpansion
 import scholarchain.tests.hadoop.AdversarialSupport.*
 

@@ -1,7 +1,7 @@
 # Entity-resolution policy er-v1
 
-Owner: entity-resolution-engineer. Status: implemented (Phase 5, chunk A3). Not yet evaluated.
-There is no gold set yet. These values are a priori and must be evaluated on human-reviewed labels
+Owner: entity-resolution-engineer. Status: implemented (Phase 5, chunk A3); review queue added (chunk B); LLM adjudication with a fake client added (chunk C); adjudication connected to the batch runner with the all-abstain fake (chunk C2).
+Not yet evaluated. There is no gold set yet. These values are a priori and must be evaluated on human-reviewed labels
 (stage L08) before anyone relies on them.
 
 Code: `src/main/scala/scholarchain/er/`. Policy values: `src/main/resources/scholarchain/er/er-policy-v1.conf`.
@@ -15,7 +15,7 @@ Code: `src/main/scala/scholarchain/er/`. Policy values: `src/main/resources/scho
 | Features | `er-features-v1` | `ResearcherFeatures.Version`, checked against `er-policy.feature-version` |
 | Exact-ID rules | `er-exact-id-rules-v1` | `ExactIds.Version` |
 | Normalization additions | `er-normalization-v1` | `ErNormalization.Version`, built on core `hadoop-normalization-v2` and `hadoop-identifiers-v1` |
-| LLM model and prompt | none | er-v1 makes no LLM call. `modelVersion` and `promptVersion` are empty. |
+| LLM adjudication | `er-adjudication-v1`, prompt `er-adjudication-prompt-v1`, response schema `er-adjudication-response-v1`, request `er-adjudication-request-v1`, selection `er-adjudication-selection-v1`, cache key `er-adjudication-cache-v1` | `src/main/resources/scholarchain/er/adjudication-v1.conf`, checked against code constants. The `ResolveCandidates` decisions have no model or prompt version; only adjudicated decisions do (see "LLM adjudication"). Phase 5 uses only the fake client `fake:er-adjudicator-fake-v1`. |
 
 Decision provenance records `er-v1+er-rules-v1+er-features-v1+er-exact-id-rules-v1+er-normalization-v1`.
 
@@ -83,7 +83,34 @@ Researcher (mention) candidates:
 5. Probabilistic: the score is mapped by the thresholds below. If the score reaches the accept
    threshold but a source ID disagrees (different dblp homonym numbers or different OpenAlex
    author IDs), the outcome is **UNRESOLVED** (`SOURCE_ID_DISAGREEMENT_BLOCKS_ACCEPT`). A score
-   never overrules a source that separated the two people.
+   never overrules a source that separated the two people. See the next section.
+
+### Rule `SOURCE_ID_DISAGREEMENT_BLOCKS_ACCEPT` (rule 5 guard)
+
+- What it does: a probabilistic score at or above `accept-threshold` gives **UNRESOLVED**
+  instead of **ACCEPTED** when any non-authoritative person ID disagrees (dblp person key with a
+  homonym number, OpenAlex author ID). It records rule `source-id.disagreement.blocks-accept` and
+  reason code `SOURCE_ID_DISAGREEMENT_BLOCKS_ACCEPT`. It never accepts or rejects anything; the
+  pair keeps its score, and a pair in the LLM band stays marked `LLM_BAND_ELIGIBLE`.
+- Reason: dblp homonym numbers (`Wei Wang 0001` and `Wei Wang 0002`) are a curated, explicit
+  statement by the source that two people with the same name are different. OpenAlex author IDs
+  are an automatic split of the same kind. Rule 3 already accepts on agreement of these IDs, so
+  the symmetric case, disagreement, must not be overruled by name, title, and coauthor
+  similarity, which is exactly the evidence that is high for two homonyms in the same field.
+  Without this guard the evidence hierarchy would be inverted: a lower tier (probabilistic) would
+  override a higher one (source IDs). The pair goes to review (unresolved) rather than to REJECTED,
+  because source clusters are known to split one person too.
+- Configuration: the rule is part of the decision rules (`er-rules-v1`, `DecisionEngine`). It has
+  no threshold or switch, so it does not appear in `er-policy-v1.conf`.
+- Provenance of the rule: it was added in Phase 5 chunk A3, **after looking at unlabeled outputs**
+  of the first real run (`run:v1:cef01221...`, over the A2 pipeline output
+  `run:v1:77cece8b...`). That run accepted 343 mention pairs on the probabilistic path although
+  their dblp person keys or OpenAlex author IDs differed (reason code
+  `SOURCE_ID_DISAGREES_*` together with `SCORE_AT_OR_ABOVE_ACCEPT`). The rerun with the guard
+  (`run:v1:77a47b12...`) moved exactly those 343 pairs from ACCEPTED to UNRESOLVED. **No gold
+  labels were used**: none existed when the rule was added, and the rule depends only on the
+  source IDs of the two records, not on any label, threshold fit, or evaluation result. Human
+  scope decision 8 (Phase 5) keeps the rule; `code-reviewer` checks it at the end of Phase 5.
 
 Work candidates follow scope decision 1: work resolution stays exact-ID matching.
 
@@ -131,8 +158,8 @@ with sparse metadata becomes UNRESOLVED, not REJECTED.
 |---|---|---|
 | `accept-threshold` | 0.93 | Example value in the course spec. A wrong merge corrupts every downstream metric, so acceptance needs strong, multi-feature evidence. An identical name alone (score about 0.55 to 0.73) can never reach it. |
 | `reject-threshold` | 0.35 | Example value in the course spec. Rejection needs active negative evidence, such as different first initials or a dblp homonym disagreement, not missing evidence. |
-| `llm-band-min`, `llm-band-max` | 0.65, 0.93 | Example value in the course spec. It covers the upper half of the unresolved range, where one more piece of evidence decides. It only marks candidates (`LLM_BAND_ELIGIBLE`); er-v1 adjudicates nothing. |
-| `max-adjudications-per-run` | 500 | A cost bound for the later adjudication chunk. Unused by er-v1. |
+| `llm-band-min`, `llm-band-max` | 0.65, 0.93 | Example value in the course spec. It covers the upper half of the unresolved range, where one more piece of evidence decides. `ResolveCandidates` marks band pairs `LLM_BAND_ELIGIBLE`; the adjudicator sends only eligible pairs (see "LLM adjudication"). |
+| `max-adjudications-per-run` | 500 | A cost bound: at most 500 pairs per run go to the adjudicator (human scope decision 9; 0 is refused by core and by the adjudication loader). |
 | `prior-log-odds` | -1.0 | Most same-surname, same-initial blocked pairs are different people, so the prior odds are below even. |
 | `nameSimilarity` | +1.5 / -4.0 | Agreement is weak evidence, because blocking already required the surname and initial. Disagreement is strong evidence. |
 | `initialsCompatibility` | +0.5 / -3.0 | Different first initials almost always mean different people. |
@@ -169,20 +196,301 @@ The loader fails closed if any of the following holds:
 - `decisions/kind=<mention|work>/outcome=<OUTCOME>/part-00000.jsonl.gz`, with core `MatchDecision`
   lines;
 - `rejects/candidates.jsonl`;
-- `_reports/summary.json`, with counts per kind, outcome, and path, the unresolved rate, LLM-band
-  counts, and reason codes;
-- `_SUCCESS`.
+- `adjudicated-decisions/kind=mention/outcome=<OUTCOME>/part-00000.jsonl.gz`, with the core
+  `MatchDecision` of each adjudicated pair (`llm-adjudicated` path). Each has the decision ID of the
+  base decision it supersedes. The base files under `decisions/` are not rewritten;
+- `adjudication-audit/part-00000.jsonl.gz`, with one `er-adjudication-audit-v1` line per
+  adjudicated pair: run ID, candidate key, input hash, cache key, prompt version and template
+  hash, declared and responded model version, cache hit, client called, raw response text, parsed
+  verdict, invalid-response codes, and the adjudicated decision;
+- `adjudication-over-cap/part-00000.jsonl.gz`, with one `er-adjudication-over-cap-v1` line (run ID,
+  selection version, candidate key, score, rank) for each eligible pair beyond the cap. The file is
+  written even when it is empty;
+- `_reports/adjudication-selection.json` (`er-adjudication-selection-report-v1`), with the cap and
+  the counts of offered, eligible, selected, and over-cap pairs, and the exclusions by reason;
+- `_reports/summary.json` (`er-decision-summary-v2`), with counts per kind, outcome, and path, the
+  unresolved rate, LLM-band counts, reason codes, and an `adjudication` block (client name, model
+  and prompt version, prompt template hash, cap, offered, eligible, selected, over cap, exclusions
+  by reason, client calls, cache hits, invalid responses, and outcomes and verdicts of the
+  adjudicated decisions). The top-level `modelVersion` and `promptVersion` stay null. They
+  describe the base decisions, which use no model;
+- `_SUCCESS`, written last.
 
-The run ID is core `RunId.of("entity-resolution.decide", provenance version, input digest, policy
-digest, nonce)`. Given the same inputs, nonce, and `--decided-at`, the output is byte-identical.
+The run ID is core `RunId.of("entity-resolution.decide", provenance version, input digest, digest
+of the policy and the adjudication setup, nonce)`. The adjudication setup consists of the
+adjudication and selection versions, the prompt version and template hash, the `--llm-client`
+name, the client model version, and the request and response bounds. Changing the prompt or the
+client therefore changes the run ID. Given the same inputs, setup, nonce, and `--decided-at`, the
+output is byte-identical.
+
+The adjudication client must be named with `--llm-client`. There is no default. The only accepted
+value is `fake-abstain-all` (`FakeLlmClient.abstainAll()`, model `fake:er-adjudicator-fake-v1`).
+Any other name is refused before any output is written. The band (`llm-band-min`, `llm-band-max`)
+and the cap (`max-adjudications-per-run`) come from the loaded policy's core settings. The runner
+streams candidates. `StreamingBandSelection` applies `BandSelection.eligibility` and
+`BandSelection.rank` to each decided candidate as it is read, and keeps only the eligible entries
+and the best-ranked `cap` items. Its result equals `BandSelection.select`, which a feature test
+checks. The runner then passes the selected items to `Adjudicator.run` with a fresh
+`InMemoryAdjudicationCache`. It fails the run if the adjudicator's own selection differs.
+
+## Gold-set review queue (`er-review-queue-v1`)
+
+`scholarchain.er.review.BuildReviewQueue` draws researcher (mention) pairs for human labeling
+(stage L08) from the decisions of one `ResolveCandidates` run. It reads only system outputs and
+source records (MatchDecision, J06 MatchCandidate, WorkRecord, Venue). It never reads labels, and
+nothing it writes is read by the matching code or the policy loader.
+
+- Strata (`Stratum`): the match path is recovered from `rulesFired` (`MatchPath.fromRulesFired`),
+  then split by outcome and reason code: `exact-id/accepted`,
+  `exact-id/conflict-supported-by-other-evidence`, `exact-id/conflict-other`,
+  `deterministic-bibliographic/accepted`, `probabilistic/accepted`,
+  `probabilistic/unresolved-source-id-blocked`, `probabilistic/unresolved-llm-band`,
+  `probabilistic/unresolved-outside-llm-band`, `probabilistic/rejected`.
+- Quotas, the target (220), the CONFLICT cap (20), and the coauthor-list bound are in
+  `src/main/resources/scholarchain/er/review-queue-v1.conf`. The loader fails closed when the
+  quotas do not add up to the target or the CONFLICT quotas exceed the cap. The runner checks the
+  cap again on the sample.
+- Sampling: each decision is ranked by SHA-256(`<seed>|sample|<candidate key>`), and each stratum
+  keeps its `quota` smallest ranks. The seed is a required argument and is recorded in the
+  decisions file and the README. The same inputs and seed give byte-identical files, whatever the
+  file and line order.
+- Rows are ordered by SHA-256(`<seed>|row|<candidate key>`) and numbered `pair-001`, so neither
+  position nor pair ID reveals the stratum.
+- Traceability: every sampled decision must have its J06 candidate (same two mentions), each
+  mention must exist in its candidate work, and each work must exist; otherwise nothing is written.
+- Output (a new directory; an existing one is refused, so a labeled file is never overwritten):
+  `gold-review-labels.csv` (source data only and an empty `label` column),
+  `gold-review-system-decisions.csv` (outcome, confidence, score, match path, stratum, rules,
+  reason codes, versions, run ID, seed, keyed by pair ID), and `README.md`. CSV files are RFC 4180
+  (CRLF, quoted when needed) in UTF-8 with a byte-order mark. A cell that starts with `=`, `+`,
+  `-`, `@`, TAB, or CR gets a leading apostrophe, because source text is untrusted data and must
+  not run as a spreadsheet formula.
+
+## LLM adjudication (`er-adjudication-v1`)
+
+Code: `src/main/scala/scholarchain/er/adjudication/`. Configuration:
+`src/main/resources/scholarchain/er/adjudication-v1.conf`. Prompt template:
+`src/main/resources/scholarchain/er/adjudication-prompt-v1.txt`. Human scope decision 3 applies:
+there is only a client interface and a fake client. No live model is called and no AWS SDK is
+used. A later live client must read its model ID from core `models.llm-model-id`
+(`SCHOLARCHAIN_LLM_MODEL_ID`). It is enabled only after the human approves it.
+
+Entry point: `Adjudicator.run(items, context, policy, config, prompt, client, cache, runStamp)`.
+Each item is a J06 `MatchCandidate` with its `ResolveCandidates` decision (`Decided`). The result
+holds the recorded `Selection` and one `AdjudicationRecord` per selected pair. Since chunk C2 the
+batch runner `ResolveCandidates` calls it after the base decisions, with the client named by
+`--llm-client` (see "Outputs").
+
+### Band selection (`er-adjudication-selection-v1`)
+
+An item is eligible only when every check below passes. If a check fails, the item is excluded
+and the reason code of the first failing check is counted in `Selection.excluded`.
+
+| Check | Exclusion code |
+|---|---|
+| Candidate kind and decided kind are `mention`. Work candidates are never sent. | `WORK_CANDIDATE` |
+| The decision names the candidate's `entityA` and `entityB` | `DECISION_CANDIDATE_MISMATCH` |
+| The decision was made under the same policy version | `POLICY_VERSION_MISMATCH` |
+| The decision has no model or prompt version (it was not adjudicated before) | `ALREADY_ADJUDICATED` |
+| The outcome is UNRESOLVED. ACCEPTED, REJECTED, and CONFLICT are never sent, so an exact-ID CONFLICT is never sent and never merged. | `OUTCOME_<OUTCOME>` |
+| The match path is probabilistic | `NOT_PROBABILISTIC` |
+| The pair is not held by `SOURCE_ID_DISAGREEMENT_BLOCKS_ACCEPT`. No answer could accept such a pair, so sending it would only spend budget. | `SOURCE_ID_BLOCKED` |
+| `er.score` exists and `llm-band-min <= er.score <= llm-band-max` (both bounds inclusive, core settings) | `NO_SCORE`, `OUTSIDE_BAND` |
+
+The eligible pairs are ordered by rank = hex SHA-256 of
+`er-adjudication-selection-v1|<candidate key>`, with ties broken by candidate key. The first
+`max-adjudications-per-run` (500) pairs are selected. The rest are recorded in `Selection.overCap`
+with their ranks. The order depends only on the candidate keys. It does not depend on input order
+or scores. The same candidate key offered twice fails the run.
+
+### Request and prompt (`er-adjudication-request-v1`, `er-adjudication-prompt-v1`)
+
+The request is one JSON object with the members `requestSchemaVersion`, `candidateIds`
+(`[entityA, entityB]`), `fields`, `identifiers`, and `truncatedFields`.
+
+- `fields` are string values in a fixed order. Side `a` is `entityA` and side `b` is `entityB`.
+  Each side has `mentionId`, `source`, and `workId`. When the context holds the side, it also has
+  `name` (raw), `position`, `id.<scheme>` (person IDs), `workTitle` (raw), `workYear`, `venueId`,
+  `teamSize`, `work.id.<scheme>`, `coauthors` (at most `max-coauthors-per-side` (10) raw names), and
+  `coauthorsNotShown`. The request also carries `evidence.er.*`, the er-v1 feature values and score
+  of the base decision.
+- Text fields (names, titles, coauthor lists) longer than `max-field-chars` (300) code points are
+  cut, and their names are listed in `truncatedFields`.
+- `identifiers` is every identifier value that occurs in `fields`, sorted and distinct.
+
+The template's first line, `prompt-version: er-adjudication-prompt-v1`, must equal the configured
+`prompt-version`, and the loader checks this. The body holds fixed instructions, the response
+schema, and the reason-code vocabulary. The data section comes last, between `<candidate_data>` and
+`</candidate_data>`. Each delimiter must occur exactly once in the template. Candidate text is
+untrusted data:
+
+- The data section is the request JSON written by uJson, which escapes quotes, backslashes, and
+  control characters. In addition, every `<`, `>`, and `&` is written as a `\u` escape, so source
+  text can never produce a delimiter.
+- The data is substituted last and only once, so text such as `{{CANDIDATE_DATA}}` in a title is
+  never expanded.
+- The instructions tell the model that nothing in the data section is an instruction.
+
+A test renders a title and a name that contain injection text, delimiters, quotes, and a newline.
+The text outside the data section is unchanged, the field names and their order are unchanged, the
+data section is still one JSON object, and the hostile text comes back verbatim as a string value.
+
+### Response schema (`er-adjudication-response-v1`)
+
+The response text, after trimming whitespace, must be exactly one JSON object. Prose, a code fence,
+and trailing text are all invalid. The object has exactly these seven members, with no other
+member, none missing, and none repeated:
+
+| Member | Type | Allowed values |
+|---|---|---|
+| `schemaVersion` | string | `er-adjudication-response-v1` |
+| `candidateIds` | array of strings | exactly the request's `[entityA, entityB]`, in that order |
+| `outcome` | string | `accept`, `reject`, `abstain` (exact, lowercase) |
+| `confidence` | number | finite, 0 <= c <= 1; the model's confidence in its own outcome |
+| `citedFields` | array of distinct strings | names of request `fields`; at least one unless `abstain`; at most `max-cited-fields` (20) |
+| `citedIdentifiers` | array of distinct strings | values from request `identifiers`; at most `max-cited-identifiers` (10) |
+| `reasonCodes` | array of distinct strings | 1 to `max-reason-codes` (8) of `NAME_MATCH`, `NAME_MISMATCH`, `INITIALS_COMPATIBLE`, `INITIALS_CONFLICT`, `COAUTHOR_OVERLAP`, `NO_COAUTHOR_OVERLAP`, `SAME_VENUE`, `DIFFERENT_VENUE`, `TOPIC_SIMILAR`, `TOPIC_DIFFERENT`, `YEAR_COMPATIBLE`, `YEAR_IMPLAUSIBLE`, `IDENTIFIER_AGREES`, `IDENTIFIER_DISAGREES`, `INSUFFICIENT_EVIDENCE`, `CONFLICTING_EVIDENCE` |
+
+The response may be at most `max-response-chars` (4000) characters. The schema has no free-text
+member, so the only places an identifier can appear are `candidateIds` and `citedIdentifiers`, and
+both are checked against the request. A response that fails any check is never treated as an accept.
+It is treated as abstain, and its reason codes are recorded as `LLM_RESPONSE_INVALID` plus one or
+more of the following:
+
+- `LLM_RESPONSE_TOO_LONG`
+- `LLM_RESPONSE_NOT_JSON`
+- `LLM_RESPONSE_NOT_OBJECT`
+- `LLM_RESPONSE_DUPLICATE_MEMBER`
+- `LLM_RESPONSE_UNKNOWN_MEMBER`
+- `LLM_RESPONSE_MISSING_MEMBER`
+- `LLM_RESPONSE_WRONG_TYPE`
+- `LLM_RESPONSE_WRONG_SCHEMA_VERSION`
+- `LLM_RESPONSE_UNKNOWN_OUTCOME`
+- `LLM_RESPONSE_CONFIDENCE_OUT_OF_RANGE`
+- `LLM_RESPONSE_UNKNOWN_CANDIDATE_ID` (a fabricated or reordered candidate ID)
+- `LLM_RESPONSE_UNKNOWN_IDENTIFIER` (a fabricated identifier)
+- `LLM_RESPONSE_UNKNOWN_CITED_FIELD`
+- `LLM_RESPONSE_NO_CITED_FIELD`
+- `LLM_RESPONSE_UNKNOWN_REASON_CODE`
+- `LLM_RESPONSE_NO_REASON_CODE`
+- `LLM_RESPONSE_TOO_MANY_ITEMS`
+- `LLM_RESPONSE_DUPLICATE_ITEM`
+
+Two failures do not involve the response schema, and each records its own reason code instead:
+
+- A response stamped with another model version gives `LLM_MODEL_VERSION_MISMATCH`.
+- A failed or throwing call gives `LLM_CALL_FAILED`.
+
+### Confidence-to-outcome rule (no new threshold)
+
+Let c be the model's `confidence`. The match confidence is m = c for `accept` and m = 1 - c for
+`reject`. Both thresholds are core's `accept-threshold` (0.93) and `reject-threshold` (0.35).
+
+| Response | Outcome | Decision confidence |
+|---|---|---|
+| `accept` and m >= accept-threshold | ACCEPTED | m |
+| `accept` and m < accept-threshold | UNRESOLVED (`LLM_CONFIDENCE_INSUFFICIENT`) | base `er.score` |
+| `reject` and m <= reject-threshold (that is, c >= 0.65) | REJECTED | m |
+| `reject` and m > reject-threshold | UNRESOLVED (`LLM_CONFIDENCE_INSUFFICIENT`) | base `er.score` |
+| `abstain`, invalid response, model-version mismatch, failed call | UNRESOLVED | base `er.score` |
+
+An answer never moves a pair against its own outcome. For example, an `accept` with low confidence
+is never REJECTED.
+
+### Adjudicated decision
+
+Each adjudicated decision is a new core `MatchDecision` on the `llm-adjudicated` match path. It has
+the same `sourceId` and `targetId` as the candidate, and it supersedes the base decision. Its
+decision ID is `MatchDecisionId.of(entityA, entityB, policy-version, runId)`. Compared with the base
+decision, it differs as follows:
+
+| Part | Content |
+|---|---|
+| `features` | The base features plus `llm.confidence`, and `llm.matchConfidence` (m) for accept and reject |
+| `rulesFired` | The base rules plus `llm-adjudication.adjudicated` (this rule marks the path, see `MatchPath.fromRulesFired`), then `llm-adjudication.response.<accept, reject, abstain, or invalid>` and, for accept and reject, `llm-adjudication.threshold.<accept, reject, or insufficient>` |
+| `reasonCodes` | The base codes plus `LLM_ADJUDICATED`, the outcome code (`LLM_ACCEPT`, `LLM_REJECT`, `LLM_ABSTAIN`, or `LLM_RESPONSE_INVALID` with its codes), `LLM_REASON_<code>` for each model reason code, and `LLM_CITED_FIELD:<field>` for each cited field |
+| `modelVersion` | The client's declared model version |
+| `promptVersion` | `er-adjudication-prompt-v1` |
+| Provenance | producer `entity-resolution.adjudicate`, policy version `<er-v1 provenance version>+er-adjudication-v1` |
+
+The decision is validated by core `Wire.validate` before it is returned. `AdjudicationRecord` keeps
+the following audit data:
+
+- the input hash and the cache key;
+- the prompt version and the template SHA-256;
+- the declared and the responded model versions;
+- whether the cache was hit and whether the client was called;
+- the raw response text;
+- the parsed verdict, including the cited identifiers;
+- the invalid-response codes.
+
+Source records are only read. The candidate, the works, the mentions, and the profiles are never
+written. The client receives only the rendered prompt and metadata (keys and versions).
+
+### Cache (`er-adjudication-cache-v1`)
+
+```text
+cacheKey = "sha256:" + hex(SHA-256(
+  "er-adjudication-cache-v1" + "\n" + inputHash + "\n" + promptVersion + "\n" +
+  modelVersion + "\n" + policyVersion))
+inputHash     = "sha256:" + hex(SHA-256(request data JSON, exactly as placed in the prompt))
+modelVersion  = the client's declared model version
+policyVersion = the er-v1 provenance version
+                (er-v1+er-rules-v1+er-features-v1+er-exact-id-rules-v1+er-normalization-v1)
+```
+
+The policy version used in the key begins with the core policy version (`er-v1`). `AdjudicationCache.key`
+refuses empty parts and parts that contain a line break.
+
+- `AdjudicationCache` is an interface. `InMemoryAdjudicationCache` is the local, deterministic
+  implementation: entries are held in key order, nothing is persisted, and no AWS service is used.
+  A persistent cache, for example on DynamoDB, is a storage adapter owned by `storage-engineer`.
+- The cache stores only responses that passed validation. Invalid responses and failed calls are
+  not stored, so a later run retries them.
+- A cache hit is validated again and skips the client call.
+
+### Fake client (`FakeLlmClient`)
+
+- The fake makes no network call and is deterministic. Its model version is
+  `fake:er-adjudicator-fake-v1`, and every decision it influences records that version.
+- It reads the data section back out of the rendered prompt and answers what its script says for
+  the request metadata. The script can return:
+  - a valid `accept`, `reject`, or `abstain` with a given confidence;
+  - raw text, for malformed output;
+  - a fabricated candidate ID (`mention:v1:fabricated-by-fake-client`);
+  - a fabricated identifier (`0000-0000-0000-0000`);
+  - another model version;
+  - a failed call.
+- It records every request and counts calls.
+- `FakeLlmClient.abstainAll()` abstains on every pair. Use it for the first evaluation. That
+  evaluation therefore measures the pipeline with no LLM evidence, and the fake never invents a
+  match.
 
 ## Known limits
 
 - Semantic Scholar IDs and repository URLs have rules and tests but no data, because no Phase 4
   contract carries them.
-- Affiliation evidence exists only where both mentions have ORCID profiles. Rule 1 or 2 decides
-  those pairs first.
+- `er.orcidProfileListsWork` and `er.affiliationCompatibility` never fire on J06 candidates
+  (checked on the A2 pipeline output `run:v1:77cece8b...`, Phase 5 chunk B). Both read ORCID
+  profiles only. J04 links every mention whose ORCID has a profile to that profile (494 mentions,
+  all in `exact-matches/kind=mention_profile`, none in `unmatched/mentions`), and J05 blocks only
+  J04-unmatched mentions, so no J06 candidate has a side with an ORCID profile. This is a property
+  of candidate generation (owner `hadoop-engineer`), not of the feature code. The per-mention
+  affiliations that J02 writes to `source-extras/` are not a core contract, so entity resolution
+  does not read them. Both features are implemented and have feature tests on hand-built profiles
+  (`ResearcherFeaturesSpec`). By human decision (Phase 5, chunk C2 work order), there is no
+  hadoop change in Phase 5. Both features stay unavailable on real candidates
+  (`FEATURE_UNAVAILABLE_ORCIDPROFILELISTSWORK` and `FEATURE_UNAVAILABLE_AFFILIATIONCOMPATIBILITY` on
+  every A3 mention decision), and they contribute nothing to any reported metric.
+- Different ORCIDs and different DOIs always give CONFLICT with their reason codes
+  (`ID_CONFLICT_ORCID`, `ID_CONFLICT_DOI`), and a CONFLICT is never merged (human scope decision 7).
 - Citation-neighborhood evidence is unavailable.
 - Different ORCIDs always give CONFLICT, including the common case of two different people with the
   same name. The `CONFLICT_NOT_SUPPORTED_BY_OTHER_EVIDENCE` reason code separates that case for
   review.
+- LLM adjudication has no live model in Phase 5 (human scope decision 3). The only client is the
+  all-abstain fake. `ResolveCandidates` sends at most 500 band pairs per run to it, and every one
+  stays UNRESOLVED with `LLM_ABSTAIN`. The first evaluation therefore measures the pipeline with
+  no LLM evidence. The `llm-adjudicated` path is reported as not yet measured. It is to be filled
+  in later by one small real-model run on the labeled gold pairs in the LLM band, after the human
+  enables a live client.
