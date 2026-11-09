@@ -1,0 +1,750 @@
+package scholarchain.spark
+
+import java.nio.charset.StandardCharsets
+import java.nio.file.{Files, Path}
+
+import scala.collection.JavaConverters._
+
+import org.scalatest.BeforeAndAfterAll
+import org.scalatest.funsuite.AnyFunSuite
+import scholarchain.core._
+import scholarchain.spark.jobs.{CollaborationPipeline, PipelineArgs}
+
+/**
+ * Jobs 1 to 11 end to end through [[CollaborationPipeline.run]] on JSON-lines inputs written with
+ * the core contracts (the same layout as the Hadoop J09 export and the ER decisions run). Needs the
+ * Spark runtime.
+ */
+class PipelineSpec extends AnyFunSuite with BeforeAndAfterAll {
+
+  private lazy val root: Path = Files.createTempDirectory(SparkTestSupport.workDir, "pipeline")
+
+  override def afterAll(): Unit =
+    if (!SparkTestSupport.isWindows) {
+      SparkTestSupport.releaseCaches()
+      SparkTestSupport.deleteRecursively(root)
+    }
+
+  private val snapshot = "test-snapshot"
+  private val hadoopRun = SparkTestSupport.runId('3')
+  private val erRun = SparkTestSupport.runId('4')
+  private val policy = "test-er-policy"
+
+  private def prov(ds: SourceType, id: String, producer: String, run: String = hadoopRun) =
+    Provenance(
+      SchemaVersions.Provenance.current,
+      ds,
+      id,
+      snapshot,
+      run,
+      producer,
+      Some("p"),
+      Vector.empty
+    )
+
+  private def get[A](e: Either[String, A]): A =
+    e.fold(r => throw new IllegalArgumentException(r), x => x)
+
+  private val venueId = get(EntityKeyId.of(IdNamespace.Venue, "dblp-venue", "conf/t"))
+
+  /** (dblp key, year, author names). */
+  private val workSpecs = Seq(
+    ("conf/t/A01", 2001, Seq("Ann Lee", "Bo Chen")),
+    ("conf/t/B03", 2003, Seq("Ann Lee", "Cy Diaz")),
+    ("journals/t/C04", 2004, Seq("Bo Chen"))
+  )
+
+  private def mentionId(key: String, pos: Int) = get(MentionId.of(SourceType.Dblp, key, pos))
+  private def workId(key: String) = get(WorkId.of(WorkIdNamespace.DblpKey, key))
+
+  // Researcher IDs as job 1 derives them (anchor: the smallest mention ID of the identity).
+  private val identityPolicy = s"$policy+${SparkJobSettings.IdentityClusterVersion}"
+  private def researcher(anchor: String) = get(ResearcherId.identity(identityPolicy, anchor))
+  private lazy val ann = researcher(Seq(mentionId("conf/t/A01", 1), mentionId("conf/t/B03", 1)).min)
+  private lazy val boA = researcher(mentionId("conf/t/A01", 2))
+  private lazy val boC = researcher(mentionId("journals/t/C04", 1))
+  private lazy val cy = researcher(mentionId("conf/t/B03", 2))
+
+  /** Ann to Cy (direct), Bo (A01) to Cy (through Ann), Bo (C04, unmerged) to Ann (unreachable). */
+  private lazy val benchmarkLines: Seq[String] =
+    Seq(("b-ann-cy", ann, cy), ("b-bo-cy", boA, cy), ("b-boc-ann", boC, ann)).map {
+      case (id, s, t) =>
+        ujson.write(
+          ujson.Obj("benchmarkId" -> id, "sourceResearcherId" -> s, "targetResearcherId" -> t)
+        )
+    }
+
+  private def works: Seq[WorkRecord] = workSpecs.map { case (key, year, names) =>
+    val p = prov(SourceType.Dblp, key, "hadoop.j01-dblp-extract")
+    val authors = names.zipWithIndex.map { case (n, i) =>
+      AuthorMention(
+        SchemaVersions.AuthorMention.current,
+        mentionId(key, i + 1),
+        workId(key),
+        SourceType.Dblp,
+        key,
+        i + 1,
+        n,
+        n.toLowerCase,
+        None,
+        None,
+        p
+      )
+    }
+    WorkRecord(
+      SchemaVersions.WorkRecord.current,
+      workId(key),
+      WorkIdNamespace.DblpKey,
+      key,
+      SourceType.Dblp,
+      key,
+      s"Title $key",
+      s"title $key",
+      Some(year),
+      Some(venueId),
+      None,
+      None,
+      authors.toVector,
+      None,
+      p
+    )
+  }
+
+  private def decision(s: String, t: String, outcome: MatchOutcome, adjudicated: Boolean) =
+    MatchDecision(
+      SchemaVersions.MatchDecision.current,
+      get(MatchDecisionId.of(s, t, policy, erRun)),
+      s,
+      t,
+      Map("er.score" -> 0.9),
+      Vector("probabilistic.score"),
+      outcome,
+      0.9,
+      Vector("TEST"),
+      policy,
+      if (adjudicated) Some("fake-model") else None,
+      if (adjudicated) Some("fake-prompt") else None,
+      "2026-01-01T00:00:00Z",
+      erRun,
+      Provenance(
+        SchemaVersions.Provenance.current,
+        SourceType.ScholarChain,
+        s"$s|$t",
+        snapshot,
+        erRun,
+        "entity-resolution.decide",
+        Some(policy),
+        Vector(s, t)
+      )
+    )
+
+  private def write(dir: Path, lines: Seq[String]): Unit = {
+    Files.createDirectories(dir)
+    Files.write(
+      dir.resolve("part-00000.jsonl"),
+      (lines.mkString("\n") + "\n").getBytes(StandardCharsets.UTF_8)
+    )
+  }
+
+  private lazy val inputs: (Path, Path, Path) = {
+    val export = root.resolve("j09")
+    val er = root.resolve("er")
+    val ws = works
+    val mentions = ws.flatMap(_.authors)
+    write(export.resolve("export/works/source=dblp"), ws.map(w => Wire.encode(w)) :+ "{not json")
+    write(export.resolve("export/author-mentions/source=dblp"), mentions.map(m => Wire.encode(m)))
+    write(
+      export.resolve("export/author-paper/year=all"),
+      ws.flatMap(w =>
+        w.authors.map(a =>
+          Wire.encode(
+            AuthorPaperRecord(
+              SchemaVersions.AuthorPaperRecord.current,
+              a.mentionId,
+              w.workId,
+              SourceType.Dblp,
+              w.sourceRecordId,
+              a.position,
+              w.year,
+              prov(SourceType.Dblp, w.sourceRecordId, "hadoop.j07-publication-team")
+            )
+          )
+        )
+      )
+    )
+    write(
+      export.resolve("export/pair-candidates/year=all"),
+      ws.filter(_.authors.size == 2).map { w =>
+        val Seq(a, b) = w.authors
+        Wire.encode(
+          get(
+            MentionPairCandidate.canonical(
+              (a.mentionId, 1),
+              (b.mentionId, 2),
+              w.workId,
+              SourceType.Dblp,
+              w.sourceRecordId,
+              w.year,
+              2,
+              prov(SourceType.Dblp, w.sourceRecordId, "hadoop.j08-coauthor-pair-expansion")
+            )
+          )
+        )
+      }
+    )
+    write(
+      export.resolve("export/venues/namespace=dblp-venue"),
+      Seq(
+        Wire.encode(
+          Venue(
+            SchemaVersions.Venue.current,
+            venueId,
+            "dblp-venue",
+            "conf/t",
+            "Test Conference",
+            prov(SourceType.Dblp, "conf/t", "hadoop.j01-dblp-extract")
+          )
+        )
+      )
+    )
+    write(
+      export.resolve("export/topics/namespace=openalex-topic"),
+      Seq(
+        Wire.encode(
+          Topic(
+            SchemaVersions.Topic.current,
+            get(EntityKeyId.of(IdNamespace.Topic, "openalex-topic", "T1")),
+            "openalex-topic",
+            "T1",
+            "Topic One",
+            prov(SourceType.OpenAlex, "T1", "hadoop.j02-source-normalize")
+          )
+        )
+      )
+    )
+    write(
+      export.resolve("export/institutions/namespace=ror"),
+      Seq(
+        Wire.encode(
+          Institution(
+            SchemaVersions.Institution.current,
+            get(EntityKeyId.of(IdNamespace.Institution, "ror", "r1")),
+            "ror",
+            "r1",
+            "Test University",
+            Some("US"),
+            prov(SourceType.OpenAlex, "r1", "hadoop.j02-source-normalize")
+          )
+        )
+      )
+    )
+    Files.createDirectories(export.resolve("_reports"))
+    Files.write(
+      export.resolve("_reports/export-manifest.json"),
+      s"""{"snapshot": "$snapshot", "runId": "$hadoopRun"}""".getBytes(StandardCharsets.UTF_8)
+    )
+    val annA = mentionId("conf/t/A01", 1)
+    val annB = mentionId("conf/t/B03", 1)
+    val boA = mentionId("conf/t/A01", 2)
+    val boC = mentionId("journals/t/C04", 1)
+    write(
+      er.resolve("decisions/kind=mention/outcome=ACCEPTED"),
+      Seq(Wire.encode(decision(annA, annB, MatchOutcome.Accepted, false)))
+    )
+    write(
+      er.resolve("decisions/kind=mention/outcome=UNRESOLVED"),
+      Seq(Wire.encode(decision(boA, boC, MatchOutcome.Unresolved, false)))
+    )
+    write(
+      er.resolve("adjudicated-decisions/kind=mention/outcome=UNRESOLVED"),
+      Seq(Wire.encode(decision(boA, boC, MatchOutcome.Unresolved, true)))
+    )
+    Files.createDirectories(er.resolve("_reports"))
+    Files.write(
+      er.resolve("_reports/summary.json"),
+      s"""{"runId": "$erRun", "policyVersion": "$policy"}""".getBytes(StandardCharsets.UTF_8)
+    )
+    val bench = root.resolve("benchmarks.jsonl")
+    Files.write(bench, benchmarkLines.mkString("\n").getBytes(StandardCharsets.UTF_8))
+    (export, er, bench)
+  }
+
+  private def args(nonce: Char): PipelineArgs =
+    PipelineArgs(
+      SparkTestSupport.resource("/config/spark-test-v1.conf").toString,
+      inputs._1.toString,
+      inputs._2.toString,
+      root.resolve("out").toString,
+      root.resolve("checkpoints").toString,
+      inputs._3.toString,
+      nonce.toString * 32,
+      "test-code",
+      snapshot,
+      None
+    )
+
+  private lazy val settings: SparkJobSettings =
+    SparkJobSettings
+      .load(SparkTestSupport.resource("/config/spark-test-v1.conf").toString, Map.empty)
+      .fold(e => throw new IllegalStateException(e.mkString("; ")), x => x)
+
+  private lazy val firstRun: String =
+    CollaborationPipeline.run(SparkTestSupport.spark, args('a'), settings, "2026-11-08T00:00:00Z")
+
+  private def summary(out: String): ujson.Value =
+    ujson.read(
+      new String(
+        Files.readAllBytes(java.nio.file.Paths.get(out, "_reports", "summary.json")),
+        StandardCharsets.UTF_8
+      )
+    )
+
+  test("writes every table partitioned by window under the run's snapshot and run ID") {
+    SparkTestSupport.requireSparkRuntime(this)
+    val out = firstRun
+    assert(out.contains(s"/spark-collaboration/snapshot=$snapshot/run_id=run-v1-"))
+    CollaborationPipeline.TableKeys
+      .map(_._1)
+      .filterNot(
+        Set(
+          "dropped-self-pairs",
+          "integrity-violations",
+          "cross-community-edges",
+          "researcher-temporal-changes"
+        )
+      )
+      .foreach { t =>
+        assert(Files.isDirectory(java.nio.file.Paths.get(out, t, "window=2001-2004")), t)
+      }
+    // The temporal table is partitioned by the later window of its one comparison.
+    assert(
+      Files.isDirectory(
+        java.nio.file.Paths.get(out, "researcher-temporal-changes", "window=2003-2004")
+      )
+    )
+    assert(
+      Files.isDirectory(java.nio.file.Paths.get(out, "semantic-summaries", "window=2001-2004"))
+    )
+    val spark = SparkTestSupport.spark
+    val edges = spark.read.parquet(s"$out/coauthor-edges")
+    assert(edges.where("window = '2001-2004'").count() == 2)
+    assert(edges.where("window = '2001-2002'").count() == 1)
+    assert(edges.where("window = '2003-2004'").count() == 1)
+    val researchers = spark.read.parquet(s"$out/researchers").where("window = '2001-2004'")
+    assert(researchers.count() == 4) // Ann (merged), Bo on A01, Bo on C04 (UNRESOLVED), Cy
+    assert(researchers.where("resolutionStatus = 'MERGED'").count() == 1)
+  }
+
+  test("the summary reports rejects, identity, contract checks, and zero dangling edges") {
+    SparkTestSupport.requireSparkRuntime(this)
+    val s = summary(firstRun)
+    assert(s("inputs")("rejectsTotal").num == 1)
+    assert(s("inputs")("tables")("works")("rejects").num == 1)
+    assert(s("upstream")("hadoopRunId").str == hadoopRun)
+    assert(s("upstream")("erRunId").str == erRun)
+    assert(s("identity")("researchers").num == 4)
+    assert(s("identity")("decisionsSupersededByAdjudication").num == 1)
+    s("contractChecks").obj.foreach { case (t, r) =>
+      assert(r("invalid").num == 0, t)
+      assert(r("checked").num > 0, t)
+    }
+    s("postWriteDangling").obj.foreach { case (k, v) => assert(v.num == 0, k) }
+    assert(
+      s("windows").arr.map(_("window").str).toSeq == Seq("2001-2002", "2001-2004", "2003-2004")
+    )
+    assert(s("distributions")("2001-2004")("publicationCount")("max").num == 2)
+    assert(s("stageMetrics").obj.contains("spark.j2-coauthor-graph"))
+  }
+
+  test("jobs 4, 6, 7, 8: per-window graph results, parameters, and zero coverage gaps") {
+    SparkTestSupport.requireSparkRuntime(this)
+    val s = summary(firstRun)
+    // 2001-2004: Ann (merged) coauthors with Bo (A01) and Cy; Bo on C04 (UNRESOLVED) is alone.
+    val g = s("graphAnalytics")("perWindow")("2001-2004")
+    assert(g("components")("researchers").num == 4)
+    assert(g("components")("componentCount").num == 2)
+    assert(g("components")("largestComponentFraction").num == 0.75)
+    assert(g("components")("singletonResearchers").num == 1)
+    assert(g("coreness")("maxCoreness").num == 1)
+    assert(g("communities")("propagationConverged").bool)
+    assert(g("bridges")("participationCoefficientUndefined").num == 1)
+    val params = s("graphAnalytics")("parameters")
+    assert(params("communities")("seedText").str == "11")
+    assert(params("communities")("updateProbability").num == 0.5)
+    assert(params("bridges")("measure").str == SparkJobSettings.SupportedBridgeMeasure)
+    assert(!params("bridges")("sampleSizeAndSeedUsed").bool)
+    Seq("spark.j4-components", "spark.j6-communities", "spark.j7-bridges", "spark.j8-kcore")
+      .foreach(j => assert(s("stageMetrics").obj.contains(j), j))
+    assert(s("integrityViolations").arr.isEmpty)
+    val spark = SparkTestSupport.spark
+    val coreness =
+      spark.read.parquet(s"$firstRun/researcher-coreness").where("window = '2001-2004'")
+    assert(coreness.where("coreness = 0").count() == 1)
+    val sizes = spark.read.parquet(s"$firstRun/communities").where("window = '2001-2004'")
+    assert(sizes.agg(org.apache.spark.sql.functions.sum("communitySize")).head().getLong(0) == 4L)
+  }
+
+  test("the run manifest is a valid core RunManifest") {
+    SparkTestSupport.requireSparkRuntime(this)
+    val text = new String(
+      Files.readAllBytes(java.nio.file.Paths.get(firstRun, "_reports", "run-manifest.json")),
+      StandardCharsets.UTF_8
+    )
+    val m = Wire.decode[RunManifest](text.trim).fold(e => fail(e.toString), x => x)
+    assert(m.stage == CollaborationPipeline.Stage && m.attemptNonce == "a" * 32)
+    assert(firstRun.endsWith(m.runId.replace(':', '-')))
+  }
+
+  test("an existing run output is never overwritten") {
+    SparkTestSupport.requireSparkRuntime(this)
+    firstRun
+    val e = intercept[IllegalStateException](
+      CollaborationPipeline.run(SparkTestSupport.spark, args('a'), settings, "2026-11-08T00:00:00Z")
+    )
+    assert(e.getMessage.contains("output exists"))
+  }
+
+  test("a second attempt with another nonce gives a new run ID and identical tables") {
+    SparkTestSupport.requireSparkRuntime(this)
+    val spark = SparkTestSupport.spark
+    val second = CollaborationPipeline.run(spark, args('b'), settings, "2026-11-08T00:00:00Z")
+    assert(second != firstRun)
+    Seq(
+      "coauthor-edges",
+      "researchers",
+      "researcher-collaboration-stats",
+      "authored",
+      "researcher-components",
+      "researcher-communities",
+      "researcher-bridge-metrics",
+      "researcher-coreness",
+      "path-queries",
+      "path-evidence",
+      "path-length-estimates",
+      "researcher-temporal-changes",
+      "semantic-summaries"
+    ).foreach { t =>
+      val a = spark.read
+        .parquet(s"$firstRun/$t")
+        .drop("provenance")
+        .collect()
+        .map(_.toString)
+        .sorted
+        .toSeq
+      val b = spark.read
+        .parquet(s"$second/$t")
+        .drop("provenance")
+        .collect()
+        .map(_.toString)
+        .sorted
+        .toSeq
+      assert(a == b, t)
+    }
+  }
+
+  private def table(t: String): org.apache.spark.sql.DataFrame =
+    SparkTestSupport.spark.read.parquet(s"$firstRun/$t")
+
+  private def readJson(rel: String): ujson.Value =
+    ujson.read(
+      new String(Files.readAllBytes(java.nio.file.Paths.get(firstRun, rel)), StandardCharsets.UTF_8)
+    )
+
+  private def sha256(p: Path): String = {
+    val d = java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(p))
+    "sha256:" + d.map(b => "%02x".format(b & 0xff)).mkString
+  }
+
+  private def runDirs(): Set[String] = {
+    val dir = root.resolve("out/spark-collaboration").resolve(s"snapshot=$snapshot")
+    if (!Files.isDirectory(dir)) Set.empty
+    else Files.list(dir).iterator().asScala.map(_.getFileName.toString).toSet
+  }
+
+  test("job 5: benchmark statuses per window, the tie-free path through Ann, and hop evidence") {
+    SparkTestSupport.requireSparkRuntime(this)
+    val q = table("path-queries")
+    def row(w: String, b: String) =
+      q.where(s"window = '$w' and benchmarkId = '$b'").collect().toSeq match {
+        case Seq(r) => r
+        case rs     => fail(s"$w $b: ${rs.size} rows")
+      }
+    val annCy = row("2001-2004", "b-ann-cy")
+    assert(annCy.getAs[String]("status") == "FOUND" && annCy.getAs[Int]("distance") == 1)
+    assert(annCy.getAs[Seq[String]]("path") == Seq(ann, cy))
+    val boCy = row("2001-2004", "b-bo-cy")
+    assert(boCy.getAs[String]("status") == "FOUND" && boCy.getAs[Int]("distance") == 2)
+    assert(boCy.getAs[Seq[String]]("path") == Seq(boA, ann, cy))
+    assert(boCy.getAs[Long]("shortestPathCount") == 1L)
+    val boCAnn = row("2001-2004", "b-boc-ann")
+    assert(
+      boCAnn.getAs[String]("status") == "UNREACHABLE" && boCAnn.isNullAt(
+        boCAnn.fieldIndex("distance")
+      )
+    )
+    // Cy has no work in 2001-2002.
+    assert(row("2001-2002", "b-ann-cy").getAs[String]("status") == "ENDPOINT_NOT_IN_WINDOW")
+    assert(row("2003-2004", "b-ann-cy").getAs[String]("status") == "FOUND")
+    assert(q.count() == 9) // 3 benchmarks x 3 windows
+
+    val hops = table("path-evidence")
+      .where("queryId = 'path-query:2001-2004:b-bo-cy'")
+      .orderBy("hopIndex")
+      .collect()
+      .toSeq
+    assert(hops.map(_.getAs[Int]("hopIndex")) == Seq(0, 1))
+    assert(
+      hops.map(h => (h.getAs[String]("fromResearcherId"), h.getAs[String]("toResearcherId"))) ==
+        Seq((boA, ann), (ann, cy))
+    )
+    assert(
+      hops.map(_.getAs[Seq[String]]("representativeWorkIds")) ==
+        Seq(Seq(workId("conf/t/A01")), Seq(workId("conf/t/B03")))
+    )
+    val edges = table("coauthor-edges").where("window = '2001-2004'")
+    hops.foreach { h =>
+      val e = edges
+        .where(org.apache.spark.sql.functions.col("edgeId") === h.getAs[String]("edgeId"))
+        .collect()
+      assert(e.length == 1)
+      assert(
+        Set(e.head.getAs[String]("researcherA"), e.head.getAs[String]("researcherB")) ==
+          Set(h.getAs[String]("fromResearcherId"), h.getAs[String]("toResearcherId"))
+      )
+      assert(h.getAs[String]("supportTable") == "coauthor-edge-support")
+    }
+    val est = table("path-length-estimates").where("window = '2001-2004'").collect().toSeq
+    // One component of size >= 2 (Ann, Bo A01, Cy: a path Bo - Ann - Cy), sampled fully (3 >= 3).
+    assert(est.size == 1)
+    val e = est.head
+    assert(e.getAs[Long]("componentSize") == 3L && e.getAs[Boolean]("exact"))
+    // Ordered pairs: 4 at distance 1, 2 at distance 2: mean 8 / 6.
+    assert(math.abs(e.getAs[Double]("averagePathLength") - 8.0 / 6.0) < 1e-12)
+    assert(e.getAs[Int]("effectiveDiameter") == 2 && e.getAs[Int]("maxObservedDistance") == 2)
+  }
+
+  test("job 9: the 2001-2002 > 2003-2004 comparison, with presence, deltas, and overlap") {
+    SparkTestSupport.requireSparkRuntime(this)
+    val t = table("researcher-temporal-changes").collect().toSeq
+    assert(t.map(_.getAs[String]("comparisonId")).toSet == Set("2001-2002>2003-2004"))
+    assert(
+      t.forall(r =>
+        r.getAs[String]("window") == "2003-2004" && r.getAs[String]("fromWindow") == "2001-2002"
+      )
+    )
+    val byId = t.map(r => r.getAs[String]("researcherId") -> r).toMap
+    assert(byId.keySet == Set(ann, boA, boC, cy))
+    assert(byId(ann).getAs[String]("presence") == "BOTH")
+    assert(byId(boA).getAs[String]("presence") == "FROM_ONLY")
+    assert(byId(cy).getAs[String]("presence") == "TO_ONLY")
+    val a = byId(ann)
+    assert(
+      a.getAs[Long]("distinctCoauthorCountFrom") == 1L && a.getAs[Long](
+        "distinctCoauthorCountTo"
+      ) == 1L
+    )
+    assert(a.getAs[Long]("distinctCoauthorCountDelta") == 0L)
+    assert(a.getAs[Double]("componentOverlapJaccard") == 1.0)
+    assert(byId(boA).isNullAt(byId(boA).fieldIndex("distinctCoauthorCountDelta")))
+    assert(byId(boA).isNullAt(byId(boA).fieldIndex("componentOverlapJaccard")))
+    val s = summary(firstRun)("temporal")
+    assert(s("comparisons")(0)("researchers")("both").num == 1)
+    assert(s("notCompared").arr.map(_.str).toSeq == Seq("2001-2004"))
+  }
+
+  test("job 10: summaries hold only written values, and every evidence pointer resolves") {
+    SparkTestSupport.requireSparkRuntime(this)
+    val v = summary(firstRun)("semanticSummaries")("verification")
+    assert(v("pointers").num > 0)
+    assert(v("unresolvedPointers").num == 0 && v("factValueMismatches").num == 0)
+    assert(v("factsWithoutEvidence").num == 0)
+    val s = table("semantic-summaries").where("window = '2001-2004'")
+    def kind(k: String) = s.where(s"summaryKind = '$k'").collect().toSeq
+    assert(kind("RESEARCHER_PROFILE").size == 4)
+    assert(kind("COLLABORATION_PATH").size == 3)
+    assert(
+      kind("WORK").map(_.getAs[String]("subjectId")).toSet ==
+        Set(workId("conf/t/A01"), workId("conf/t/B03"))
+    )
+    val profile = kind("RESEARCHER_PROFILE").find(_.getAs[String]("subjectId") == ann).get
+    val facts = profile.getAs[Seq[org.apache.spark.sql.Row]]("facts")
+    val pubs = facts.find(_.getAs[String]("name") == "publicationCount").get
+    assert(pubs.getAs[String]("value") == "2")
+    val ptr = pubs.getAs[Seq[org.apache.spark.sql.Row]]("evidence").head
+    assert(ptr.getAs[String]("table") == "researcher-collaboration-stats")
+    assert(ptr.getAs[String]("key") == ann && ptr.getAs[String]("column") == "publicationCount")
+    val stats = table("researcher-collaboration-stats")
+      .where(s"window = '2001-2004' and researcherId = '$ann'")
+      .collect()
+      .head
+    assert(stats.getAs[Long]("publicationCount") == 2L)
+    val titles = kind("WORK")
+      .flatMap(_.getAs[Seq[org.apache.spark.sql.Row]]("facts"))
+      .filter(_.getAs[String]("name") == "title")
+    assert(titles.nonEmpty && titles.forall(_.getAs[Boolean]("untrustedText")))
+  }
+
+  test("job 10: verification catches a changed fact value and a changed pointer value") {
+    SparkTestSupport.requireSparkRuntime(this)
+    import org.apache.spark.sql.{functions => F}
+    val written = (jobs.SemanticSummaryJob.EvidenceKeys.keys.toSeq :+
+      CollaborationPipeline.SummaryTable).map(t => t -> table(t)).toMap
+    val s = written(CollaborationPipeline.SummaryTable)
+    val clean = jobs.SemanticSummaryJob.verify(s, written)
+    assert(clean.unresolvedPointers == 0 && clean.factValueMismatches == 0)
+    val isPubs = (f: org.apache.spark.sql.Column) => f.getField("name") === "publicationCount"
+    val profiles = s.where("summaryKind = 'RESEARCHER_PROFILE'").count()
+    val factOnly = s.withColumn(
+      "facts",
+      F.transform(
+        F.col("facts"),
+        f => F.when(isPubs(f), f.withField("value", F.lit("999"))).otherwise(f)
+      )
+    )
+    val v1 = jobs.SemanticSummaryJob.verify(factOnly, written)
+    assert(v1.factValueMismatches == profiles && v1.unresolvedPointers == 0)
+    val both = s.withColumn(
+      "facts",
+      F.transform(
+        F.col("facts"),
+        f =>
+          F.when(
+            isPubs(f),
+            f.withField("value", F.lit("999"))
+              .withField(
+                "evidence",
+                F.transform(f.getField("evidence"), p => p.withField("value", F.lit("999")))
+              )
+          ).otherwise(f)
+      )
+    )
+    val v2 = jobs.SemanticSummaryJob.verify(both, written)
+    assert(v2.unresolvedPointers == profiles && v2.factValueMismatches == 0)
+    assert(v2.unresolvedByTable == Map("researcher-collaboration-stats" -> profiles))
+  }
+
+  test("job 11: load manifests list every table with row counts and checksums of the files") {
+    SparkTestSupport.requireSparkRuntime(this)
+    val spark = SparkTestSupport.spark
+    val targets = Seq("neptune", "dynamodb", "s3-vectors", "s3")
+    val ms = targets.map(t => t -> readJson(s"_reports/load-manifests/$t.json")).toMap
+    targets.foreach { t =>
+      assert(ms(t)("target").str == t && ms(t)("schemaVersion").str == "spark-load-manifest-v1")
+      assert(firstRun.endsWith(ms(t)("runId").str.replace(':', '-')))
+    }
+    val objects = ms("s3")("objects").arr
+    assert(objects.map(_("table").str).toSet == CollaborationPipeline.AllTableKeys.map(_._1).toSet)
+    objects.foreach { o =>
+      val t = o("table").str
+      val onDisk = Files
+        .walk(java.nio.file.Paths.get(firstRun, t))
+        .iterator()
+        .asScala
+        .filter(p => Files.isRegularFile(p) && p.getFileName.toString.startsWith("part-"))
+        .map(p => java.nio.file.Paths.get(firstRun).relativize(p).toString.replace('\\', '/') -> p)
+        .toMap
+      // An empty table has no part file (and no schema to infer); the manifest still lists it.
+      val byWindow =
+        if (onDisk.isEmpty) Map.empty[String, Long]
+        else
+          spark.read
+            .parquet(s"$firstRun/$t")
+            .groupBy("window")
+            .count()
+            .collect()
+            .map(r => r.getString(0) -> r.getLong(1))
+            .toMap
+      assert(o("rows").num == byWindow.values.sum, t)
+      assert(o("rowsByWindow").obj.map { case (w, n) => w -> n.num.toLong }.toMap == byWindow, t)
+      assert(o("duplicateKeys").num == 0, t)
+      assert(o("columns").arr.nonEmpty, t)
+      val listed = o("files").arr.map(f => f("path").str -> f).toMap
+      assert(listed.keySet == onDisk.keySet, t)
+      listed.foreach { case (rel, f) =>
+        assert(f("sha256").str == sha256(onDisk(rel)), rel)
+        assert(f("bytes").num == Files.size(onDisk(rel)).toDouble, rel)
+      }
+      val sum = Sha256.contentHash(
+        o("files").arr
+          .map(f => s"${f("path").str} ${f("bytes").num.toLong} ${f("sha256").str}")
+          .mkString("\n")
+      )
+      assert(o("checksum").str == sum, t)
+    }
+    // Every mapped table of the other manifests is described identically to the s3 manifest.
+    val byTable = objects.map(o => o("table").str -> o("checksum").str).toMap
+    Seq(
+      ("neptune", "nodes"),
+      ("neptune", "edges"),
+      ("neptune", "nodeProperties"),
+      ("dynamodb", "items"),
+      ("s3-vectors", "vectors")
+    ).foreach { case (m, g) =>
+      ms(m)(g).arr.foreach(e => assert(e("checksum").str == byTable(e("table").str), s"$m $g"))
+    }
+    assert(ms("s3-vectors")("vectors")(0)("table").str == "semantic-summaries")
+    assert(
+      ms("neptune")("edges").arr.map(_("edgeType").str).toSet ==
+        Set("AUTHORED", "COAUTHORED_WITH", "PUBLISHED_IN")
+    )
+  }
+
+  test("the reproduction manifest records arguments, config, parameters, and input checksums") {
+    SparkTestSupport.requireSparkRuntime(this)
+    val r = readJson("_reports/reproduction-manifest.json")
+    val core = readJson("_reports/run-manifest.json")
+    assert(
+      r("runId").str == core("runId").str && r("inputFingerprint").str == core(
+        "inputFingerprint"
+      ).str
+    )
+    assert(r("mainClass").str == CollaborationPipeline.MainClass)
+    assert(r("arguments")("path-benchmarks").str == inputs._3.toString)
+    val config = SparkTestSupport.resource("/config/spark-test-v1.conf")
+    assert(r("config")("fileSha256").str == sha256(config))
+    assert(r("config")("configDigest").str == Sha256.contentHash(settings.canonicalText))
+    val lines = r("config")("settings").arr.map(_.str)
+    Seq(
+      "pathsMaxDepth=4",
+      "pathsEstimateSeed=5",
+      "temporalComparisons=2001-2002>2003-2004",
+      "semanticMaxWorkSummaries=3"
+    ).foreach(l => assert(lines.contains(l), l))
+    assert(r("inputs")("pathBenchmarks")("sha256").str == sha256(inputs._3))
+    assert(r("inputs")("pathBenchmarks")("pairs").num == 3)
+    val files = r("inputs")("files").arr.map(_.str)
+    assert(files.nonEmpty)
+    files.foreach { line =>
+      val Array(rel, bytes, sha) = line.split(' ')
+      val p = if (rel.startsWith("export/")) inputs._1.resolve(rel) else inputs._2.resolve(rel)
+      assert(sha == sha256(p) && bytes.toLong == Files.size(p), rel)
+    }
+    val manifestText = new String(
+      Files.readAllBytes(java.nio.file.Paths.get(firstRun, "_reports", "input-manifest.txt")),
+      StandardCharsets.UTF_8
+    ).stripSuffix("\n")
+    assert(Sha256.contentHash(manifestText) == r("inputs")("inputManifestDigest").str)
+    assert(r("inputs")("inputManifestDigest").str == core("inputManifestDigest").str)
+  }
+
+  test("a malformed benchmark file fails the run before any output is written") {
+    SparkTestSupport.requireSparkRuntime(this)
+    firstRun
+    val before = runDirs()
+    val bad = root.resolve("bad-benchmarks.jsonl")
+    Files.write(
+      bad,
+      s"""{"benchmarkId": "x", "sourceResearcherId": "$ann"}""".getBytes(StandardCharsets.UTF_8)
+    )
+    val e = intercept[IllegalArgumentException](
+      CollaborationPipeline.run(
+        SparkTestSupport.spark,
+        args('c').copy(pathBenchmarks = bad.toString),
+        settings,
+        "2026-11-08T00:00:00Z"
+      )
+    )
+    assert(e.getMessage.contains("fields must be exactly"))
+    assert(runDirs() == before)
+  }
+}

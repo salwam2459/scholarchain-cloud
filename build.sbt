@@ -154,6 +154,11 @@ lazy val entityResolution = (project in file("modules/entity-resolution"))
     libraryDependencies ++= Seq(slf4jApi, logbackRuntime)
   )
 
+/**
+ * Spark SQL as the EMR runtime supplies it (Provided). Shared by every Scala 2.12 Spark project.
+ */
+lazy val sparkSqlProvided = "org.apache.spark" %% "spark-sql" % Versions.spark % Provided
+
 // sparkAnalytics is the one Scala 2.12 module: EMR 7.x runs Spark 3.5.x on Scala 2.12.
 lazy val sparkAnalytics = (project in file("modules/spark"))
   .dependsOn(coreFor(Versions.scala212))
@@ -161,7 +166,7 @@ lazy val sparkAnalytics = (project in file("modules/spark"))
   .settings(
     name := "spark-analytics",
     scalaVersion := Versions.scala212,
-    libraryDependencies += "org.apache.spark" %% "spark-sql" % Versions.spark % Provided,
+    libraryDependencies += sparkSqlProvided,
     // EMR's Spark supplies the Scala 2.12 library; the job JAR must not bundle a second copy.
     assemblyPackageScala / assembleArtifact := false
   )
@@ -215,6 +220,21 @@ lazy val contractTests = (project in file("tests/contracts"))
   .settings(commonSettings)
   .settings(name := "contract-tests")
 
+// Scala 2.12 suite: hand-checkable Spark fixture tests against sparkAnalytics (and through it the
+// Scala 2.12 build of core). Same Spark dependency and forked, serial Spark test JVM as the module.
+lazy val sparkFixtureTests = (project in file("tests/spark-fixtures"))
+  .dependsOn(sparkAnalytics)
+  .settings(commonSettings, platformTestSettings)
+  .settings(
+    name := "spark-fixture-tests",
+    scalaVersion := Versions.scala212,
+    libraryDependencies += sparkSqlProvided
+  )
+
+/** The cross-module suites run by `awsFreeContractTests` and `markTestRun`. */
+lazy val testSuiteProjects: Seq[ProjectReference] =
+  Seq[ProjectReference](contractTests, sparkFixtureTests)
+
 // ---------------------------------------------------------------------------------------------
 // Root, policy, and the definition of done
 
@@ -233,7 +253,9 @@ lazy val buildPolicyCheck =
 lazy val moduleTests =
   taskKey[Unit]("Runs the tests of the seven application modules (both core builds).")
 lazy val awsFreeContractTests =
-  taskKey[Unit](s"Runs tests/contracts, excluding tests tagged $RequiresAwsTag.")
+  taskKey[Unit](
+    s"Runs tests/contracts and tests/spark-fixtures, excluding tests tagged $RequiresAwsTag."
+  )
 lazy val markTestRun = taskKey[Unit](
   "Runs policy, format checks, Test/compile, module and contract tests; then writes .claude/.last-test-run."
 )
@@ -242,7 +264,7 @@ lazy val markTestRun = taskKey[Unit](
 lazy val everyProject = ScopeFilter(inAnyProject)
 
 lazy val root = (project in file("."))
-  .aggregate((moduleProjects :+ (contractTests: ProjectReference)): _*)
+  .aggregate((moduleProjects ++ testSuiteProjects): _*)
   .settings(
     name := "scholarchain",
     publish / skip := true,
@@ -279,7 +301,8 @@ lazy val root = (project in file("."))
       log.info("build policy: OK")
     },
     moduleTests := (Test / test).all(ScopeFilter(inProjects(moduleProjects: _*))).value,
-    awsFreeContractTests := (contractTests / Test / test).value,
+    awsFreeContractTests :=
+      (Test / test).all(ScopeFilter(inProjects(testSuiteProjects: _*))).value,
     // markTestRun runs every step of `check` itself, in order, and writes the marker only when all
     // of them pass. So `sbt markTestRun` on its own cannot write the marker for a build with a
     // policy violation, misformatted sources, compile errors, or failing tests. The tests are
@@ -296,7 +319,7 @@ lazy val root = (project in file("."))
         Def.task((Test / compile).all(everyProject).value),
         Def.task(TestTally.reset()),
         Def.task((Test / test).all(ScopeFilter(inProjects(moduleProjects: _*))).value),
-        Def.task((contractTests / Test / test).value),
+        Def.task((Test / test).all(ScopeFilter(inProjects(testSuiteProjects: _*))).value),
         Def.task {
           val log = streams.value.log
           val tagged = (Test / unmanagedSources)

@@ -37,7 +37,7 @@ object BuildPolicy {
   )
 
   /** Projects that host test suites under the tests directory and may depend on any module. */
-  val testSuiteProjects: Set[String] = Set("contractTests")
+  val testSuiteProjects: Set[String] = Set("contractTests", "sparkFixtureTests")
 
   private val floating = "(?i).*(latest|snapshot|\\+|\\[|\\]|\\(|\\)|,).*"
 
@@ -91,18 +91,19 @@ object BuildPolicy {
     "modules/storage" -> "storage",
     "modules/rag" -> "rag",
     "modules/services" -> "services",
-    "tests/contracts" -> "contractTests"
+    "tests/contracts" -> "contractTests",
+    "tests/spark-fixtures" -> "sparkFixtureTests"
   )
 
   /**
    * Scala versions each logical module must build for. core cross-builds for Scala 3 and the EMR
-   * Spark line (Scala 2.12); sparkAnalytics is Scala 2.12 only; every other project is Scala 3
-   * only.
+   * Spark line (Scala 2.12); sparkAnalytics and its fixture suite sparkFixtureTests are Scala 2.12
+   * only; every other project is Scala 3 only.
    */
   def requiredScala(module: String): Set[String] = module match {
-    case "core"           => Set(Versions.scala, Versions.scala212)
-    case "sparkAnalytics" => Set(Versions.scala212)
-    case _                => Set(Versions.scala)
+    case "core"                                 => Set(Versions.scala, Versions.scala212)
+    case "sparkAnalytics" | "sparkFixtureTests" => Set(Versions.scala212)
+    case _                                      => Set(Versions.scala)
   }
 
   /** What `buildPolicyCheck` collects from every sbt project. */

@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
-# run-bounded-pipeline.sh - bounded EMR smoke run of the Hadoop pipeline J01 to J09.
+# run-bounded-pipeline.sh - bounded EMR runs: the Hadoop pipeline J01 to J09 (Phase 4) or the Spark
+# collaboration pipeline (Phase 6).
 #
 # Owner: infra-engineer (scripts/**). Executor: deploy-engineer only (docs/agents.md section 6,
 # lifecycle stage L18), after the human approves the run configuration checksum.
 #
 # WHAT IT DOES
-#   Submits scholarchain.hadoop.jobs.HadoopPipeline (scope full: J01, J02, J07, J08, J03, J04, J05,
-#   J06, J09; or scope teams: J01, J07, J08) as EMR steps to an EXISTING, Terraform-managed EMR 7.x
-#   cluster (infra/terraform/modules/emr-smoke), on a bounded local sample that it stages to S3
-#   under content-addressed keys. It waits with a hard deadline, then collects the step records,
-#   every counters and pipeline report of the run, and the step logs as evidence.
+#   --pipeline hadoop (default): submits scholarchain.hadoop.jobs.HadoopPipeline (scope full: J01,
+#   J02, J07, J08, J03, J04, J05, J06, J09; or scope teams: J01, J07, J08) as EMR steps.
+#   --pipeline spark: submits scholarchain.spark.jobs.CollaborationPipeline (Spark jobs 1 to 11)
+#   as one spark-submit step, on a J09 export and an entity-resolution decisions run.
+#   Both run on an EXISTING, Terraform-managed EMR 7.x cluster, on bounded local inputs that the
+#   script stages to S3 under content-addressed keys. It waits with a hard deadline, then collects
+#   the step records, the run's reports, and the step logs as evidence.
 #
 # WHAT IT NEVER DOES
 #   Create, modify, or terminate a cluster, bucket, role, or any other resource (Terraform owns
@@ -17,8 +20,9 @@
 #   size and refuses one of a different size; outputs go to new run-scoped paths); prompt.
 #
 # MODES
-#   default (dry run)  Validates the configuration, builds the input manifest, computes the run ID,
-#                      and prints every S3 key, step, -D property, bound, and AWS call it WOULD make.
+#   default (dry run)  Validates the configuration, builds the input manifest, computes the run ID
+#                      (Hadoop) or the nonce the job derives it from (Spark), and prints every S3
+#                      key, step, argument, bound, and AWS call it WOULD make.
 #                      Makes no AWS call and writes nothing outside a temporary directory.
 #   --execute          Requires --approved-config-sha256 equal to the sha256 of the --config file
 #                      (the human-approved run configuration) and a clean Git tree.
@@ -32,16 +36,26 @@
 #             cancels every unfinished step at MAX_WALL_MINUTES. The cluster's bootstrap halt
 #             (max_lifetime_minutes in Terraform) is the backstop.
 #   Cost:     EMR_CLUSTER_HOURLY_USD_ESTIMATE * (MAX_WALL_MINUTES + idle timeout) <= COST_BOUND_USD.
-#   Input:    MAX_INPUT_BYTES total over the sample files.
+#   Input:    MAX_INPUT_BYTES total over the staged files.
+#   Spark:    driver memory, executor memory and cores, and the dynamic-allocation maximum come from
+#             SPARK_* keys; the driver runs in client mode on the primary node, so the step timeout
+#             and a step cancel stop the whole application; one YARN attempt; checkpoints go to a
+#             run-scoped HDFS directory (gone with the ephemeral cluster) and the job file must set
+#             checkpoint-interval = 1.
 #
-# OUTPUT PATHS (idempotent; the pipeline reuses finished jobs of the same run ID)
-#   <OUTPUT_S3_URI>/<job>/snapshot=<SNAPSHOT>/run_id=<run token>/
-#   <OUTPUT_S3_URI>/pipeline/snapshot=<SNAPSHOT>/run_id=<run token>/_reports/pipeline.json
-#   Evidence: <EVIDENCE_ROOT>/<run token>/attempt-<UTC time>/ (never reused)
+# OUTPUT PATHS (never overwritten)
+#   hadoop: <OUTPUT_S3_URI>/<job>/snapshot=<SNAPSHOT>/run_id=<run token>/ (the pipeline reuses
+#           finished jobs of the same run ID) and
+#           <OUTPUT_S3_URI>/pipeline/snapshot=<SNAPSHOT>/run_id=<run token>/_reports/pipeline.json
+#   spark:  <OUTPUT_S3_URI>/spark-collaboration/snapshot=<SNAPSHOT>/run_id=<run token>/ with the run
+#           ID computed by the job from a fresh nonce (the job refuses an existing directory)
+#   Evidence: <EVIDENCE_ROOT>/<run token or spark-<nonce>>/attempt-<UTC time>/ (never reused)
 #
-# USAGE: bash scripts/run-bounded-pipeline.sh --config <file> [--execute --approved-config-sha256 <hex>]
-#        [--run-id run:v1:<hex>] [--cluster-id j-...] [--evidence-root <dir>]
-# Configuration: infra/runs/hadoop-smoke.example.conf documents every key.
+# USAGE: bash scripts/run-bounded-pipeline.sh --config <file> [--pipeline hadoop|spark]
+#        [--execute --approved-config-sha256 <hex>] [--run-id run:v1:<hex> (hadoop only)]
+#        [--cluster-id j-...] [--evidence-root <dir>]
+# Configuration: infra/runs/hadoop-smoke.example.conf and infra/runs/spark-collaboration.example.conf
+# document every key.
 # Step markers: '==> [run-bounded-pipeline] <STEP>' for grep.
 # Exit codes: 0 pipeline step completed; 1 a step failed or was cancelled; 2 usage error or
 # refusal; 124 the wall-clock bound was reached and unfinished steps were cancelled; 130 interrupted.
@@ -58,9 +72,18 @@ readonly CEIL_STEP_MINUTES=150
 readonly CEIL_WALL_MINUTES=180
 readonly CEIL_IDLE_SECONDS=7200
 readonly CEIL_COST_USD=25
+# Spark ceilings, sized to at most 4 m5.xlarge-class nodes (4 vCPU, 16 GiB each).
+readonly CEIL_SPARK_DRIVER_MIB=8192
+readonly CEIL_SPARK_EXECUTOR_MIB=12288
+readonly CEIL_SPARK_EXECUTOR_CORES=4
+readonly CEIL_SPARK_MAX_EXECUTORS=16
+readonly CEIL_SPARK_INPUT_FILES=2000
 
 readonly RUN_STAGE='hadoop.emr-smoke-pipeline'
 readonly PIPELINE_CLASS='scholarchain.hadoop.jobs.HadoopPipeline'
+readonly SPARK_STAGE='spark.collaboration-pipeline'
+readonly SPARK_CLASS='scholarchain.spark.jobs.CollaborationPipeline'
+readonly SPARK_OUTPUT_DIR='spark-collaboration'
 
 usage() {
   sed -n '2,/^set -euo pipefail$/p' "${BASH_SOURCE[0]}" | sed '$d' | sed 's/^# \{0,1\}//'
@@ -68,6 +91,7 @@ usage() {
 
 # ------------------------------------------------------------------ arguments
 config=''
+pipeline='hadoop'
 execute=0
 approved_sha=''
 run_id_arg=''
@@ -77,6 +101,7 @@ need_value() { [ "$#" -ge 2 ] && [ -n "$2" ] || sc_die "option $1 needs a value 
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --config) need_value "$@"; config="$2"; shift 2 ;;
+    --pipeline) need_value "$@"; pipeline="$2"; shift 2 ;;
     --execute) execute=1; shift ;;
     --dry-run) execute=0; shift ;;
     --approved-config-sha256) need_value "$@"; approved_sha="$2"; shift 2 ;;
@@ -87,20 +112,38 @@ while [ "$#" -gt 0 ]; do
     *) sc_die "unknown argument: $1 (see --help)" ;;
   esac
 done
-[ -n "$config" ] || sc_die "--config <file> is required (see infra/runs/hadoop-smoke.example.conf)"
+case "$pipeline" in hadoop | spark) ;; *) sc_die "--pipeline must be 'hadoop' or 'spark', got '$pipeline'" ;; esac
+[ -n "$config" ] || sc_die "--config <file> is required (see infra/runs/hadoop-smoke.example.conf or spark-collaboration.example.conf)"
+[ "$pipeline" = hadoop ] || [ -z "$run_id_arg" ] ||
+  sc_die "--run-id applies to --pipeline hadoop only; a Spark run always uses a fresh nonce and the job never overwrites"
 mode=$([ "$execute" = 1 ] && echo execute || echo dry-run)
 
 for tool in sha256sum awk sed git timeout; do
   command -v "$tool" >/dev/null 2>&1 || sc_die "'$tool' is not installed"
 done
+if [ "$pipeline" = spark ]; then
+  for tool in find sort; do command -v "$tool" >/dev/null 2>&1 || sc_die "'$tool' is not installed"; done
+fi
 
 # ------------------------------------------------------------------ configuration
-sc_step "CONFIG mode=$mode file=$config"
-sc_load_config "$config"
+if [ "$pipeline" = hadoop ]; then
+  sc_step "CONFIG mode=$mode file=$config"
+  sc_load_config "$config"
+else
+  sc_step "CONFIG pipeline=spark mode=$mode file=$config"
+  sc_load_config "$config" SC_SPARK_RUN_KEYS
+fi
 config_sha="$(sc_sha256 "$config")"
 sc_note "config sha256: $config_sha"
-sc_validate_shared_config
-scope="$SC_SCOPE"
+if [ "$pipeline" = hadoop ]; then
+  sc_validate_shared_config
+  scope="$SC_SCOPE"
+else
+  snapshot="$(sc_cfg SNAPSHOT)"
+  sc_match SNAPSHOT "$snapshot" "$SC_SNAPSHOT_RE" "a snapshot label [A-Za-z0-9][A-Za-z0-9._-]*"
+  sc_match SAMPLE_LABEL "$(sc_cfg SAMPLE_LABEL)" '^[A-Za-z0-9][A-Za-z0-9._=+,-]*$' "a sample label"
+  sc_uint MAX_INPUT_BYTES "$(sc_cfg MAX_INPUT_BYTES)" 1 2147483648
+fi
 
 region="$(sc_cfg AWS_REGION)"
 sc_match AWS_REGION "$region" '^[a-z]{2}(-[a-z]+)+-[0-9]$' "a Region code"
@@ -149,10 +192,35 @@ for k in RAW_S3_URI ARTIFACTS_S3_URI OUTPUT_S3_URI; do
   sc_match "$k" "$(sc_cfg "$k")" "$SC_S3_URI_RE" "an s3://bucket/prefix URI without a trailing slash"
 done
 
-jar="$(sc_repo_path HADOOP_JAR "$(sc_cfg HADOOP_JAR)")"
-conf_xml="$(sc_repo_path HADOOP_CONF_XML "$(sc_cfg HADOOP_CONF_XML)")"
-input_root="$(sc_repo_path LOCAL_INPUT_ROOT "$(sc_cfg LOCAL_INPUT_ROOT)")"
-[ -f "$conf_xml" ] || sc_die "HADOOP_CONF_XML not found: $conf_xml"
+if [ "$pipeline" = hadoop ]; then
+  jar="$(sc_repo_path HADOOP_JAR "$(sc_cfg HADOOP_JAR)")"
+  conf_xml="$(sc_repo_path HADOOP_CONF_XML "$(sc_cfg HADOOP_CONF_XML)")"
+  input_root="$(sc_repo_path LOCAL_INPUT_ROOT "$(sc_cfg LOCAL_INPUT_ROOT)")"
+  [ -f "$conf_xml" ] || sc_die "HADOOP_CONF_XML not found: $conf_xml"
+else
+  jar="$(sc_repo_path SPARK_JAR "$(sc_cfg SPARK_JAR)")"
+  # The job file is part of the approved code state: repository-relative, so the clean-tree check covers it.
+  job_conf="$(sc_repo_path SPARK_JOB_CONFIG "$(sc_cfg SPARK_JOB_CONFIG)")"
+  [ -f "$job_conf" ] || sc_die "SPARK_JOB_CONFIG not found: $job_conf"
+  export_root="$(sc_local_path SPARK_LOCAL_HADOOP_EXPORT "$(sc_cfg SPARK_LOCAL_HADOOP_EXPORT)")"
+  er_root="$(sc_local_path SPARK_LOCAL_ER_DECISIONS "$(sc_cfg SPARK_LOCAL_ER_DECISIONS)")"
+  bench_file="$(sc_local_path SPARK_PATH_BENCHMARKS "$(sc_cfg SPARK_PATH_BENCHMARKS)")"
+  mem_mib() { case "$1" in *g) printf '%s' "$((${1%g} * 1024))" ;; *m) printf '%s' "${1%m}" ;; esac; }
+  drv_mem="$(sc_cfg SPARK_DRIVER_MEMORY)"
+  sc_match SPARK_DRIVER_MEMORY "$drv_mem" '^[1-9][0-9]*[mg]$' "a JVM memory size such as 2g"
+  sc_uint SPARK_DRIVER_MEMORY-MiB "$(mem_mib "$drv_mem")" 512 "$CEIL_SPARK_DRIVER_MIB"
+  exe_mem="$(sc_cfg SPARK_EXECUTOR_MEMORY)"
+  sc_match SPARK_EXECUTOR_MEMORY "$exe_mem" '^[1-9][0-9]*[mg]$' "a JVM memory size such as 4g"
+  sc_uint SPARK_EXECUTOR_MEMORY-MiB "$(mem_mib "$exe_mem")" 512 "$CEIL_SPARK_EXECUTOR_MIB"
+  exe_cores="$(sc_cfg SPARK_EXECUTOR_CORES)"
+  sc_uint SPARK_EXECUTOR_CORES "$exe_cores" 1 "$CEIL_SPARK_EXECUTOR_CORES"
+  max_exec="$(sc_cfg SPARK_MAX_EXECUTORS)"
+  sc_uint SPARK_MAX_EXECUTORS "$max_exec" 1 "$CEIL_SPARK_MAX_EXECUTORS"
+  checkpoint_uri="$(sc_cfg SPARK_CHECKPOINT_URI)"
+  sc_match SPARK_CHECKPOINT_URI "$checkpoint_uri" '^hdfs:///[A-Za-z0-9._=+-]+(/[A-Za-z0-9._=+-]+)*$' \
+    "an hdfs:///path without a trailing slash (cluster-local, removed with the cluster)"
+  [[ "$checkpoint_uri/" != */../* ]] || sc_die "SPARK_CHECKPOINT_URI must not contain '..'"
+fi
 
 evidence_root="${evidence_root_arg:-$(sc_cfg EVIDENCE_ROOT)}"
 case "$evidence_root" in /* | [A-Za-z]:/*) ;; *) sc_die "EVIDENCE_ROOT must be an absolute path, got '$evidence_root'" ;; esac
@@ -162,11 +230,19 @@ if sc_is_inside_repo "$evidence_root" && [[ "$evidence_root/" != "$SC_REPO_ROOT/
   sc_die "EVIDENCE_ROOT must be outside the repository or under releases/, got '$evidence_root'"
 fi
 
-sc_note "scope:           $scope"
+if [ "$pipeline" = hadoop ]; then
+  sc_note "scope:           $scope"
+else
+  sc_note "pipeline:        spark-collaboration ($SPARK_CLASS)"
+  sc_note "snapshot:        $snapshot"
+fi
 sc_note "sample:          $(sc_cfg SAMPLE_LABEL)"
 sc_note "region:          $region  profile: ${profile:-<default credential chain>}  account: $account"
 sc_note "cluster:         ${cluster_id:-<by name> $cluster_name}  release: $release"
 sc_note "bounds:          instances<=$max_instances types=$allowed_types step<=${step_minutes}m wall<=${wall_minutes}m idle<=${idle_expected}s"
+if [ "$pipeline" = spark ]; then
+  sc_note "spark bounds:    driver=$drv_mem (client mode) executor=${exe_mem}x${exe_cores}cores maxExecutors=$max_exec yarnAttempts=1"
+fi
 sc_note "cost estimate:   $estimate USD (bound $cost_bound USD; hourly estimate $hourly USD)"
 
 # ------------------------------------------------------------------ git and artifacts
@@ -179,75 +255,9 @@ if [ "$SC_GIT_DIRTY" = 1 ]; then
   sc_warn "working tree is dirty; --execute would refuse"
 fi
 
-sc_step "ARTIFACTS"
-jar_sha='<missing>'
-if [ -f "$jar" ]; then
-  jar_sha="$(sc_sha256 "$jar")"
-else
-  [ "$execute" = 0 ] || sc_die "HADOOP_JAR not found: $jar (build it with 'sbt hadoop/assembly')"
-  sc_warn "HADOOP_JAR not found: $jar (build it with 'sbt hadoop/assembly')"
-fi
-conf_sha="$(sc_sha256 "$conf_xml")"
-jar_name="$(basename "$jar")"
-conf_name="$(basename "$conf_xml")"
-jar_s3="$artifacts_uri/hadoop/git=${SC_GIT_SHA:0:12}/jar-sha256=$jar_sha/$jar_name"
-conf_s3="$artifacts_uri/hadoop/conf-sha256=$conf_sha/$conf_name"
-sc_note "jar:  $jar (sha256 $jar_sha)"
-sc_note "      -> $jar_s3"
-sc_note "conf: $conf_xml (sha256 $conf_sha)"
-sc_note "      -> $conf_s3"
-
-# ------------------------------------------------------------------ inputs
-sc_step "INPUTS root=$input_root"
 work="$(mktemp -d)"
 cleanup_work() { rm -rf -- "$work"; }
 trap cleanup_work EXIT
-sc_collect_inputs "$scope" "$input_root" "$(sc_cfg MAX_INPUT_BYTES)"
-sc_write_manifest "$work/input-manifest.txt"
-input_digest="sha256:$(sc_sha256 "$work/input-manifest.txt")"
-config_digest="sha256:$conf_sha"
-input_s3() { printf '%s/%s/sha256=%s/%s' "$raw_uri" "${SC_IN_KIND[$1]}" "${SC_IN_SHA[$1]}" "$(basename "${SC_IN_REL[$1]}")"; }
-for i in "${!SC_IN_KIND[@]}"; do
-  sc_note "$(printf '%-16s %10s B  %s' "${SC_IN_KIND[$i]}" "${SC_IN_BYTES[$i]}" "${SC_IN_REL[$i]}")"
-  sc_note "                 -> $(input_s3 "$i")"
-done
-sc_note "total: $SC_IN_TOTAL_BYTES bytes in ${#SC_IN_KIND[@]} files (bound $(sc_cfg MAX_INPUT_BYTES))"
-sc_note "input digest:  $input_digest"
-sc_note "config digest: $config_digest"
-
-# ------------------------------------------------------------------ run ID
-sc_step "RUN-ID"
-nonce=''
-if [ -n "$run_id_arg" ]; then
-  sc_match --run-id "$run_id_arg" "$SC_RUN_ID_RE" "run:v1:<64 hex>"
-  run_id="$run_id_arg"
-  sc_note "resuming run $run_id (finished jobs are reused by HadoopPipeline)"
-else
-  nonce="$(sc_nonce)"
-  if [ -f "$jar" ] && sc_compute_run_id "$jar" "$RUN_STAGE" "$code_version" "$input_digest" "$config_digest" "$nonce"; then
-    run_id="$SC_RUN_ID"
-    sc_note "fingerprint: $SC_RUN_FINGERPRINT"
-  else
-    [ "$execute" = 0 ] || sc_die "could not compute the run ID with RunIdTool from $jar (needs java and a current 'sbt hadoop/assembly')"
-    sc_warn "RunIdTool unavailable (java missing or $jar predates RunIdTool); the dry run uses a placeholder run ID"
-    run_id="run:v1:$(printf '0%.0s' {1..64})"
-  fi
-fi
-token="$(sc_run_token "$run_id")"
-sc_note "run ID: $run_id"
-sc_note "token:  $token"
-sc_note "stage:  $RUN_STAGE  nonce: ${nonce:-<resumed>}"
-
-# ------------------------------------------------------------------ plan the steps
-sc_step "PLAN"
-remote_dir="/home/hadoop/scholarchain/$token"
-remote_jar="$remote_dir/$jar_name"
-remote_conf="$remote_dir/$conf_name"
-sc_pipeline_defines "$scope" "$run_id" "$output_uri" input_s3
-pipeline_args=(
-  timeout --kill-after=60s "$((step_minutes * 60))s"
-  hadoop jar "$remote_jar" "$PIPELINE_CLASS" -conf "$remote_conf" "${SC_DEFINES[@]}"
-)
 
 json_str() { local s="${1//\\/\\\\}"; s="${s//\"/\\\"}"; printf '"%s"' "$s"; }
 json_args() {
@@ -266,48 +276,275 @@ step_json() { # name, args...
   printf '{"Name":%s,"ActionOnFailure":"CANCEL_AND_WAIT","HadoopJarStep":{"Jar":"command-runner.jar","Args":%s}}' \
     "$(json_str "$name")" "$(json_args "$@")"
 }
-short="${token:7:12}"
-{
-  printf '[\n'
-  step_json "scholarchain $short 1/3 fetch-jar" aws s3 cp --only-show-errors "$jar_s3" "$remote_jar"
-  printf ',\n'
-  step_json "scholarchain $short 2/3 fetch-conf" aws s3 cp --only-show-errors "$conf_s3" "$remote_conf"
-  printf ',\n'
-  step_json "scholarchain $short 3/3 hadoop-pipeline-$scope" "${pipeline_args[@]}"
-  printf '\n]\n'
-} > "$work/steps.json"
 
-sc_note "steps (command-runner.jar, ActionOnFailure=CANCEL_AND_WAIT):"
-sc_note "  1/3 aws s3 cp $jar_s3 $remote_jar"
-sc_note "  2/3 aws s3 cp $conf_s3 $remote_conf"
-sc_note "  3/3 ${pipeline_args[*]:0:9}"
-for ((i = 9; i < ${#pipeline_args[@]}; i += 2)); do
-  sc_note "        ${pipeline_args[$i]} ${pipeline_args[$((i + 1))]}"
-done
-sc_note "outputs: $output_uri/<job>/snapshot=$(sc_cfg SNAPSHOT)/run_id=$token/"
-sc_note "summary: $output_uri/pipeline/snapshot=$(sc_cfg SNAPSHOT)/run_id=$token/_reports/pipeline.json"
-sc_note "evidence: $evidence_root/$token/attempt-<UTC time>/"
+# Files the execute phase stages, in order: local path and S3 URI.
+stage_src=()
+stage_dst=()
 
-if [ "$execute" = 0 ]; then
-  sc_step "DRY-RUN AWS calls that --execute would make, in order (none was made):"
-  sc_note "sts get-caller-identity                       (read; must equal $account)"
-  if [ -n "$cluster_id" ]; then
-    sc_note "emr describe-cluster --cluster-id $cluster_id (read)"
+if [ "$pipeline" = hadoop ]; then
+  sc_step "ARTIFACTS"
+  jar_sha='<missing>'
+  if [ -f "$jar" ]; then
+    jar_sha="$(sc_sha256 "$jar")"
   else
-    sc_note "emr list-clusters --active, name=$cluster_name (read; exactly one match)"
+    [ "$execute" = 0 ] || sc_die "HADOOP_JAR not found: $jar (build it with 'sbt hadoop/assembly')"
+    sc_warn "HADOOP_JAR not found: $jar (build it with 'sbt hadoop/assembly')"
   fi
-  sc_note "emr describe-cluster, get-auto-termination-policy, list-instance-groups,"
-  sc_note "    get-managed-scaling-policy, list-steps --step-states PENDING RUNNING (read; bounds)"
-  sc_note "s3api head-object, then s3 cp only for missing keys: jar, conf, ${#SC_IN_KIND[@]} inputs (write)"
-  sc_note "s3 ls pipeline summary (read; a completed run is not resubmitted)"
-  sc_note "emr add-steps --steps file://steps.json (3 steps; write)"
-  sc_note "emr describe-step every ${poll_seconds}s until terminal or ${wall_minutes} min (read)"
-  sc_note "emr cancel-steps for unfinished steps at the deadline or on interrupt (write)"
-  sc_note "s3 cp run reports and step logs into the evidence directory (read)"
-  sc_step "DRY-RUN steps.json"
-  sed 's/^/    /' "$work/steps.json"
-  sc_step "DONE mode=dry-run aws_calls=0"
-  exit 0
+  conf_sha="$(sc_sha256 "$conf_xml")"
+  jar_name="$(basename "$jar")"
+  conf_name="$(basename "$conf_xml")"
+  jar_s3="$artifacts_uri/hadoop/git=${SC_GIT_SHA:0:12}/jar-sha256=$jar_sha/$jar_name"
+  conf_s3="$artifacts_uri/hadoop/conf-sha256=$conf_sha/$conf_name"
+  sc_note "jar:  $jar (sha256 $jar_sha)"
+  sc_note "      -> $jar_s3"
+  sc_note "conf: $conf_xml (sha256 $conf_sha)"
+  sc_note "      -> $conf_s3"
+
+  # ---------------------------------------------------------------- inputs
+  sc_step "INPUTS root=$input_root"
+  sc_collect_inputs "$scope" "$input_root" "$(sc_cfg MAX_INPUT_BYTES)"
+  sc_write_manifest "$work/input-manifest.txt"
+  input_digest="sha256:$(sc_sha256 "$work/input-manifest.txt")"
+  config_digest="sha256:$conf_sha"
+  input_s3() { printf '%s/%s/sha256=%s/%s' "$raw_uri" "${SC_IN_KIND[$1]}" "${SC_IN_SHA[$1]}" "$(basename "${SC_IN_REL[$1]}")"; }
+  for i in "${!SC_IN_KIND[@]}"; do
+    sc_note "$(printf '%-16s %10s B  %s' "${SC_IN_KIND[$i]}" "${SC_IN_BYTES[$i]}" "${SC_IN_REL[$i]}")"
+    sc_note "                 -> $(input_s3 "$i")"
+  done
+  sc_note "total: $SC_IN_TOTAL_BYTES bytes in ${#SC_IN_KIND[@]} files (bound $(sc_cfg MAX_INPUT_BYTES))"
+  sc_note "input digest:  $input_digest"
+  sc_note "config digest: $config_digest"
+
+  # ---------------------------------------------------------------- run ID
+  sc_step "RUN-ID"
+  nonce=''
+  if [ -n "$run_id_arg" ]; then
+    sc_match --run-id "$run_id_arg" "$SC_RUN_ID_RE" "run:v1:<64 hex>"
+    run_id="$run_id_arg"
+    sc_note "resuming run $run_id (finished jobs are reused by HadoopPipeline)"
+  else
+    nonce="$(sc_nonce)"
+    if [ -f "$jar" ] && sc_compute_run_id "$jar" "$RUN_STAGE" "$code_version" "$input_digest" "$config_digest" "$nonce"; then
+      run_id="$SC_RUN_ID"
+      sc_note "fingerprint: $SC_RUN_FINGERPRINT"
+    else
+      [ "$execute" = 0 ] || sc_die "could not compute the run ID with RunIdTool from $jar (needs java and a current 'sbt hadoop/assembly')"
+      sc_warn "RunIdTool unavailable (java missing or $jar predates RunIdTool); the dry run uses a placeholder run ID"
+      run_id="run:v1:$(printf '0%.0s' {1..64})"
+    fi
+  fi
+  token="$(sc_run_token "$run_id")"
+  sc_note "run ID: $run_id"
+  sc_note "token:  $token"
+  sc_note "stage:  $RUN_STAGE  nonce: ${nonce:-<resumed>}"
+
+  # ---------------------------------------------------------------- plan the steps
+  sc_step "PLAN"
+  remote_dir="/home/hadoop/scholarchain/$token"
+  remote_jar="$remote_dir/$jar_name"
+  remote_conf="$remote_dir/$conf_name"
+  sc_pipeline_defines "$scope" "$run_id" "$output_uri" input_s3
+  pipeline_args=(
+    timeout --kill-after=60s "$((step_minutes * 60))s"
+    hadoop jar "$remote_jar" "$PIPELINE_CLASS" -conf "$remote_conf" "${SC_DEFINES[@]}"
+  )
+  short="${token:7:12}"
+  {
+    printf '[\n'
+    step_json "scholarchain $short 1/3 fetch-jar" aws s3 cp --only-show-errors "$jar_s3" "$remote_jar"
+    printf ',\n'
+    step_json "scholarchain $short 2/3 fetch-conf" aws s3 cp --only-show-errors "$conf_s3" "$remote_conf"
+    printf ',\n'
+    step_json "scholarchain $short 3/3 hadoop-pipeline-$scope" "${pipeline_args[@]}"
+    printf '\n]\n'
+  } > "$work/steps.json"
+
+  sc_note "steps (command-runner.jar, ActionOnFailure=CANCEL_AND_WAIT):"
+  sc_note "  1/3 aws s3 cp $jar_s3 $remote_jar"
+  sc_note "  2/3 aws s3 cp $conf_s3 $remote_conf"
+  sc_note "  3/3 ${pipeline_args[*]:0:9}"
+  for ((i = 9; i < ${#pipeline_args[@]}; i += 2)); do
+    sc_note "        ${pipeline_args[$i]} ${pipeline_args[$((i + 1))]}"
+  done
+  sc_note "outputs: $output_uri/<job>/snapshot=$(sc_cfg SNAPSHOT)/run_id=$token/"
+  sc_note "summary: $output_uri/pipeline/snapshot=$(sc_cfg SNAPSHOT)/run_id=$token/_reports/pipeline.json"
+  sc_note "evidence: $evidence_root/$token/attempt-<UTC time>/"
+
+  stage_src=("$jar" "$conf_xml")
+  stage_dst=("$jar_s3" "$conf_s3")
+  for i in "${!SC_IN_KIND[@]}"; do stage_src+=("${SC_IN_ABS[$i]}"); stage_dst+=("$(input_s3 "$i")"); done
+
+  if [ "$execute" = 0 ]; then
+    sc_step "DRY-RUN AWS calls that --execute would make, in order (none was made):"
+    sc_note "sts get-caller-identity                       (read; must equal $account)"
+    if [ -n "$cluster_id" ]; then
+      sc_note "emr describe-cluster --cluster-id $cluster_id (read)"
+    else
+      sc_note "emr list-clusters --active, name=$cluster_name (read; exactly one match)"
+    fi
+    sc_note "emr describe-cluster, get-auto-termination-policy, list-instance-groups,"
+    sc_note "    get-managed-scaling-policy, list-steps --step-states PENDING RUNNING (read; bounds)"
+    sc_note "s3api head-object, then s3 cp only for missing keys: jar, conf, ${#SC_IN_KIND[@]} inputs (write)"
+    sc_note "s3 ls pipeline summary (read; a completed run is not resubmitted)"
+    sc_note "emr add-steps --steps file://steps.json (3 steps; write)"
+    sc_note "emr describe-step every ${poll_seconds}s until terminal or ${wall_minutes} min (read)"
+    sc_note "emr cancel-steps for unfinished steps at the deadline or on interrupt (write)"
+    sc_note "s3 cp run reports and step logs into the evidence directory (read)"
+    sc_step "DRY-RUN steps.json"
+    sed 's/^/    /' "$work/steps.json"
+    sc_step "DONE mode=dry-run aws_calls=0"
+    exit 0
+  fi
+else
+  # ================================================================ Spark collaboration pipeline
+  sc_step "ARTIFACTS"
+  jar_sha='<missing>'
+  if [ -f "$jar" ]; then
+    jar_sha="$(sc_sha256 "$jar")"
+  else
+    [ "$execute" = 0 ] || sc_die "SPARK_JAR not found: $jar (build it with 'sbt sparkAnalytics/assembly')"
+    sc_warn "SPARK_JAR not found: $jar (build it with 'sbt sparkAnalytics/assembly')"
+  fi
+  conf_sha="$(sc_sha256 "$job_conf")"
+  jar_name="$(basename "$jar")"
+  conf_name="$(basename "$job_conf")"
+  jar_s3="$artifacts_uri/spark/git=${SC_GIT_SHA:0:12}/jar-sha256=$jar_sha/$jar_name"
+  conf_s3="$artifacts_uri/spark/conf-sha256=$conf_sha/$conf_name"
+  sc_note "jar:        $jar (sha256 $jar_sha)"
+  sc_note "            -> $jar_s3"
+  sc_note "job config: $job_conf (sha256 $conf_sha)"
+  sc_note "            -> $conf_s3"
+
+  sc_step "JOB-CONFIG $job_conf"
+  sc_check_spark_job_config "$job_conf" "$execute"
+
+  # ---------------------------------------------------------------- inputs
+  sc_step "INPUTS"
+  sc_note "hadoop export:   $export_root"
+  sc_collect_tree hadoop-export "$export_root" "$execute" file:_reports/export-manifest.json \
+    dir:export/works dir:export/author-mentions dir:export/author-paper dir:export/pair-candidates \
+    dir:export/venues dir:export/topics dir:export/institutions
+  sc_note "er decisions:    $er_root"
+  sc_collect_tree er-decisions "$er_root" "$execute" file:_reports/summary.json \
+    dir:decisions/kind=mention optdir:adjudicated-decisions/kind=mention
+  sc_note "path benchmarks: $bench_file"
+  bench_name="$(basename "$bench_file")"
+  sc_collect_tree path-benchmarks "$(dirname "$bench_file")" "$execute" "file:$bench_name"
+  if [ "${SC_TREE_PRESENT[path-benchmarks]}" = 1 ]; then
+    bench_pairs="$(grep -c '[^[:space:]]' "$bench_file" || true)"
+    [ "$bench_pairs" -le "$SC_SPARK_MAX_BENCHMARKS" ] ||
+      sc_die "SPARK_PATH_BENCHMARKS has $bench_pairs pairs, above scholarchain.spark.paths.max-benchmark-pairs=$SC_SPARK_MAX_BENCHMARKS"
+    sc_note "benchmark pairs: $bench_pairs (bound $SC_SPARK_MAX_BENCHMARKS)"
+  fi
+  [ "${#SC_IN_KIND[@]}" -le "$CEIL_SPARK_INPUT_FILES" ] ||
+    sc_die "inputs are ${#SC_IN_KIND[@]} files, above the ceiling of $CEIL_SPARK_INPUT_FILES"
+  [ "$SC_IN_TOTAL_BYTES" -le "$(sc_cfg MAX_INPUT_BYTES)" ] ||
+    sc_die "inputs total $SC_IN_TOTAL_BYTES bytes, above MAX_INPUT_BYTES=$(sc_cfg MAX_INPUT_BYTES)"
+  sc_write_manifest "$work/input-manifest.txt"
+  input_digest="sha256:$(sc_sha256 "$work/input-manifest.txt")"
+  tree_uri() { printf '%s/spark/%s/tree-sha256=%s' "$raw_uri" "$1" "${SC_TREE_DIGEST[$1]}"; }
+  input_s3() { printf '%s/%s' "$(tree_uri "${SC_IN_KIND[$1]}")" "${SC_IN_REL[$1]}"; }
+  for i in "${!SC_IN_KIND[@]}"; do
+    sc_note "$(printf '%-16s %10s B  %s' "${SC_IN_KIND[$i]}" "${SC_IN_BYTES[$i]}" "${SC_IN_REL[$i]}")"
+    sc_note "                 -> $(input_s3 "$i")"
+  done
+  sc_note "total: $SC_IN_TOTAL_BYTES bytes in ${#SC_IN_KIND[@]} files (bounds $(sc_cfg MAX_INPUT_BYTES) bytes, $CEIL_SPARK_INPUT_FILES files)"
+  sc_note "staging manifest digest: $input_digest"
+
+  # ---------------------------------------------------------------- run ID
+  sc_step "RUN-ID"
+  nonce="$(sc_nonce)"
+  token="spark-$nonce"
+  sc_note "nonce: $nonce"
+  sc_note "run ID: computed by the job, run:v1 from fingerprint($SPARK_STAGE, $code_version,"
+  sc_note "        job input digest over the staged files, digest of the job settings) and the nonce;"
+  sc_note "        the job writes it to _reports/ and --execute reads it back from the new run_id directory"
+  sc_note "handle: $token (remote directory, checkpoint directory, evidence directory)"
+
+  # ---------------------------------------------------------------- plan the steps
+  sc_step "PLAN"
+  remote_dir="/home/hadoop/scholarchain/$token"
+  remote_jar="$remote_dir/$jar_name"
+  remote_conf="$remote_dir/$conf_name"
+  checkpoint_dir="$checkpoint_uri/$token"
+  snap_prefix="$output_uri/$SPARK_OUTPUT_DIR/snapshot=$snapshot"
+  # Client deploy mode: the driver is the step process on the primary node, so 'timeout' and
+  # cancel-steps end the application, and --config is a plain local file for java.io.File.
+  pipeline_args=(
+    timeout --kill-after=60s "$((step_minutes * 60))s"
+    spark-submit --deploy-mode client --class "$SPARK_CLASS" --name "scholarchain-$token"
+    --driver-memory "$drv_mem" --executor-memory "$exe_mem" --executor-cores "$exe_cores"
+    --conf spark.dynamicAllocation.enabled=true
+    --conf "spark.dynamicAllocation.maxExecutors=$max_exec"
+    --conf spark.yarn.maxAppAttempts=1
+    --conf spark.cleaner.referenceTracking.cleanCheckpoints=true
+    "$remote_jar"
+    --config "$remote_conf"
+    --hadoop-export "$(tree_uri hadoop-export)"
+    --er-decisions "$(tree_uri er-decisions)"
+    --output-root "$output_uri"
+    --checkpoint-dir "$checkpoint_dir"
+    --path-benchmarks "$(tree_uri path-benchmarks)/$bench_name"
+    --nonce "$nonce"
+    --code-version "$code_version"
+    --snapshot "$snapshot"
+  )
+  short="${nonce:0:12}"
+  {
+    printf '[\n'
+    step_json "scholarchain $short 1/3 fetch-jar" aws s3 cp --only-show-errors "$jar_s3" "$remote_jar"
+    printf ',\n'
+    step_json "scholarchain $short 2/3 fetch-job-config" aws s3 cp --only-show-errors "$conf_s3" "$remote_conf"
+    printf ',\n'
+    step_json "scholarchain $short 3/3 spark-collaboration" "${pipeline_args[@]}"
+    printf '\n]\n'
+  } > "$work/steps.json"
+
+  sc_note "steps (command-runner.jar, ActionOnFailure=CANCEL_AND_WAIT):"
+  sc_note "  1/3 aws s3 cp $jar_s3 $remote_jar"
+  sc_note "  2/3 aws s3 cp $conf_s3 $remote_conf"
+  sc_note "  3/3 ${pipeline_args[*]:0:4}"
+  i=4
+  while [ "$i" -lt "${#pipeline_args[@]}" ]; do
+    a="${pipeline_args[$i]}"
+    if [[ "$a" == --* ]] && [ $((i + 1)) -lt "${#pipeline_args[@]}" ] && [[ "${pipeline_args[$((i + 1))]}" != --* ]]; then
+      sc_note "        $a ${pipeline_args[$((i + 1))]}"
+      i=$((i + 2))
+    else
+      sc_note "        $a"
+      i=$((i + 1))
+    fi
+  done
+  sc_note "outputs: $snap_prefix/run_id=<run token from the job>/<table>/window=YYYY-YYYY/ and _reports/"
+  sc_note "checkpoints: $checkpoint_dir (HDFS on the cluster; cleaned as references are released)"
+  sc_note "evidence: $evidence_root/$token/attempt-<UTC time>/"
+
+  stage_src=("$jar" "$job_conf")
+  stage_dst=("$jar_s3" "$conf_s3")
+  for i in "${!SC_IN_KIND[@]}"; do stage_src+=("${SC_IN_ABS[$i]}"); stage_dst+=("$(input_s3 "$i")"); done
+
+  if [ "$execute" = 0 ]; then
+    sc_step "DRY-RUN AWS calls that --execute would make, in order (none was made):"
+    sc_note "sts get-caller-identity                       (read; must equal $account)"
+    if [ -n "$cluster_id" ]; then
+      sc_note "emr describe-cluster --cluster-id $cluster_id (read)"
+    else
+      sc_note "emr list-clusters --active, name=$cluster_name (read; exactly one match)"
+    fi
+    sc_note "emr describe-cluster, get-auto-termination-policy, list-instance-groups,"
+    sc_note "    get-managed-scaling-policy, list-steps --step-states PENDING RUNNING (read; bounds)"
+    sc_note "s3api head-object, then s3 cp only for missing keys: jar, job config, ${#SC_IN_KIND[@]} inputs (write)"
+    sc_note "s3 ls $snap_prefix/ (read; existing run directories)"
+    sc_note "emr add-steps --steps file://steps.json (3 steps; write)"
+    sc_note "emr describe-step every ${poll_seconds}s until terminal or ${wall_minutes} min (read)"
+    sc_note "emr cancel-steps for unfinished steps at the deadline or on interrupt (write)"
+    sc_note "s3 ls $snap_prefix/ (read; the one new run_id directory is this run)"
+    sc_note "s3 cp the new run's _reports/ and the step logs into the evidence directory (read)"
+    sc_step "DRY-RUN steps.json"
+    sed 's/^/    /' "$work/steps.json"
+    sc_step "DONE mode=dry-run pipeline=spark aws_calls=0"
+    exit 0
+  fi
 fi
 
 # ================================================================== execute
@@ -330,6 +567,7 @@ evidence="$evidence_root/$token/attempt-$stamp"
 mkdir -p -- "$evidence/steps" "$evidence/reports" "$evidence/step-logs"
 cp -- "$work/input-manifest.txt" "$work/steps.json" "$evidence/"
 cp -- "$config" "$evidence/run-config.conf"
+[ "$pipeline" = hadoop ] || cp -- "$job_conf" "$evidence/job-config.conf"
 sc_step "EVIDENCE $evidence"
 
 sc_step "AWS-IDENTITY"
@@ -391,15 +629,29 @@ stage() {
   awsc s3 cp --only-show-errors "$src" "$dst" >/dev/null
   sc_note "uploaded $dst"
 }
-stage "$jar" "$jar_s3"
-stage "$conf_xml" "$conf_s3"
-for i in "${!SC_IN_KIND[@]}"; do stage "${SC_IN_ABS[$i]}" "$(input_s3 "$i")"; done
+for i in "${!stage_src[@]}"; do stage "${stage_src[$i]}" "${stage_dst[$i]}"; done
 
-summary_uri="$output_uri/pipeline/snapshot=$(sc_cfg SNAPSHOT)/run_id=$token/_reports/pipeline.json"
+# Spark: the run_id directories of this snapshot before submission; the one new directory after
+# the step is this run (the cluster had no pending or running step, and the nonce is fresh).
+list_spark_runs() {
+  { awsc s3 ls "$snap_prefix/" 2>/dev/null || true; } |
+    awk '$1 == "PRE" { print $2 }' | sed -n 's#^\(run_id=run-v1-[0-9a-f]\{64\}\)/$#\1#p' | LC_ALL=C sort
+}
+
+summary_uri=''
 step_ids=()
 timed_out=0
 interrupted=0
-if awsc s3 ls "$summary_uri" >/dev/null 2>&1; then
+already_complete=0
+if [ "$pipeline" = hadoop ]; then
+  summary_uri="$output_uri/pipeline/snapshot=$(sc_cfg SNAPSHOT)/run_id=$token/_reports/pipeline.json"
+  if awsc s3 ls "$summary_uri" >/dev/null 2>&1; then already_complete=1; fi
+else
+  list_spark_runs > "$evidence/runs-before.txt"
+  sc_note "existing run directories under $snap_prefix/: $(wc -l < "$evidence/runs-before.txt" | tr -d ' ')"
+fi
+
+if [ "$already_complete" = 1 ]; then
   sc_step "SUBMIT skipped: $summary_uri exists (run already complete)"
 else
   sc_step "SUBMIT"
@@ -447,9 +699,27 @@ for id in "${step_ids[@]}"; do
   awsc emr describe-step --cluster-id "$cluster_id" --step-id "$id" --output json > "$evidence/steps/$id.json" ||
     sc_warn "describe-step $id failed"
 done
-awsc s3 cp --only-show-errors --recursive "$output_uri/" "$evidence/reports/" \
-  --exclude '*' --include "*/snapshot=$(sc_cfg SNAPSHOT)/run_id=$token/_reports/*" ||
-  sc_warn "report copy failed"
+spark_run_dir=''
+spark_run_id='unknown'
+if [ "$pipeline" = hadoop ]; then
+  awsc s3 cp --only-show-errors --recursive "$output_uri/" "$evidence/reports/" \
+    --exclude '*' --include "*/snapshot=$(sc_cfg SNAPSHOT)/run_id=$token/_reports/*" ||
+    sc_warn "report copy failed"
+else
+  list_spark_runs > "$evidence/runs-after.txt"
+  new_runs="$(LC_ALL=C comm -13 "$evidence/runs-before.txt" "$evidence/runs-after.txt")"
+  printf '%s\n' "$new_runs" | sed '/^$/d' > "$evidence/runs-new.txt"
+  new_count="$(wc -l < "$evidence/runs-new.txt" | tr -d ' ')"
+  if [ "$new_count" = 1 ]; then
+    spark_run_dir="$snap_prefix/$(cat "$evidence/runs-new.txt")"
+    spark_run_id="$(sed 's/^run_id=run-v1-/run:v1:/' "$evidence/runs-new.txt")"
+    sc_note "run directory $spark_run_dir"
+    awsc s3 cp --only-show-errors --recursive "$spark_run_dir/_reports/" "$evidence/reports/" ||
+      sc_warn "report copy failed"
+  else
+    sc_warn "found $new_count new run directories under $snap_prefix/ (expected 1; see runs-new.txt); reports not copied"
+  fi
+fi
 log_base="${c_log_uri/#s3n:\/\//s3://}"
 log_base="${log_base%/}"
 for id in "${step_ids[@]}"; do
@@ -463,18 +733,37 @@ final_state='SKIPPED-ALREADY-COMPLETE'
 if [ "${#step_ids[@]}" -eq 3 ]; then
   final_state="$(awsc emr describe-step --cluster-id "$cluster_id" --step-id "${step_ids[2]}" --query 'Step.Status.State' --output text || echo UNKNOWN)"
 fi
-{
-  printf 'schema=scholarchain-emr-smoke-run-v1\n'
-  printf 'runId=%s\nrunToken=%s\nstage=%s\nnonce=%s\n' "$run_id" "$token" "$RUN_STAGE" "${nonce:-resumed}"
-  printf 'snapshot=%s\nscope=%s\nsample=%s\n' "$(sc_cfg SNAPSHOT)" "$scope" "$(sc_cfg SAMPLE_LABEL)"
-  printf 'gitSha=%s\ncodeVersion=%s\njarSha256=%s\nconfSha256=%s\nconfigFileSha256=%s\n' \
-    "$SC_GIT_SHA" "$code_version" "$jar_sha" "$conf_sha" "$config_sha"
-  printf 'inputDigest=%s\nconfigDigest=%s\ninputBytes=%s\n' "$input_digest" "$config_digest" "$SC_IN_TOTAL_BYTES"
-  printf 'region=%s\naccount=%s\nclusterId=%s\nrelease=%s\ninstances=%s\n' "$region" "$account" "$cluster_id" "$c_release" "$instances"
-  printf 'stepIds=%s\npipelineStepState=%s\ntimedOut=%s\ninterrupted=%s\ncostEstimateUsd=%s\n' \
-    "${step_ids[*]:-}" "$final_state" "$timed_out" "$interrupted" "$estimate"
-  printf 'outputRoot=%s\nsummary=%s\nreportsCollected=%s\n' "$output_uri" "$summary_uri" "$report_count"
-} > "$evidence/run-summary.txt"
+if [ "$pipeline" = hadoop ]; then
+  {
+    printf 'schema=scholarchain-emr-smoke-run-v1\n'
+    printf 'runId=%s\nrunToken=%s\nstage=%s\nnonce=%s\n' "$run_id" "$token" "$RUN_STAGE" "${nonce:-resumed}"
+    printf 'snapshot=%s\nscope=%s\nsample=%s\n' "$(sc_cfg SNAPSHOT)" "$scope" "$(sc_cfg SAMPLE_LABEL)"
+    printf 'gitSha=%s\ncodeVersion=%s\njarSha256=%s\nconfSha256=%s\nconfigFileSha256=%s\n' \
+      "$SC_GIT_SHA" "$code_version" "$jar_sha" "$conf_sha" "$config_sha"
+    printf 'inputDigest=%s\nconfigDigest=%s\ninputBytes=%s\n' "$input_digest" "$config_digest" "$SC_IN_TOTAL_BYTES"
+    printf 'region=%s\naccount=%s\nclusterId=%s\nrelease=%s\ninstances=%s\n' "$region" "$account" "$cluster_id" "$c_release" "$instances"
+    printf 'stepIds=%s\npipelineStepState=%s\ntimedOut=%s\ninterrupted=%s\ncostEstimateUsd=%s\n' \
+      "${step_ids[*]:-}" "$final_state" "$timed_out" "$interrupted" "$estimate"
+    printf 'outputRoot=%s\nsummary=%s\nreportsCollected=%s\n' "$output_uri" "$summary_uri" "$report_count"
+  } > "$evidence/run-summary.txt"
+else
+  {
+    printf 'schema=scholarchain-emr-spark-run-v1\n'
+    printf 'runId=%s\nhandle=%s\nstage=%s\nnonce=%s\n' "$spark_run_id" "$token" "$SPARK_STAGE" "$nonce"
+    printf 'snapshot=%s\nsample=%s\n' "$snapshot" "$(sc_cfg SAMPLE_LABEL)"
+    printf 'gitSha=%s\ncodeVersion=%s\njarSha256=%s\njobConfigSha256=%s\nconfigFileSha256=%s\n' \
+      "$SC_GIT_SHA" "$code_version" "$jar_sha" "$conf_sha" "$config_sha"
+    printf 'stagingManifestDigest=%s\ninputBytes=%s\ninputFiles=%s\n' "$input_digest" "$SC_IN_TOTAL_BYTES" "${#SC_IN_KIND[@]}"
+    printf 'hadoopExportTree=%s\nerDecisionsTree=%s\npathBenchmarksTree=%s\n' \
+      "${SC_TREE_DIGEST[hadoop-export]}" "${SC_TREE_DIGEST[er-decisions]}" "${SC_TREE_DIGEST[path-benchmarks]}"
+    printf 'region=%s\naccount=%s\nclusterId=%s\nrelease=%s\ninstances=%s\n' "$region" "$account" "$cluster_id" "$c_release" "$instances"
+    printf 'driverMemory=%s\nexecutorMemory=%s\nexecutorCores=%s\nmaxExecutors=%s\ncheckpointDir=%s\n' \
+      "$drv_mem" "$exe_mem" "$exe_cores" "$max_exec" "$checkpoint_dir"
+    printf 'stepIds=%s\npipelineStepState=%s\ntimedOut=%s\ninterrupted=%s\ncostEstimateUsd=%s\n' \
+      "${step_ids[*]:-}" "$final_state" "$timed_out" "$interrupted" "$estimate"
+    printf 'outputRoot=%s\nrunDir=%s\nreportsCollected=%s\n' "$output_uri" "${spark_run_dir:-unknown}" "$report_count"
+  } > "$evidence/run-summary.txt"
+fi
 sc_step "SUMMARY"
 sed 's/^/    /' "$evidence/run-summary.txt"
 
