@@ -259,6 +259,7 @@ object SortedKeyCodecs {
 
   implicit val stringMapRw: ReadWriter[Map[String, String]] = sortedKeyMap[String]
   implicit val doubleMapRw: ReadWriter[Map[String, Double]] = sortedKeyMap[Double]
+  implicit val longMapRw: ReadWriter[Map[String, Long]] = sortedKeyMap[Long]
 }
 
 /**

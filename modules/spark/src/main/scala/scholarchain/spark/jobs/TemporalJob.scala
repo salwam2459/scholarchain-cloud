@@ -37,6 +37,16 @@ object TemporalJob {
 
   val MetricVersion = "spark-temporal-v1"
 
+  /**
+   * The DynamoDB item sort key column of `researcher-temporal-changes`: `<comparisonId>#<window>`
+   * (for example `2001-2002>2003-2004#2003-2004`). The table's unique key is (comparisonId,
+   * researcherId, window); a DynamoDB item key has two parts, so the item key is (researcherId,
+   * comparisonWindowKey). Comparison IDs and window labels never contain `#`, so the column is an
+   * injective encoding of (comparisonId, window) and the item key is unique over the whole table.
+   */
+  val ItemSortKey = "comparisonWindowKey"
+  val ItemKeySeparator = "#"
+
   val Metrics: Vector[String] = Vector(
     "publicationCount",
     "distinctCoauthorCount",
@@ -181,6 +191,7 @@ object TemporalJob {
           $"fromWindowStartYear",
           $"fromWindowEndYear",
           $"researcherId",
+          F.concat($"comparisonId", F.lit(ItemKeySeparator), $"windowTo").as(ItemSortKey),
           F.when($"presentFrom" && $"presentTo", F.lit("BOTH"))
             .when($"presentFrom", F.lit("FROM_ONLY"))
             .otherwise(F.lit("TO_ONLY"))

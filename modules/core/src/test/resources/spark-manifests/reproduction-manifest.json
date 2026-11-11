@@ -1,0 +1,121 @@
+{
+  "schemaVersion": "spark-reproduction-manifest-v1",
+  "runId": "run:v1:bdee4a8942762eaa05fc558480e1b9f8694b801ffbc5093d9cd6bc89b809f68a",
+  "attemptNonce": "0123456789abcdef0123456789abcdef",
+  "inputFingerprint": "sha256:2dc0e8622909853d5b64550e06c744809e7c9ff89aeefb374f521c787c59bba8",
+  "stage": "spark.collaboration-pipeline",
+  "mainClass": "scholarchain.spark.jobs.CollaborationPipeline",
+  "codeVersion": "0123456789abcdef0123456789abcdef01234567",
+  "snapshot": "synthetic-2026-11-01",
+  "startedAt": "2026-11-01T10:00:00Z",
+  "sparkVersion": "3.5.6",
+  "scalaVersion": "2.12.18",
+  "master": "local[2]",
+  "arguments": {
+    "config": "/runs/synthetic/spark.conf",
+    "hadoop-export": "/runs/synthetic/hadoop-export",
+    "er-decisions": "/runs/synthetic/er-decisions",
+    "output-root": "/runs/synthetic/output",
+    "checkpoint-dir": "/runs/synthetic/checkpoints",
+    "path-benchmarks": "/runs/synthetic/benchmarks.jsonl",
+    "nonce": "0123456789abcdef0123456789abcdef",
+    "code-version": "0123456789abcdef0123456789abcdef01234567",
+    "snapshot": "synthetic-2026-11-01",
+    "master": null
+  },
+  "config": {
+    "file": "/runs/synthetic/spark.conf",
+    "fileSha256": "sha256:1162d41972b0914641037f17b722a3f593f119136b12805b7fca95d1ac982b7d",
+    "configDigest": "sha256:fe8bf5dc46dc3dbea29513ea894a2d31e35343aa4d08fa9acc235f0a0ee74bd4",
+    "configDigestRule": "SHA-256 of the canonical settings text (settings, one per line)",
+    "environmentOverridesSet": [],
+    "settings": [
+      "windows=2001-2002,2003-2004,2001-2004",
+      "coauthorPolicyVersion=coauthor-v1",
+      "shufflePartitions=4",
+      "outputPartitions=2",
+      "pathsMaxDepth=4",
+      "temporalComparisons=2001-2002>2003-2004"
+    ]
+  },
+  "windows": [
+    "2001-2002",
+    "2003-2004",
+    "2001-2004"
+  ],
+  "inclusionRule": "publication year y in [windowStartYear, windowEndYear], both inclusive; rows without a year belong to no window; overlapping windows each include the row",
+  "temporalComparisons": [
+    "2001-2002>2003-2004"
+  ],
+  "inputs": {
+    "inputManifestDigest": "sha256:9707d7fb7a2d73a5c47ea2d7b0781ecac60ee89bcb022bc43d7b7b71c6bb674c",
+    "inputManifestRule": "SHA-256 of _reports/input-manifest.txt without its final newline: the upstream report hashes, the benchmark file hash, then one line per input data file (path, bytes, sha256)",
+    "exportManifestSha256": "sha256:b9320b539ac34a27320d832cba4ccec74f84d0c98288dc85b2ecfbdc65da74ab",
+    "erSummarySha256": "sha256:25f6145e979a2f41a6208a68d9fc09b8e29db5bab26b448f181fa3bcc1f5f2eb",
+    "pathBenchmarks": {
+      "file": "/runs/synthetic/benchmarks.jsonl",
+      "sha256": "sha256:9084dd6bad5786db0e19adb9f6197072485cad1750290072a9c886a6215284c8",
+      "pairs": 3
+    },
+    "upstreamRuns": {
+      "hadoopRunId": "run:v1:900af787bf715c55d504fc7f6514ccbb47aaf8873682f8985563aaaa9938badf",
+      "erRunId": "run:v1:acccf4e83f03e1dda9ebbe11c6622b74781a80f9b097d6e4b7503bfc540dc469"
+    },
+    "fileCount": 3,
+    "files": [
+      "export/works/source=dblp/part-r-00000.gz 1200 sha256:d4aee1f124c5e64e51df91cd6a8611747c0ea04dae609ee174003cda6fb74334",
+      "export/author-mentions/source=dblp/part-r-00000.gz 3400 sha256:4c2708d3940cf3e2f0d882bb66a63d5f2558a666869d015bac67bf3c056c7bdd",
+      "decisions/kind=mention/part-00000.json.gz 560 sha256:213c7b80e9e670ae29e306a1eab7970553a1bef6e349aae4f0ed8cf3740f666c"
+    ]
+  },
+  "spark": {
+    "shufflePartitions": 4,
+    "outputPartitions": 2,
+    "adaptiveExecution": "true",
+    "checkpointDir": "/runs/synthetic/checkpoints"
+  },
+  "outputs": {
+    "tables": [
+      "researchers",
+      "works",
+      "authored",
+      "preserved-mentions",
+      "venues",
+      "topics",
+      "institutions",
+      "coauthor-edges",
+      "coauthor-edge-support",
+      "dropped-self-pairs",
+      "researcher-collaboration-stats",
+      "researcher-components",
+      "components",
+      "researcher-communities",
+      "communities",
+      "cross-community-edges",
+      "researcher-bridge-metrics",
+      "researcher-coreness",
+      "path-queries",
+      "path-evidence",
+      "path-length-estimates",
+      "researcher-temporal-changes",
+      "integrity-violations",
+      "semantic-summaries"
+    ],
+    "loadManifests": [
+      "_reports/load-manifests/dynamodb.json",
+      "_reports/load-manifests/neptune.json",
+      "_reports/load-manifests/s3.json",
+      "_reports/load-manifests/s3-vectors.json"
+    ],
+    "reports": [
+      "_reports/run-manifest.json",
+      "_reports/summary.json",
+      "_reports/input-manifest.txt",
+      "_reports/settings.txt",
+      "_reports/plans/",
+      "_reports/identity-violations/",
+      "_reports/input-rejects/"
+    ]
+  },
+  "rerun": "Run mainClass with the same arguments and a new --nonce (a run directory is never overwritten). Identical inputs, config, and code version give the same inputFingerprint, a new runId, and identical table contents apart from provenance.runId."
+}

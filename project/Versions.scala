@@ -34,6 +34,10 @@ object Versions {
   val logback = "1.5.18" // logging backend, Runtime scope only
   val typesafeConfig = "1.4.3" // HOCON configuration loader (plain Java); core, both Scala builds
 
+  // ---- AWS SDK for Java v2 (storage only). One release for every software.amazon.awssdk artifact
+  // (s3, dynamodb, neptunedata, s3vectors, url-connection-client); they must stay identical.
+  val awsSdkV2 = "2.57.11"
+
   // ---- Runtime-supplied platforms (Provided scope)
   // One Hadoop release for every Hadoop artifact: hadoop-client-api and hadoop-client-runtime
   // (Provided) and hadoop-client-minicluster (Test, MiniDFSCluster and MiniYARNCluster/MiniMRYarn
@@ -63,6 +67,7 @@ object Versions {
     "slf4j" -> slf4j,
     "logback" -> logback,
     "typesafeConfig" -> typesafeConfig,
+    "awsSdkV2" -> awsSdkV2,
     "hadoop" -> hadoop,
     "spark" -> spark,
     "javaRuntimeImage" -> javaRuntimeImage

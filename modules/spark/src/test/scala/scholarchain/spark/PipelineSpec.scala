@@ -629,7 +629,7 @@ class PipelineSpec extends AnyFunSuite with BeforeAndAfterAll {
     val targets = Seq("neptune", "dynamodb", "s3-vectors", "s3")
     val ms = targets.map(t => t -> readJson(s"_reports/load-manifests/$t.json")).toMap
     targets.foreach { t =>
-      assert(ms(t)("target").str == t && ms(t)("schemaVersion").str == "spark-load-manifest-v1")
+      assert(ms(t)("target").str == t && ms(t)("schemaVersion").str == "spark-load-manifest-v2")
       assert(firstRun.endsWith(ms(t)("runId").str.replace(':', '-')))
     }
     val objects = ms("s3")("objects").arr
@@ -686,6 +686,289 @@ class PipelineSpec extends AnyFunSuite with BeforeAndAfterAll {
     assert(
       ms("neptune")("edges").arr.map(_("edgeType").str).toSet ==
         Set("AUTHORED", "COAUTHORED_WITH", "PUBLISHED_IN")
+    )
+  }
+
+  private val manifestTargets = Seq("neptune", "dynamodb", "s3-vectors", "s3")
+
+  private def manifestTables(m: ujson.Value): Seq[ujson.Value] =
+    Seq("nodes", "edges", "nodeProperties", "items", "vectors", "objects")
+      .flatMap(g => m.obj.get(g).toSeq.flatMap(_.arr))
+
+  test("job 11: every load manifest decodes and validates as a core v2 LoadManifest") {
+    SparkTestSupport.requireSparkRuntime(this)
+    manifestTargets.foreach { t =>
+      val text = new String(
+        Files.readAllBytes(
+          java.nio.file.Paths.get(firstRun, "_reports", "load-manifests", s"$t.json")
+        ),
+        StandardCharsets.UTF_8
+      )
+      val m = Wire.decode[LoadManifest](text).fold(e => fail(s"$t: $e"), x => x)
+      assert(m.schemaVersion == SchemaVersions.LoadManifestV2 && m.target.wire == t)
+      assert(m.tables.nonEmpty && m.tables.forall(_.jsonLines.isDefined), t)
+      // The core writer gives back exactly what Spark wrote (field names, order, and values).
+      assert(ujson.write(ujson.read(Wire.encode(m))) == ujson.write(ujson.read(text)), t)
+    }
+    // A table named in several groups and manifests carries one identical description.
+    val all =
+      manifestTargets.flatMap(t => manifestTables(readJson(s"_reports/load-manifests/$t.json")))
+    val tableFields = Set(
+      "table",
+      "path",
+      "format",
+      "partitionColumn",
+      "keyColumns",
+      "uniqueKey",
+      "rows",
+      "rowsByWindow",
+      "duplicateKeys",
+      "columns",
+      "fileCount",
+      "bytes",
+      "checksum",
+      "files",
+      "jsonLines"
+    )
+    all.groupBy(_("table").str).foreach { case (name, es) =>
+      val described =
+        es.map(e => ujson.write(ujson.Obj.from(e.obj.filter(kv => tableFields(kv._1)))))
+      assert(described.distinct.size == 1, name)
+      // jsonLines is the last table field (after files, before the mapping's own fields).
+      val keys = es.head.obj.keys.toVector
+      assert(keys.indexOf("jsonLines") == keys.indexOf("files") + 1, name)
+    }
+  }
+
+  test("job 11: DynamoDB item keys are unique over the whole table, across all windows") {
+    SparkTestSupport.requireSparkRuntime(this)
+    import org.apache.spark.sql.{functions => F}
+    val items = readJson("_reports/load-manifests/dynamodb.json")("items").arr
+    val keys =
+      items.map(i => i("table").str -> (i("partitionKeyColumn").str, i("sortKeyColumn").str)).toMap
+    assert(keys("path-queries") == ("queryId" -> "window"))
+    assert(keys("path-evidence") == ("hopId" -> "window"))
+    assert(keys("researcher-temporal-changes") == ("researcherId" -> "comparisonWindowKey"))
+    items.foreach { i =>
+      val t = i("table").str
+      val (pk, sk) = keys(t)
+      val df = table(t)
+      val rows = df.count()
+      // Independently: distinct item keys over all windows equal rows, and equal the distinct
+      // declared keys plus window (the item key loses nothing of the declared key).
+      val distinctItems = df.select(pk, sk).distinct().count()
+      val declared = i("keyColumns").arr.map(_.str).toSeq :+ "window"
+      assert(distinctItems == rows, t)
+      assert(df.select(declared.distinct.map(F.col): _*).distinct().count() == rows, t)
+      assert(i("duplicateItemKeys").num == 0, t)
+      assert(df.where(F.col(pk).isNull || F.col(sk).isNull).count() == 0, t)
+    }
+    // Some item keys repeat their partition key across windows: only the sort key separates them.
+    val stats = table("researcher-collaboration-stats")
+    assert(stats.select("researcherId").distinct().count() < stats.count())
+    val temporal = table("researcher-temporal-changes").collect().toSeq
+    assert(temporal.nonEmpty)
+    temporal.foreach { r =>
+      assert(
+        r.getAs[String]("comparisonWindowKey") ==
+          s"${r.getAs[String]("comparisonId")}#${r.getAs[String]("window")}"
+      )
+    }
+    val e = readJson("_reports/summary.json")("export")("dynamoDbItemKeys")
+    assert(e.obj.size == items.size && e.obj.values.forall(_("duplicateItemKeys").num == 0))
+  }
+
+  test("job 11: item-key duplicates are counted over all windows, not per window") {
+    SparkTestSupport.requireSparkRuntime(this)
+    val spark = SparkTestSupport.spark
+    import spark.implicits._
+    // r1 has one row in each of two windows; (comparisonId, researcherId) repeats across windows.
+    val df = Seq(("2001-2002", "r1", "c1"), ("2003-2004", "r1", "c1"), ("2003-2004", "r2", "c1"))
+      .toDF("window", "researcherId", "comparisonId")
+    assert(jobs.ExportJob.itemKeyDuplicates(df, "researcherId", "window") == 0L)
+    assert(jobs.ExportJob.itemKeyDuplicates(df, "researcherId", "comparisonId") == 1L)
+  }
+
+  test("job 11: a JSON Lines copy writes nulls explicitly, also inside structs and arrays") {
+    SparkTestSupport.requireSparkRuntime(this)
+    val spark = SparkTestSupport.spark
+    import org.apache.spark.sql.{functions => F}
+    val dir = Files.createTempDirectory(root, "jsonl-unit")
+    val df = spark
+      .range(3)
+      .select(
+        F.when(F.col("id") < 2, F.lit("2001-2002")).otherwise(F.lit("2003-2004")).as("window"),
+        F.concat(F.lit("k"), F.col("id").cast("string")).as("key"),
+        F.when(F.col("id") === 1, F.lit(null).cast("string")).otherwise(F.lit("x")).as("text"),
+        F.struct(
+          F.col("id").as("n"),
+          F.when(F.col("id") === 0, F.lit(null).cast("string")).otherwise(F.lit("y")).as("s")
+        ).as("nested"),
+        F.array(F.lit("a"), F.lit(null).cast("string")).as("list")
+      )
+    val d = jobs.ExportJob.writeJsonLines(
+      spark,
+      dir.toString,
+      "unit",
+      df,
+      Seq("key"),
+      Map("2001-2002" -> 2L, "2003-2004" -> 1L),
+      2
+    )
+    assert(d.path == "jsonl/unit" && d.rows == 3L)
+    assert(d.files.map(_.path).forall(_.startsWith("jsonl/unit/window=")))
+    assert(d.files.exists(_.path.startsWith("jsonl/unit/window=2003-2004/")))
+    val rows = d.files
+      .flatMap(f =>
+        // A file of an empty write task holds no line (zero rows is valid JSON Lines).
+        new String(Files.readAllBytes(dir.resolve(f.path)), StandardCharsets.UTF_8)
+          .split("\n")
+          .filter(_.nonEmpty)
+      )
+      .map(ujson.read(_))
+      .map(r => r("key").str -> r)
+      .toMap
+    assert(rows.keySet == Set("k0", "k1", "k2"))
+    assert(rows("k1")("text") == ujson.Null)
+    assert(rows("k0")("nested") == ujson.Obj("n" -> 0, "s" -> ujson.Null))
+    assert(rows("k2")("list") == ujson.Arr("a", ujson.Null))
+    assert(rows("k2")("window").str == "2003-2004" && rows("k0")("window").str == "2001-2002")
+    // A wrong Parquet count fails the copy.
+    val e = intercept[IllegalStateException](
+      jobs.ExportJob
+        .writeJsonLines(spark, dir.toString, "unit2", df, Seq("key"), Map("2001-2002" -> 5L), 2)
+    )
+    assert(e.getMessage.contains("5 Parquet rows"))
+  }
+
+  test("job 11: PUBLISHED_IN names the works policy version column, and it is never null") {
+    SparkTestSupport.requireSparkRuntime(this)
+    import org.apache.spark.sql.{functions => F}
+    val m = readJson("_reports/load-manifests/neptune.json")
+    val published = m("edges").arr.find(_("edgeType").str == "PUBLISHED_IN").get
+    assert(published("table").str == "works")
+    assert(published("policyVersionColumn").str == "provenance.policyVersion")
+    m("edges").arr.foreach(e => assert(e.obj.contains("policyVersionColumn"), e("edgeType").str))
+    val worksType = published("columns").arr.find(_("name").str == "provenance").get("type").str
+    assert(worksType.contains("policyVersion:string"))
+    val works = table("works").where(published("rowFilter").str)
+    assert(works.count() > 0)
+    // The fixture's WorkRecord provenance policy version is "p", copied unchanged.
+    assert(
+      works
+        .select(F.col("provenance.policyVersion"))
+        .distinct()
+        .collect()
+        .map(_.getString(0))
+        .toSeq ==
+        Seq("p")
+    )
+    assert(
+      readJson("_reports/summary.json")("export")("publishedInEdgesWithoutPolicyVersion").num == 0
+    )
+    // The node entry of works carries the same columns as the edge entry.
+    val node = m("nodes").arr.find(_("table").str == "works").get
+    assert(node("columns") == published("columns"))
+  }
+
+  test("job 11: JSON Lines copies hold the Parquet rows per window, with nulls and structs") {
+    SparkTestSupport.requireSparkRuntime(this)
+    val spark = SparkTestSupport.spark
+    val objects = readJson("_reports/load-manifests/s3.json")("objects").arr
+    assert(objects.nonEmpty)
+    var sawNull = false
+    var sawStruct = false
+    objects.foreach { o =>
+      val t = o("table").str
+      val j = o("jsonLines")
+      assert(j("format").str == "jsonl" && j("path").str == s"jsonl/$t", t)
+      assert(j("rows") == o("rows") && j("rowsByWindow") == o("rowsByWindow"), t)
+      val copyRoot = java.nio.file.Paths.get(firstRun, "jsonl", t)
+      val onDisk =
+        if (!Files.isDirectory(copyRoot)) Map.empty[String, Path]
+        else
+          Files
+            .walk(copyRoot)
+            .iterator()
+            .asScala
+            .filter(p => Files.isRegularFile(p) && p.getFileName.toString.startsWith("part-"))
+            .map(p =>
+              java.nio.file.Paths.get(firstRun).relativize(p).toString.replace('\\', '/') -> p
+            )
+            .toMap
+      val listed = j("files").arr.map(_("path").str).toVector
+      assert(listed == listed.sorted && listed.distinct == listed, t)
+      assert(listed.toSet == onDisk.keySet, t)
+      assert(j("fileCount").num == listed.size, t)
+      j("files").arr.foreach { f =>
+        val p = onDisk(f("path").str)
+        assert(f("sha256").str == sha256(p) && f("bytes").num == Files.size(p).toDouble, t)
+        assert(f("path").str.matches(s"jsonl/$t/window=[0-9]{4}-[0-9]{4}/part-[^/]+\\.json"), t)
+      }
+      assert(j("bytes").num == onDisk.values.map(Files.size).sum.toDouble, t)
+      val files =
+        j("files").arr.map(f => ExportFile(f("path").str, f("bytes").num.toLong, f("sha256").str))
+      assert(j("checksum").str == ExportTable.checksumOf(files.toVector), t)
+      val columns = o("columns").arr.map(_("name").str).toVector
+      val windows = o("rowsByWindow").obj.keys.toVector
+      windows.foreach { w =>
+        val inWindow = onDisk.filter(_._1.startsWith(s"jsonl/$t/window=$w/")).values.toVector
+        assert(inWindow.nonEmpty, s"$t $w")
+        val lines = inWindow.flatMap { p =>
+          val bytes = Files.readAllBytes(p)
+          if (bytes.nonEmpty) {
+            assert(!(bytes(0) == 0xef.toByte && bytes(1) == 0xbb.toByte), s"BOM in $p")
+            assert(bytes.last == '\n'.toByte, s"$p does not end with a newline")
+            assert(!bytes.contains('\r'.toByte), s"$p has a carriage return")
+          }
+          new String(bytes, StandardCharsets.UTF_8).split("\n", -1).toVector.dropRight(1)
+        }
+        val fromJson = lines.map(ujson.read(_))
+        fromJson.foreach { r =>
+          assert(r.obj.keys.toVector == columns, s"$t $w")
+          assert(r("window").str == w, s"$t $w")
+          if (r.obj.values.exists(_ == ujson.Null)) sawNull = true
+          if (r.obj.get("provenance").exists(_.isInstanceOf[ujson.Obj])) sawStruct = true
+        }
+        val fromParquet = spark.read
+          .parquet(s"$firstRun/$t")
+          .where(org.apache.spark.sql.functions.col("window") === w)
+          .select(columns.map(org.apache.spark.sql.functions.col): _*)
+          .collect()
+          .toVector
+          .map(r => ujson.read(r.json))
+        assert(fromJson.size == o("rowsByWindow")(w).num.toLong, s"$t $w")
+        assert(
+          fromJson.map(ujson.write(_)).sorted == fromParquet.map(ujson.write(_)).sorted,
+          s"$t $w"
+        )
+      }
+    }
+    assert(sawNull && sawStruct)
+    // Explicit nulls inside a struct: the works' provenance has every field, doi is null.
+    val worksLine = Files
+      .walk(java.nio.file.Paths.get(firstRun, "jsonl", "works"))
+      .iterator()
+      .asScala
+      .filter(p => p.getFileName.toString.startsWith("part-"))
+      .flatMap(p => new String(Files.readAllBytes(p), StandardCharsets.UTF_8).split("\n"))
+      .filter(_.nonEmpty)
+      .map(ujson.read(_))
+      .next()
+    assert(worksLine("doi") == ujson.Null)
+    assert(worksLine("provenance")("policyVersion").str == "p")
+    assert(
+      worksLine("provenance").obj.keys.toVector ==
+        Vector(
+          "schemaVersion",
+          "sourceDataset",
+          "sourceRecordId",
+          "snapshot",
+          "runId",
+          "producer",
+          "policyVersion",
+          "derivedFrom"
+        )
     )
   }
 

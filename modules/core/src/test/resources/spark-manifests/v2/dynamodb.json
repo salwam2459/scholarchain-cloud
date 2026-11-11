@@ -1,0 +1,1722 @@
+{
+  "schemaVersion": "spark-load-manifest-v2",
+  "target": "dynamodb",
+  "runId": "run:v1:f223cc7d27370bfc02482a165fb7808936c87c6d31790d0eadc671b6317a37e0",
+  "snapshot": "dblp-2026-11-05",
+  "stage": "spark.collaboration-pipeline",
+  "codeVersion": "66e39f4ee17aa15bc7b6cbd69dfa0835b173eea2-dirty",
+  "windows": [
+    "1964-1999",
+    "2000-2009",
+    "2010-2019",
+    "2020-2026",
+    "1964-2026"
+  ],
+  "runDirectory": "the directory that holds this _reports folder; table paths are relative to it",
+  "runManifest": "_reports/run-manifest.json",
+  "reproductionManifest": "_reports/reproduction-manifest.json",
+  "note": "Item keys (partition key, sort key) are unique over the whole table, all windows together (duplicateItemKeys = rows - distinct item keys = 0); researcher-temporal-changes uses comparisonWindowKey = <comparisonId>#<window>. Table names, capacity, and indexes belong to the storage stage. Every table also has a JSON Lines copy (field jsonLines: same rows, one object per row with every column including window, explicit nulls) under jsonl/<table>/.",
+  "items": [
+    {
+      "table": "researcher-collaboration-stats",
+      "path": "researcher-collaboration-stats",
+      "format": "parquet",
+      "partitionColumn": "window",
+      "keyColumns": [
+        "researcherId"
+      ],
+      "uniqueKey": true,
+      "rows": 96135,
+      "rowsByWindow": {
+        "1964-1999": 8488,
+        "1964-2026": 47650,
+        "2000-2009": 9390,
+        "2010-2019": 12894,
+        "2020-2026": 17713
+      },
+      "duplicateKeys": 0,
+      "columns": [
+        {
+          "name": "windowStartYear",
+          "type": "int"
+        },
+        {
+          "name": "windowEndYear",
+          "type": "int"
+        },
+        {
+          "name": "researcherId",
+          "type": "string"
+        },
+        {
+          "name": "metricVersion",
+          "type": "string"
+        },
+        {
+          "name": "publicationCount",
+          "type": "bigint"
+        },
+        {
+          "name": "distinctCoauthorCount",
+          "type": "bigint"
+        },
+        {
+          "name": "totalCoauthorOccurrences",
+          "type": "bigint"
+        },
+        {
+          "name": "averageCoauthorsPerPaper",
+          "type": "double"
+        },
+        {
+          "name": "maximumCoauthorsOnOnePaper",
+          "type": "bigint"
+        },
+        {
+          "name": "weightedDegree",
+          "type": "double"
+        },
+        {
+          "name": "maximumCoauthorsWorkIds",
+          "type": "array<string>"
+        },
+        {
+          "name": "maximumCoauthorsWorkCount",
+          "type": "bigint"
+        },
+        {
+          "name": "provenance",
+          "type": "struct<schemaVersion:string,sourceDataset:string,sourceRecordId:string,snapshot:string,runId:string,producer:string,policyVersion:string,derivedFrom:array<string>>"
+        },
+        {
+          "name": "window",
+          "type": "string"
+        }
+      ],
+      "fileCount": 5,
+      "bytes": 3125246,
+      "checksum": "sha256:b258c99b2e37eda8a762fcf76d1a7f813fcb1cecebe5464230c82e6d85b673b6",
+      "files": [
+        {
+          "path": "researcher-collaboration-stats/window=1964-1999/part-00000-c086ebd9-51c9-461c-802e-54e7fce25c05.c000.snappy.parquet",
+          "bytes": 310321,
+          "sha256": "sha256:be5f72355542fefdd18939d92bde47bf74b0d375d044cf89bc9dbbd607c2e051"
+        },
+        {
+          "path": "researcher-collaboration-stats/window=1964-2026/part-00000-c086ebd9-51c9-461c-802e-54e7fce25c05.c000.snappy.parquet",
+          "bytes": 1517751,
+          "sha256": "sha256:a3908c7a4e736f0a5a51fa2d1722aa4f48237b06ad5f47c01362b993a0e3e0f8"
+        },
+        {
+          "path": "researcher-collaboration-stats/window=2000-2009/part-00000-c086ebd9-51c9-461c-802e-54e7fce25c05.c000.snappy.parquet",
+          "bytes": 339582,
+          "sha256": "sha256:760a039554c63a527f90d2f0c35ee71f67fcfbf7d089c5a5a73b7c3d3a3c1e2f"
+        },
+        {
+          "path": "researcher-collaboration-stats/window=2010-2019/part-00000-c086ebd9-51c9-461c-802e-54e7fce25c05.c000.snappy.parquet",
+          "bytes": 428014,
+          "sha256": "sha256:e33b94e6e07ea3f5a70c24545c415ca5a2c91fd186e1ed04944a26c5c1b89654"
+        },
+        {
+          "path": "researcher-collaboration-stats/window=2020-2026/part-00000-c086ebd9-51c9-461c-802e-54e7fce25c05.c000.snappy.parquet",
+          "bytes": 529578,
+          "sha256": "sha256:833d8d5322cf7465b8eaa5b3d1ea44c522d8c30498c1595531e49527e08efa21"
+        }
+      ],
+      "jsonLines": {
+        "format": "jsonl",
+        "path": "jsonl/researcher-collaboration-stats",
+        "rows": 96135,
+        "rowsByWindow": {
+          "1964-1999": 8488,
+          "1964-2026": 47650,
+          "2000-2009": 9390,
+          "2010-2019": 12894,
+          "2020-2026": 17713
+        },
+        "fileCount": 5,
+        "bytes": 24283105,
+        "checksum": "sha256:3192e3a257ecef0c93a103fa48c0baf3f8ef20bcf75fd2d13c370a6f4ac30d5d",
+        "files": [
+          {
+            "path": "jsonl/researcher-collaboration-stats/window=1964-1999/part-00000-c75394e6-86c0-4ad7-86eb-fff45bff4180-c000.json",
+            "bytes": 2060856,
+            "sha256": "sha256:0f30af8fd898fe1b4cf8767d820902a04db5112df8029f687242746618a6c1f7"
+          },
+          {
+            "path": "jsonl/researcher-collaboration-stats/window=1964-2026/part-00000-0f3feb45-eab9-4b15-b81b-1fe085f7777a-c000.json",
+            "bytes": 12041967,
+            "sha256": "sha256:a9f49591058dcb92604616a311cb319b36a36ee15b07f0617543f124d7f6a2b0"
+          },
+          {
+            "path": "jsonl/researcher-collaboration-stats/window=2000-2009/part-00000-e34d3cbd-bc9f-4908-8c18-20aaff6e1551-c000.json",
+            "bytes": 2432696,
+            "sha256": "sha256:10d7431181c8a9e329fc0cbb827781a4aa4e9dee7c5de0aeecebca2850d2a0b4"
+          },
+          {
+            "path": "jsonl/researcher-collaboration-stats/window=2010-2019/part-00000-0ae78b1a-abe3-4428-9166-3ef3c9431978-c000.json",
+            "bytes": 3315424,
+            "sha256": "sha256:e33a71c97800855419d84311cf47a58b0f2104f5215896aa6729e303007368f4"
+          },
+          {
+            "path": "jsonl/researcher-collaboration-stats/window=2020-2026/part-00000-d969f91c-27d8-4673-b194-936fa6d4b1ca-c000.json",
+            "bytes": 4432162,
+            "sha256": "sha256:883ec1804e075ed0c6a0076dc741ed9b8c1b74e265f2ba0d4ad7efa1b25d24ae"
+          }
+        ]
+      },
+      "partitionKeyColumn": "researcherId",
+      "sortKeyColumn": "window",
+      "duplicateItemKeys": 0
+    },
+    {
+      "table": "researcher-components",
+      "path": "researcher-components",
+      "format": "parquet",
+      "partitionColumn": "window",
+      "keyColumns": [
+        "researcherId"
+      ],
+      "uniqueKey": true,
+      "rows": 96135,
+      "rowsByWindow": {
+        "1964-1999": 8488,
+        "1964-2026": 47650,
+        "2000-2009": 9390,
+        "2010-2019": 12894,
+        "2020-2026": 17713
+      },
+      "duplicateKeys": 0,
+      "columns": [
+        {
+          "name": "windowStartYear",
+          "type": "int"
+        },
+        {
+          "name": "windowEndYear",
+          "type": "int"
+        },
+        {
+          "name": "researcherId",
+          "type": "string"
+        },
+        {
+          "name": "componentId",
+          "type": "string"
+        },
+        {
+          "name": "componentSize",
+          "type": "bigint"
+        },
+        {
+          "name": "representativeResearcherId",
+          "type": "string"
+        },
+        {
+          "name": "methodVersion",
+          "type": "string"
+        },
+        {
+          "name": "provenance",
+          "type": "struct<schemaVersion:string,sourceDataset:string,sourceRecordId:string,snapshot:string,runId:string,producer:string,policyVersion:string,derivedFrom:array<string>>"
+        },
+        {
+          "name": "window",
+          "type": "string"
+        }
+      ],
+      "fileCount": 5,
+      "bytes": 4440400,
+      "checksum": "sha256:99fbbd8d405d0a845db9e744db3088f53e62e253f3ce8e1b615b9c21a52e75ed",
+      "files": [
+        {
+          "path": "researcher-components/window=1964-1999/part-00000-61606364-6de8-41b8-b693-afb673c45778.c000.snappy.parquet",
+          "bytes": 474407,
+          "sha256": "sha256:87db405c3668561f0fe37a859ec7d2e6246240cd4f9c3ce476e411e38142c648"
+        },
+        {
+          "path": "researcher-components/window=1964-2026/part-00000-61606364-6de8-41b8-b693-afb673c45778.c000.snappy.parquet",
+          "bytes": 2148277,
+          "sha256": "sha256:d971370032c616491ff4efa9b5d9ccd244777135efa421a360c00546d80c1b65"
+        },
+        {
+          "path": "researcher-components/window=2000-2009/part-00000-61606364-6de8-41b8-b693-afb673c45778.c000.snappy.parquet",
+          "bytes": 498645,
+          "sha256": "sha256:b41a4754865ec5861f8dddbdb59ef262aa049e2898e5365d929b08f67620cd55"
+        },
+        {
+          "path": "researcher-components/window=2010-2019/part-00000-61606364-6de8-41b8-b693-afb673c45778.c000.snappy.parquet",
+          "bytes": 613833,
+          "sha256": "sha256:03f4209596a8ae7761863de88aadc3d69e0c7c3101fb8bd4eff6815c8d10b721"
+        },
+        {
+          "path": "researcher-components/window=2020-2026/part-00000-61606364-6de8-41b8-b693-afb673c45778.c000.snappy.parquet",
+          "bytes": 705238,
+          "sha256": "sha256:0dca6a7cd2f7fe81827bbcd78965bed811bd11e04ecbead3212f8b2fde4c764b"
+        }
+      ],
+      "jsonLines": {
+        "format": "jsonl",
+        "path": "jsonl/researcher-components",
+        "rows": 96135,
+        "rowsByWindow": {
+          "1964-1999": 8488,
+          "1964-2026": 47650,
+          "2000-2009": 9390,
+          "2010-2019": 12894,
+          "2020-2026": 17713
+        },
+        "fileCount": 5,
+        "bytes": 24180796,
+        "checksum": "sha256:89314a7f4843b093f3e673fb80e5bb0588ce0426457cbb2b2c917b0659b8f5f8",
+        "files": [
+          {
+            "path": "jsonl/researcher-components/window=1964-1999/part-00000-0d19bf24-6692-44d8-b3e4-dcee4e50e149-c000.json",
+            "bytes": 2058683,
+            "sha256": "sha256:4b7c1e93183e06f5d36634681ee70cd67547a258a8cee0eebb00ae9e2ca111b9"
+          },
+          {
+            "path": "jsonl/researcher-components/window=1964-2026/part-00000-ebf7e1d0-8d22-48a6-a070-7bac7cf270b9-c000.json",
+            "bytes": 11990912,
+            "sha256": "sha256:5e127a12504833899b1a27f56c5896c2de0f7d08017541a4bad0cb6072aa680f"
+          },
+          {
+            "path": "jsonl/researcher-components/window=2000-2009/part-00000-776e1c9f-c44a-47e2-bb0e-a65f4cd18c3e-c000.json",
+            "bytes": 2424666,
+            "sha256": "sha256:960cc24dd7c94f440cb2598d48cc016169587ff37864548df07e7be9c5c7b259"
+          },
+          {
+            "path": "jsonl/researcher-components/window=2010-2019/part-00000-9da49d25-7017-4465-87b7-1a73491938ee-c000.json",
+            "bytes": 3300894,
+            "sha256": "sha256:b94c2cebb7d4c7b6a296a3b0fe8e60daaaf633a817669a2b9f7ec5b499cd0078"
+          },
+          {
+            "path": "jsonl/researcher-components/window=2020-2026/part-00000-29cb9b44-ae22-491e-8e10-8c26b633c406-c000.json",
+            "bytes": 4405641,
+            "sha256": "sha256:ac6b318fbc3d4c62282b3d389199562911d716f7e57f497e3513c3d899f07e48"
+          }
+        ]
+      },
+      "partitionKeyColumn": "researcherId",
+      "sortKeyColumn": "window",
+      "duplicateItemKeys": 0
+    },
+    {
+      "table": "researcher-communities",
+      "path": "researcher-communities",
+      "format": "parquet",
+      "partitionColumn": "window",
+      "keyColumns": [
+        "researcherId"
+      ],
+      "uniqueKey": true,
+      "rows": 96135,
+      "rowsByWindow": {
+        "1964-1999": 8488,
+        "1964-2026": 47650,
+        "2000-2009": 9390,
+        "2010-2019": 12894,
+        "2020-2026": 17713
+      },
+      "duplicateKeys": 0,
+      "columns": [
+        {
+          "name": "windowStartYear",
+          "type": "int"
+        },
+        {
+          "name": "windowEndYear",
+          "type": "int"
+        },
+        {
+          "name": "researcherId",
+          "type": "string"
+        },
+        {
+          "name": "communityId",
+          "type": "string"
+        },
+        {
+          "name": "communitySize",
+          "type": "bigint"
+        },
+        {
+          "name": "representativeResearcherId",
+          "type": "string"
+        },
+        {
+          "name": "propagationLabel",
+          "type": "string"
+        },
+        {
+          "name": "componentId",
+          "type": "string"
+        },
+        {
+          "name": "methodVersion",
+          "type": "string"
+        },
+        {
+          "name": "provenance",
+          "type": "struct<schemaVersion:string,sourceDataset:string,sourceRecordId:string,snapshot:string,runId:string,producer:string,policyVersion:string,derivedFrom:array<string>>"
+        },
+        {
+          "name": "window",
+          "type": "string"
+        }
+      ],
+      "fileCount": 5,
+      "bytes": 6492925,
+      "checksum": "sha256:e56d4346bf85e1bb2c7840f94e09e1bd2873fa853956cb69565691a138298345",
+      "files": [
+        {
+          "path": "researcher-communities/window=1964-1999/part-00000-e289bdde-c867-426c-a493-cabd078defa0.c000.snappy.parquet",
+          "bytes": 687384,
+          "sha256": "sha256:4996abd854bd49fea34290004042af6d2e65a55066f6d93c360a11fb05330135"
+        },
+        {
+          "path": "researcher-communities/window=1964-2026/part-00000-e289bdde-c867-426c-a493-cabd078defa0.c000.snappy.parquet",
+          "bytes": 3162390,
+          "sha256": "sha256:42e53f85d14e5277bfdf3dd6cff28c3eaa02fc85d691341b1c88264cb1c945fa"
+        },
+        {
+          "path": "researcher-communities/window=2000-2009/part-00000-e289bdde-c867-426c-a493-cabd078defa0.c000.snappy.parquet",
+          "bytes": 718876,
+          "sha256": "sha256:4ee3f56376b915768257c914503114a844d9ddea817592b857bb23f234daa144"
+        },
+        {
+          "path": "researcher-communities/window=2010-2019/part-00000-e289bdde-c867-426c-a493-cabd078defa0.c000.snappy.parquet",
+          "bytes": 885559,
+          "sha256": "sha256:d238a80cc168db0a63cb5588e146834d757b7a0c4f6aee63595f4d43090fa50b"
+        },
+        {
+          "path": "researcher-communities/window=2020-2026/part-00000-e289bdde-c867-426c-a493-cabd078defa0.c000.snappy.parquet",
+          "bytes": 1038716,
+          "sha256": "sha256:c8e53392b390f1e7ba4058e144b8c68a1007ae0c3f32ed97d858940d4daf8ff0"
+        }
+      ],
+      "jsonLines": {
+        "format": "jsonl",
+        "path": "jsonl/researcher-communities",
+        "rows": 96135,
+        "rowsByWindow": {
+          "1964-1999": 8488,
+          "1964-2026": 47650,
+          "2000-2009": 9390,
+          "2010-2019": 12894,
+          "2020-2026": 17713
+        },
+        "fileCount": 5,
+        "bytes": 30365197,
+        "checksum": "sha256:9fb74d3e8d78e824ade060a076fdfef7f59d486a8353b0ed1e43b19f527ecef5",
+        "files": [
+          {
+            "path": "jsonl/researcher-communities/window=1964-1999/part-00000-7fe6b819-1e34-4e4a-9ad7-ad4d931326b2-c000.json",
+            "bytes": 2593116,
+            "sha256": "sha256:54dd30c2f9226ab4c2436fbb9c7c96127eb300fcb19a6e91a22caa64791c50f4"
+          },
+          {
+            "path": "jsonl/researcher-communities/window=1964-2026/part-00000-672ba9a0-0f5f-409d-aa27-ce761dd28f91-c000.json",
+            "bytes": 15056998,
+            "sha256": "sha256:287926b46c2e71c1d1eb7afad9063eab2e4548254510aaa01b111be290a94fd8"
+          },
+          {
+            "path": "jsonl/researcher-communities/window=2000-2009/part-00000-5442dc76-80c1-4fb0-822f-cbf3dfbc0c6f-c000.json",
+            "bytes": 3049772,
+            "sha256": "sha256:13b6d00512148315ca1d643e5321c676ba1112e549c010b55fcdacc6c2b784b0"
+          },
+          {
+            "path": "jsonl/researcher-communities/window=2010-2019/part-00000-d659e1b7-2bda-4b1a-b289-1dbd4eb9b0af-c000.json",
+            "bytes": 4146712,
+            "sha256": "sha256:92c9af38635045f81beafcd5754597093feb5d71b22f370071f4070bed355764"
+          },
+          {
+            "path": "jsonl/researcher-communities/window=2020-2026/part-00000-2070e457-fede-48e4-9ebe-d0406050e9fb-c000.json",
+            "bytes": 5518599,
+            "sha256": "sha256:9e21cef7ec35067fbbd62e95c25bbed32ff459705f6cc8f3c47b03432e9ef15f"
+          }
+        ]
+      },
+      "partitionKeyColumn": "researcherId",
+      "sortKeyColumn": "window",
+      "duplicateItemKeys": 0
+    },
+    {
+      "table": "researcher-bridge-metrics",
+      "path": "researcher-bridge-metrics",
+      "format": "parquet",
+      "partitionColumn": "window",
+      "keyColumns": [
+        "researcherId"
+      ],
+      "uniqueKey": true,
+      "rows": 96135,
+      "rowsByWindow": {
+        "1964-1999": 8488,
+        "1964-2026": 47650,
+        "2000-2009": 9390,
+        "2010-2019": 12894,
+        "2020-2026": 17713
+      },
+      "duplicateKeys": 0,
+      "columns": [
+        {
+          "name": "windowStartYear",
+          "type": "int"
+        },
+        {
+          "name": "windowEndYear",
+          "type": "int"
+        },
+        {
+          "name": "researcherId",
+          "type": "string"
+        },
+        {
+          "name": "communityId",
+          "type": "string"
+        },
+        {
+          "name": "metricVersion",
+          "type": "string"
+        },
+        {
+          "name": "bridgeMeasure",
+          "type": "string"
+        },
+        {
+          "name": "degree",
+          "type": "bigint"
+        },
+        {
+          "name": "crossCommunityDegree",
+          "type": "bigint"
+        },
+        {
+          "name": "participationCoefficient",
+          "type": "double"
+        },
+        {
+          "name": "distinctCommunitiesConnected",
+          "type": "bigint"
+        },
+        {
+          "name": "provenance",
+          "type": "struct<schemaVersion:string,sourceDataset:string,sourceRecordId:string,snapshot:string,runId:string,producer:string,policyVersion:string,derivedFrom:array<string>>"
+        },
+        {
+          "name": "window",
+          "type": "string"
+        }
+      ],
+      "fileCount": 5,
+      "bytes": 3798416,
+      "checksum": "sha256:8bb1dc1d3906a6459694c8156b4081f21c32aadcac695ac48955f20e6af182eb",
+      "files": [
+        {
+          "path": "researcher-bridge-metrics/window=1964-1999/part-00000-84f5f052-8ea3-40b0-b417-8a2b4ae5b1ca.c000.snappy.parquet",
+          "bytes": 384888,
+          "sha256": "sha256:c386ed744b9fdf842122bf3afb8470fb4f177947b7acffd688040659c667ea9e"
+        },
+        {
+          "path": "researcher-bridge-metrics/window=1964-2026/part-00000-84f5f052-8ea3-40b0-b417-8a2b4ae5b1ca.c000.snappy.parquet",
+          "bytes": 1845182,
+          "sha256": "sha256:cda58b635516fb05b81a3d473e973d6d74fc8f8b82c291a297678335acd02982"
+        },
+        {
+          "path": "researcher-bridge-metrics/window=2000-2009/part-00000-84f5f052-8ea3-40b0-b417-8a2b4ae5b1ca.c000.snappy.parquet",
+          "bytes": 413997,
+          "sha256": "sha256:e0dc13eb40b013733dc25ec21b51ec299f8eb4d09a454cd82313e0502de934ee"
+        },
+        {
+          "path": "researcher-bridge-metrics/window=2010-2019/part-00000-84f5f052-8ea3-40b0-b417-8a2b4ae5b1ca.c000.snappy.parquet",
+          "bytes": 518313,
+          "sha256": "sha256:a881715da0a45869f5cb9ff1a0484f2fde45fc89cc90552355967ac355e312ef"
+        },
+        {
+          "path": "researcher-bridge-metrics/window=2020-2026/part-00000-84f5f052-8ea3-40b0-b417-8a2b4ae5b1ca.c000.snappy.parquet",
+          "bytes": 636036,
+          "sha256": "sha256:045101e8ce32d3198346e988b6a662982a5d70b909a7428bfda8b1ef1b63b17c"
+        }
+      ],
+      "jsonLines": {
+        "format": "jsonl",
+        "path": "jsonl/researcher-bridge-metrics",
+        "rows": 96135,
+        "rowsByWindow": {
+          "1964-1999": 8488,
+          "1964-2026": 47650,
+          "2000-2009": 9390,
+          "2010-2019": 12894,
+          "2020-2026": 17713
+        },
+        "fileCount": 5,
+        "bytes": 24211218,
+        "checksum": "sha256:097b70f7b6327eb594324968d1858c7f4ffeff342a8695a536d92b70471fa1a4",
+        "files": [
+          {
+            "path": "jsonl/researcher-bridge-metrics/window=1964-1999/part-00000-f0afc4ba-0f61-45db-8927-6a4ba884c216-c000.json",
+            "bytes": 2058117,
+            "sha256": "sha256:20aee29340a4bfa41aa3c4df792541fd34711f5b8e8d7d12f0cc56dcbd20075d"
+          },
+          {
+            "path": "jsonl/researcher-bridge-metrics/window=1964-2026/part-00000-3c424eac-a72b-4aa0-880a-f0eaec94d950-c000.json",
+            "bytes": 12006536,
+            "sha256": "sha256:a3b1e8d8178b6dbf30d5b93cbd9b5fc881b4cc6bac21a10c40b8d2e601352c9c"
+          },
+          {
+            "path": "jsonl/researcher-bridge-metrics/window=2000-2009/part-00000-516f90ed-5f16-4298-a714-2c22e15046ff-c000.json",
+            "bytes": 2425135,
+            "sha256": "sha256:9c13f3536e44b4ea1b4c63423487698d752447dc99660b5664599f48e1888781"
+          },
+          {
+            "path": "jsonl/researcher-bridge-metrics/window=2010-2019/part-00000-6afead9b-0741-4f08-9f4c-0b0656589a6c-c000.json",
+            "bytes": 3303709,
+            "sha256": "sha256:ab2451fd9f71a5faf4b4b273bc4f9dff57dae8deb53cfeb6361e64372f977f70"
+          },
+          {
+            "path": "jsonl/researcher-bridge-metrics/window=2020-2026/part-00000-457c3c99-c02b-4087-a2eb-63dde1b85d13-c000.json",
+            "bytes": 4417721,
+            "sha256": "sha256:35daa5b16c34c803fdb5e9e12b8090824242f759144bf4b6cbe8658aa11ef7dc"
+          }
+        ]
+      },
+      "partitionKeyColumn": "researcherId",
+      "sortKeyColumn": "window",
+      "duplicateItemKeys": 0
+    },
+    {
+      "table": "researcher-coreness",
+      "path": "researcher-coreness",
+      "format": "parquet",
+      "partitionColumn": "window",
+      "keyColumns": [
+        "researcherId"
+      ],
+      "uniqueKey": true,
+      "rows": 96135,
+      "rowsByWindow": {
+        "1964-1999": 8488,
+        "1964-2026": 47650,
+        "2000-2009": 9390,
+        "2010-2019": 12894,
+        "2020-2026": 17713
+      },
+      "duplicateKeys": 0,
+      "columns": [
+        {
+          "name": "windowStartYear",
+          "type": "int"
+        },
+        {
+          "name": "windowEndYear",
+          "type": "int"
+        },
+        {
+          "name": "researcherId",
+          "type": "string"
+        },
+        {
+          "name": "methodVersion",
+          "type": "string"
+        },
+        {
+          "name": "degree",
+          "type": "int"
+        },
+        {
+          "name": "coreness",
+          "type": "int"
+        },
+        {
+          "name": "provenance",
+          "type": "struct<schemaVersion:string,sourceDataset:string,sourceRecordId:string,snapshot:string,runId:string,producer:string,policyVersion:string,derivedFrom:array<string>>"
+        },
+        {
+          "name": "window",
+          "type": "string"
+        }
+      ],
+      "fileCount": 5,
+      "bytes": 2784351,
+      "checksum": "sha256:9c9b1ff6281d00d32d621fd19f9935d4a1d49a3d2978bfb87977ff1e94e2b1d5",
+      "files": [
+        {
+          "path": "researcher-coreness/window=1964-1999/part-00000-b29b479a-270b-4596-aada-9fc66f9b95a5.c000.snappy.parquet",
+          "bytes": 278669,
+          "sha256": "sha256:87d87037678488ed8f9cc2d37179ec80e2d169f1d2d0402f8ba2f24bb0f8fafe"
+        },
+        {
+          "path": "researcher-coreness/window=1964-2026/part-00000-b29b479a-270b-4596-aada-9fc66f9b95a5.c000.snappy.parquet",
+          "bytes": 1349624,
+          "sha256": "sha256:394a9c1adab3cbdd331a3bf428a1d4db75d80618fd663da6d3a5e7c8b0375c95"
+        },
+        {
+          "path": "researcher-coreness/window=2000-2009/part-00000-b29b479a-270b-4596-aada-9fc66f9b95a5.c000.snappy.parquet",
+          "bytes": 303680,
+          "sha256": "sha256:a0fe25b9a82e5fb8d268f3524df1d07c1d9beefad3e9005f5a777c3d74dd5a2d"
+        },
+        {
+          "path": "researcher-coreness/window=2010-2019/part-00000-b29b479a-270b-4596-aada-9fc66f9b95a5.c000.snappy.parquet",
+          "bytes": 380659,
+          "sha256": "sha256:ffd0a5fc151adaf78f662adcdaa5f2fcfb529874663ab66783a75bbd84e65030"
+        },
+        {
+          "path": "researcher-coreness/window=2020-2026/part-00000-b29b479a-270b-4596-aada-9fc66f9b95a5.c000.snappy.parquet",
+          "bytes": 471719,
+          "sha256": "sha256:7a3f609df1258f58c0173868cbfb6bf08163e504e97fdb6973161359938b25af"
+        }
+      ],
+      "jsonLines": {
+        "format": "jsonl",
+        "path": "jsonl/researcher-coreness",
+        "rows": 96135,
+        "rowsByWindow": {
+          "1964-1999": 8488,
+          "1964-2026": 47650,
+          "2000-2009": 9390,
+          "2010-2019": 12894,
+          "2020-2026": 17713
+        },
+        "fileCount": 5,
+        "bytes": 18035699,
+        "checksum": "sha256:e281d7cdf9a95411b6fdb186b6848bceebecd3f9bb753198aa21ab3f87da902c",
+        "files": [
+          {
+            "path": "jsonl/researcher-coreness/window=1964-1999/part-00000-4e1aeeec-c5cd-4a8f-8599-d36f78d5939e-c000.json",
+            "bytes": 1538689,
+            "sha256": "sha256:3e1ae13bf1d4a7f33aa0573135c6eea1b1cf7416d82ee937459eb8f1b4efda4b"
+          },
+          {
+            "path": "jsonl/researcher-coreness/window=1964-2026/part-00000-f3ed0473-405f-4471-b749-7da237dc21f4-c000.json",
+            "bytes": 8943378,
+            "sha256": "sha256:7884b47024b701d5baffe55123d0fd5f09b71f522b101ade37c30e12b4a73c87"
+          },
+          {
+            "path": "jsonl/researcher-coreness/window=2000-2009/part-00000-9b428c9c-9fa1-4f99-93fa-ab2d04dcddeb-c000.json",
+            "bytes": 1810452,
+            "sha256": "sha256:81fc51acc7eb5ec7cf86c5a8d8de439303557453c3645e48130129e77c5b52ff"
+          },
+          {
+            "path": "jsonl/researcher-coreness/window=2010-2019/part-00000-821eb5ef-065f-4ee5-9005-6a763e806652-c000.json",
+            "bytes": 2460427,
+            "sha256": "sha256:f9fa4dfeeb2047abbb7cc506bf455b3d74b7ca48f41fa6e037ccd01d121eabb3"
+          },
+          {
+            "path": "jsonl/researcher-coreness/window=2020-2026/part-00000-b6da89be-caf2-48cf-8a98-8a905d010560-c000.json",
+            "bytes": 3282753,
+            "sha256": "sha256:a4b8ee654dc47c142ceae7a3c1468cf7647fc1f56db48b27be7e098919a3d5ef"
+          }
+        ]
+      },
+      "partitionKeyColumn": "researcherId",
+      "sortKeyColumn": "window",
+      "duplicateItemKeys": 0
+    },
+    {
+      "table": "components",
+      "path": "components",
+      "format": "parquet",
+      "partitionColumn": "window",
+      "keyColumns": [
+        "componentId"
+      ],
+      "uniqueKey": true,
+      "rows": 22312,
+      "rowsByWindow": {
+        "1964-1999": 3274,
+        "1964-2026": 10838,
+        "2000-2009": 2673,
+        "2010-2019": 2840,
+        "2020-2026": 2687
+      },
+      "duplicateKeys": 0,
+      "columns": [
+        {
+          "name": "windowStartYear",
+          "type": "int"
+        },
+        {
+          "name": "windowEndYear",
+          "type": "int"
+        },
+        {
+          "name": "componentId",
+          "type": "string"
+        },
+        {
+          "name": "componentSize",
+          "type": "bigint"
+        },
+        {
+          "name": "representativeResearcherId",
+          "type": "string"
+        },
+        {
+          "name": "methodVersion",
+          "type": "string"
+        },
+        {
+          "name": "provenance",
+          "type": "struct<schemaVersion:string,sourceDataset:string,sourceRecordId:string,snapshot:string,runId:string,producer:string,policyVersion:string,derivedFrom:array<string>>"
+        },
+        {
+          "name": "window",
+          "type": "string"
+        }
+      ],
+      "fileCount": 5,
+      "bytes": 1094839,
+      "checksum": "sha256:9e18b7609292b644adfe8ecea26fecc183256e8df3c95b8195008f0529fdc2ca",
+      "files": [
+        {
+          "path": "components/window=1964-1999/part-00000-2093f5ba-2cc8-4e51-80a5-6a8931c50577.c000.snappy.parquet",
+          "bytes": 173607,
+          "sha256": "sha256:34da2046d4351c3da02f1e545bbf683f7f538245a2b96555788a927a02070653"
+        },
+        {
+          "path": "components/window=1964-2026/part-00000-2093f5ba-2cc8-4e51-80a5-6a8931c50577.c000.snappy.parquet",
+          "bytes": 526634,
+          "sha256": "sha256:896b4bc144498c9436eace4f8fef333b440555bac9c9623221b0e152709598bf"
+        },
+        {
+          "path": "components/window=2000-2009/part-00000-2093f5ba-2cc8-4e51-80a5-6a8931c50577.c000.snappy.parquet",
+          "bytes": 130255,
+          "sha256": "sha256:094662c7171f48729f365625ae8a3220ce1860e0ccc7a2d9daab9051f482634b"
+        },
+        {
+          "path": "components/window=2010-2019/part-00000-2093f5ba-2cc8-4e51-80a5-6a8931c50577.c000.snappy.parquet",
+          "bytes": 141954,
+          "sha256": "sha256:5ac100509a7687e7b57b61fab99156695b546e6f24135ee28e7c488fd14af34a"
+        },
+        {
+          "path": "components/window=2020-2026/part-00000-2093f5ba-2cc8-4e51-80a5-6a8931c50577.c000.snappy.parquet",
+          "bytes": 122389,
+          "sha256": "sha256:d37f7236d721ae1c2ffe5fbbbc6ad2d6925b1b09cf44c6b1ba8759de5c40e16f"
+        }
+      ],
+      "jsonLines": {
+        "format": "jsonl",
+        "path": "jsonl/components",
+        "rows": 22312,
+        "rowsByWindow": {
+          "1964-1999": 3274,
+          "1964-2026": 10838,
+          "2000-2009": 2673,
+          "2010-2019": 2840,
+          "2020-2026": 2687
+        },
+        "fileCount": 5,
+        "bytes": 5133375,
+        "checksum": "sha256:18c84c1ad7452388faa4b2cc18652fa3f0064810c17fbd341d998aeb169a2767",
+        "files": [
+          {
+            "path": "jsonl/components/window=1964-1999/part-00000-f961bfe0-e720-4c47-992e-b4da128188b4-c000.json",
+            "bytes": 794164,
+            "sha256": "sha256:fa3f26e9cb6e45a0ab6e34418dab3cd3e9168e14d631cfd0800227b9936ae67c"
+          },
+          {
+            "path": "jsonl/components/window=1964-2026/part-00000-b351e89f-60df-4d14-818c-c7c6088d082e-c000.json",
+            "bytes": 2465500,
+            "sha256": "sha256:6549f2769ffdf402d181f7f2392d2899d62a35b72403b480c1c36371bb2744b9"
+          },
+          {
+            "path": "jsonl/components/window=2000-2009/part-00000-66202614-3572-4020-ac01-a65476fc1f4d-c000.json",
+            "bytes": 635385,
+            "sha256": "sha256:016dcdf36ae247cf4ca86cde0470f5b29c56204260ae1c07b1bfebea410e9ef5"
+          },
+          {
+            "path": "jsonl/components/window=2010-2019/part-00000-3f91253e-7c86-4047-a466-0bcba32fc463-c000.json",
+            "bytes": 644335,
+            "sha256": "sha256:1c817b107a0c07f944c054fe2d325b2b43196ad8e1e8d7cf7fcdc7c573b6b377"
+          },
+          {
+            "path": "jsonl/components/window=2020-2026/part-00000-98da2faf-156f-4983-92a2-42a17b205929-c000.json",
+            "bytes": 593991,
+            "sha256": "sha256:06b8feaea35d78fc53d44a8b43839da640c39b47b6d768fd64b00e3e04916a87"
+          }
+        ]
+      },
+      "partitionKeyColumn": "componentId",
+      "sortKeyColumn": "window",
+      "duplicateItemKeys": 0
+    },
+    {
+      "table": "communities",
+      "path": "communities",
+      "format": "parquet",
+      "partitionColumn": "window",
+      "keyColumns": [
+        "communityId"
+      ],
+      "uniqueKey": true,
+      "rows": 25993,
+      "rowsByWindow": {
+        "1964-1999": 3438,
+        "1964-2026": 12832,
+        "2000-2009": 2923,
+        "2010-2019": 3258,
+        "2020-2026": 3542
+      },
+      "duplicateKeys": 0,
+      "columns": [
+        {
+          "name": "windowStartYear",
+          "type": "int"
+        },
+        {
+          "name": "windowEndYear",
+          "type": "int"
+        },
+        {
+          "name": "communityId",
+          "type": "string"
+        },
+        {
+          "name": "communitySize",
+          "type": "bigint"
+        },
+        {
+          "name": "representativeResearcherId",
+          "type": "string"
+        },
+        {
+          "name": "componentId",
+          "type": "string"
+        },
+        {
+          "name": "internalEdgeCount",
+          "type": "bigint"
+        },
+        {
+          "name": "crossCommunityEdgeCount",
+          "type": "bigint"
+        },
+        {
+          "name": "methodVersion",
+          "type": "string"
+        },
+        {
+          "name": "provenance",
+          "type": "struct<schemaVersion:string,sourceDataset:string,sourceRecordId:string,snapshot:string,runId:string,producer:string,policyVersion:string,derivedFrom:array<string>>"
+        },
+        {
+          "name": "window",
+          "type": "string"
+        }
+      ],
+      "fileCount": 5,
+      "bytes": 1703132,
+      "checksum": "sha256:12baaa221dae2a35675e615de711ae4c6cae14fc776f2f50abb1bbd6c586ef42",
+      "files": [
+        {
+          "path": "communities/window=1964-1999/part-00000-cb95cb8b-832d-49bc-9933-7def2ba077ae.c000.snappy.parquet",
+          "bytes": 240173,
+          "sha256": "sha256:a938c91d1cb3f8dd819bc16fe52483202ea70874af112124c03ddfd119b25220"
+        },
+        {
+          "path": "communities/window=1964-2026/part-00000-cb95cb8b-832d-49bc-9933-7def2ba077ae.c000.snappy.parquet",
+          "bytes": 818093,
+          "sha256": "sha256:b1de96509979f01ff689ef441696f11407a3891b50f856809e3ac62ed62800e8"
+        },
+        {
+          "path": "communities/window=2000-2009/part-00000-cb95cb8b-832d-49bc-9933-7def2ba077ae.c000.snappy.parquet",
+          "bytes": 200176,
+          "sha256": "sha256:384fbff666429b84337a48b079ea502069871abc78c9b2cf5610048c38b750fc"
+        },
+        {
+          "path": "communities/window=2010-2019/part-00000-cb95cb8b-832d-49bc-9933-7def2ba077ae.c000.snappy.parquet",
+          "bytes": 220225,
+          "sha256": "sha256:4a6fb639249c628584847e86427be2d2eba8ee6711a7a3354c1760bfcf77b44c"
+        },
+        {
+          "path": "communities/window=2020-2026/part-00000-cb95cb8b-832d-49bc-9933-7def2ba077ae.c000.snappy.parquet",
+          "bytes": 224465,
+          "sha256": "sha256:4db5af5bcca16ff9c2948597455b5246bae14d8bf389fbf8401f035b78f39b23"
+        }
+      ],
+      "jsonLines": {
+        "format": "jsonl",
+        "path": "jsonl/communities",
+        "rows": 25993,
+        "rowsByWindow": {
+          "1964-1999": 3438,
+          "1964-2026": 12832,
+          "2000-2009": 2923,
+          "2010-2019": 3258,
+          "2020-2026": 3542
+        },
+        "fileCount": 5,
+        "bytes": 7233046,
+        "checksum": "sha256:c1e47befbc63058ce91352bc6f7863120b8a5c22307da7d1f6707258820e8ccf",
+        "files": [
+          {
+            "path": "jsonl/communities/window=1964-1999/part-00000-29768bdd-1b88-4968-9889-d63602330c87-c000.json",
+            "bytes": 957027,
+            "sha256": "sha256:e879027d737d754357deecbdc3e58486f2de395a11ce191334fd747028335b8c"
+          },
+          {
+            "path": "jsonl/communities/window=1964-2026/part-00000-bc79d596-c64e-404f-8364-fdcfc813d237-c000.json",
+            "bytes": 3643923,
+            "sha256": "sha256:61dcbd5db1011f45f44e47f294edc3487bd99733632ab9707ad08138467b20b4"
+          },
+          {
+            "path": "jsonl/communities/window=2000-2009/part-00000-45325a8f-7a9c-44f4-99cc-35521475df1d-c000.json",
+            "bytes": 817494,
+            "sha256": "sha256:a28abdbda84b8688bd8b5845a859aff1a97f263b082b1cb391a19bf74a8228f2"
+          },
+          {
+            "path": "jsonl/communities/window=2010-2019/part-00000-a5507f1e-6694-4fa2-ba6e-2f7aa9fce0b2-c000.json",
+            "bytes": 806747,
+            "sha256": "sha256:ace96ba442be78e65b9761c3eabc88c2a544e28921121a70f5e1c2d44951e646"
+          },
+          {
+            "path": "jsonl/communities/window=2020-2026/part-00000-dce71d19-4f3b-409c-aa1b-4cc0f72d2158-c000.json",
+            "bytes": 1007855,
+            "sha256": "sha256:e999455df6832c5fd1b25b02d6e451e6e2f4da071436d2d79f499db13dee53e6"
+          }
+        ]
+      },
+      "partitionKeyColumn": "communityId",
+      "sortKeyColumn": "window",
+      "duplicateItemKeys": 0
+    },
+    {
+      "table": "path-queries",
+      "path": "path-queries",
+      "format": "parquet",
+      "partitionColumn": "window",
+      "keyColumns": [
+        "queryId"
+      ],
+      "uniqueKey": true,
+      "rows": 40,
+      "rowsByWindow": {
+        "1964-1999": 8,
+        "1964-2026": 8,
+        "2000-2009": 8,
+        "2010-2019": 8,
+        "2020-2026": 8
+      },
+      "duplicateKeys": 0,
+      "columns": [
+        {
+          "name": "windowStartYear",
+          "type": "int"
+        },
+        {
+          "name": "windowEndYear",
+          "type": "int"
+        },
+        {
+          "name": "queryId",
+          "type": "string"
+        },
+        {
+          "name": "benchmarkId",
+          "type": "string"
+        },
+        {
+          "name": "sourceResearcherId",
+          "type": "string"
+        },
+        {
+          "name": "targetResearcherId",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        },
+        {
+          "name": "distance",
+          "type": "int"
+        },
+        {
+          "name": "shortestPathCount",
+          "type": "bigint"
+        },
+        {
+          "name": "shortestPathCountSaturated",
+          "type": "boolean"
+        },
+        {
+          "name": "path",
+          "type": "array<string>"
+        },
+        {
+          "name": "sourceComponentId",
+          "type": "string"
+        },
+        {
+          "name": "targetComponentId",
+          "type": "string"
+        },
+        {
+          "name": "maxDepth",
+          "type": "int"
+        },
+        {
+          "name": "methodVersion",
+          "type": "string"
+        },
+        {
+          "name": "provenance",
+          "type": "struct<schemaVersion:string,sourceDataset:string,sourceRecordId:string,snapshot:string,runId:string,producer:string,policyVersion:string,derivedFrom:array<string>>"
+        },
+        {
+          "name": "window",
+          "type": "string"
+        }
+      ],
+      "fileCount": 5,
+      "bytes": 51709,
+      "checksum": "sha256:b8f18236caf9de31e0a1b20a98893f284c1d5aa07b4936f08245a87f811ce2eb",
+      "files": [
+        {
+          "path": "path-queries/window=1964-1999/part-00000-3cf68668-b453-4fba-9aa3-6a7ec23066a9.c000.snappy.parquet",
+          "bytes": 9480,
+          "sha256": "sha256:cc7b470da99e9169d218b0f2c73417e6f4bd369dfa38782ab93aea0613f0553c"
+        },
+        {
+          "path": "path-queries/window=1964-2026/part-00000-3cf68668-b453-4fba-9aa3-6a7ec23066a9.c000.snappy.parquet",
+          "bytes": 10442,
+          "sha256": "sha256:53a10b7cc0d4665935e9b0de6a34e033755898a6f2a32633e0a301734d076624"
+        },
+        {
+          "path": "path-queries/window=2000-2009/part-00000-3cf68668-b453-4fba-9aa3-6a7ec23066a9.c000.snappy.parquet",
+          "bytes": 9578,
+          "sha256": "sha256:f24f84d1313fd8cb04d0d877a2aed0013138a5756781232b36c4e39c492ab30c"
+        },
+        {
+          "path": "path-queries/window=2010-2019/part-00000-3cf68668-b453-4fba-9aa3-6a7ec23066a9.c000.snappy.parquet",
+          "bytes": 10691,
+          "sha256": "sha256:5e3d885d1fe75111b2c3c023aa2ccce5c255fbe6ff55f20d8223609cac86b54c"
+        },
+        {
+          "path": "path-queries/window=2020-2026/part-00000-3cf68668-b453-4fba-9aa3-6a7ec23066a9.c000.snappy.parquet",
+          "bytes": 11518,
+          "sha256": "sha256:6dc42ccc084606f1d59309714e69cee5baf2d5917462264fa84cea9d3f239ed5"
+        }
+      ],
+      "jsonLines": {
+        "format": "jsonl",
+        "path": "jsonl/path-queries",
+        "rows": 40,
+        "rowsByWindow": {
+          "1964-1999": 8,
+          "1964-2026": 8,
+          "2000-2009": 8,
+          "2010-2019": 8,
+          "2020-2026": 8
+        },
+        "fileCount": 5,
+        "bytes": 13782,
+        "checksum": "sha256:abcd581c7a127a886c3082307f4dc38421c69d690695bf593a7e8445f603ca60",
+        "files": [
+          {
+            "path": "jsonl/path-queries/window=1964-1999/part-00000-7392375f-a1c7-45ad-93d2-1bb091196868-c000.json",
+            "bytes": 1083,
+            "sha256": "sha256:33f6890d10574945c78d83411cecef92b1633d0b4752b66293ce93a42d38df60"
+          },
+          {
+            "path": "jsonl/path-queries/window=1964-2026/part-00000-f2309f94-5219-4c97-a72d-efa1d6d4e83c-c000.json",
+            "bytes": 3866,
+            "sha256": "sha256:6beeb12535785fdd31577974cd7ec6d699c8f07072b737d113452a49ff095d60"
+          },
+          {
+            "path": "jsonl/path-queries/window=2000-2009/part-00000-8dff5c39-4628-4e68-9ada-11737878ce5b-c000.json",
+            "bytes": 1077,
+            "sha256": "sha256:f20c082cfff88b9328feb6f92aad4d45397350b35dba06acdc81071ae3ff9587"
+          },
+          {
+            "path": "jsonl/path-queries/window=2010-2019/part-00000-5bbbff42-b146-4afa-8a09-2e5530542656-c000.json",
+            "bytes": 3562,
+            "sha256": "sha256:5c9c4b061e3afbd2200ccd4725dd37a161ffeb5fb94dbf6117022ef946c508c2"
+          },
+          {
+            "path": "jsonl/path-queries/window=2020-2026/part-00000-6a0b2b36-a5e3-4cc7-8f70-b71b430ac75d-c000.json",
+            "bytes": 4194,
+            "sha256": "sha256:9fc66c670bd4305933f0d8883fa2ff78897969d65171ff442826f25cf1c9cf6f"
+          }
+        ]
+      },
+      "partitionKeyColumn": "queryId",
+      "sortKeyColumn": "window",
+      "duplicateItemKeys": 0
+    },
+    {
+      "table": "path-evidence",
+      "path": "path-evidence",
+      "format": "parquet",
+      "partitionColumn": "window",
+      "keyColumns": [
+        "hopId"
+      ],
+      "uniqueKey": true,
+      "rows": 21,
+      "rowsByWindow": {
+        "1964-2026": 10,
+        "2010-2019": 3,
+        "2020-2026": 8
+      },
+      "duplicateKeys": 0,
+      "columns": [
+        {
+          "name": "windowStartYear",
+          "type": "int"
+        },
+        {
+          "name": "windowEndYear",
+          "type": "int"
+        },
+        {
+          "name": "hopId",
+          "type": "string"
+        },
+        {
+          "name": "queryId",
+          "type": "string"
+        },
+        {
+          "name": "benchmarkId",
+          "type": "string"
+        },
+        {
+          "name": "hopIndex",
+          "type": "int"
+        },
+        {
+          "name": "fromResearcherId",
+          "type": "string"
+        },
+        {
+          "name": "toResearcherId",
+          "type": "string"
+        },
+        {
+          "name": "edgeId",
+          "type": "string"
+        },
+        {
+          "name": "researcherA",
+          "type": "string"
+        },
+        {
+          "name": "researcherB",
+          "type": "string"
+        },
+        {
+          "name": "jointPublicationCount",
+          "type": "bigint"
+        },
+        {
+          "name": "firstCollaborationYear",
+          "type": "int"
+        },
+        {
+          "name": "lastCollaborationYear",
+          "type": "int"
+        },
+        {
+          "name": "representativeWorkIds",
+          "type": "array<string>"
+        },
+        {
+          "name": "supportTable",
+          "type": "string"
+        },
+        {
+          "name": "methodVersion",
+          "type": "string"
+        },
+        {
+          "name": "provenance",
+          "type": "struct<schemaVersion:string,sourceDataset:string,sourceRecordId:string,snapshot:string,runId:string,producer:string,policyVersion:string,derivedFrom:array<string>>"
+        },
+        {
+          "name": "window",
+          "type": "string"
+        }
+      ],
+      "fileCount": 3,
+      "bytes": 35139,
+      "checksum": "sha256:c576e49449e04bf0272661cdf3f7990131a6a9664762d3df1b32a1fe77769fa8",
+      "files": [
+        {
+          "path": "path-evidence/window=1964-2026/part-00000-d5fac046-01dc-4bdd-93f1-0691125c25f4.c000.snappy.parquet",
+          "bytes": 11711,
+          "sha256": "sha256:82ac371f8e696736b12418074a33daceb276e9b590337ff710eebd4f10df7eb1"
+        },
+        {
+          "path": "path-evidence/window=2010-2019/part-00000-d5fac046-01dc-4bdd-93f1-0691125c25f4.c000.snappy.parquet",
+          "bytes": 11762,
+          "sha256": "sha256:c3271a4fa398f4c9b628af24c98cbd72d4c876bb9954cde140a88c0bbf522412"
+        },
+        {
+          "path": "path-evidence/window=2020-2026/part-00000-d5fac046-01dc-4bdd-93f1-0691125c25f4.c000.snappy.parquet",
+          "bytes": 11666,
+          "sha256": "sha256:4ea9463a11fdec8951725610a034b506fb1547dcbaa11e4e63a6cce275eca305"
+        }
+      ],
+      "jsonLines": {
+        "format": "jsonl",
+        "path": "jsonl/path-evidence",
+        "rows": 21,
+        "rowsByWindow": {
+          "1964-2026": 10,
+          "2010-2019": 3,
+          "2020-2026": 8
+        },
+        "fileCount": 3,
+        "bytes": 12710,
+        "checksum": "sha256:d6e52a0333036071582308c05ce5e4dd3e69b4fdf69f3eef2d955893099bab2e",
+        "files": [
+          {
+            "path": "jsonl/path-evidence/window=1964-2026/part-00000-e48f07b5-7110-432b-a350-766386e6b73d-c000.json",
+            "bytes": 4084,
+            "sha256": "sha256:78078791af148b7a1091ad44d09df1ac5973c8095136c6ff5283a759d1626805"
+          },
+          {
+            "path": "jsonl/path-evidence/window=2010-2019/part-00000-9b6f2cbc-b17d-49dc-b906-fe90337f46fe-c000.json",
+            "bytes": 2966,
+            "sha256": "sha256:e823e1d8a4b55ab8281f92d380411b7be3fbe55da3b199982dc573c0c234c452"
+          },
+          {
+            "path": "jsonl/path-evidence/window=2020-2026/part-00000-be696fcc-c30e-4ea3-9377-d7adf5cf13f3-c000.json",
+            "bytes": 5660,
+            "sha256": "sha256:248008e643a08218482ca49db5718a14146461f48d98f52b5940e2730458e7c5"
+          }
+        ]
+      },
+      "partitionKeyColumn": "hopId",
+      "sortKeyColumn": "window",
+      "duplicateItemKeys": 0
+    },
+    {
+      "table": "path-length-estimates",
+      "path": "path-length-estimates",
+      "format": "parquet",
+      "partitionColumn": "window",
+      "keyColumns": [
+        "componentId"
+      ],
+      "uniqueKey": true,
+      "rows": 18427,
+      "rowsByWindow": {
+        "1964-1999": 2137,
+        "1964-2026": 8898,
+        "2000-2009": 2216,
+        "2010-2019": 2615,
+        "2020-2026": 2561
+      },
+      "duplicateKeys": 0,
+      "columns": [
+        {
+          "name": "windowStartYear",
+          "type": "int"
+        },
+        {
+          "name": "windowEndYear",
+          "type": "int"
+        },
+        {
+          "name": "componentId",
+          "type": "string"
+        },
+        {
+          "name": "componentSize",
+          "type": "bigint"
+        },
+        {
+          "name": "sampledSources",
+          "type": "bigint"
+        },
+        {
+          "name": "sampleSize",
+          "type": "int"
+        },
+        {
+          "name": "seed",
+          "type": "string"
+        },
+        {
+          "name": "exact",
+          "type": "boolean"
+        },
+        {
+          "name": "reachedDepthBound",
+          "type": "boolean"
+        },
+        {
+          "name": "maxDepth",
+          "type": "int"
+        },
+        {
+          "name": "reachablePairsObserved",
+          "type": "bigint"
+        },
+        {
+          "name": "expectedPairs",
+          "type": "bigint"
+        },
+        {
+          "name": "averagePathLength",
+          "type": "double"
+        },
+        {
+          "name": "effectiveDiameter",
+          "type": "int"
+        },
+        {
+          "name": "effectiveDiameterQuantile",
+          "type": "double"
+        },
+        {
+          "name": "maxObservedDistance",
+          "type": "int"
+        },
+        {
+          "name": "methodVersion",
+          "type": "string"
+        },
+        {
+          "name": "provenance",
+          "type": "struct<schemaVersion:string,sourceDataset:string,sourceRecordId:string,snapshot:string,runId:string,producer:string,policyVersion:string,derivedFrom:array<string>>"
+        },
+        {
+          "name": "window",
+          "type": "string"
+        }
+      ],
+      "fileCount": 5,
+      "bytes": 655731,
+      "checksum": "sha256:e1957dc62f882f243c800dfbca65659fd18e76a17cb4124a474829c9ad1b73ed",
+      "files": [
+        {
+          "path": "path-length-estimates/window=1964-1999/part-00000-5e648014-9860-4e43-95de-93f4b7f721e2.c000.snappy.parquet",
+          "bytes": 82596,
+          "sha256": "sha256:196f9bb28f53d0d31b3b14839887def9576561802185ec61093a5efcf69482eb"
+        },
+        {
+          "path": "path-length-estimates/window=1964-2026/part-00000-5e648014-9860-4e43-95de-93f4b7f721e2.c000.snappy.parquet",
+          "bytes": 305166,
+          "sha256": "sha256:e5518d6c8ae1a9ed7cfdbc7d3b6b6a38d51a96c3f122cd994d1db29fca05d951"
+        },
+        {
+          "path": "path-length-estimates/window=2000-2009/part-00000-5e648014-9860-4e43-95de-93f4b7f721e2.c000.snappy.parquet",
+          "bytes": 82798,
+          "sha256": "sha256:dd44b7ebed135f5d003ed8030aa0b172c62494661d95a4526ad3baaf085a08ee"
+        },
+        {
+          "path": "path-length-estimates/window=2010-2019/part-00000-5e648014-9860-4e43-95de-93f4b7f721e2.c000.snappy.parquet",
+          "bytes": 97587,
+          "sha256": "sha256:4228fb545e106ac0bc3187c21e073818a442b9c1b3bded04d8115df60d11c7c2"
+        },
+        {
+          "path": "path-length-estimates/window=2020-2026/part-00000-5e648014-9860-4e43-95de-93f4b7f721e2.c000.snappy.parquet",
+          "bytes": 87584,
+          "sha256": "sha256:61bf91174787039394b53a51f5cfe6c9be623e2cc772170935b4bad8de4e1d9a"
+        }
+      ],
+      "jsonLines": {
+        "format": "jsonl",
+        "path": "jsonl/path-length-estimates",
+        "rows": 18427,
+        "rowsByWindow": {
+          "1964-1999": 2137,
+          "1964-2026": 8898,
+          "2000-2009": 2216,
+          "2010-2019": 2615,
+          "2020-2026": 2561
+        },
+        "fileCount": 5,
+        "bytes": 4874667,
+        "checksum": "sha256:987eec0d2c414ae62c7b19b9761f85b12934e131d3fe0a62106c04350a626e28",
+        "files": [
+          {
+            "path": "jsonl/path-length-estimates/window=1964-1999/part-00000-bcd7d537-5adc-4470-905a-260475c096c4-c000.json",
+            "bytes": 602847,
+            "sha256": "sha256:16e641d6577227913814d14f80ff85b5c1dafc70bf0eb27f9651b3e8aeedbf73"
+          },
+          {
+            "path": "jsonl/path-length-estimates/window=1964-2026/part-00000-26d00d5c-a4b5-4367-ab49-16c15f11a1f1-c000.json",
+            "bytes": 2342307,
+            "sha256": "sha256:16d2fe13dd5cb73eed3ec6d5ae8f3aaba770fb207cc947a8ca6afad5c091ae3e"
+          },
+          {
+            "path": "jsonl/path-length-estimates/window=2000-2009/part-00000-dfe0bb39-694b-4d22-a253-8d220e06b15a-c000.json",
+            "bytes": 615092,
+            "sha256": "sha256:fc6f16877045d95a9bec9c933e4ae3141fe8f3cf0bc8fe8397fa6715e4773ef2"
+          },
+          {
+            "path": "jsonl/path-length-estimates/window=2010-2019/part-00000-dccaadc7-5bf0-4c6a-b35c-fa404d41f5bf-c000.json",
+            "bytes": 668480,
+            "sha256": "sha256:b44b456ad1a734d62785afb6881791dbb51b128616b126ff4e1224f7d171bde8"
+          },
+          {
+            "path": "jsonl/path-length-estimates/window=2020-2026/part-00000-76e0faef-d0ee-493f-a32c-75e479b52717-c000.json",
+            "bytes": 645941,
+            "sha256": "sha256:977aa565d93e90773762f8e6775fc0bd30e0894871ec49d8f5267af3d3e7b8e7"
+          }
+        ]
+      },
+      "partitionKeyColumn": "componentId",
+      "sortKeyColumn": "window",
+      "duplicateItemKeys": 0
+    },
+    {
+      "table": "researcher-temporal-changes",
+      "path": "researcher-temporal-changes",
+      "format": "parquet",
+      "partitionColumn": "window",
+      "keyColumns": [
+        "comparisonId",
+        "researcherId"
+      ],
+      "uniqueKey": true,
+      "rows": 69961,
+      "rowsByWindow": {
+        "2000-2009": 17711,
+        "2010-2019": 22021,
+        "2020-2026": 30229
+      },
+      "duplicateKeys": 0,
+      "columns": [
+        {
+          "name": "windowStartYear",
+          "type": "int"
+        },
+        {
+          "name": "windowEndYear",
+          "type": "int"
+        },
+        {
+          "name": "comparisonId",
+          "type": "string"
+        },
+        {
+          "name": "fromWindow",
+          "type": "string"
+        },
+        {
+          "name": "fromWindowStartYear",
+          "type": "int"
+        },
+        {
+          "name": "fromWindowEndYear",
+          "type": "int"
+        },
+        {
+          "name": "researcherId",
+          "type": "string"
+        },
+        {
+          "name": "comparisonWindowKey",
+          "type": "string"
+        },
+        {
+          "name": "presence",
+          "type": "string"
+        },
+        {
+          "name": "publicationCountFrom",
+          "type": "bigint"
+        },
+        {
+          "name": "publicationCountTo",
+          "type": "bigint"
+        },
+        {
+          "name": "publicationCountDelta",
+          "type": "bigint"
+        },
+        {
+          "name": "distinctCoauthorCountFrom",
+          "type": "bigint"
+        },
+        {
+          "name": "distinctCoauthorCountTo",
+          "type": "bigint"
+        },
+        {
+          "name": "distinctCoauthorCountDelta",
+          "type": "bigint"
+        },
+        {
+          "name": "averageCoauthorsPerPaperFrom",
+          "type": "double"
+        },
+        {
+          "name": "averageCoauthorsPerPaperTo",
+          "type": "double"
+        },
+        {
+          "name": "averageCoauthorsPerPaperDelta",
+          "type": "double"
+        },
+        {
+          "name": "maximumCoauthorsOnOnePaperFrom",
+          "type": "bigint"
+        },
+        {
+          "name": "maximumCoauthorsOnOnePaperTo",
+          "type": "bigint"
+        },
+        {
+          "name": "maximumCoauthorsOnOnePaperDelta",
+          "type": "bigint"
+        },
+        {
+          "name": "componentSizeFrom",
+          "type": "bigint"
+        },
+        {
+          "name": "componentSizeTo",
+          "type": "bigint"
+        },
+        {
+          "name": "componentSizeDelta",
+          "type": "bigint"
+        },
+        {
+          "name": "communitySizeFrom",
+          "type": "bigint"
+        },
+        {
+          "name": "communitySizeTo",
+          "type": "bigint"
+        },
+        {
+          "name": "communitySizeDelta",
+          "type": "bigint"
+        },
+        {
+          "name": "crossCommunityDegreeFrom",
+          "type": "bigint"
+        },
+        {
+          "name": "crossCommunityDegreeTo",
+          "type": "bigint"
+        },
+        {
+          "name": "crossCommunityDegreeDelta",
+          "type": "bigint"
+        },
+        {
+          "name": "participationCoefficientFrom",
+          "type": "double"
+        },
+        {
+          "name": "participationCoefficientTo",
+          "type": "double"
+        },
+        {
+          "name": "participationCoefficientDelta",
+          "type": "double"
+        },
+        {
+          "name": "distinctCommunitiesConnectedFrom",
+          "type": "bigint"
+        },
+        {
+          "name": "distinctCommunitiesConnectedTo",
+          "type": "bigint"
+        },
+        {
+          "name": "distinctCommunitiesConnectedDelta",
+          "type": "bigint"
+        },
+        {
+          "name": "componentIdFrom",
+          "type": "string"
+        },
+        {
+          "name": "componentIdTo",
+          "type": "string"
+        },
+        {
+          "name": "componentOverlapJaccard",
+          "type": "double"
+        },
+        {
+          "name": "communityIdFrom",
+          "type": "string"
+        },
+        {
+          "name": "communityIdTo",
+          "type": "string"
+        },
+        {
+          "name": "communityOverlapJaccard",
+          "type": "double"
+        },
+        {
+          "name": "metricVersion",
+          "type": "string"
+        },
+        {
+          "name": "provenance",
+          "type": "struct<schemaVersion:string,sourceDataset:string,sourceRecordId:string,snapshot:string,runId:string,producer:string,policyVersion:string,derivedFrom:array<string>>"
+        },
+        {
+          "name": "window",
+          "type": "string"
+        }
+      ],
+      "fileCount": 3,
+      "bytes": 3578460,
+      "checksum": "sha256:efa19a7efe08ab6582a2b8bd9de11f3648a30d72f1dedd82ba4f4048f59220ad",
+      "files": [
+        {
+          "path": "researcher-temporal-changes/window=2000-2009/part-00000-c78c2e94-eacf-4143-a874-57b063b2debc.c000.snappy.parquet",
+          "bytes": 1006628,
+          "sha256": "sha256:8d1b885a55155d5cd77ca7b9b302d993fad94148041580666ce926b2e1633b60"
+        },
+        {
+          "path": "researcher-temporal-changes/window=2010-2019/part-00000-c78c2e94-eacf-4143-a874-57b063b2debc.c000.snappy.parquet",
+          "bytes": 1147014,
+          "sha256": "sha256:a202fd2171d67c7146d927705443eb9bb9fbbef4fd1ddbf43a4367c2245b3578"
+        },
+        {
+          "path": "researcher-temporal-changes/window=2020-2026/part-00000-c78c2e94-eacf-4143-a874-57b063b2debc.c000.snappy.parquet",
+          "bytes": 1424818,
+          "sha256": "sha256:70e39a4edd828348af9014093ac4225661a6abac66f6003fe42ac896ea363a82"
+        }
+      ],
+      "jsonLines": {
+        "format": "jsonl",
+        "path": "jsonl/researcher-temporal-changes",
+        "rows": 69961,
+        "rowsByWindow": {
+          "2000-2009": 17711,
+          "2010-2019": 22021,
+          "2020-2026": 30229
+        },
+        "fileCount": 3,
+        "bytes": 37309289,
+        "checksum": "sha256:6a99290179c19264577032f4e45be5483836a2f0c083367e3fe8d2c19825c79b",
+        "files": [
+          {
+            "path": "jsonl/researcher-temporal-changes/window=2000-2009/part-00000-04faf65c-db84-484a-8e24-a7f673f338fa-c000.json",
+            "bytes": 9330974,
+            "sha256": "sha256:338c830ea892979543aa6ec50035c639ea664c41be8f382ace03dd12a4cc79c1"
+          },
+          {
+            "path": "jsonl/researcher-temporal-changes/window=2010-2019/part-00000-08dadc06-269d-4070-8cd0-5889f02143fc-c000.json",
+            "bytes": 11858726,
+            "sha256": "sha256:a1170e537f06839474ac4f7ff3bb6109c687a4bc0b9702085e163edfe099b117"
+          },
+          {
+            "path": "jsonl/researcher-temporal-changes/window=2020-2026/part-00000-3348644a-eedf-40d3-868d-4f2a84bff3c2-c000.json",
+            "bytes": 16119589,
+            "sha256": "sha256:f27b2152ea441eee8575b2d69539290a4bf28fd4fa014c4504da1608e113855d"
+          }
+        ]
+      },
+      "partitionKeyColumn": "researcherId",
+      "sortKeyColumn": "comparisonWindowKey",
+      "duplicateItemKeys": 0
+    }
+  ]
+}

@@ -5,6 +5,50 @@ import scholarchain.core.TimeWindow
 /** AWS location settings. No account ID is configured or needed by core. */
 final case class AwsSettings(region: String)
 
+/**
+ * The physical S3 Vectors index name of each of the five required logical indexes (configuration
+ * keys `storage.vector-indexes.<logical name>`). The loader guarantees that all five are set, that
+ * no other logical name is configured, and that the five physical names are distinct. Index
+ * definitions (dimension, distance metric, metadata) are not core settings. The indexes live in the
+ * vector bucket `storage.vector-bucket`.
+ */
+final case class VectorIndexNames(
+    researcherProfile: String,
+    collaborationCommunity: String,
+    paperAbstract: String,
+    collaborationPath: String,
+    topicInstitutionSummary: String
+) {
+
+  /** (logical name, physical name) pairs, in [[VectorIndexNames.LogicalNames]] order. */
+  def byLogicalName: Vector[(String, String)] =
+    VectorIndexNames.LogicalNames.zip(
+      Vector(
+        researcherProfile,
+        collaborationCommunity,
+        paperAbstract,
+        collaborationPath,
+        topicInstitutionSummary
+      )
+    )
+
+  /** The physical index name of a logical index, or None for a name that is not one of the five. */
+  def physicalName(logicalName: String): Option[String] =
+    byLogicalName.collectFirst { case (l, p) if l == logicalName => p }
+}
+
+object VectorIndexNames {
+
+  /** The five required logical index names, in this order. */
+  val LogicalNames: Vector[String] = Vector(
+    "researcher-profile-v1",
+    "collaboration-community-v1",
+    "paper-abstract-v1",
+    "collaboration-path-v1",
+    "topic-institution-summary-v1"
+  )
+}
+
 /** Storage locations. Values are resolved per environment; none is hardcoded. */
 final case class StorageSettings(
     rawBucket: String,
@@ -13,7 +57,7 @@ final case class StorageSettings(
     neptuneEndpoint: String,
     dynamoDbTablePrefix: String,
     vectorBucket: String,
-    vectorIndex: String
+    vectorIndexes: VectorIndexNames
 )
 
 /** Bridge-measure parameters for the Spark stage. */
@@ -123,7 +167,58 @@ object ConfigKeys {
   val DynamoDbTablePrefix: ConfigKey =
     k(Storage, "storage.dynamodb-table-prefix", "SCHOLARCHAIN_DYNAMODB_TABLE_PREFIX")
   val VectorBucket: ConfigKey = k(Storage, "storage.vector-bucket", "SCHOLARCHAIN_VECTOR_BUCKET")
-  val VectorIndex: ConfigKey = k(Storage, "storage.vector-index", "SCHOLARCHAIN_VECTOR_INDEX")
+
+  /** The HOCON object that holds exactly the five vector index keys below. */
+  val VectorIndexesPath: String = "scholarchain.storage.vector-indexes"
+
+  /**
+   * One key per required logical index, `storage.vector-indexes.<logical name>`; its environment
+   * variable is `SCHOLARCHAIN_VECTOR_INDEX_` plus the logical name in upper case with `_` for `-`.
+   * The value is the physical index name in the vector bucket.
+   */
+  val VectorIndexResearcherProfile: ConfigKey = k(
+    Storage,
+    "storage.vector-indexes.researcher-profile-v1",
+    "SCHOLARCHAIN_VECTOR_INDEX_RESEARCHER_PROFILE_V1"
+  )
+  val VectorIndexCollaborationCommunity: ConfigKey = k(
+    Storage,
+    "storage.vector-indexes.collaboration-community-v1",
+    "SCHOLARCHAIN_VECTOR_INDEX_COLLABORATION_COMMUNITY_V1"
+  )
+  val VectorIndexPaperAbstract: ConfigKey = k(
+    Storage,
+    "storage.vector-indexes.paper-abstract-v1",
+    "SCHOLARCHAIN_VECTOR_INDEX_PAPER_ABSTRACT_V1"
+  )
+  val VectorIndexCollaborationPath: ConfigKey = k(
+    Storage,
+    "storage.vector-indexes.collaboration-path-v1",
+    "SCHOLARCHAIN_VECTOR_INDEX_COLLABORATION_PATH_V1"
+  )
+  val VectorIndexTopicInstitutionSummary: ConfigKey = k(
+    Storage,
+    "storage.vector-indexes.topic-institution-summary-v1",
+    "SCHOLARCHAIN_VECTOR_INDEX_TOPIC_INSTITUTION_SUMMARY_V1"
+  )
+
+  /** The five vector index keys, in [[VectorIndexNames.LogicalNames]] order. */
+  val VectorIndexKeys: Vector[ConfigKey] = Vector(
+    VectorIndexResearcherProfile,
+    VectorIndexCollaborationCommunity,
+    VectorIndexPaperAbstract,
+    VectorIndexCollaborationPath,
+    VectorIndexTopicInstitutionSummary
+  )
+
+  /**
+   * The single-index key and its environment variable, removed in Phase 7 (repair 02). Setting
+   * either is a load error for a job that requires the storage group, so a stale deployment fails
+   * closed instead of silently ignoring its index.
+   */
+  val RemovedVectorIndexPath: String = "scholarchain.storage.vector-index"
+  val RemovedVectorIndexEnvVar: String = "SCHOLARCHAIN_VECTOR_INDEX"
+
   val GraphWindows: ConfigKey = k(Graph, "graph.windows", "SCHOLARCHAIN_GRAPH_WINDOWS")
   val CoauthorPolicyVersion: ConfigKey =
     k(Graph, "graph.coauthor-policy-version", "SCHOLARCHAIN_COAUTHOR_POLICY_VERSION")
@@ -169,7 +264,11 @@ object ConfigKeys {
     NeptuneEndpoint,
     DynamoDbTablePrefix,
     VectorBucket,
-    VectorIndex,
+    VectorIndexResearcherProfile,
+    VectorIndexCollaborationCommunity,
+    VectorIndexPaperAbstract,
+    VectorIndexCollaborationPath,
+    VectorIndexTopicInstitutionSummary,
     GraphWindows,
     CoauthorPolicyVersion,
     BridgeMeasure,

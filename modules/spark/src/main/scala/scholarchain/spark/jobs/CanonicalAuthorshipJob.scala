@@ -53,7 +53,8 @@ object Integrity {
  *   - `works`: works whose year is in the window (all sources). `inAuthorshipScope` marks works
  *     that have Hadoop author-paper records (dblp in this pipeline); the other sources' works are
  *     nodes without AUTHORED edges, because no work-level link was ACCEPTED and attributing them
- *     would count the same paper twice.
+ *     would count the same paper twice. `provenance.policyVersion` is the upstream WorkRecord's
+ *     provenance policy version (the Hadoop normalization policy; null only if upstream is null).
  *   - `authored`: one edge per author-paper record whose year is in the window and that passed
  *     every integrity check (mention mapped, researcher node exists, work node exists, years and
  *     work IDs agree).
@@ -237,13 +238,16 @@ object CanonicalAuthorshipJob {
           $"doi",
           $"authorSlotCount",
           $"inAuthorshipScope",
+          // policyVersion: the upstream WorkRecord's provenance.policyVersion (job 1 copies the
+          // work and its venue link unchanged, so the policy that made them is the upstream one).
+          // It is the PUBLISHED_IN edge's policy version in the Neptune load manifest.
           ProvenanceColumn(
             $"source",
             $"sourceRecordId",
             $"snapshot",
             ctx.runId,
             Producers.Canonical,
-            F.lit(null).cast("string"),
+            $"policyVersion",
             ctx.derivedFrom
           )
         )): _*

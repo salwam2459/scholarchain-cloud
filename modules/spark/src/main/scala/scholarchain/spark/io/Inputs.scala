@@ -31,7 +31,11 @@ final case class WorkRow(
     doi: Option[String],
     authorSlotCount: Int,
     snapshot: String,
-    runId: String
+    runId: String,
+    // The upstream WorkRecord's provenance.policyVersion (the Hadoop normalization policy that
+    // produced the record, its venue link included). It becomes the `works` table's
+    // provenance.policyVersion, the PUBLISHED_IN edge's policy version. Null upstream stays null.
+    policyVersion: Option[String] = None
 )
 
 final case class AuthorPaperRow(
@@ -177,7 +181,8 @@ object Decoders {
           w.doi,
           w.authors.size,
           w.provenance.snapshot,
-          w.provenance.runId
+          w.provenance.runId,
+          w.provenance.policyVersion
         )
       )
 

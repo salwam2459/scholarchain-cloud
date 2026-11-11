@@ -1,0 +1,799 @@
+{
+  "schemaVersion": "spark-load-manifest-v1",
+  "target": "neptune",
+  "runId": "run:v1:bdee4a8942762eaa05fc558480e1b9f8694b801ffbc5093d9cd6bc89b809f68a",
+  "snapshot": "synthetic-2026-11-01",
+  "stage": "spark.collaboration-pipeline",
+  "codeVersion": "0123456789abcdef0123456789abcdef01234567",
+  "windows": [
+    "2001-2002",
+    "2003-2004",
+    "2001-2004"
+  ],
+  "runDirectory": "the directory that holds this _reports folder; table paths are relative to it",
+  "runManifest": "_reports/run-manifest.json",
+  "reproductionManifest": "_reports/reproduction-manifest.json",
+  "note": "Rows are per window: a node or edge appears once in every window whose inclusion rule selects it (column window). GraphEdge IDs are not precomputed; core GraphEdgeId.of(edgeType, from, to, policyVersion, sourceEvidence) gives them from the named columns.",
+  "nodes": [
+    {
+      "table": "researchers",
+      "path": "researchers",
+      "format": "parquet",
+      "partitionColumn": "window",
+      "keyColumns": [
+        "researcherId"
+      ],
+      "uniqueKey": true,
+      "rows": 9,
+      "rowsByWindow": {
+        "2001-2002": 3,
+        "2001-2004": 4,
+        "2003-2004": 2
+      },
+      "duplicateKeys": 0,
+      "columns": [
+        {
+          "name": "windowStartYear",
+          "type": "int"
+        },
+        {
+          "name": "windowEndYear",
+          "type": "int"
+        },
+        {
+          "name": "researcherId",
+          "type": "string"
+        },
+        {
+          "name": "displayName",
+          "type": "string"
+        },
+        {
+          "name": "mentionCount",
+          "type": "bigint"
+        },
+        {
+          "name": "window",
+          "type": "string"
+        }
+      ],
+      "fileCount": 3,
+      "bytes": 3084,
+      "checksum": "sha256:cb0326588d66392d1f85661fede54c4b805d7898d723628792b922737da79f11",
+      "files": [
+        {
+          "path": "researchers/window=2001-2002/part-00000-00000000-0000-0000-0000-000000000000.c000.snappy.parquet",
+          "bytes": 1011,
+          "sha256": "sha256:fa72d6a6db9d39cf80429c5e60b418086001db80b1bb33ca8bed60199366e75a"
+        },
+        {
+          "path": "researchers/window=2001-2004/part-00001-00000000-0000-0000-0000-000000000001.c000.snappy.parquet",
+          "bytes": 1028,
+          "sha256": "sha256:62fc4d7aa8a0aed98116aee03231c8054c652ea5ee1c982759c4615600384c7f"
+        },
+        {
+          "path": "researchers/window=2003-2004/part-00002-00000000-0000-0000-0000-000000000002.c000.snappy.parquet",
+          "bytes": 1045,
+          "sha256": "sha256:795d5ac275e83445d909db6bf1a325f5d5539e72476335daef4c4a099fcb7870"
+        }
+      ],
+      "nodeType": "RESEARCHER",
+      "idColumn": "researcherId",
+      "labelColumn": "displayName"
+    },
+    {
+      "table": "works",
+      "path": "works",
+      "format": "parquet",
+      "partitionColumn": "window",
+      "keyColumns": [
+        "workId"
+      ],
+      "uniqueKey": true,
+      "rows": 6,
+      "rowsByWindow": {
+        "2001-2002": 2,
+        "2001-2004": 3,
+        "2003-2004": 1
+      },
+      "duplicateKeys": 0,
+      "columns": [
+        {
+          "name": "workId",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "year",
+          "type": "int"
+        },
+        {
+          "name": "venueId",
+          "type": "string"
+        },
+        {
+          "name": "window",
+          "type": "string"
+        }
+      ],
+      "fileCount": 3,
+      "bytes": 3066,
+      "checksum": "sha256:7a586f2d75a8da981f7370e40594e20fbdd1a45ae69532f24c45c539654e9b24",
+      "files": [
+        {
+          "path": "works/window=2001-2002/part-00000-00000000-0000-0000-0000-000000000000.c000.snappy.parquet",
+          "bytes": 1005,
+          "sha256": "sha256:2941c253c3a850c1b2613f72d3c23cd1c5ae6f27d7dc085e68960f14a9123fea"
+        },
+        {
+          "path": "works/window=2001-2004/part-00001-00000000-0000-0000-0000-000000000001.c000.snappy.parquet",
+          "bytes": 1022,
+          "sha256": "sha256:d2cacd76b32af1963e20283bdad83e63f261818277debb2f302b534bf3b3df99"
+        },
+        {
+          "path": "works/window=2003-2004/part-00002-00000000-0000-0000-0000-000000000002.c000.snappy.parquet",
+          "bytes": 1039,
+          "sha256": "sha256:96963990fff76078f45dd2927ccb4fd8915f76c83912a40bd55f821bce6a385e"
+        }
+      ],
+      "nodeType": "WORK",
+      "idColumn": "workId",
+      "labelColumn": "title"
+    },
+    {
+      "table": "venues",
+      "path": "venues",
+      "format": "parquet",
+      "partitionColumn": "window",
+      "keyColumns": [
+        "venueId"
+      ],
+      "uniqueKey": true,
+      "rows": 3,
+      "rowsByWindow": {
+        "2001-2002": 1,
+        "2001-2004": 1,
+        "2003-2004": 1
+      },
+      "duplicateKeys": 0,
+      "columns": [
+        {
+          "name": "venueId",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "window",
+          "type": "string"
+        }
+      ],
+      "fileCount": 3,
+      "bytes": 3069,
+      "checksum": "sha256:e2ec2698fed162a1758e7d524b7ce6449af69ce7c0f541808341118e535ad36c",
+      "files": [
+        {
+          "path": "venues/window=2001-2002/part-00000-00000000-0000-0000-0000-000000000000.c000.snappy.parquet",
+          "bytes": 1006,
+          "sha256": "sha256:27a5820a717bd26826ac4c46b4b4f4cfe0bc6b7a5c595b3b6c0c2dd347cff6c2"
+        },
+        {
+          "path": "venues/window=2001-2004/part-00001-00000000-0000-0000-0000-000000000001.c000.snappy.parquet",
+          "bytes": 1023,
+          "sha256": "sha256:a9917b3f56a0871db7f53bd498a6bd5c225490a4c99c2167aad7bd977786f006"
+        },
+        {
+          "path": "venues/window=2003-2004/part-00002-00000000-0000-0000-0000-000000000002.c000.snappy.parquet",
+          "bytes": 1040,
+          "sha256": "sha256:f345ce18668b04cf070f03860103db734689bda3808e6a9bcce788ff46cfc729"
+        }
+      ],
+      "nodeType": "VENUE",
+      "idColumn": "venueId",
+      "labelColumn": "name"
+    },
+    {
+      "table": "topics",
+      "path": "topics",
+      "format": "parquet",
+      "partitionColumn": "window",
+      "keyColumns": [
+        "topicId"
+      ],
+      "uniqueKey": true,
+      "rows": 6,
+      "rowsByWindow": {
+        "2001-2002": 2,
+        "2001-2004": 2,
+        "2003-2004": 2
+      },
+      "duplicateKeys": 0,
+      "columns": [
+        {
+          "name": "topicId",
+          "type": "string"
+        },
+        {
+          "name": "label",
+          "type": "string"
+        },
+        {
+          "name": "window",
+          "type": "string"
+        }
+      ],
+      "fileCount": 3,
+      "bytes": 3069,
+      "checksum": "sha256:4e7e95d11f494be5489019d049428723e753b145571aa4e5dd2142f4a94ea0b2",
+      "files": [
+        {
+          "path": "topics/window=2001-2002/part-00000-00000000-0000-0000-0000-000000000000.c000.snappy.parquet",
+          "bytes": 1006,
+          "sha256": "sha256:9cfd3436d3d3302f04830b9465b6547ae9659616d103a34cd9d6fdeead4d16ff"
+        },
+        {
+          "path": "topics/window=2001-2004/part-00001-00000000-0000-0000-0000-000000000001.c000.snappy.parquet",
+          "bytes": 1023,
+          "sha256": "sha256:5f45959cfefeae1928e27a338f06b4681b96fe3a01b2631ae5a7d1a39948e33d"
+        },
+        {
+          "path": "topics/window=2003-2004/part-00002-00000000-0000-0000-0000-000000000002.c000.snappy.parquet",
+          "bytes": 1040,
+          "sha256": "sha256:d0d1baf45f56e88ce1783ff941a398890c55a40154e47fc9bfa038f54834ce5d"
+        }
+      ],
+      "nodeType": "TOPIC",
+      "idColumn": "topicId",
+      "labelColumn": "label"
+    },
+    {
+      "table": "institutions",
+      "path": "institutions",
+      "format": "parquet",
+      "partitionColumn": "window",
+      "keyColumns": [
+        "institutionId"
+      ],
+      "uniqueKey": true,
+      "rows": 3,
+      "rowsByWindow": {
+        "2001-2002": 1,
+        "2001-2004": 1,
+        "2003-2004": 1
+      },
+      "duplicateKeys": 0,
+      "columns": [
+        {
+          "name": "institutionId",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "window",
+          "type": "string"
+        }
+      ],
+      "fileCount": 3,
+      "bytes": 3087,
+      "checksum": "sha256:f3db6718199ca3cf5c6c0e7c7509f47b44275f1cd15f42d3bc20e15336109d5a",
+      "files": [
+        {
+          "path": "institutions/window=2001-2002/part-00000-00000000-0000-0000-0000-000000000000.c000.snappy.parquet",
+          "bytes": 1012,
+          "sha256": "sha256:9cc17fdc399b89ea267efd753cb105750f4fe14f8eb4e20b7c3e62a8cd9e3cf5"
+        },
+        {
+          "path": "institutions/window=2001-2004/part-00001-00000000-0000-0000-0000-000000000001.c000.snappy.parquet",
+          "bytes": 1029,
+          "sha256": "sha256:bfac1f88a2e5c2dee4063f54b80c5b3723270df373e250f77179bec97dac3d62"
+        },
+        {
+          "path": "institutions/window=2003-2004/part-00002-00000000-0000-0000-0000-000000000002.c000.snappy.parquet",
+          "bytes": 1046,
+          "sha256": "sha256:480150dcdc35e45a5bf84466b12a728e69042d90bb0865099e60620c1242e8e0"
+        }
+      ],
+      "nodeType": "INSTITUTION",
+      "idColumn": "institutionId",
+      "labelColumn": "name"
+    }
+  ],
+  "edges": [
+    {
+      "table": "authored",
+      "path": "authored",
+      "format": "parquet",
+      "partitionColumn": "window",
+      "keyColumns": [
+        "researcherId",
+        "workId",
+        "mentionId"
+      ],
+      "uniqueKey": true,
+      "rows": 12,
+      "rowsByWindow": {
+        "2001-2002": 4,
+        "2001-2004": 6,
+        "2003-2004": 2
+      },
+      "duplicateKeys": 0,
+      "columns": [
+        {
+          "name": "researcherId",
+          "type": "string"
+        },
+        {
+          "name": "workId",
+          "type": "string"
+        },
+        {
+          "name": "mentionId",
+          "type": "string"
+        },
+        {
+          "name": "provenance",
+          "type": "struct<schemaVersion:string,sourceType:string,sourceRecordId:string,snapshot:string,runId:string,stage:string,policyVersion:string,upstreamRunIds:array<string>>"
+        },
+        {
+          "name": "window",
+          "type": "string"
+        }
+      ],
+      "fileCount": 3,
+      "bytes": 3075,
+      "checksum": "sha256:c2debbedae82ff25418bc338091bfd2510ab808fadad9c3687bf84ecc319b801",
+      "files": [
+        {
+          "path": "authored/window=2001-2002/part-00000-00000000-0000-0000-0000-000000000000.c000.snappy.parquet",
+          "bytes": 1008,
+          "sha256": "sha256:8daacf3c87dfac4bd6ad233cfb19fb21f038137320bbf51b11cd76d0c8db7a0a"
+        },
+        {
+          "path": "authored/window=2001-2004/part-00001-00000000-0000-0000-0000-000000000001.c000.snappy.parquet",
+          "bytes": 1025,
+          "sha256": "sha256:c4c1bd45106b7920bcab32caec9154341638d724bb073f539fc9acdb57caf6f2"
+        },
+        {
+          "path": "authored/window=2003-2004/part-00002-00000000-0000-0000-0000-000000000002.c000.snappy.parquet",
+          "bytes": 1042,
+          "sha256": "sha256:70c550b750af2f0f9fa796c380df4cbef04e7910957caca47e225adcc2ca98b7"
+        }
+      ],
+      "edgeType": "AUTHORED",
+      "fromColumn": "researcherId",
+      "toColumn": "workId",
+      "sourceEvidenceColumn": "mentionId",
+      "policyVersionColumn": "provenance.policyVersion"
+    },
+    {
+      "table": "coauthor-edges",
+      "path": "coauthor-edges",
+      "format": "parquet",
+      "partitionColumn": "window",
+      "keyColumns": [
+        "researcherA",
+        "researcherB"
+      ],
+      "uniqueKey": true,
+      "rows": 6,
+      "rowsByWindow": {
+        "2001-2002": 2,
+        "2001-2004": 3,
+        "2003-2004": 1
+      },
+      "duplicateKeys": 0,
+      "columns": [
+        {
+          "name": "edgeId",
+          "type": "string"
+        },
+        {
+          "name": "researcherA",
+          "type": "string"
+        },
+        {
+          "name": "researcherB",
+          "type": "string"
+        },
+        {
+          "name": "jointPublicationCount",
+          "type": "bigint"
+        },
+        {
+          "name": "firstCollaborationYear",
+          "type": "int"
+        },
+        {
+          "name": "lastCollaborationYear",
+          "type": "int"
+        },
+        {
+          "name": "policyVersion",
+          "type": "string"
+        },
+        {
+          "name": "window",
+          "type": "string"
+        }
+      ],
+      "fileCount": 3,
+      "bytes": 3093,
+      "checksum": "sha256:a0606556af89bd38d1fbd9a63f237dfefb30aafb926f6515ffd348e622edab13",
+      "files": [
+        {
+          "path": "coauthor-edges/window=2001-2002/part-00000-00000000-0000-0000-0000-000000000000.c000.snappy.parquet",
+          "bytes": 1014,
+          "sha256": "sha256:7c226a12700891107ad01427dae46999d24d7da28eef5669d02271a230808eca"
+        },
+        {
+          "path": "coauthor-edges/window=2001-2004/part-00001-00000000-0000-0000-0000-000000000001.c000.snappy.parquet",
+          "bytes": 1031,
+          "sha256": "sha256:b4d7c0cd48e379d6dc1679131ab7962887e0630af2f04cacc28eda44a5d37255"
+        },
+        {
+          "path": "coauthor-edges/window=2003-2004/part-00002-00000000-0000-0000-0000-000000000002.c000.snappy.parquet",
+          "bytes": 1048,
+          "sha256": "sha256:0c5d514e97f3defe9fcd91884f80ae615b0f2ddc4745b44d194024db01a69d03"
+        }
+      ],
+      "edgeType": "COAUTHORED_WITH",
+      "fromColumn": "researcherA",
+      "toColumn": "researcherB",
+      "sourceEvidenceColumn": "edgeId",
+      "policyVersionColumn": "policyVersion",
+      "propertyColumns": [
+        "jointPublicationCount",
+        "firstCollaborationYear",
+        "lastCollaborationYear",
+        "window"
+      ]
+    },
+    {
+      "table": "works",
+      "path": "works",
+      "format": "parquet",
+      "partitionColumn": "window",
+      "keyColumns": [
+        "workId"
+      ],
+      "uniqueKey": true,
+      "rows": 6,
+      "rowsByWindow": {
+        "2001-2002": 2,
+        "2001-2004": 3,
+        "2003-2004": 1
+      },
+      "duplicateKeys": 0,
+      "columns": [
+        {
+          "name": "workId",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "year",
+          "type": "int"
+        },
+        {
+          "name": "venueId",
+          "type": "string"
+        },
+        {
+          "name": "window",
+          "type": "string"
+        }
+      ],
+      "fileCount": 3,
+      "bytes": 3066,
+      "checksum": "sha256:7a586f2d75a8da981f7370e40594e20fbdd1a45ae69532f24c45c539654e9b24",
+      "files": [
+        {
+          "path": "works/window=2001-2002/part-00000-00000000-0000-0000-0000-000000000000.c000.snappy.parquet",
+          "bytes": 1005,
+          "sha256": "sha256:2941c253c3a850c1b2613f72d3c23cd1c5ae6f27d7dc085e68960f14a9123fea"
+        },
+        {
+          "path": "works/window=2001-2004/part-00001-00000000-0000-0000-0000-000000000001.c000.snappy.parquet",
+          "bytes": 1022,
+          "sha256": "sha256:d2cacd76b32af1963e20283bdad83e63f261818277debb2f302b534bf3b3df99"
+        },
+        {
+          "path": "works/window=2003-2004/part-00002-00000000-0000-0000-0000-000000000002.c000.snappy.parquet",
+          "bytes": 1039,
+          "sha256": "sha256:96963990fff76078f45dd2927ccb4fd8915f76c83912a40bd55f821bce6a385e"
+        }
+      ],
+      "edgeType": "PUBLISHED_IN",
+      "fromColumn": "workId",
+      "toColumn": "venueId",
+      "rowFilter": "venueId is not null",
+      "sourceEvidenceColumn": "workId"
+    }
+  ],
+  "nodeProperties": [
+    {
+      "table": "researcher-collaboration-stats",
+      "path": "researcher-collaboration-stats",
+      "format": "parquet",
+      "partitionColumn": "window",
+      "keyColumns": [
+        "researcherId"
+      ],
+      "uniqueKey": true,
+      "rows": 9,
+      "rowsByWindow": {
+        "2001-2002": 3,
+        "2001-2004": 4,
+        "2003-2004": 2
+      },
+      "duplicateKeys": 0,
+      "columns": [
+        {
+          "name": "researcherId",
+          "type": "string"
+        },
+        {
+          "name": "publicationCount",
+          "type": "bigint"
+        },
+        {
+          "name": "distinctCoauthorCount",
+          "type": "bigint"
+        },
+        {
+          "name": "window",
+          "type": "string"
+        }
+      ],
+      "fileCount": 3,
+      "bytes": 3141,
+      "checksum": "sha256:eb87533eedbc84d18936145053e0e5947108cc2458800ab28e2e2ebceeb0c516",
+      "files": [
+        {
+          "path": "researcher-collaboration-stats/window=2001-2002/part-00000-00000000-0000-0000-0000-000000000000.c000.snappy.parquet",
+          "bytes": 1030,
+          "sha256": "sha256:218e752f77acf0630fcbaca07acc32496355bae69a9207ccdc6f5a75fda5c338"
+        },
+        {
+          "path": "researcher-collaboration-stats/window=2001-2004/part-00001-00000000-0000-0000-0000-000000000001.c000.snappy.parquet",
+          "bytes": 1047,
+          "sha256": "sha256:e1ac492d807c27800e01de40d7bf50e027c38c08fa8a24dee97231c578984700"
+        },
+        {
+          "path": "researcher-collaboration-stats/window=2003-2004/part-00002-00000000-0000-0000-0000-000000000002.c000.snappy.parquet",
+          "bytes": 1064,
+          "sha256": "sha256:83e9709b5711c5837decae7b94f41e00cc9ab4339bf3f6d56bebba6396ab6e77"
+        }
+      ],
+      "nodeType": "RESEARCHER",
+      "idColumn": "researcherId"
+    },
+    {
+      "table": "researcher-components",
+      "path": "researcher-components",
+      "format": "parquet",
+      "partitionColumn": "window",
+      "keyColumns": [
+        "researcherId"
+      ],
+      "uniqueKey": true,
+      "rows": 9,
+      "rowsByWindow": {
+        "2001-2002": 3,
+        "2001-2004": 4,
+        "2003-2004": 2
+      },
+      "duplicateKeys": 0,
+      "columns": [
+        {
+          "name": "researcherId",
+          "type": "string"
+        },
+        {
+          "name": "componentId",
+          "type": "string"
+        },
+        {
+          "name": "window",
+          "type": "string"
+        }
+      ],
+      "fileCount": 3,
+      "bytes": 3114,
+      "checksum": "sha256:8b5872e24569614f71c134031c8a82784e0298c3daa26c2f76b919810f47a56b",
+      "files": [
+        {
+          "path": "researcher-components/window=2001-2002/part-00000-00000000-0000-0000-0000-000000000000.c000.snappy.parquet",
+          "bytes": 1021,
+          "sha256": "sha256:78049f3ca77288c759c42cdee68e0d2777a91625e96ab143503a648fc30bac02"
+        },
+        {
+          "path": "researcher-components/window=2001-2004/part-00001-00000000-0000-0000-0000-000000000001.c000.snappy.parquet",
+          "bytes": 1038,
+          "sha256": "sha256:e9ac7a17d34488296240f22e6948db130c3cb83f98a85fbeaa362ea084039a89"
+        },
+        {
+          "path": "researcher-components/window=2003-2004/part-00002-00000000-0000-0000-0000-000000000002.c000.snappy.parquet",
+          "bytes": 1055,
+          "sha256": "sha256:03fb2930f8b4e774dc48cab107a8b78d1e5e6f0a4a77a2de75cce4b7d5ac712c"
+        }
+      ],
+      "nodeType": "RESEARCHER",
+      "idColumn": "researcherId"
+    },
+    {
+      "table": "researcher-communities",
+      "path": "researcher-communities",
+      "format": "parquet",
+      "partitionColumn": "window",
+      "keyColumns": [
+        "researcherId"
+      ],
+      "uniqueKey": true,
+      "rows": 9,
+      "rowsByWindow": {
+        "2001-2002": 3,
+        "2001-2004": 4,
+        "2003-2004": 2
+      },
+      "duplicateKeys": 0,
+      "columns": [
+        {
+          "name": "researcherId",
+          "type": "string"
+        },
+        {
+          "name": "communityId",
+          "type": "string"
+        },
+        {
+          "name": "window",
+          "type": "string"
+        }
+      ],
+      "fileCount": 3,
+      "bytes": 3117,
+      "checksum": "sha256:e15a669f8f746d09f20f74dc68365a0c0d90538371d033be4539db2d17fb043a",
+      "files": [
+        {
+          "path": "researcher-communities/window=2001-2002/part-00000-00000000-0000-0000-0000-000000000000.c000.snappy.parquet",
+          "bytes": 1022,
+          "sha256": "sha256:6b4489596e8b4da8a5e2d48a6fd49fe8d8a9faea7bbb930f85f3cd49beaf83b1"
+        },
+        {
+          "path": "researcher-communities/window=2001-2004/part-00001-00000000-0000-0000-0000-000000000001.c000.snappy.parquet",
+          "bytes": 1039,
+          "sha256": "sha256:53110fe551ee6ec6bbda2a4e85724c72dab75d07c3e54f27476fc21bea1c398b"
+        },
+        {
+          "path": "researcher-communities/window=2003-2004/part-00002-00000000-0000-0000-0000-000000000002.c000.snappy.parquet",
+          "bytes": 1056,
+          "sha256": "sha256:6e54ab03714d4beb79ddaab97a0d96b461da62436360fc4cf0bc4dce884dc0b4"
+        }
+      ],
+      "nodeType": "RESEARCHER",
+      "idColumn": "researcherId"
+    },
+    {
+      "table": "researcher-bridge-metrics",
+      "path": "researcher-bridge-metrics",
+      "format": "parquet",
+      "partitionColumn": "window",
+      "keyColumns": [
+        "researcherId"
+      ],
+      "uniqueKey": true,
+      "rows": 9,
+      "rowsByWindow": {
+        "2001-2002": 3,
+        "2001-2004": 4,
+        "2003-2004": 2
+      },
+      "duplicateKeys": 0,
+      "columns": [
+        {
+          "name": "researcherId",
+          "type": "string"
+        },
+        {
+          "name": "crossCommunityDegree",
+          "type": "bigint"
+        },
+        {
+          "name": "participationCoefficient",
+          "type": "double"
+        },
+        {
+          "name": "window",
+          "type": "string"
+        }
+      ],
+      "fileCount": 3,
+      "bytes": 3126,
+      "checksum": "sha256:98fe690cb755797c62564652d3b133f1a6d8da532a204eaf904c2732db61f6dc",
+      "files": [
+        {
+          "path": "researcher-bridge-metrics/window=2001-2002/part-00000-00000000-0000-0000-0000-000000000000.c000.snappy.parquet",
+          "bytes": 1025,
+          "sha256": "sha256:0ce3e84acae6378dd177607b5688a056aefb00873e5b146bc9edfad5793dcbc6"
+        },
+        {
+          "path": "researcher-bridge-metrics/window=2001-2004/part-00001-00000000-0000-0000-0000-000000000001.c000.snappy.parquet",
+          "bytes": 1042,
+          "sha256": "sha256:604c3623404d214830719ec08c143149e2fc46750c9b7f39847ec5d7218d7a17"
+        },
+        {
+          "path": "researcher-bridge-metrics/window=2003-2004/part-00002-00000000-0000-0000-0000-000000000002.c000.snappy.parquet",
+          "bytes": 1059,
+          "sha256": "sha256:7d2d4044ff87c72e03f5e71ebed91326325e6d4db0c5b07c79ea4a29a7e07656"
+        }
+      ],
+      "nodeType": "RESEARCHER",
+      "idColumn": "researcherId"
+    },
+    {
+      "table": "researcher-coreness",
+      "path": "researcher-coreness",
+      "format": "parquet",
+      "partitionColumn": "window",
+      "keyColumns": [
+        "researcherId"
+      ],
+      "uniqueKey": true,
+      "rows": 9,
+      "rowsByWindow": {
+        "2001-2002": 3,
+        "2001-2004": 4,
+        "2003-2004": 2
+      },
+      "duplicateKeys": 0,
+      "columns": [
+        {
+          "name": "researcherId",
+          "type": "string"
+        },
+        {
+          "name": "coreness",
+          "type": "int"
+        },
+        {
+          "name": "window",
+          "type": "string"
+        }
+      ],
+      "fileCount": 3,
+      "bytes": 3108,
+      "checksum": "sha256:493b8284d9063d320b68f541b017b740d2e342b0776ac41086c32bf862b284b6",
+      "files": [
+        {
+          "path": "researcher-coreness/window=2001-2002/part-00000-00000000-0000-0000-0000-000000000000.c000.snappy.parquet",
+          "bytes": 1019,
+          "sha256": "sha256:5ab08000c73bb9948d5e7f5b8ac3e80d9d6651b52d24cd2e5bc052f4c9302843"
+        },
+        {
+          "path": "researcher-coreness/window=2001-2004/part-00001-00000000-0000-0000-0000-000000000001.c000.snappy.parquet",
+          "bytes": 1036,
+          "sha256": "sha256:02574045af6f99562be90c2e304d7fb6b63a1a537495f8fdcc679708faa1a198"
+        },
+        {
+          "path": "researcher-coreness/window=2003-2004/part-00002-00000000-0000-0000-0000-000000000002.c000.snappy.parquet",
+          "bytes": 1053,
+          "sha256": "sha256:e41044ce674226a3752050ed1a51d50523072225d47e26d37e57fc2f8bf94b79"
+        }
+      ],
+      "nodeType": "RESEARCHER",
+      "idColumn": "researcherId"
+    }
+  ]
+}

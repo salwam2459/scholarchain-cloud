@@ -776,7 +776,12 @@ object Reports {
   }
 
   /** Job 11: per-table descriptors (without the file lists) and the manifest files. */
-  def export(d: Map[String, ExportJob.TableDescriptor], manifests: Vector[String]): ujson.Obj =
+  def export(
+      d: Map[String, ExportJob.TableDescriptor],
+      manifests: Vector[String],
+      itemDuplicates: Map[String, Long],
+      publishedInWithoutPolicyVersion: Long
+  ): ujson.Obj =
     ujson.Obj(
       "manifestVersion" -> ExportJob.ManifestVersion,
       "loadManifests" -> ujson.Arr.from(
@@ -789,9 +794,24 @@ object Reports {
           "duplicateKeys" -> x.duplicateKeys.toDouble,
           "fileCount" -> x.files.size.toDouble,
           "bytes" -> x.files.map(_.bytes).sum.toDouble,
-          "checksum" -> x.checksum
+          "checksum" -> x.checksum,
+          "jsonLines" -> ujson.Obj(
+            "path" -> x.jsonLines.path,
+            "rows" -> x.jsonLines.rows.toDouble,
+            "fileCount" -> x.jsonLines.files.size.toDouble,
+            "bytes" -> x.jsonLines.files.map(_.bytes).sum.toDouble,
+            "checksum" -> x.jsonLines.checksum
+          )
         )
-      })
+      }),
+      "dynamoDbItemKeys" -> ujson.Obj.from(ExportJob.DynamoItems.map { k =>
+        k.table -> ujson.Obj(
+          "partitionKeyColumn" -> k.partitionKey,
+          "sortKeyColumn" -> k.sortKey,
+          "duplicateItemKeys" -> itemDuplicates.getOrElse(k.table, -1L).toDouble
+        )
+      }),
+      "publishedInEdgesWithoutPolicyVersion" -> publishedInWithoutPolicyVersion.toDouble
     )
 
   val ReproductionVersion = "spark-reproduction-manifest-v1"

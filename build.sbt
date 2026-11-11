@@ -171,12 +171,31 @@ lazy val sparkAnalytics = (project in file("modules/spark"))
     assemblyPackageScala / assembleArtifact := false
   )
 
+/**
+ * AWS SDK for Java v2 service clients for the storage adapters (Compile scope). Every service
+ * module inherits apache5-client and netty-nio-client (runtime scope) from the SDK `services`
+ * parent POM. They are excluded so that the only HTTP client on the classpath is the synchronous
+ * url-connection-client (JDK HttpURLConnection, no extra transitive libraries). Credentials come
+ * from the SDK default provider chain at run time; the build sets none.
+ */
+lazy val awsSdkHttpClientExclusions = Seq(
+  ExclusionRule("software.amazon.awssdk", "apache5-client"),
+  ExclusionRule("software.amazon.awssdk", "apache-client"),
+  ExclusionRule("software.amazon.awssdk", "netty-nio-client")
+)
+
+lazy val awsSdkStorage: Seq[ModuleID] =
+  Seq("s3", "dynamodb", "neptunedata", "s3vectors").map { service =>
+    ("software.amazon.awssdk" % service % Versions.awsSdkV2)
+      .excludeAll(awsSdkHttpClientExclusions: _*)
+  } :+ ("software.amazon.awssdk" % "url-connection-client" % Versions.awsSdkV2)
+
 lazy val storage = (project in file("modules/storage"))
   .dependsOn(coreFor(Versions.scala))
   .settings(commonSettings)
   .settings(
     name := "storage",
-    libraryDependencies += slf4jApi
+    libraryDependencies ++= slf4jApi +: awsSdkStorage
   )
 
 lazy val rag = (project in file("modules/rag"))

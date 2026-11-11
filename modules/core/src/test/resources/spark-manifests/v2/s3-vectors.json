@@ -1,0 +1,168 @@
+{
+  "schemaVersion": "spark-load-manifest-v2",
+  "target": "s3-vectors",
+  "runId": "run:v1:f223cc7d27370bfc02482a165fb7808936c87c6d31790d0eadc671b6317a37e0",
+  "snapshot": "dblp-2026-11-05",
+  "stage": "spark.collaboration-pipeline",
+  "codeVersion": "66e39f4ee17aa15bc7b6cbd69dfa0835b173eea2-dirty",
+  "windows": [
+    "1964-1999",
+    "2000-2009",
+    "2010-2019",
+    "2020-2026",
+    "1964-2026"
+  ],
+  "runDirectory": "the directory that holds this _reports folder; table paths are relative to it",
+  "runManifest": "_reports/run-manifest.json",
+  "reproductionManifest": "_reports/reproduction-manifest.json",
+  "note": "One vector per summary row (key summaryId). The facts are structured data with evidence pointers, not text: rendering templates, chunking, and the embedding model belong to the RAG stage, vector writes to the storage stage. Facts with untrustedText = true are source text and must be treated as data.",
+  "vectors": [
+    {
+      "table": "semantic-summaries",
+      "path": "semantic-summaries",
+      "format": "parquet",
+      "partitionColumn": "window",
+      "keyColumns": [
+        "summaryId"
+      ],
+      "uniqueKey": true,
+      "rows": 112007,
+      "rowsByWindow": {
+        "1964-1999": 9675,
+        "1964-2026": 55444,
+        "2000-2009": 10994,
+        "2010-2019": 15238,
+        "2020-2026": 20656
+      },
+      "duplicateKeys": 0,
+      "columns": [
+        {
+          "name": "windowStartYear",
+          "type": "int"
+        },
+        {
+          "name": "windowEndYear",
+          "type": "int"
+        },
+        {
+          "name": "summaryId",
+          "type": "string"
+        },
+        {
+          "name": "summaryKind",
+          "type": "string"
+        },
+        {
+          "name": "subjectId",
+          "type": "string"
+        },
+        {
+          "name": "summaryVersion",
+          "type": "string"
+        },
+        {
+          "name": "facts",
+          "type": "array<struct<name:string,value:string,untrustedText:boolean,evidence:array<struct<table:string,window:string,key:string,column:string,value:string>>>>"
+        },
+        {
+          "name": "factCount",
+          "type": "int"
+        },
+        {
+          "name": "untrustedFactCount",
+          "type": "int"
+        },
+        {
+          "name": "provenance",
+          "type": "struct<schemaVersion:string,sourceDataset:string,sourceRecordId:string,snapshot:string,runId:string,producer:string,policyVersion:string,derivedFrom:array<string>>"
+        },
+        {
+          "name": "window",
+          "type": "string"
+        }
+      ],
+      "fileCount": 5,
+      "bytes": 29815028,
+      "checksum": "sha256:a92134f201e1e5343df4794ce2ae91c10dd39aa07e38690d557c8b5105d5efce",
+      "files": [
+        {
+          "path": "semantic-summaries/window=1964-1999/part-00000-4b8ed287-e07c-4e0d-8f72-142c0a99797b.c000.snappy.parquet",
+          "bytes": 1862609,
+          "sha256": "sha256:3b2e5272b1fc09a6672897f070749d610ddb119b007e1cc44e604653f86f87e5"
+        },
+        {
+          "path": "semantic-summaries/window=1964-2026/part-00000-4b8ed287-e07c-4e0d-8f72-142c0a99797b.c000.snappy.parquet",
+          "bytes": 15974950,
+          "sha256": "sha256:85ed08d804e9c6e2edc42d037c2ba4819659b3dcc74e09ad3a85c1fb75077fb3"
+        },
+        {
+          "path": "semantic-summaries/window=2000-2009/part-00000-4b8ed287-e07c-4e0d-8f72-142c0a99797b.c000.snappy.parquet",
+          "bytes": 2311079,
+          "sha256": "sha256:9ed0ce919e897b453b3dcf85a13e3a33c1ba7aab9a8694b07dbf1b1fb1ae9c45"
+        },
+        {
+          "path": "semantic-summaries/window=2010-2019/part-00000-4b8ed287-e07c-4e0d-8f72-142c0a99797b.c000.snappy.parquet",
+          "bytes": 3738270,
+          "sha256": "sha256:baac63a48cb977f22502315c24012885138cb6f135ed68a579d97618b73cbb8d"
+        },
+        {
+          "path": "semantic-summaries/window=2020-2026/part-00000-4b8ed287-e07c-4e0d-8f72-142c0a99797b.c000.snappy.parquet",
+          "bytes": 5928120,
+          "sha256": "sha256:8da4d7f17a450f7395a729e3683de7e0357be6ec3dc7ee1b79b7f9f7891789f5"
+        }
+      ],
+      "jsonLines": {
+        "format": "jsonl",
+        "path": "jsonl/semantic-summaries",
+        "rows": 112007,
+        "rowsByWindow": {
+          "1964-1999": 9675,
+          "1964-2026": 55444,
+          "2000-2009": 10994,
+          "2010-2019": 15238,
+          "2020-2026": 20656
+        },
+        "fileCount": 5,
+        "bytes": 226831080,
+        "checksum": "sha256:f0e8cad792dd0460e0b0a8b61d73763cef2018b0ab022b231f183c997e857cf7",
+        "files": [
+          {
+            "path": "jsonl/semantic-summaries/window=1964-1999/part-00000-ce8764e0-6965-4506-b46a-9d5396fbe54c-c000.json",
+            "bytes": 18387438,
+            "sha256": "sha256:82b01b1c4b83c5041df98485852cd3dc9e310ac9e50a980b1e4e76b57861d3b7"
+          },
+          {
+            "path": "jsonl/semantic-summaries/window=1964-2026/part-00000-acf78563-27b4-4dd5-ae04-1e1c31838748-c000.json",
+            "bytes": 111765306,
+            "sha256": "sha256:a28795d74c2a72141ac3762272a1d9813da95f15b48e6a50315a8bad2e51aa5b"
+          },
+          {
+            "path": "jsonl/semantic-summaries/window=2000-2009/part-00000-0a8d39cc-aef2-40a8-bfc4-f7cd73f32372-c000.json",
+            "bytes": 21520502,
+            "sha256": "sha256:2729f2908b6a8a405f49965b52c80c642f629444a4e0060b99e82e3bc6617e42"
+          },
+          {
+            "path": "jsonl/semantic-summaries/window=2010-2019/part-00000-2309ac77-157a-4327-9454-761d41cbbf09-c000.json",
+            "bytes": 31143972,
+            "sha256": "sha256:7e7bc77318551d1b1f69603e6ef796f81f3e5483dde5b0abc1aef4ee5e84e211"
+          },
+          {
+            "path": "jsonl/semantic-summaries/window=2020-2026/part-00000-bf7c2f32-b1a0-4439-9567-a122de409bfa-c000.json",
+            "bytes": 44013862,
+            "sha256": "sha256:e3848bbf99b833df8e10790081a32da5a8da0656f34f68f12ee61f55d5c754a1"
+          }
+        ]
+      },
+      "vectorKeyColumn": "summaryId",
+      "contentColumn": "facts",
+      "metadataColumns": [
+        "summaryKind",
+        "subjectId",
+        "window",
+        "summaryVersion",
+        "factCount",
+        "untrustedFactCount"
+      ]
+    }
+  ]
+}

@@ -48,6 +48,17 @@ object SchemaVersions {
   val MatchCandidate: Schema = only("MatchCandidate", "hadoop-match-candidate-v1")
   val OrcidProfile: Schema = only("OrcidProfile", "orcid-profile-v1")
 
+  // Phase 7: Spark run descriptors read by the storage loaders. The v1 strings are the ones the
+  // Phase 6 Spark job already writes, so existing outputs stay readable. Load manifest v2 (Phase 7,
+  // repair 02) adds the JSON Lines copy of every table and the DynamoDB item-key duplicate count;
+  // v1 stays accepted (see scholarchain.core.LoadManifest for the per-version rules).
+  val LoadManifestV1: String = "spark-load-manifest-v1"
+  val LoadManifestV2: String = "spark-load-manifest-v2"
+  val LoadManifest: Schema =
+    Schema("LoadManifest", LoadManifestV2, Set(LoadManifestV1, LoadManifestV2))
+  val ReproductionManifest: Schema =
+    only("ReproductionManifest", "spark-reproduction-manifest-v1")
+
   val all: Vector[Schema] = Vector(
     Provenance,
     WorkRecord,
@@ -74,15 +85,18 @@ object SchemaVersions {
     AuthorPaperRecord,
     MentionPairCandidate,
     MatchCandidate,
-    OrcidProfile
+    OrcidProfile,
+    LoadManifest,
+    ReproductionManifest
   )
 }
 
 /**
  * The registry of record types that do not carry a `provenance` field, with the reason. Every other
  * record type in [[SchemaVersions.all]] must carry Provenance, and its validator rejects a missing
- * one. The human accepted exactly these four exceptions in Phase 3 (repair 01). Adding one is a
- * contract change that needs human approval.
+ * one. The human accepted the first four exceptions in Phase 3 (repair 01) and the two Phase 7
+ * run-descriptor exceptions (LoadManifest, ReproductionManifest) in Phase 7 (repair 02), as they
+ * are. Adding one is a contract change that needs human approval.
  */
 object ProvenancePolicy {
   val exemptions: Map[String, String] = Map(
@@ -90,8 +104,23 @@ object ProvenancePolicy {
     "QueryPlan" -> "request type derived from untrusted user input; carries plannerVersion",
     "AnswerClaim" -> "response type; grounded through evidenceIds that point at EvidenceItems",
     "AnswerResponse" ->
-      "response type; points at its EvidenceBundle and records prompt and model versions"
+      "response type; points at its EvidenceBundle and records prompt and model versions",
+    "LoadManifest" ->
+      ("run descriptor (accepted, Phase 7): names its run by runId, snapshot, stage, and " +
+        "codeVersion and points at the run's RunManifest, which carries the Provenance"),
+    "ReproductionManifest" ->
+      ("run descriptor (accepted, Phase 7): carries the validated run identity (runId, " +
+        "fingerprint, nonce, upstream run IDs); the run's RunManifest carries the Provenance")
   )
+
+  /** The exceptions the human accepted in Phase 3 (repair 01). */
+  val acceptedPhase3: Set[String] = Set("Provenance", "QueryPlan", "AnswerClaim", "AnswerResponse")
+
+  /** The exceptions the human accepted in Phase 7 (repair 02). */
+  val acceptedPhase7: Set[String] = Set("LoadManifest", "ReproductionManifest")
+
+  /** Every human-accepted exception; equals the keys of [[exemptions]]. */
+  val accepted: Set[String] = acceptedPhase3 ++ acceptedPhase7
 
   def carriesProvenance(schema: SchemaVersions.Schema): Boolean =
     !exemptions.contains(schema.recordType)

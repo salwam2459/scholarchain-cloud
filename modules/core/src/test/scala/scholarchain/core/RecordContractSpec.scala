@@ -28,7 +28,7 @@ object RecordCase {
 
   /**
    * Every record in the contract: the 20 Phase 3 types, RunManifest, the 3 Phase 4 mention-level
-   * types, and the 2 Phase 5 entity-resolution inputs.
+   * types, the 2 Phase 5 entity-resolution inputs, and the 2 Phase 7 Spark run descriptors.
    */
   val all: Vector[RecordCase[_]] = {
     import Fixtures._
@@ -62,7 +62,13 @@ object RecordCase {
       RecordCase("AuthorPaperRecord", authorPaper, SchemaVersions.AuthorPaperRecord),
       RecordCase("MentionPairCandidate", mentionPair, SchemaVersions.MentionPairCandidate),
       RecordCase("MatchCandidate", matchCandidate, SchemaVersions.MatchCandidate),
-      RecordCase("OrcidProfile", orcidProfile, SchemaVersions.OrcidProfile)
+      RecordCase("OrcidProfile", orcidProfile, SchemaVersions.OrcidProfile),
+      RecordCase("LoadManifest", SparkManifestFixtures.loadManifestV2, SchemaVersions.LoadManifest),
+      RecordCase(
+        "ReproductionManifest",
+        SparkManifestFixtures.reproductionManifest,
+        SchemaVersions.ReproductionManifest
+      )
     )
   }
 }
@@ -72,18 +78,30 @@ class RecordContractSpec extends AnyFunSuite {
   private def codes(r: Either[Vector[ValidationError], _]): Vector[ValidationCode] =
     r.left.toOption.getOrElse(Vector.empty).map(_.code)
 
-  test("the contract has 26 record types (21 Phase 3, 3 Phase 4, 2 Phase 5), distinct") {
-    assert(RecordCase.all.size == 26)
-    assert(RecordCase.all.map(_.name).distinct.size == 26)
-    assert(SchemaVersions.all.size == 26)
-    assert(SchemaVersions.all.map(_.current).distinct.size == 26)
+  test("the contract has 28 record types (21 Phase 3, 3 Phase 4, 2 Phase 5, 2 Phase 7), distinct") {
+    assert(RecordCase.all.size == 28)
+    assert(RecordCase.all.map(_.name).distinct.size == 28)
+    assert(SchemaVersions.all.size == 28)
+    assert(SchemaVersions.all.map(_.current).distinct.size == 28)
     assert(RecordCase.all.map(_.schema).toSet == SchemaVersions.all.toSet)
     RecordCase.all.foreach(c => assert(c.schema.recordType == c.name, c.name))
     SchemaVersions.all.foreach(s => assert(s.accepted.contains(s.current), s.recordType))
   }
 
-  test("every schema version is v1 (no data exists yet)") {
-    SchemaVersions.all.foreach(s => assert(s.current.endsWith("-v1"), s.recordType))
+  test("every schema version is v1, except the load manifest at v2 (which still accepts v1)") {
+    SchemaVersions.all
+      .filterNot(_ == SchemaVersions.LoadManifest)
+      .foreach { s =>
+        assert(s.current.endsWith("-v1"), s.recordType)
+        assert(s.accepted == Set(s.current), s.recordType)
+      }
+    assert(SchemaVersions.LoadManifest.current == "spark-load-manifest-v2")
+    assert(
+      SchemaVersions.LoadManifest.accepted == Set(
+        "spark-load-manifest-v1",
+        "spark-load-manifest-v2"
+      )
+    )
   }
 
   test("the production provenance registry matches what each record encodes") {
@@ -99,12 +117,27 @@ class RecordContractSpec extends AnyFunSuite {
 
   test("the human-accepted provenance exceptions are exactly the four response or root types") {
     assert(
-      ProvenancePolicy.exemptions.keySet ==
+      ProvenancePolicy.acceptedPhase3 ==
         Set("Provenance", "QueryPlan", "AnswerClaim", "AnswerResponse")
     )
+    assert(ProvenancePolicy.acceptedPhase3.subsetOf(ProvenancePolicy.exemptions.keySet))
     assert(!ProvenancePolicy.carriesProvenance(SchemaVersions.QueryPlan))
     assert(ProvenancePolicy.carriesProvenance(SchemaVersions.RunManifest))
     assert(ProvenancePolicy.carriesProvenance(SchemaVersions.WorkRecord))
+  }
+
+  test("the only other exceptions are the two Phase 7 run descriptors, accepted by the human") {
+    assert(ProvenancePolicy.acceptedPhase7 == Set("LoadManifest", "ReproductionManifest"))
+    assert(
+      ProvenancePolicy.exemptions.keySet ==
+        ProvenancePolicy.acceptedPhase3 ++ ProvenancePolicy.acceptedPhase7
+    )
+    assert(ProvenancePolicy.accepted == ProvenancePolicy.exemptions.keySet)
+    assert(ProvenancePolicy.exemptions.values.forall(r => !r.contains("proposed")))
+    assert(ProvenancePolicy.exemptions("LoadManifest").contains("accepted, Phase 7"))
+    assert(ProvenancePolicy.exemptions("ReproductionManifest").contains("accepted, Phase 7"))
+    assert(!ProvenancePolicy.carriesProvenance(SchemaVersions.LoadManifest))
+    assert(!ProvenancePolicy.carriesProvenance(SchemaVersions.ReproductionManifest))
   }
 
   test("the Phase 4 mention-level records carry provenance (no new exemption)") {

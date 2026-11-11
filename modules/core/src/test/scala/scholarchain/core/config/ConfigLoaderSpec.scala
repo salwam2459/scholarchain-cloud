@@ -329,7 +329,7 @@ class ConfigLoaderSpec extends AnyFunSuite {
     assert(
       ConfigGroup.all.map(g => g.name -> ConfigKeys.inGroup(g).size) == Vector(
         "core" -> 2,
-        "storage" -> 7,
+        "storage" -> 11,
         "graph" -> 5,
         "entity-resolution" -> 6,
         "models" -> 2,
@@ -393,6 +393,139 @@ class ConfigLoaderSpec extends AnyFunSuite {
         .map(_.key)
         .contains(ConfigKeys.ErAcceptThreshold.path)
     )
+  }
+
+  // ---- vector indexes (Phase 7 repair 02: five named indexes replace storage.vector-index)
+
+  private val storageOnly: Set[ConfigGroup] = Set(ConfigGroup.Storage)
+
+  private def fileWith(hocon: String): com.typesafe.config.Config =
+    ConfigLoader
+      .parseText(hocon)
+      .fold(e => fail(e.toString), c => c)
+      .withFallback(fixture)
+
+  test("the five vector indexes are keyed by logical name, in the required order") {
+    assert(
+      VectorIndexNames.LogicalNames == Vector(
+        "researcher-profile-v1",
+        "collaboration-community-v1",
+        "paper-abstract-v1",
+        "collaboration-path-v1",
+        "topic-institution-summary-v1"
+      )
+    )
+    assert(
+      ConfigKeys.VectorIndexKeys.map(_.path) ==
+        VectorIndexNames.LogicalNames.map(n => s"scholarchain.storage.vector-indexes.$n")
+    )
+    assert(
+      ConfigKeys.VectorIndexKeys.map(_.envVar) == Vector(
+        "SCHOLARCHAIN_VECTOR_INDEX_RESEARCHER_PROFILE_V1",
+        "SCHOLARCHAIN_VECTOR_INDEX_COLLABORATION_COMMUNITY_V1",
+        "SCHOLARCHAIN_VECTOR_INDEX_PAPER_ABSTRACT_V1",
+        "SCHOLARCHAIN_VECTOR_INDEX_COLLABORATION_PATH_V1",
+        "SCHOLARCHAIN_VECTOR_INDEX_TOPIC_INSTITUTION_SUMMARY_V1"
+      )
+    )
+    assert(ConfigKeys.VectorIndexKeys.forall(_.group == ConfigGroup.Storage))
+    assert(ConfigKeys.VectorIndexKeys.forall(ConfigKeys.all.contains))
+    assert(!ConfigKeys.all.exists(_.path == ConfigKeys.RemovedVectorIndexPath))
+    assert(!ConfigKeys.all.exists(_.envVar == ConfigKeys.RemovedVectorIndexEnvVar))
+    assert(!defaults.hasPath(ConfigKeys.RemovedVectorIndexPath))
+    assert(
+      defaults.getObject(ConfigKeys.VectorIndexesPath).keySet().size() ==
+        VectorIndexNames.LogicalNames.size
+    )
+  }
+
+  test("the file supplies all five physical index names next to the vector bucket") {
+    val s = loaded(
+      ConfigLoader.resolve(Map.empty, Some(fixture), defaults, storageOnly)
+    ).config.storage.get
+    assert(s.vectorBucket == "test-vector-bucket-placeholder")
+    assert(
+      s.vectorIndexes == VectorIndexNames(
+        "test-researcher-profile-index-placeholder",
+        "test-collaboration-community-index-placeholder",
+        "test-paper-abstract-index-placeholder",
+        "test-collaboration-path-index-placeholder",
+        "test-topic-institution-summary-index-placeholder"
+      )
+    )
+    assert(s.vectorIndexes.byLogicalName.map(_._1) == VectorIndexNames.LogicalNames)
+    assert(
+      s.vectorIndexes.physicalName("paper-abstract-v1") ==
+        Some("test-paper-abstract-index-placeholder")
+    )
+    assert(s.vectorIndexes.physicalName("paper-abstract-v2").isEmpty)
+  }
+
+  test("each vector index has its own environment override, above the file") {
+    val env = Map("SCHOLARCHAIN_VECTOR_INDEX_COLLABORATION_PATH_V1" -> "env-path-index-placeholder")
+    val l = loaded(ConfigLoader.resolve(env, Some(fixture), defaults, storageOnly))
+    val v = l.config.storage.get.vectorIndexes
+    assert(v.collaborationPath == "env-path-index-placeholder")
+    assert(v.paperAbstract == "test-paper-abstract-index-placeholder")
+    assert(l.origins(ConfigKeys.VectorIndexCollaborationPath.path) == ConfigLayer.Environment)
+    assert(l.origins(ConfigKeys.VectorIndexPaperAbstract.path) == ConfigLayer.File)
+  }
+
+  test("a missing or placeholder vector index fails closed at that key") {
+    val partial = fixture.withoutPath(ConfigKeys.VectorIndexTopicInstitutionSummary.path)
+    val errors = errorsOf(ConfigLoader.resolve(Map.empty, Some(partial), defaults, storageOnly))
+    assert(errors.map(_.key) == Vector(ConfigKeys.VectorIndexTopicInstitutionSummary.path))
+    assert(errors.head.message.contains(ConfigLoader.Placeholder))
+    assert(errors.head.message.contains("SCHOLARCHAIN_VECTOR_INDEX_TOPIC_INSTITUTION_SUMMARY_V1"))
+    val blank = Map("SCHOLARCHAIN_VECTOR_INDEX_RESEARCHER_PROFILE_V1" -> " ")
+    assert(
+      errorsOf(ConfigLoader.resolve(blank, Some(fixture), defaults, storageOnly)).map(_.key) ==
+        Vector(ConfigKeys.VectorIndexResearcherProfile.path)
+    )
+  }
+
+  test("an unknown logical index name is rejected: exactly the five are configured") {
+    val extra = fileWith("scholarchain.storage.vector-indexes.paper-abstract-v2 = \"x\"")
+    val errors = errorsOf(ConfigLoader.resolve(Map.empty, Some(extra), defaults, storageOnly))
+    assert(errors.map(_.key) == Vector("scholarchain.storage.vector-indexes.paper-abstract-v2"))
+    assert(errors.head.message.contains("unknown vector index"))
+  }
+
+  test("vector-indexes must be an object, not a single name") {
+    val single = fixture
+      .withoutPath(ConfigKeys.VectorIndexesPath)
+      .withFallback(
+        ConfigLoader
+          .parseText("scholarchain.storage.vector-indexes = \"one-index\"")
+          .fold(e => fail(e.toString), c => c)
+      )
+    val keys = errorsOf(ConfigLoader.resolve(Map.empty, Some(single), defaults, storageOnly))
+      .map(_.key)
+      .toSet
+    assert(keys.contains(ConfigKeys.VectorIndexesPath))
+    assert(ConfigKeys.VectorIndexKeys.map(_.path).forall(keys.contains))
+  }
+
+  test("two logical indexes may not share one physical index name") {
+    val env = Map(
+      "SCHOLARCHAIN_VECTOR_INDEX_COLLABORATION_PATH_V1" -> "test-paper-abstract-index-placeholder"
+    )
+    val errors = errorsOf(ConfigLoader.resolve(env, Some(fixture), defaults, storageOnly))
+    assert(errors.map(_.key) == Vector(ConfigKeys.VectorIndexCollaborationPath.path))
+    assert(errors.head.message.contains("already used by paper-abstract-v1"))
+  }
+
+  test("the removed single-index key fails closed, in the file or the environment") {
+    val inFile = fileWith("scholarchain.storage.vector-index = \"legacy-index\"")
+    val fileErrors = errorsOf(ConfigLoader.resolve(Map.empty, Some(inFile), defaults, storageOnly))
+    assert(fileErrors.map(_.key) == Vector(ConfigKeys.RemovedVectorIndexPath))
+    assert(fileErrors.head.message.contains("was removed"))
+    val inEnv = Map(ConfigKeys.RemovedVectorIndexEnvVar -> "legacy-index")
+    val envErrors = errorsOf(ConfigLoader.resolve(inEnv, Some(fixture), defaults, storageOnly))
+    assert(envErrors.map(_.key) == Vector(ConfigKeys.RemovedVectorIndexPath))
+    assert(envErrors.head.message.contains("SCHOLARCHAIN_VECTOR_INDEX_PAPER_ABSTRACT_V1"))
+    // A job that does not require the storage group does not read storage keys.
+    assert(ConfigLoader.resolve(inEnv, Some(inFile), defaults, Set(ConfigGroup.Graph)).isRight)
   }
 
   test("group loads keep precedence and the file version check") {

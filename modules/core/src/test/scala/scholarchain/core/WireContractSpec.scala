@@ -371,6 +371,27 @@ class WireContractSpec extends AnyFunSuite {
   frozen("MatchCandidate", "works", Fixtures.workCandidate, frozenWorkCandidate)
   frozen("OrcidProfile", "one employment", Fixtures.orcidProfile, frozenOrcidProfile)
 
+  // Phase 7 Spark run descriptors: the frozen examples are the checked-in Spark-format resources
+  // (spark-manifests/*.json), compacted with Spark's key order.
+  frozen(
+    "LoadManifest",
+    "v1 s3-vectors, Spark format",
+    SparkManifestFixtures.loadManifest,
+    SparkManifestFixtures.compact(SparkManifestFixtures.VectorsV1)
+  )
+  frozen(
+    "LoadManifest",
+    "v2 s3-vectors, Spark format (real run, trimmed)",
+    SparkManifestFixtures.loadManifestV2,
+    SparkManifestFixtures.compact(SparkManifestFixtures.VectorsV2)
+  )
+  frozen(
+    "ReproductionManifest",
+    "Spark format",
+    SparkManifestFixtures.reproductionManifest,
+    SparkManifestFixtures.compact(SparkManifestFixtures.ReproductionFile)
+  )
+
   test("the frozen Phase 5 IDs match the fixture IDs") {
     assert(Fixtures.openAlexMentionId == MOa)
     assert(Fixtures.openAlexWorkId == OaWork)

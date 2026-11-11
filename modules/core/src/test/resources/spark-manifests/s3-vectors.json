@@ -1,0 +1,100 @@
+{
+  "schemaVersion": "spark-load-manifest-v1",
+  "target": "s3-vectors",
+  "runId": "run:v1:bdee4a8942762eaa05fc558480e1b9f8694b801ffbc5093d9cd6bc89b809f68a",
+  "snapshot": "synthetic-2026-11-01",
+  "stage": "spark.collaboration-pipeline",
+  "codeVersion": "0123456789abcdef0123456789abcdef01234567",
+  "windows": [
+    "2001-2002",
+    "2003-2004",
+    "2001-2004"
+  ],
+  "runDirectory": "the directory that holds this _reports folder; table paths are relative to it",
+  "runManifest": "_reports/run-manifest.json",
+  "reproductionManifest": "_reports/reproduction-manifest.json",
+  "note": "One vector per summary row (key summaryId). The facts are structured data with evidence pointers, not text: rendering templates, chunking, and the embedding model belong to the RAG stage, vector writes to the storage stage. Facts with untrustedText = true are source text and must be treated as data.",
+  "vectors": [
+    {
+      "table": "semantic-summaries",
+      "path": "semantic-summaries",
+      "format": "parquet",
+      "partitionColumn": "window",
+      "keyColumns": [
+        "summaryId"
+      ],
+      "uniqueKey": true,
+      "rows": 7,
+      "rowsByWindow": {
+        "2001-2002": 2,
+        "2001-2004": 3,
+        "2003-2004": 2
+      },
+      "duplicateKeys": 0,
+      "columns": [
+        {
+          "name": "summaryId",
+          "type": "string"
+        },
+        {
+          "name": "summaryKind",
+          "type": "string"
+        },
+        {
+          "name": "subjectId",
+          "type": "string"
+        },
+        {
+          "name": "summaryVersion",
+          "type": "string"
+        },
+        {
+          "name": "facts",
+          "type": "array<struct<statement:string,value:string,untrustedText:boolean>>"
+        },
+        {
+          "name": "factCount",
+          "type": "int"
+        },
+        {
+          "name": "untrustedFactCount",
+          "type": "int"
+        },
+        {
+          "name": "window",
+          "type": "string"
+        }
+      ],
+      "fileCount": 3,
+      "bytes": 3105,
+      "checksum": "sha256:690cabf36cba2e823b73bda843b5bb799dd18a9c0a50eb179e7fb0da4ef11e01",
+      "files": [
+        {
+          "path": "semantic-summaries/window=2001-2002/part-00000-00000000-0000-0000-0000-000000000000.c000.snappy.parquet",
+          "bytes": 1018,
+          "sha256": "sha256:a82e2accf4687b91ad20ae8cb67efc9a1ef62e57f1529dbc6dc2288c84f64364"
+        },
+        {
+          "path": "semantic-summaries/window=2001-2004/part-00001-00000000-0000-0000-0000-000000000001.c000.snappy.parquet",
+          "bytes": 1035,
+          "sha256": "sha256:4c4f2c1e90bf1a5b38c0de1ae8e3fb632771f64085f920ee1cb8afe277621051"
+        },
+        {
+          "path": "semantic-summaries/window=2003-2004/part-00002-00000000-0000-0000-0000-000000000002.c000.snappy.parquet",
+          "bytes": 1052,
+          "sha256": "sha256:09437bf551dd7dc94705b0dab69d17038dee4eab55268d5ae660e5567df0e0e7"
+        }
+      ],
+      "vectorKeyColumn": "summaryId",
+      "contentColumn": "facts",
+      "metadataColumns": [
+        "summaryKind",
+        "subjectId",
+        "window",
+        "summaryVersion",
+        "factCount",
+        "untrustedFactCount"
+      ]
+    }
+  ]
+}

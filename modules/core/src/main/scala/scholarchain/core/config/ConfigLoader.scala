@@ -36,6 +36,11 @@ final case class LoadedConfig(config: ScholarChainConfig, origins: Map[String, C
  * those groups are read and checked, so an unset key in a group the job did not ask for is not an
  * error, and an unset key in a required group still fails. The version check and the per-key origin
  * audit (for every key) apply to every load.
+ *
+ * Vector indexes (storage group): `storage.vector-indexes` is an object with exactly the five
+ * logical names of [[VectorIndexNames.LogicalNames]] as keys, each a scalar key with its own
+ * environment variable; the five physical names must be distinct; the removed single key
+ * `storage.vector-index` and its variable `SCHOLARCHAIN_VECTOR_INDEX` are errors when set.
  */
 object ConfigLoader {
   val ConfigFileEnvVar = "SCHOLARCHAIN_CONFIG_FILE"
@@ -138,13 +143,17 @@ object ConfigLoader {
         k.path -> layer
       }.toMap
       val r = new Reader(m)
-      val built = build(r, required)
+      val built = build(r, required, env)
       val errors = fileVersionErrors ++ r.errors
       if (errors.nonEmpty) Left(errors) else Right(LoadedConfig(built, origins))
     }
   }
 
-  private def build(r: Reader, required: Set[ConfigGroup]): ScholarChainConfig = {
+  private def build(
+      r: Reader,
+      required: Set[ConfigGroup],
+      env: Map[String, String]
+  ): ScholarChainConfig = {
     import ConfigKeys._
     def section[A](group: ConfigGroup)(body: => A): Option[A] =
       if (required.contains(group)) Some(body) else None
@@ -161,7 +170,7 @@ object ConfigLoader {
           neptuneEndpoint = r.string(NeptuneEndpoint),
           dynamoDbTablePrefix = r.string(DynamoDbTablePrefix),
           vectorBucket = r.string(VectorBucket),
-          vectorIndex = r.string(VectorIndex)
+          vectorIndexes = r.vectorIndexes(env)
         )
       ),
       graph = section(ConfigGroup.Graph)(
@@ -270,6 +279,69 @@ object ConfigLoader {
       }
 
     def string(key: ConfigKey): String = raw(key).getOrElse("")
+
+    private def problem(path: String, message: String): Unit = {
+      collected += ConfigError(path, message)
+    }
+
+    /**
+     * The five vector index names. Each key follows the scalar rules (environment override,
+     * placeholder, empty). In addition: `storage.vector-indexes` is an object whose keys are
+     * exactly the five logical names, the five physical names are distinct, and the removed
+     * single-index key (file) or environment variable is not set.
+     */
+    def vectorIndexes(env: Map[String, String]): VectorIndexNames = {
+      import ConfigKeys._
+      if (env.contains(RemovedVectorIndexEnvVar))
+        problem(
+          RemovedVectorIndexPath,
+          s"environment variable $RemovedVectorIndexEnvVar was removed; set the five " +
+            VectorIndexKeys.map(_.envVar).mkString(", ") + " instead"
+        )
+      val removedInFile =
+        try config.hasPath(RemovedVectorIndexPath)
+        catch { case _: ConfigException => true }
+      if (removedInFile)
+        problem(
+          RemovedVectorIndexPath,
+          s"$RemovedVectorIndexPath was removed; set $VectorIndexesPath.<logical name> for " +
+            VectorIndexNames.LogicalNames.mkString(", ")
+        )
+      try {
+        if (
+          config.hasPath(VectorIndexesPath) &&
+          config.getValue(VectorIndexesPath).valueType() == ConfigValueType.OBJECT
+        ) {
+          val keys = config.getObject(VectorIndexesPath).keySet()
+          val names = (keys.toArray(new Array[String](keys.size())): Array[String]).toVector.sorted
+          names.filterNot(VectorIndexNames.LogicalNames.contains).foreach { n =>
+            problem(
+              s"$VectorIndexesPath.$n",
+              s"unknown vector index '$n'; the indexes are exactly " +
+                VectorIndexNames.LogicalNames.mkString(", ")
+            )
+          }
+        } else if (config.hasPath(VectorIndexesPath))
+          problem(VectorIndexesPath, "must be an object keyed by logical index name")
+      } catch {
+        case e: ConfigException => problem(VectorIndexesPath, e.getMessage)
+      }
+      val values = VectorIndexKeys.map(k => k -> raw(k))
+      if (values.forall(_._2.isDefined)) {
+        values.groupBy(_._2.get).toVector.sortBy(_._1).foreach { case (physical, ks) =>
+          if (ks.size > 1)
+            ks.drop(1).foreach { case (k, _) =>
+              fail(
+                k,
+                s"physical index name '$physical' is already used by " +
+                  ks.head._1.path.stripPrefix(VectorIndexesPath + ".")
+              )
+            }
+        }
+      }
+      val v = values.map(_._2.getOrElse(""))
+      VectorIndexNames(v(0), v(1), v(2), v(3), v(4))
+    }
 
     def positiveInt(key: ConfigKey): Int =
       raw(key)

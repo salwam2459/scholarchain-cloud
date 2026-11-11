@@ -85,10 +85,11 @@ object PipelineArgs {
  * the benchmark pair file (`--path-benchmarks`).
  *
  * Output: `<output-root>/spark-collaboration/snapshot=<snapshot>/run_id=<run token>/` with one
- * Parquet table per directory, each partitioned by `window=YYYY-YYYY`, and `_reports/` holding the
- * core run manifest, the reproduction manifest, the summary, the load manifests, and the physical
- * plans. Jobs 1 to 9 are written first; job 10 reads the written tables back, so every summary
- * value comes from a written table; job 11 describes every written table.
+ * Parquet table per directory, each partitioned by `window=YYYY-YYYY`, a JSON Lines copy of every
+ * table under `jsonl/<table>/window=YYYY-YYYY/` (job 11), and `_reports/` holding the core run
+ * manifest, the reproduction manifest, the summary, the load manifests, and the physical plans.
+ * Jobs 1 to 9 are written first; job 10 reads the written tables back, so every summary value comes
+ * from a written table; job 11 describes every written table.
  *
  * Nothing is collected to the driver except counts, per-window aggregates, and per-partition check
  * totals.
@@ -228,7 +229,12 @@ object CollaborationPipeline {
     ),
     Producers.Export -> Vector(
       "per table: aggregation by window (rows, distinct keys); file checksums by binaryFiles " +
-        "(one task per file group, no shuffle)"
+        "(one task per file group, no shuffle)",
+      "JSON Lines copy: per table and window with rows, hash repartition to output-partitions by " +
+        "the key columns, sort within partitions, JSON write to jsonl/<table>/window=<w>/; one " +
+        "line count per window directory (checked against Parquet rows); checksums as above",
+      "DynamoDB item keys: per item table one global aggregation (rows, distinct (partition key, " +
+        "sort key)); PUBLISHED_IN policy check: one filtered count of works"
     ),
     "output" -> Vector(
       "every table: hash repartition to output-partitions by (window, key columns), sort " +
@@ -601,8 +607,12 @@ object CollaborationPipeline {
     // Job 11: table descriptions and load manifests.
     spark.sparkContext.setJobGroup(Producers.Export, "export descriptions and load manifests")
     val descriptors = AllTableKeys.map { case (t, keys) =>
-      t -> ExportJob.describe(spark, out, t, written(t), keys)
+      t -> ExportJob.describe(spark, out, t, written(t), keys, settings.outputPartitions)
     }.toMap
+    val itemDuplicates = ExportJob.DynamoItems.map { k =>
+      k.table -> ExportJob.itemKeyDuplicates(written(k.table), k.partitionKey, k.sortKey)
+    }.toMap
+    val publishedInWithoutPolicy = ExportJob.publishedInWithoutPolicyVersion(written("works"))
     val header = ujson.Obj(
       "runId" -> runId,
       "snapshot" -> a.snapshot,
@@ -613,7 +623,8 @@ object CollaborationPipeline {
       "runManifest" -> "_reports/run-manifest.json",
       "reproductionManifest" -> "_reports/reproduction-manifest.json"
     )
-    val loadManifests = ExportJob.manifests(descriptors, header)
+    val loadManifests = ExportJob.manifests(descriptors, header, itemDuplicates)
+    ExportJob.validateManifests(loadManifests)
     loadManifests.foreach { case (target, m) =>
       Outputs.writeText(
         spark,
@@ -648,7 +659,12 @@ object CollaborationPipeline {
     summary("paths") = Reports.paths(settings, written, j5.queryPasses, j5.estimatePasses)
     summary("temporal") = Reports.temporal(settings, written("researcher-temporal-changes"))
     summary("semanticSummaries") = Reports.semantic(settings, written(SummaryTable), verification)
-    summary("export") = Reports.export(descriptors, loadManifests.keys.toVector.sorted)
+    summary("export") = Reports.export(
+      descriptors,
+      loadManifests.keys.toVector.sorted,
+      itemDuplicates,
+      publishedInWithoutPolicy
+    )
     summary("stageMetrics") = Reports.stageMetricsJson(metrics.snapshot)
     Outputs.writeText(spark, s"$out/_reports/summary.json", ujson.write(summary, indent = 2))
     Outputs.writeText(spark, s"$out/_reports/input-manifest.txt", inputManifestText + "\n")
