@@ -38,8 +38,8 @@ object Reports {
     "researcher-temporal-changes" -> ("one row per (comparison, researcher present in the from or " +
       "the to window); partitioned by the to window"),
     "semantic-summaries" -> ("researcher profiles (every researcher of the window), communities " +
-      "of at least semantic.min-community-size members, every path query, and works cited on " +
-      "path hops (at most semantic.max-work-summaries)"),
+      "of at least semantic.min-community-size members, every path query, every work of the " +
+      "window (table works), and every institution (table institutions, every window)"),
     "integrity-violations" -> "violations of records whose year is in the window"
   )
 
@@ -767,6 +767,10 @@ object Reports {
         "maxMembersPerCommunity" -> settings.semantic.maxMembersPerCommunity.toDouble,
         "minCommunitySize" -> settings.semantic.minCommunitySize.toDouble,
         "maxWorkSummaries" -> settings.semantic.maxWorkSummaries.toDouble
+      ),
+      "parameterNotes" -> ujson.Obj(
+        "maxWorkSummaries" -> ("recorded only: WORK summaries cover every row of works, so the " +
+          "count is bounded by that table, not by this value")
       ),
       "notProduced" -> ("TOPIC summaries: the inputs carry topics only as a reference table with " +
         "no link to works or researchers, so no topic statement can be derived without invention"),

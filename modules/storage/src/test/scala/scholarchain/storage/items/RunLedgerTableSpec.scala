@@ -35,6 +35,31 @@ class RunLedgerTableSpec extends AnyFunSuite {
     assert(stored.exists(_.string("runId").contains(RunLedgerTable.UnknownRun)))
   }
 
+  test("an embedding Summary event and an EMBEDDING_FAILED reject round-trip with exact counters") {
+    val env = new DynamoEnv
+    val ledger = env.ledger()
+    val summary = LoadEvent.Summary(
+      run,
+      "s3-vectors",
+      "embedding-plan/abc/run",
+      Vector("embedded" -> 10001L, "skippedUnchanged" -> 0L, "inputTokens" -> 9007199254740993L)
+    )
+    val failed = LoadEvent.Rejected(
+      run,
+      "s3-vectors",
+      "idx/vk-v1-" + "0" * 64,
+      RejectReason.EmbeddingFailed,
+      "RetriesExhausted(InvokeModel): gave up after 6 attempts"
+    )
+    assert(ledger.record(summary) == Right(()) && ledger.record(failed) == Right(()))
+    assert(ledger.flush() == Right(()))
+    val stored = env.store.items(env.names.runLedger)
+    val back = stored.map(i => RunLedgerTable.eventOf(i).toOption.get).toSet
+    assert(back == Set[LoadEvent](summary, failed))
+    assert(stored.exists(_.string(RunLedgerTable.EventType).contains(RunLedgerTable.SummaryType)))
+    assert(stored.exists(_.string("reason").contains("EMBEDDING_FAILED")))
+  }
+
   test("events are buffered, written in batches, and flushed on the terminal event") {
     val env = new DynamoEnv
     val ledger = env.ledger()

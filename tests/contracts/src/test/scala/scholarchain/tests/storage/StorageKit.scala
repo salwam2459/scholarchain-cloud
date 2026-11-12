@@ -50,7 +50,8 @@ object StorageKit {
     "collaboration-community-v1" -> "COMMUNITY",
     "paper-abstract-v1" -> "WORK",
     "collaboration-path-v1" -> "COLLABORATION_PATH",
-    "topic-institution-summary-v1" -> "TOPIC_INSTITUTION_SUMMARY"
+    // Phase 8 decision: topic-institution-summary-v1 holds INSTITUTION documents only.
+    "topic-institution-summary-v1" -> "INSTITUTION"
   )
   val Dimension = 3
 

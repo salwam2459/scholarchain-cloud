@@ -49,7 +49,12 @@ lazy val commonSettings = Seq(
   ),
   // Feeds the per-status counts that markTestRun prints (project/TestTally.scala).
   Test / testListeners += TestTally.listener,
-  publish / skip := true
+  publish / skip := true,
+  // No scaladoc. sbt-native-packager's stage collects `packagedArtifacts` of every dependency
+  // project, which includes the doc JAR, so scaladoc would run for core, storage, and rag. Nothing
+  // is published, so the doc artifact is dropped and doc has no sources if invoked directly.
+  Compile / packageDoc / publishArtifact := false,
+  Compile / doc / sources := Seq.empty
 )
 
 /** JVM flags Spark 3.5 needs on Java 17+ (mirrors Spark's own JavaModuleOptions). */
@@ -172,9 +177,10 @@ lazy val sparkAnalytics = (project in file("modules/spark"))
   )
 
 /**
- * AWS SDK for Java v2 service clients for the storage adapters (Compile scope). Every service
- * module inherits apache5-client and netty-nio-client (runtime scope) from the SDK `services`
- * parent POM. They are excluded so that the only HTTP client on the classpath is the synchronous
+ * AWS SDK for Java v2 service clients for the storage adapters (Compile scope), including
+ * bedrockruntime for the Titan Embed Text v2 embedding adapter (InvokeModel). Every service module
+ * inherits apache5-client and netty-nio-client (runtime scope) from the SDK `services` parent POM.
+ * They are excluded so that the only HTTP client on the classpath is the synchronous
  * url-connection-client (JDK HttpURLConnection, no extra transitive libraries). Credentials come
  * from the SDK default provider chain at run time; the build sets none.
  */
@@ -185,7 +191,7 @@ lazy val awsSdkHttpClientExclusions = Seq(
 )
 
 lazy val awsSdkStorage: Seq[ModuleID] =
-  Seq("s3", "dynamodb", "neptunedata", "s3vectors").map { service =>
+  Seq("s3", "dynamodb", "neptunedata", "s3vectors", "bedrockruntime").map { service =>
     ("software.amazon.awssdk" % service % Versions.awsSdkV2)
       .excludeAll(awsSdkHttpClientExclusions: _*)
   } :+ ("software.amazon.awssdk" % "url-connection-client" % Versions.awsSdkV2)

@@ -116,6 +116,25 @@ class JsonLinesRowSourceSpec extends AnyFunSuite {
       case other => fail(s"expected Integrity containing '$fragment', got $other")
     }
 
+  test("scan delivers each verified file once, in manifest order, and fails closed on a bad file") {
+    val fx = Fixture(Vector(W -> utf8(L1 + "\n"), W -> utf8(L2 + "\n" + lineFor("c") + "\n")))
+    val pieces = mutable.Buffer.empty[Vector[String]]
+    val src = new JsonLinesFixtures.Reader().source
+    val n = src.scan(fx.directory(), fx.table, W, 100)(rs =>
+      pieces += rs.map(_.at("id")).collect { case CellValue.Text(s) => s }
+    )
+    assert(n == Right(3L))
+    assert(pieces.toVector == Vector(Vector("a"), Vector("b", "c")))
+    // A tampered second file: the first file was delivered, the call fails, nothing of file 2.
+    val dir = fx.directory()
+    dir.files("jsonl/t/window=2001-2002/part-00001-c000.json") =
+      utf8(L2 + "\n" + lineFor("x") + "\n")
+    val seen = mutable.Buffer.empty[Int]
+    val r = src.scan(dir, fx.table, W, 100)(rs => seen += rs.size)
+    assert(r.left.exists(_.isInstanceOf[StorageError.Integrity]))
+    assert(seen.toVector == Vector(1))
+  }
+
   test("reads every file of the window in manifest order, with exact values and nested structs") {
     val fx = Fixture(
       Vector(

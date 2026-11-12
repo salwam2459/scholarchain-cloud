@@ -30,21 +30,32 @@ import scholarchain.core.SourceType
  *     `semantic.max-members-per-community` members by weighted degree (ties by ID).
  *   - `COLLABORATION_PATH` (path query ID): every benchmark query. Endpoints, status, distance,
  *     shortest-path count, and each hop with its edge, weight, and representative works.
- *   - `WORK` (work ID): the works cited as representative works on benchmark path hops, at most
- *     `semantic.max-work-summaries` per window (ascending work ID). Title, year, source, DOI,
- *     venue, author slot count, and the resolved authors (by author position).
+ *   - `WORK` (work ID): every row of `works` (one summary per work per window). Title, year,
+ *     source, DOI, venue, author slot count, venue name, and the resolved authors (by author
+ *     position). Source text is the title and the venue name only; no abstract is carried. The
+ *     count is bounded by the `works` table itself; `semantic.max-work-summaries` is recorded in
+ *     the run manifest and report but no longer limits the selection (it bounded the earlier
+ *     path-hop-only selection, and is kept so existing configurations stay valid).
+ *   - `INSTITUTION` (institution ID): every row of `institutions` (a reference table repeated in
+ *     every window, rule ALL, so one summary per institution per window). Facts, in this order:
+ *     `name` (untrusted), `countryCode` (omitted when null), `sourceNamespace`, `sourceKey`, and
+ *     `sourceDataset`, which cites the nested column `provenance.sourceDataset`. Institution level
+ *     only: no topic, work, or researcher linkage exists in the inputs, so none is stated.
  *
  * Topic summaries are not produced: the inputs hold topics only as a reference table with no link
  * to works or researchers, so any topic statement would be invented.
+ *
+ * A pointer column is a top-level column or a dotted path into a struct column
+ * (`provenance.sourceDataset`); verification resolves both.
  *
  * `summaryId` is `sha256:` + SHA-256 of `<summaryVersion>|<kind>|<window>|<subjectId>`.
  *
  * Shuffles: joins of the per-researcher tables by (window, researcherId); the coauthor ranking
  * window by (window, researcherId) and the aggregation collecting the coauthor facts; the member
- * ranking window by (window, communityId); the hop aggregation by (window, queryId); the work
- * selection window by window and the author aggregation by (window, workId). Verification: one
- * explode of the pointers, one union of the referenced (table, column) values, one join by (table,
- * window, key, column), and one aggregation per pointer.
+ * ranking window by (window, communityId); the hop aggregation by (window, queryId); the venue join
+ * and the author aggregation by (window, workId); institutions need no shuffle (one projection).
+ * Verification: one explode of the pointers, one union of the referenced (table, column) values,
+ * one join by (table, window, key, column), and one aggregation per pointer.
  */
 object SemanticSummaryJob {
 
@@ -54,6 +65,7 @@ object SemanticSummaryJob {
   val Community = "COMMUNITY"
   val CollaborationPath = "COLLABORATION_PATH"
   val WorkKind = "WORK"
+  val InstitutionKind = "INSTITUTION"
 
   /** Key columns of every table a pointer may cite (the pointer key joins them with `|`). */
   val EvidenceKeys: Map[String, Seq[String]] = Map(
@@ -67,12 +79,20 @@ object SemanticSummaryJob {
     "communities" -> Seq("communityId"),
     "works" -> Seq("workId"),
     "venues" -> Seq("venueId"),
+    "institutions" -> Seq("institutionId"),
     "authored" -> Seq("researcherId", "workId", "mentionId"),
     "path-queries" -> Seq("queryId"),
     "path-evidence" -> Seq("hopId")
   )
 
   private val W = Windows.Label
+
+  /** The column an institution's `sourceDataset` fact cites (a path into the provenance struct). */
+  val InstitutionSourceDatasetColumn = "provenance.sourceDataset"
+
+  /** True when `column` (top-level or a dotted struct path) resolves against `df`. */
+  private def resolves(df: DataFrame, column: String): Boolean =
+    scala.util.Try(df.select(F.col(column))).isSuccess
 
   private def keyOf(table: String): Column =
     F.concat_ws("|", EvidenceKeys(table).map(F.col): _*)
@@ -399,17 +419,10 @@ object SemanticSummaryJob {
       ctx
     )
 
-    // Works on path hops.
-    val selected = hops
-      .select(F.col(W), F.explode($"representativeWorkIds").as("workId"))
-      .distinct()
-      .withColumn("rank", F.row_number().over(Window.partitionBy(W).orderBy($"workId")))
-      .where($"rank" <= settings.maxWorkSummaries)
-      .select(W, "workId")
+    // Every work.
     val workKey = F.col("workId")
     val workCols = Seq("title", "year", "source", "doi", "venueId", "authorSlotCount")
     val works = written("works")
-      .join(selected, Seq(W, "workId"))
       .select(
         (Windows.columns ++ (F.col("workId") +: workCols.map(c => F.col(c).as(s"w__$c")))): _*
       )
@@ -419,7 +432,6 @@ object SemanticSummaryJob {
         "left"
       )
     val authorFacts = written("authored")
-      .join(selected, Seq(W, "workId"))
       .groupBy(W, "workId")
       .agg(
         F.collect_list(
@@ -459,10 +471,44 @@ object SemanticSummaryJob {
       ctx
     )
 
+    // Every institution (institution level only).
+    val institutionKey = F.col("institutionId")
+    val institutionCols = Seq("name", "countryCode", "sourceNamespace", "sourceKey")
+    val institutionSummaries = summaryRows(
+      written("institutions")
+        .select(
+          (Windows.columns ++ (F.col("institutionId") +: institutionCols.map(c =>
+            F.col(c).as(s"i__$c")
+          )) :+ F.col(InstitutionSourceDatasetColumn).as("i__sourceDataset")): _*
+        )
+        .withColumn(
+          "facts",
+          facts(
+            institutionCols
+              .map(c => copied("institutions", institutionKey, c, s"i__$c", c == "name")) :+
+              fact(
+                F.lit("sourceDataset"),
+                $"i__sourceDataset",
+                false,
+                pointer(
+                  "institutions",
+                  institutionKey,
+                  F.lit(InstitutionSourceDatasetColumn),
+                  $"i__sourceDataset"
+                )
+              )
+          )
+        ),
+      InstitutionKind,
+      $"institutionId",
+      ctx
+    )
+
     profiles
       .unionByName(communitySummaries)
       .unionByName(pathSummaries)
       .unionByName(workSummaries)
+      .unionByName(institutionSummaries)
       .checkpoint()
   }
 
@@ -530,7 +576,7 @@ object SemanticSummaryJob {
       .toVector
       .sorted
     val known = cited.filter { case (t, c) =>
-      EvidenceKeys.contains(t) && tables.get(t).exists(_.columns.contains(c))
+      EvidenceKeys.contains(t) && tables.get(t).exists(resolves(_, c))
     }
     val actual = known
       .map { case (t, c) =>

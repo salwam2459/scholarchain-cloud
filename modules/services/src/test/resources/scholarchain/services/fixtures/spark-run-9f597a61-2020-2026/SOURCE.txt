@@ -1,0 +1,16 @@
+Fixture provenance (service-engineer, Phase 8 step 6). Byte-for-byte copy, no row edited.
+
+Copied from modules/rag/src/test/resources/scholarchain/rag/fixtures/spark-run-9f597a61-2020-2026/
+(rag-engineer's extract of local Spark run run:v1:9f597a61ec0bfad9a36dab74e2959242296d015053d8ff13891fd92a437c9b31,
+snapshot dblp-2026-11-05, window 2020-2026; see that directory's SOURCE.txt for the selection).
+
+  semantic-summaries.jsonl  103 rows (50 RESEARCHER_PROFILE, 20 COMMUNITY, 10 WORK,
+                            8 COLLABORATION_PATH, 15 INSTITUTION)
+  researchers.jsonl, works.jsonl, venues.jsonl  label rows for those summaries
+
+Why a copy: module test resources are not on another module's test classpath, and services' tests
+need real rows so that rag's templates and the nine retrieval smoke cases run end to end through the
+ingestion entry point. The services tests wrap these rows in a synthetic Spark run directory
+(load manifests v2, run manifest, JSON Lines copies with real SHA-256 hashes) built at test time.
+
+Personal data: public DBLP bibliographic data (CC0) and public OpenAlex institution names (CC0).

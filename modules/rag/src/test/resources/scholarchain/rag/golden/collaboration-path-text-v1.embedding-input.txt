@@ -1,0 +1,7 @@
+Collaboration path
+path-source: Gonzalo Alarcón
+path-target: Saeid Sanei
+path-work: Incorporating Uncertainty in Data Labeling into Automatic Detection of Interictal Epileptiform Discharges from Concurrent Scalp-EEG via Multi-way Analysis.
+path-work: Localization of Epileptic Brain Responses to Single-Pulse Electrical Stimulation by Developing an Adaptive Iterative Linearly Constrained Minimum Variance Beamformer.
+path-work: Separating Inhibitory and Excitatory Responses of Epileptic Brain to Single-Pulse Electrical Stimulation.
+path-work: Response to the Discussion on S. Shirani, A. Valentin, G. Alarcon, F. Kazi and S. Sanei, Separating Inhibitory and Excitatory Responses of Epileptic Brain to Single-Pulse Electrical Stimulation, International Journal of Neural Systems, Vol. 33, No. 2 (2023) 2350008.

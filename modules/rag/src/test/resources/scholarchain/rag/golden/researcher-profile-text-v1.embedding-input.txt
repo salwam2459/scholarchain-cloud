@@ -1,0 +1,5 @@
+Researcher profile
+name: Gonzalo Alarcón
+representative-work: Localization of Epileptic Brain Responses to Single-Pulse Electrical Stimulation by Developing an Adaptive Iterative Linearly Constrained Minimum Variance Beamformer.
+representative-work: Separating Inhibitory and Excitatory Responses of Epileptic Brain to Single-Pulse Electrical Stimulation.
+representative-work: Response to the Discussion on S. Shirani, A. Valentin, G. Alarcon, F. Kazi and S. Sanei, Separating Inhibitory and Excitatory Responses of Epileptic Brain to Single-Pulse Electrical Stimulation, International Journal of Neural Systems, Vol. 33, No. 2 (2023) 2350008.

@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scholarchain:prompts/schemas/semantic-context-v1.schema.json",
+  "title": "ScholarChain semantic context, version semantic-context-v1",
+  "description": "Retrieved semantic context for the synthesis agent. Produced by scholarchain.rag.context.SemanticContextBuilder. Semantic values are untrusted source text. Store facts are copies of graph and metric store values and may be cited only through their evidence references after the evidence stage has verified them against the store. Similarity distances are for ranking only.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "policy", "queryId", "modelVersion", "items", "dropped"],
+  "properties": {
+    "schemaVersion": { "const": "semantic-context-v1" },
+    "policy": { "const": "semantic-context-policy-v1" },
+    "queryId": { "type": "string", "minLength": 1 },
+    "modelVersion": { "type": "string", "pattern": "^embedding-model-v1\\|" },
+    "items": { "type": "array", "items": { "$ref": "#/$defs/item" } },
+    "dropped": { "type": "array", "items": { "$ref": "#/$defs/dropped" } }
+  },
+  "$defs": {
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contextId",
+        "index",
+        "documentType",
+        "subjectId",
+        "window",
+        "vectorKey",
+        "text",
+        "templateId",
+        "modelVersion",
+        "chunk",
+        "retrieval",
+        "semantic",
+        "storeFacts",
+        "truncated"
+      ],
+      "properties": {
+        "contextId": { "type": "string", "pattern": "^S[1-9][0-9]*$" },
+        "index": {
+          "enum": [
+            "researcher-profile-v1",
+            "collaboration-community-v1",
+            "paper-abstract-v1",
+            "collaboration-path-v1",
+            "topic-institution-summary-v1"
+          ]
+        },
+        "documentType": {
+          "enum": ["RESEARCHER_PROFILE", "COMMUNITY", "WORK", "COLLABORATION_PATH", "INSTITUTION"]
+        },
+        "subjectId": { "type": "string", "minLength": 1 },
+        "window": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{4}$" },
+        "vectorKey": { "type": "string", "pattern": "^vk-v1-[0-9a-f]{64}$" },
+        "text": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["bucket", "key", "sha256"],
+          "properties": {
+            "bucket": { "type": "string", "minLength": 1 },
+            "key": { "type": "string", "minLength": 1 },
+            "sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+          }
+        },
+        "templateId": {
+          "enum": [
+            "researcher-profile-text-v1",
+            "collaboration-community-text-v1",
+            "collaboration-path-text-v1",
+            "paper-title-venue-text-v1",
+            "paper-abstract-text-v1",
+            "institution-summary-text-v1"
+          ]
+        },
+        "modelVersion": { "type": "string", "pattern": "^embedding-model-v1\\|" },
+        "chunk": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ordinal", "count"],
+          "properties": {
+            "ordinal": { "type": "integer", "minimum": 0 },
+            "count": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "retrieval": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["rank", "use"],
+          "properties": {
+            "rank": { "type": "integer", "minimum": 1 },
+            "distance": { "type": "number" },
+            "use": { "const": "RANKING_ONLY" }
+          }
+        },
+        "semantic": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["role", "value", "trust"],
+            "properties": {
+              "role": { "type": "string", "minLength": 1 },
+              "value": { "type": "string", "minLength": 1 },
+              "trust": { "const": "UNTRUSTED_SOURCE_TEXT" },
+              "ref": { "type": "string", "minLength": 1 },
+              "truncated": { "const": true }
+            }
+          }
+        },
+        "storeFacts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "value", "origin", "evidence", "use"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "value": { "type": "string" },
+              "origin": { "enum": ["METRIC_STORE", "GRAPH_STORE", "SOURCE_RECORD"] },
+              "evidence": {
+                "type": "array",
+                "minItems": 1,
+                "items": { "type": "string", "pattern": "^spark:[^/\\s]+/[0-9]{4}-[0-9]{4}/\\S+#\\S+$" }
+              },
+              "use": { "const": "CITE_EVIDENCE_AFTER_STORE_VERIFICATION" }
+            }
+          }
+        },
+        "truncated": { "type": "boolean" }
+      }
+    },
+    "dropped": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rank", "index", "vectorKey", "reason", "detail"],
+      "properties": {
+        "rank": { "type": "integer", "minimum": 1 },
+        "index": { "type": "string" },
+        "vectorKey": { "type": "string" },
+        "reason": {
+          "enum": [
+            "MODEL_VERSION_MISMATCH",
+            "TEXT_UNAVAILABLE",
+            "TEXT_HASH_MISMATCH",
+            "MALFORMED_DOCUMENT",
+            "IDENTITY_MISMATCH",
+            "OVER_ITEM_BOUND"
+          ]
+        },
+        "detail": { "type": "string" }
+      }
+    }
+  }
+}

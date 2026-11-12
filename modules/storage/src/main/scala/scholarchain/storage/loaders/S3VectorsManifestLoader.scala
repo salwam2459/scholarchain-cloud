@@ -1,8 +1,5 @@
 package scholarchain.storage.loaders
 
-import java.io.IOException
-import java.nio.charset.StandardCharsets
-
 import scholarchain.core._
 import scholarchain.storage.config.StorageLoaderSettings
 import scholarchain.storage.items.{ArtifactEntry, ArtifactRegistryTable, ItemWriteOutcome}
@@ -66,36 +63,7 @@ final class S3VectorsManifestLoader(
     val manifestPath = LoadManifest.relativePath(LoadTarget.S3Vectors)
 
     val header =
-      for {
-        lm <- readBounded(run, manifestPath)
-        m <- Wire
-          .decode[LoadManifest](utf8(lm))
-          .left
-          .map(_.map(e => s"$manifestPath ${e.path}: ${e.code}: ${e.message}"))
-          .flatMap {
-            case v: S3VectorsLoadManifest => Right(v)
-            case other =>
-              Left(Vector(s"$manifestPath: target is '${other.target.wire}', expected '$Target'"))
-          }
-        rm <- readBounded(run, m.runManifest)
-        runManifest <- Wire
-          .decode[RunManifest](utf8(rm))
-          .left
-          .map(_.map(e => s"${m.runManifest} ${e.path}: ${e.code}: ${e.message}"))
-        _ <- crossCheck(m, runManifest)
-        _ <- {
-          val unknown = vectors.windows.filterNot(m.windows.contains)
-          if (unknown.isEmpty) Right(())
-          else
-            Left(
-              Vector(s"configured s3vectors.windows not in the manifest: ${unknown.mkString(", ")}")
-            )
-        }
-        _ <- {
-          val problems = VectorChecks.verifyIndexes(catalog, vectors)
-          if (problems.isEmpty) Right(()) else Left(problems)
-        }
-      } yield (m, lm, runManifest, rm)
+      VectorManifestHeader.read(run, settings, catalog, vectors.windows, "s3vectors.windows")
 
     header match {
       case Left(errors) =>
@@ -110,7 +78,9 @@ final class S3VectorsManifestLoader(
           errors,
           ledgerErrors.result()
         )
-      case Right((m, lmBytes, runManifest, rmBytes)) =>
+      case Right(h) =>
+        val (m, lmBytes, runManifest, rmBytes) =
+          (h.manifest, h.manifestBytes, h.runManifest, h.runManifestBytes)
         val runId = m.runId
         val rowRejects = Vector.newBuilder[VectorOutcome.Rejected]
         val documents = m.vectors.flatMap(mapping => documentsOf(run, mapping, rowRejects))
@@ -205,10 +175,7 @@ final class S3VectorsManifestLoader(
       ]]
   ): Vector[VectorDocument] = {
     val t = mapping.table
-    val cols = vectors.columns
-    val roles = Vector(cols.documentType, cols.subjectId, cols.sourceVersion)
-    val missing =
-      roles.filterNot(c => mapping.metadataColumns.contains(c) || c == mapping.vectorKeyColumn)
+    val missing = VectorRows.missingColumns(mapping, settings)
     if (missing.nonEmpty) {
       rejects += VectorOutcome.Rejected(
         t.table,
@@ -254,122 +221,45 @@ final class S3VectorsManifestLoader(
       rejects: scala.collection.mutable.Builder[VectorOutcome.Rejected, Vector[
         VectorOutcome.Rejected
       ]]
-  ): Vector[VectorDocument] = {
-    val t = mapping.table
-    val cols = vectors.columns
-    def text(c: String): Option[String] = row.at(c) match {
-      case CellValue.Text(s) if s != null && s.trim.nonEmpty => Some(s)
-      case _                                                 => None
-    }
-    val key = text(mapping.vectorKeyColumn)
-    val subject = s"${t.table}/window=$window/${key.getOrElse(s"row-$ordinal")}"
-    def reject(reason: RejectReason, detail: String): Vector[VectorDocument] = {
-      rejects += VectorOutcome.Rejected(subject, reason, detail)
-      Vector.empty
-    }
-    val fields = Vector(
-      mapping.vectorKeyColumn -> key,
-      cols.documentType -> text(cols.documentType),
-      cols.subjectId -> text(cols.subjectId),
-      cols.sourceVersion -> text(cols.sourceVersion)
-    )
-    val absent = fields.collect { case (c, None) => c }
-    val partitionValue = row.at(t.partitionColumn)
-    if (absent.nonEmpty)
-      reject(RejectReason.InvalidMetadata, s"missing or non-text ${absent.distinct.mkString(", ")}")
-    else if (partitionValue != CellValue.Null && partitionValue != CellValue.Text(window))
-      reject(
-        RejectReason.InvalidRecord,
-        s"${t.partitionColumn} is $partitionValue in partition $window"
-      )
-    else {
-      val documentType = text(cols.documentType).get
-      (vectors.indexForDocumentType(documentType), TimeWindow.parse(window)) match {
-        case (None, _) =>
-          reject(
-            RejectReason.InvalidRecord,
-            s"no configured index holds document type '$documentType'"
-          )
-        case (_, Left(e)) => reject(RejectReason.InvalidRecord, e)
-        case (Some(idx), Right(tw)) =>
-          val source = VectorSourceRow(
-            idx.logicalName,
-            documentType,
-            text(cols.subjectId).get,
-            window,
-            key.get,
-            text(cols.sourceVersion).get,
-            row.at(mapping.contentColumn),
-            mapping.metadataColumns.map(c => c -> row.at(c)).toMap
-          )
-          provider.render(source) match {
-            case Left(why) =>
-              reject(RejectReason.InvalidRecord, s"the content provider refused the row: $why")
-            case Right(chunks) if chunks.isEmpty =>
-              reject(RejectReason.InvalidRecord, "the content provider returned no chunk")
-            case Right(chunks) if chunks.size > 1 && chunks.exists(_.chunkId.isEmpty) =>
-              reject(
-                RejectReason.InvalidRecord,
-                s"${chunks.size} chunks, not every one has a chunk ID"
+  ): Vector[VectorDocument] =
+    VectorRows.identify(mapping, window, row, ordinal, settings) match {
+      case Left(rejected) =>
+        rejects += rejected
+        Vector.empty
+      case Right(IdentifiedRow(idx, tw, source, sourceRef)) =>
+        val subject = s"${mapping.table.table}/window=$window/${source.sourceKey}"
+        def reject(reason: RejectReason, detail: String): Vector[VectorDocument] = {
+          rejects += VectorOutcome.Rejected(subject, reason, detail)
+          Vector.empty
+        }
+        provider.render(source) match {
+          case Left(why) =>
+            reject(RejectReason.InvalidRecord, s"the content provider refused the row: $why")
+          case Right(chunks) if chunks.isEmpty =>
+            reject(RejectReason.InvalidRecord, "the content provider returned no chunk")
+          case Right(chunks) if chunks.size > 1 && chunks.exists(_.chunkId.isEmpty) =>
+            reject(
+              RejectReason.InvalidRecord,
+              s"${chunks.size} chunks, not every one has a chunk ID"
+            )
+          case Right(chunks) =>
+            chunks.map(c =>
+              VectorDocument(
+                idx.logicalName,
+                source.documentType,
+                source.subjectId,
+                tw,
+                source.sourceKey,
+                source.sourceVersion,
+                sourceRef,
+                c.chunkId,
+                c.text,
+                c.textFormatVersion,
+                c.embedding,
+                c.modelVersion,
+                c.attributes
               )
-            case Right(chunks) =>
-              chunks.map(c =>
-                VectorDocument(
-                  idx.logicalName,
-                  documentType,
-                  source.subjectId,
-                  tw,
-                  source.sourceKey,
-                  source.sourceVersion,
-                  s"${t.path}/${t.partitionColumn}=$window",
-                  c.chunkId,
-                  c.text,
-                  c.textFormatVersion,
-                  c.embedding,
-                  c.modelVersion,
-                  c.attributes
-                )
-              )
-          }
-      }
-    }
-  }
-
-  private def crossCheck(m: S3VectorsLoadManifest, r: RunManifest): Either[Vector[String], Unit] = {
-    val errors =
-      Vector(
-        ("runId", m.runId, r.runId),
-        ("stage", m.stage, r.stage),
-        ("codeVersion", m.codeVersion, r.codeVersion),
-        ("snapshot", m.snapshot, r.provenance.snapshot)
-      ).collect {
-        case (field, a, b) if a != b =>
-          s"${m.runManifest}: $field '$b' differs from the load manifest's '$a'"
-      }
-    if (errors.isEmpty) Right(()) else Left(errors)
-  }
-
-  private def readBounded(run: RunDirectory, path: String): Either[Vector[String], Array[Byte]] = {
-    val max = settings.s3.maxManifestBytes
-    run.source(path) match {
-      case Left(e)     => Left(Vector(s"$path: ${e.describe}"))
-      case Right(None) => Left(Vector(s"$path: missing from ${run.describe}"))
-      case Right(Some(src)) if src.length > max =>
-        Left(Vector(s"$path: ${src.length} bytes, above s3.max-manifest-bytes $max"))
-      case Right(Some(src)) =>
-        try {
-          val in = src.openStream()
-          try {
-            val body = in.readNBytes(max.toInt + 1)
-            if (body.length.toLong > max) Left(Vector(s"$path: above s3.max-manifest-bytes"))
-            else Right(body)
-          } finally in.close()
-        } catch {
-          case e: IOException =>
-            Left(Vector(s"$path: ${e.getClass.getSimpleName}: ${e.getMessage}"))
+            )
         }
     }
-  }
-
-  private def utf8(bytes: Array[Byte]): String = new String(bytes, StandardCharsets.UTF_8)
 }

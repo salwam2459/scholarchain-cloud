@@ -98,7 +98,7 @@ object TestSupport {
        |    max-non-filterable-keys = 10
        |    max-list-values = 8
        |    max-value-bytes = 512
-       |    max-text-bytes = 4096
+       |    max-text-bytes = 32768
        |    max-top-k = 5
        |    max-rows-per-table = 1000
        |    indexes {
@@ -106,7 +106,7 @@ object TestSupport {
        |      collaboration-community-v1 { document-types = ["COMMUNITY"] }
        |      paper-abstract-v1 { document-types = ["WORK"] }
        |      collaboration-path-v1 { document-types = ["COLLABORATION_PATH"] }
-       |      topic-institution-summary-v1 { document-types = ["TOPIC_INSTITUTION_SUMMARY"] }
+       |      topic-institution-summary-v1 { document-types = ["INSTITUTION"] }
        |    }
        |  }
        |}

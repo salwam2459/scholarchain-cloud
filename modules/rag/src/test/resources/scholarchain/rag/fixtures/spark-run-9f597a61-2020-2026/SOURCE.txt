@@ -1,0 +1,29 @@
+Fixture provenance (rag-engineer, Phase 8, refreshed in step 5). Read-only extract; no row was edited.
+
+Source run directory (local Spark run, WSL):
+  /home/salwamajeed4/scholarchain-runs/local/spark-c-20261109T024139Z/output/spark-collaboration/
+  snapshot=dblp-2026-11-05/run_id=run-v1-9f597a61ec0bfad9a36dab74e2959242296d015053d8ff13891fd92a437c9b31/jsonl/
+Run ID: run:v1:9f597a61ec0bfad9a36dab74e2959242296d015053d8ff13891fd92a437c9b31
+Snapshot: dblp-2026-11-05 (DBLP), with OpenAlex, Crossref, and ORCID subsets.
+
+Selection (window 2020-2026), JSON keys sorted, one row per line:
+  semantic-summaries.jsonl  103 rows. Kept columns: summaryId, summaryKind, subjectId, window,
+                            summaryVersion, factCount, untrustedFactCount, facts.
+    - 87 rows carried over from the run f223cc7d fixture. Each was checked to be identical in run
+      9f597a61 (same summaryId and every kept column): all 8 COLLABORATION_PATH summaries; the 9
+      WORK summaries of run f223cc7d; the RESEARCHER_PROFILE summaries of every path endpoint and
+      hop; the COMMUNITY summaries of those researchers; the first 40 profiles and first 12
+      communities by summaryId.
+    - 15 real INSTITUTION summaries: the 15 institutions of the earlier fixture (the first 15 by
+      institutionId; 4 of them have no countryCode fact). Their summaryIds are Spark's,
+      sha256 of "spark-semantic-summary-v1|INSTITUTION|2020-2026|<institutionId>".
+    - 1 WORK summary with the most authors in the window: work:v1:dblp:journals/te/AsfawBBCCCCDDEE22
+      (37 author researcher IDs, 44 facts), for the filter-ID cap on real data.
+  researchers.jsonl         364 rows: researcherId, displayName, window of every researcher ID the
+                            profile, community, and path summaries reference (unchanged in 9f597a61).
+  works.jsonl               56 rows: workId, title, venueId, window of every referenced work.
+  venues.jsonl              5 rows: venueId, name, window of the venues of those works.
+
+Personal data: researcher display names and paper titles are public DBLP bibliographic data (CC0).
+Institution names are public OpenAlex data (CC0). The fixture is limited to the rows the smoke and
+template tests need.

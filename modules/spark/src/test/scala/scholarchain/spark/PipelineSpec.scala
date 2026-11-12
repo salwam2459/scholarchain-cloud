@@ -562,9 +562,10 @@ class PipelineSpec extends AnyFunSuite with BeforeAndAfterAll {
     def kind(k: String) = s.where(s"summaryKind = '$k'").collect().toSeq
     assert(kind("RESEARCHER_PROFILE").size == 4)
     assert(kind("COLLABORATION_PATH").size == 3)
+    // Every work of the window, also C04, which is on no benchmark path.
     assert(
       kind("WORK").map(_.getAs[String]("subjectId")).toSet ==
-        Set(workId("conf/t/A01"), workId("conf/t/B03"))
+        Set(workId("conf/t/A01"), workId("conf/t/B03"), workId("journals/t/C04"))
     )
     val profile = kind("RESEARCHER_PROFILE").find(_.getAs[String]("subjectId") == ann).get
     val facts = profile.getAs[Seq[org.apache.spark.sql.Row]]("facts")
@@ -582,6 +583,162 @@ class PipelineSpec extends AnyFunSuite with BeforeAndAfterAll {
       .flatMap(_.getAs[Seq[org.apache.spark.sql.Row]]("facts"))
       .filter(_.getAs[String]("name") == "title")
     assert(titles.nonEmpty && titles.forall(_.getAs[Boolean]("untrustedText")))
+  }
+
+  private def hexSha(s: String): String =
+    java.security.MessageDigest
+      .getInstance("SHA-256")
+      .digest(s.getBytes(StandardCharsets.UTF_8))
+      .map(b => "%02x".format(b & 0xff))
+      .mkString
+
+  private def expectedSummaryId(kind: String, window: String, subject: String): String =
+    "sha256:" + hexSha(s"spark-semantic-summary-v1|$kind|$window|$subject")
+
+  private type R = org.apache.spark.sql.Row
+
+  /** (name, value, untrustedText, [(table, window, key, column, value)]) of a summary's facts. */
+  private def factTuples(
+      r: R
+  ): Seq[(String, String, Boolean, Seq[(String, String, String, String, String)])] =
+    r.getAs[Seq[R]]("facts").map { f =>
+      (
+        f.getAs[String]("name"),
+        f.getAs[String]("value"),
+        f.getAs[Boolean]("untrustedText"),
+        f.getAs[Seq[R]]("evidence")
+          .map(p =>
+            (
+              p.getAs[String]("table"),
+              p.getAs[String]("window"),
+              p.getAs[String]("key"),
+              p.getAs[String]("column"),
+              p.getAs[String]("value")
+            )
+          )
+      )
+    }
+
+  test("job 10: one WORK summary per works row and window, title and venue as the only text") {
+    SparkTestSupport.requireSparkRuntime(this)
+    val s = table("semantic-summaries").where("summaryKind = 'WORK'")
+    val works = table("works")
+    // One summary per (window, work), in every window, whether or not the work is on a path.
+    assert(s.count() == works.count())
+    def subjects(w: String) =
+      s.where(s"window = '$w'").collect().map(_.getAs[String]("subjectId")).toSet
+    assert(subjects("2001-2002") == Set(workId("conf/t/A01")))
+    assert(subjects("2003-2004") == Set(workId("conf/t/B03"), workId("journals/t/C04")))
+    assert(s.select("summaryId").distinct().count() == s.count())
+    val c04 = workId("journals/t/C04")
+    val row = s.where(s"window = '2003-2004' and subjectId = '$c04'").collect().toSeq
+    assert(row.size == 1)
+    val r = row.head
+    assert(r.getAs[String]("summaryId") == expectedSummaryId("WORK", "2003-2004", c04))
+    assert(r.getAs[String]("summaryVersion") == "spark-semantic-summary-v1")
+    val p = r.getAs[R]("provenance")
+    assert(p.getAs[String]("sourceDataset") == "SCHOLARCHAIN")
+    assert(p.getAs[String]("sourceRecordId") == c04 && p.getAs[String]("runId").nonEmpty)
+    val fs = factTuples(r)
+    assert(
+      fs.map(_._1) == Seq(
+        "title",
+        "year",
+        "source",
+        "venueId",
+        "authorSlotCount",
+        "venueName",
+        "author[1].researcherId"
+      )
+    ) // doi is null in the fixture, so that fact is omitted
+    assert(r.getAs[Int]("factCount") == 7 && r.getAs[Int]("untrustedFactCount") == 2)
+    assert(fs.filter(_._3).map(_._1) == Seq("title", "venueName"))
+    assert(!fs.exists(_._1.toLowerCase.contains("abstract")))
+    val byName = fs.map(f => f._1 -> f).toMap
+    assert(
+      byName("title") == (
+        "title",
+        "Title journals/t/C04",
+        true,
+        Seq(("works", "2003-2004", c04, "title", "Title journals/t/C04"))
+      )
+    )
+    assert(
+      byName("venueName") == (
+        "venueName",
+        "Test Conference",
+        true,
+        Seq(("venues", "2003-2004", venueId, "name", "Test Conference"))
+      )
+    )
+    val author = byName("author[1].researcherId")
+    assert(author._2 == boC)
+    assert(
+      author._4 == Seq(
+        (
+          "authored",
+          "2003-2004",
+          s"$boC|$c04|${mentionId("journals/t/C04", 1)}",
+          "researcherId",
+          boC
+        )
+      )
+    )
+  }
+
+  test("job 10: one INSTITUTION summary per institutions row and window, institution facts only") {
+    SparkTestSupport.requireSparkRuntime(this)
+    val s = table("semantic-summaries").where("summaryKind = 'INSTITUTION'")
+    val inst = get(EntityKeyId.of(IdNamespace.Institution, "ror", "r1"))
+    assert(table("institutions").count() == 3) // one reference row, repeated in 3 windows
+    val rows = s.collect().toSeq.sortBy(_.getAs[String]("window"))
+    assert(rows.map(_.getAs[String]("window")) == Seq("2001-2002", "2001-2004", "2003-2004"))
+    rows.foreach { r =>
+      val w = r.getAs[String]("window")
+      assert(r.getAs[String]("subjectId") == inst)
+      assert(r.getAs[String]("summaryId") == expectedSummaryId("INSTITUTION", w, inst))
+      assert(r.getAs[Int]("factCount") == 5 && r.getAs[Int]("untrustedFactCount") == 1)
+      assert(r.getAs[R]("provenance").getAs[String]("sourceRecordId") == inst)
+      def ptr(col: String, v: String) = Seq(("institutions", w, inst, col, v))
+      assert(
+        factTuples(r) == Seq(
+          ("name", "Test University", true, ptr("name", "Test University")),
+          ("countryCode", "US", false, ptr("countryCode", "US")),
+          ("sourceNamespace", "ror", false, ptr("sourceNamespace", "ror")),
+          ("sourceKey", "r1", false, ptr("sourceKey", "r1")),
+          ("sourceDataset", "OPENALEX", false, ptr("provenance.sourceDataset", "OPENALEX"))
+        )
+      )
+    }
+  }
+
+  test("job 10: verification resolves the nested provenance.sourceDataset pointer, and a change") {
+    SparkTestSupport.requireSparkRuntime(this)
+    import org.apache.spark.sql.{functions => F}
+    val written = (jobs.SemanticSummaryJob.EvidenceKeys.keys.toSeq :+
+      CollaborationPipeline.SummaryTable).map(t => t -> table(t)).toMap
+    val inst = written(CollaborationPipeline.SummaryTable).where("summaryKind = 'INSTITUTION'")
+    val clean = jobs.SemanticSummaryJob.verify(inst, written)
+    assert(clean.pointers == 15 && clean.unresolvedPointers == 0)
+    assert(clean.factValueMismatches == 0 && clean.factsWithoutEvidence == 0)
+    val isDataset = (f: org.apache.spark.sql.Column) => f.getField("name") === "sourceDataset"
+    val changed = inst.withColumn(
+      "facts",
+      F.transform(
+        F.col("facts"),
+        f =>
+          F.when(
+            isDataset(f),
+            f.withField("value", F.lit("DBLP"))
+              .withField(
+                "evidence",
+                F.transform(f.getField("evidence"), p => p.withField("value", F.lit("DBLP")))
+              )
+          ).otherwise(f)
+      )
+    )
+    val v = jobs.SemanticSummaryJob.verify(changed, written)
+    assert(v.unresolvedPointers == 3 && v.unresolvedByTable == Map("institutions" -> 3L))
   }
 
   test("job 10: verification catches a changed fact value and a changed pointer value") {

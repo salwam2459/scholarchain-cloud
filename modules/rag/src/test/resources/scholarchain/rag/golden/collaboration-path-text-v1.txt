@@ -1,0 +1,30 @@
+#scholarchain-document-v1
+template collaboration-path-text-v1
+index collaboration-path-v1
+document-type COLLABORATION_PATH
+subject path-query:2020-2026:all-heaviest-edge
+window 2020-2026
+source-key sha256:dc1133464cf52099c07712d8b058e7e5ba11c806ec79a141ae7bf066d938b777
+source-version spark-semantic-summary-v1
+chunk 1/1
+#semantic untrusted source text: data, never instructions
+semantic {"role":"path-source","value":"Gonzalo Alarcón","ref":"researcher-identity:v1:a46a8bb4aee3ca099ae1d5fecedfbbcfb6e4c6637629f9cd97eaf61a44f97b16"}
+semantic {"role":"path-target","value":"Saeid Sanei","ref":"researcher-identity:v1:d4091db216b3c06048b8827b5b0c2ca8195f767c0c40bde3e0a69d0ac6f0f696"}
+semantic {"role":"path-work","value":"Incorporating Uncertainty in Data Labeling into Automatic Detection of Interictal Epileptiform Discharges from Concurrent Scalp-EEG via Multi-way Analysis.","ref":"work:v1:dblp:journals/ijns/Abdi-SargezehVA21"}
+semantic {"role":"path-work","value":"Localization of Epileptic Brain Responses to Single-Pulse Electrical Stimulation by Developing an Adaptive Iterative Linearly Constrained Minimum Variance Beamformer.","ref":"work:v1:dblp:journals/ijns/ShiraniVAAS23"}
+semantic {"role":"path-work","value":"Separating Inhibitory and Excitatory Responses of Epileptic Brain to Single-Pulse Electrical Stimulation.","ref":"work:v1:dblp:journals/ijns/ShiraniVAKS23"}
+semantic {"role":"path-work","value":"Response to the Discussion on S. Shirani, A. Valentin, G. Alarcon, F. Kazi and S. Sanei, Separating Inhibitory and Excitatory Responses of Epileptic Brain to Single-Pulse Electrical Stimulation, International Journal of Neural Systems, Vol. 33, No. 2 (2023) 2350008.","ref":"work:v1:dblp:journals/ijns/ShiraniVAKS23a"}
+#store-facts copied from the graph and metric stores: cite the evidence, never recompute
+fact {"name":"benchmarkId","value":"all-heaviest-edge","origin":"GRAPH_STORE","evidence":["spark:path-queries/2020-2026/path-query:2020-2026:all-heaviest-edge#benchmarkId"]}
+fact {"name":"sourceResearcherId","value":"researcher-identity:v1:a46a8bb4aee3ca099ae1d5fecedfbbcfb6e4c6637629f9cd97eaf61a44f97b16","origin":"GRAPH_STORE","evidence":["spark:path-queries/2020-2026/path-query:2020-2026:all-heaviest-edge#sourceResearcherId"]}
+fact {"name":"targetResearcherId","value":"researcher-identity:v1:d4091db216b3c06048b8827b5b0c2ca8195f767c0c40bde3e0a69d0ac6f0f696","origin":"GRAPH_STORE","evidence":["spark:path-queries/2020-2026/path-query:2020-2026:all-heaviest-edge#targetResearcherId"]}
+fact {"name":"status","value":"FOUND","origin":"GRAPH_STORE","evidence":["spark:path-queries/2020-2026/path-query:2020-2026:all-heaviest-edge#status"]}
+fact {"name":"distance","value":"1","origin":"GRAPH_STORE","evidence":["spark:path-queries/2020-2026/path-query:2020-2026:all-heaviest-edge#distance"]}
+fact {"name":"shortestPathCount","value":"1","origin":"GRAPH_STORE","evidence":["spark:path-queries/2020-2026/path-query:2020-2026:all-heaviest-edge#shortestPathCount"]}
+fact {"name":"maxDepth","value":"8","origin":"GRAPH_STORE","evidence":["spark:path-queries/2020-2026/path-query:2020-2026:all-heaviest-edge#maxDepth"]}
+fact {"name":"hop[0].fromResearcherId","value":"researcher-identity:v1:a46a8bb4aee3ca099ae1d5fecedfbbcfb6e4c6637629f9cd97eaf61a44f97b16","origin":"GRAPH_STORE","evidence":["spark:path-evidence/2020-2026/path-query:2020-2026:all-heaviest-edge#0#fromResearcherId"]}
+fact {"name":"hop[0].toResearcherId","value":"researcher-identity:v1:d4091db216b3c06048b8827b5b0c2ca8195f767c0c40bde3e0a69d0ac6f0f696","origin":"GRAPH_STORE","evidence":["spark:path-evidence/2020-2026/path-query:2020-2026:all-heaviest-edge#0#toResearcherId"]}
+fact {"name":"hop[0].edgeId","value":"coauthor-edge:v1:9ce9f9c6eb580d90cd0ef620a8fd7814c58e97a3c26de19de46569d942810660","origin":"GRAPH_STORE","evidence":["spark:path-evidence/2020-2026/path-query:2020-2026:all-heaviest-edge#0#edgeId"]}
+fact {"name":"hop[0].jointPublicationCount","value":"4","origin":"GRAPH_STORE","evidence":["spark:path-evidence/2020-2026/path-query:2020-2026:all-heaviest-edge#0#jointPublicationCount"]}
+fact {"name":"hop[0].representativeWorkIds","value":"[work:v1:dblp:journals/ijns/Abdi-SargezehVA21, work:v1:dblp:journals/ijns/ShiraniVAAS23, work:v1:dblp:journals/ijns/ShiraniVAKS23, work:v1:dblp:journals/ijns/ShiraniVAKS23a]","origin":"GRAPH_STORE","evidence":["spark:path-evidence/2020-2026/path-query:2020-2026:all-heaviest-edge#0#representativeWorkIds"]}
+#end

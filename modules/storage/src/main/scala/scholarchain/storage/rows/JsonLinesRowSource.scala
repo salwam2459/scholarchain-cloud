@@ -58,7 +58,8 @@ final class JsonLinesRowSource(
     settings: JsonLinesSettings,
     retrier: Retrier,
     onRetry: RetryAttempt => Unit
-) extends ExportRowSource {
+) extends ExportRowSource
+    with ExportRowScanner {
   import JsonLinesRowSource._
 
   def rows(
@@ -66,7 +67,23 @@ final class JsonLinesRowSource(
       table: ExportTable,
       window: String,
       maxRows: Int
-  ): Either[StorageError, Vector[ExportRow]] =
+  ): Either[StorageError, Vector[ExportRow]] = {
+    val out = Vector.newBuilder[ExportRow]
+    scan(run, table, window, maxRows)(out ++= _).map(_ => out.result())
+  }
+
+  /**
+   * The same reads and checks as [[rows]], delivered one file at a time: a file's rows reach
+   * `onRows` only after the whole file passed its length, hash, and format checks (a retried file
+   * is read again from byte 0 and delivered once). The window's total row count is checked after
+   * the last file; on any Left the caller discards what it received.
+   */
+  def scan(
+      run: RunDirectory,
+      table: ExportTable,
+      window: String,
+      maxRows: Int
+  )(onRows: Vector[ExportRow] => Unit): Either[StorageError, Long] =
     for {
       copy <- copyOf(table)
       schema <- schemaOf(table)
@@ -82,22 +99,25 @@ final class JsonLinesRowSource(
           )
       prefix = s"${copy.path}/${table.partitionColumn}=$window/"
       files = copy.files.filter(f => (f ne null) && (f.path ne null) && f.path.startsWith(prefix))
-      read <- files.foldLeft[Either[StorageError, Vector[ExportRow]]](Right(Vector.empty)) {
+      read <- files.foldLeft[Either[StorageError, Long]](Right(0L)) {
         case (Right(acc), f) =>
           retrier
             .run(Operation, onRetry)(
-              readFile(run, f, table, schema, window, maxRows - acc.size)
+              readFile(run, f, table, schema, window, maxRows - acc.toInt)
             )
-            .map(acc ++ _)
+            .map { rs =>
+              if (rs.nonEmpty) onRows(rs)
+              acc + rs.size
+            }
         case (left, _) => left
       }
       _ <-
-        if (read.size.toLong == expected) Right(())
+        if (read == expected) Right(())
         else
           Left(
             StorageError.Integrity(
               Operation,
-              s"${table.table}/window=$window: ${read.size} lines in ${files.size} files, the " +
+              s"${table.table}/window=$window: $read lines in ${files.size} files, the " +
                 s"manifest declares $expected rows"
             )
           )

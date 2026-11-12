@@ -1,0 +1,119 @@
+{
+  "schemaVersion": "retrieval-smoke-cases-v1",
+  "source": {
+    "runId": "run:v1:9f597a61ec0bfad9a36dab74e2959242296d015053d8ff13891fd92a437c9b31",
+    "snapshot": "dblp-2026-11-05",
+    "summaryVersion": "spark-semantic-summary-v1",
+    "note": "Expected neighbors are real subjects of this Spark run, window 2020-2026 (the institution cases name real INSTITUTION summaries, first emitted by this run). Local runs use the deterministic local-hashing embedder over the committed fixture and assert EXACT_TOP_1; live runs use the configured Titan model over the real indexes and assert IN_TOP_K."
+  },
+  "cases": [
+    {
+      "id": "researcher-by-name-wanli-chang",
+      "index": "researcher-profile-v1",
+      "window": "2020-2026",
+      "query": "Wanli Chang",
+      "expected": {
+        "documentType": "RESEARCHER_PROFILE",
+        "subjectId": "researcher-identity:v1:97e3c2e33ecb466fd85c4dab9d0638e26510ad64194ccfc6ea766f8b5415d7dc"
+      },
+      "local": { "assertion": "EXACT_TOP_1" },
+      "live": { "assertion": "IN_TOP_K", "k": 5, "enabled": true }
+    },
+    {
+      "id": "researcher-by-name-without-diacritics-gonzalo-alarcon",
+      "index": "researcher-profile-v1",
+      "window": "2020-2026",
+      "query": "Gonzalo Alarcon",
+      "expected": {
+        "documentType": "RESEARCHER_PROFILE",
+        "subjectId": "researcher-identity:v1:a46a8bb4aee3ca099ae1d5fecedfbbcfb6e4c6637629f9cd97eaf61a44f97b16"
+      },
+      "local": { "assertion": "EXACT_TOP_1" },
+      "live": { "assertion": "IN_TOP_K", "k": 5, "enabled": true }
+    },
+    {
+      "id": "community-by-members-moulines-lauvaux-sublime",
+      "index": "collaboration-community-v1",
+      "window": "2020-2026",
+      "query": "research group of Eric Moulines, Thomas Lauvaux and Jeremie Sublime",
+      "expected": {
+        "documentType": "COMMUNITY",
+        "subjectId": "community:2020-2026:researcher-identity:v1:19eb8dc5987c15e9a77ae67090655f777a8297df99757972af402dce7baef330"
+      },
+      "local": { "assertion": "EXACT_TOP_1" },
+      "live": { "assertion": "IN_TOP_K", "k": 5, "enabled": true }
+    },
+    {
+      "id": "community-by-members-yoshimura-koike",
+      "index": "collaboration-community-v1",
+      "window": "2020-2026",
+      "query": "Natsue Yoshimura and Yasuharu Koike",
+      "expected": {
+        "documentType": "COMMUNITY",
+        "subjectId": "community:2020-2026:researcher-identity:v1:4af565546753c939fd865b031e9352181980e274e44363ae7080759601345634"
+      },
+      "local": { "assertion": "EXACT_TOP_1" },
+      "live": { "assertion": "IN_TOP_K", "k": 5, "enabled": true }
+    },
+    {
+      "id": "paper-by-topic-epileptic-stimulation-localization",
+      "index": "paper-abstract-v1",
+      "window": "2020-2026",
+      "query": "localization of epileptic brain responses to single-pulse electrical stimulation with a beamformer",
+      "expected": {
+        "documentType": "WORK",
+        "subjectId": "work:v1:dblp:journals/ijns/ShiraniVAAS23"
+      },
+      "local": { "assertion": "EXACT_TOP_1" },
+      "live": { "assertion": "IN_TOP_K", "k": 5, "enabled": true }
+    },
+    {
+      "id": "paper-by-topic-bit-slice-dnn-acceleration",
+      "index": "paper-abstract-v1",
+      "window": "2020-2026",
+      "query": "bit-slice framework for DNN acceleration with mixed precision",
+      "expected": {
+        "documentType": "WORK",
+        "subjectId": "work:v1:dblp:conf/dac/LiuYWZYXJG25"
+      },
+      "local": { "assertion": "EXACT_TOP_1" },
+      "live": { "assertion": "IN_TOP_K", "k": 5, "enabled": true }
+    },
+    {
+      "id": "path-by-endpoints-alarcon-sanei",
+      "index": "collaboration-path-v1",
+      "window": "2020-2026",
+      "query": "Gonzalo Alarcón and Saeid Sanei",
+      "expected": {
+        "documentType": "COLLABORATION_PATH",
+        "subjectId": "path-query:2020-2026:all-heaviest-edge"
+      },
+      "local": { "assertion": "EXACT_TOP_1" },
+      "live": { "assertion": "IN_TOP_K", "k": 5, "enabled": true }
+    },
+    {
+      "id": "institution-by-name-carnegie-mellon",
+      "index": "topic-institution-summary-v1",
+      "window": "2020-2026",
+      "query": "Carnegie Mellon University",
+      "expected": {
+        "documentType": "INSTITUTION",
+        "subjectId": "institution:v1:01666956ae93e23008f127e9e9943771d440d061d0827ded677351358c14919c"
+      },
+      "local": { "assertion": "EXACT_TOP_1" },
+      "live": { "assertion": "IN_TOP_K", "k": 5, "enabled": true }
+    },
+    {
+      "id": "institution-by-name-nanyang",
+      "index": "topic-institution-summary-v1",
+      "window": "2020-2026",
+      "query": "Nanyang Technological University",
+      "expected": {
+        "documentType": "INSTITUTION",
+        "subjectId": "institution:v1:067dceffd2b858d36893215680ceaf9c79738597d5ce7cdaea2d92d0ea498264"
+      },
+      "local": { "assertion": "EXACT_TOP_1" },
+      "live": { "assertion": "IN_TOP_K", "k": 5, "enabled": true }
+    }
+  ]
+}

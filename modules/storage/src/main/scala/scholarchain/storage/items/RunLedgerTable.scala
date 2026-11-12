@@ -16,20 +16,21 @@ import scholarchain.storage.retry.Retrier
  *
  * Item layout (`run-ledger-item-v1`):
  *
- * | attribute                                              | type          | value                                                                        |
- * |:-------------------------------------------------------|:--------------|:-----------------------------------------------------------------------------|
- * | runId (pk)                                             | S             | the event's run ID, or [[RunLedgerTable.UnknownRun]] for a refused manifest  |
- * | eventKey (sk)                                          | S             | `<recordedAt>#<sessionId>#<sequence, 10 digits>`                             |
- * | recordedAt                                             | S             | UTC instant, fixed width `yyyy-MM-ddTHH:mm:ss.SSSZ` (sorts as time)          |
- * | sessionId, sequence                                    | S, N          | the ledger session (one loader invocation) and its counter                   |
- * | eventType, target, subject                             | S             | `MANIFEST_REFUSED`, `STORED`, `UNCHANGED`, `REJECTED`, `RETRIED`, `FINISHED` |
- * | sha256, bytes                                          | S, N          | STORED and UNCHANGED                                                         |
- * | reason, detail                                         | S             | REJECTED (reason is the RejectReason wire token)                             |
- * | operation, attempt, delayMillis, error                 | S, N, N, S    | RETRIED                                                                      |
- * | stored, unchanged, rejected, complete                  | N, N, N, BOOL | FINISHED                                                                     |
- * | errors                                                 | S             | MANIFEST_REFUSED: JSON array of strings                                      |
- * | fitError                                               | S             | only on a hash-reference (fallback) item, see "Item size"                    |
- * | sourceDataset, sourceRecordId, producer, schemaVersion | S             | provenance                                                                   |
+ * | attribute                                              | type          | value                                                                                   |
+ * |:-------------------------------------------------------|:--------------|:----------------------------------------------------------------------------------------|
+ * | runId (pk)                                             | S             | the event's run ID, or [[RunLedgerTable.UnknownRun]] for a refused manifest             |
+ * | eventKey (sk)                                          | S             | `<recordedAt>#<sessionId>#<sequence, 10 digits>`                                        |
+ * | recordedAt                                             | S             | UTC instant, fixed width `yyyy-MM-ddTHH:mm:ss.SSSZ` (sorts as time)                     |
+ * | sessionId, sequence                                    | S, N          | the ledger session (one loader invocation) and its counter                              |
+ * | eventType, target, subject                             | S             | `MANIFEST_REFUSED`, `STORED`, `UNCHANGED`, `REJECTED`, `RETRIED`, `SUMMARY`, `FINISHED` |
+ * | sha256, bytes                                          | S, N          | STORED and UNCHANGED                                                                    |
+ * | reason, detail                                         | S             | REJECTED (reason is the RejectReason wire token)                                        |
+ * | operation, attempt, delayMillis, error                 | S, N, N, S    | RETRIED                                                                                 |
+ * | stored, unchanged, rejected, complete                  | N, N, N, BOOL | FINISHED                                                                                |
+ * | counters                                               | S             | SUMMARY: JSON array of [name, number] pairs, in the producer's order                    |
+ * | errors                                                 | S             | MANIFEST_REFUSED: JSON array of strings                                                 |
+ * | fitError                                               | S             | only on a hash-reference (fallback) item, see "Item size"                               |
+ * | sourceDataset, sourceRecordId, producer, schemaVersion | S             | provenance                                                                              |
  *
  * Provenance: `sourceDataset` is `SCHOLARCHAIN`, `sourceRecordId` is the event subject (the item
  * key, object key, or input path), `runId` is the loaded run, `producer` is the loader, and
@@ -260,6 +261,8 @@ final class RunLedgerTable(
           "rejected" -> AttributeValue.long(rejected.toLong),
           "complete" -> AttributeValue.Bool(complete)
         )
+      case LoadEvent.Summary(_, _, _, counters) =>
+        Map(EventType -> S(SummaryType), "counters" -> S(short(upickle.default.write(counters))))
     }
     Item(common ++ specific)
   }
@@ -281,6 +284,7 @@ object RunLedgerTable {
   val RejectedType = "REJECTED"
   val RetriedType = "RETRIED"
   val FinishedType = "FINISHED"
+  val SummaryType = "SUMMARY"
 
   val SessionPattern = "[0-9a-f]{32}".r
 
@@ -440,6 +444,15 @@ object RunLedgerTable {
             rj <- l("rejected")
             c <- item.bool("complete").toRight("complete missing")
           } yield LoadEvent.Finished(runId, target, subject, st.toInt, un.toInt, rj.toInt, c)
+        case SummaryType =>
+          s("counters").flatMap(c =>
+            scala.util
+              .Try(upickle.default.read[Vector[(String, Long)]](c))
+              .toEither
+              .left
+              .map(_.getMessage)
+              .map(LoadEvent.Summary(runId, target, subject, _))
+          )
         case other => Left(s"unknown event type $other")
       }
     } yield event

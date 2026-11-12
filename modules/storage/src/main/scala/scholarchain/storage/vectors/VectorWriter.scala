@@ -44,6 +44,41 @@ final case class VectorDocument(
     attributes: FilterAttributes
 )
 
+/**
+ * One rendered document whose vector is not computed yet ([[VectorWriter.writeDrafts]]). The fields
+ * are those of [[VectorDocument]]; `embeddingInput` replaces the embedding and is sent to the model
+ * only when the key does not already hold this text under `modelVersion`.
+ */
+final case class VectorDraft(
+    index: String,
+    documentType: String,
+    subjectId: String,
+    window: TimeWindow,
+    sourceKey: String,
+    sourceVersion: String,
+    sourceRef: String,
+    chunkId: Option[String],
+    text: String,
+    textFormatVersion: String,
+    embeddingInput: String,
+    modelVersion: String,
+    attributes: FilterAttributes
+)
+
+/** One embedding the writer needs: the vector's subject (`<index name>/<key>`) and its input. */
+final case class EmbeddingRequest(subject: String, key: String, input: String)
+
+/**
+ * Computes the vectors the writer asks for. Called once per PutVectors batch, only for keys that
+ * hold no vector yet; one result per request, in request order. Left is the reject reason and a
+ * detail that never contains the input text.
+ */
+trait DraftEmbedder {
+  def embed(
+      requests: Vector[EmbeddingRequest]
+  ): Vector[Either[(RejectReason, String), Vector[Float]]]
+}
+
 /** The run a batch of documents belongs to; it becomes the text objects' provenance. */
 final case class VectorLoadContext(
     runId: String,
@@ -108,6 +143,12 @@ final case class VectorWriteReport(outcomes: Vector[VectorOutcome], ledgerErrors
  *      documents ([[RejectReason.StoreFailure]]); a rerun writes them (their text objects are
  *      Unchanged).
  *
+ * [[writeDrafts]] runs the same steps for documents without a vector: the vector check of step 1 is
+ * skipped, and in step 5 each batch first asks the [[DraftEmbedder]] for the vectors of exactly the
+ * documents of that batch, then checks them as in step 1. So steps 2 to 4 (duplicates, unchanged
+ * text, conflicts) are settled before any model call, and no token is spent on unchanged text, on a
+ * conflict, or on a duplicate.
+ *
  * Every outcome and every retry is recorded in the run ledger (target `s3-vectors`). The caller
  * records the `Finished` event. One writer per index at a time: PutVectors has no conditional form,
  * so the GetVectors check cannot exclude a concurrent writer.
@@ -124,19 +165,60 @@ final class VectorWriter(
   private val limits = settings.s3vectors
 
   final private case class Prepared(
-      doc: VectorDocument,
+      draft: VectorDraft,
       index: VectorIndexSettings,
       key: String,
       text: Array[Byte],
       textSha256: String,
       textLocation: ObjectLocation,
-      vector: StoredVector,
+      metadata: Map[String, MetadataValue],
+      embedding: Option[Vector[Float]],
       requestBytes: Long
   ) {
     def subject: String = s"${index.spec.name}/$key"
   }
 
-  def write(context: VectorLoadContext, documents: Vector[VectorDocument]): VectorWriteReport = {
+  private object Precomputed extends DraftEmbedder {
+    def embed(
+        requests: Vector[EmbeddingRequest]
+    ): Vector[Either[(RejectReason, String), Vector[Float]]] =
+      requests.map(_ => Left((RejectReason.InvalidVector, "no vector was supplied")))
+  }
+
+  /** Writes documents that carry their vectors. */
+  def write(context: VectorLoadContext, documents: Vector[VectorDocument]): VectorWriteReport =
+    run(context, documents.map(d => (draftOf(d), Some(d.embedding))), Precomputed)
+
+  /** Writes documents whose vectors `embedder` computes, only for keys that need a write. */
+  def writeDrafts(
+      context: VectorLoadContext,
+      drafts: Vector[VectorDraft],
+      embedder: DraftEmbedder
+  ): VectorWriteReport =
+    run(context, drafts.map(d => (d, None)), embedder)
+
+  private def draftOf(d: VectorDocument): VectorDraft =
+    VectorDraft(
+      d.index,
+      d.documentType,
+      d.subjectId,
+      d.window,
+      d.sourceKey,
+      d.sourceVersion,
+      d.sourceRef,
+      d.chunkId,
+      d.text,
+      d.textFormatVersion,
+      "",
+      d.modelVersion,
+      d.attributes
+    )
+
+  private def run(
+      context: VectorLoadContext,
+      documents: Vector[(VectorDraft, Option[Vector[Float]])],
+      embedder: DraftEmbedder
+  ): VectorWriteReport = {
     val ledgerErrors = Vector.newBuilder[String]
     def log(e: LoadEvent): Unit = ledger.record(e).left.foreach(err => ledgerErrors += err.describe)
     def onRetry(subject: String)(a: RetryAttempt): Unit =
@@ -153,8 +235,8 @@ final class VectorWriter(
       )
 
     val outcomes = mutable.LinkedHashMap.empty[Int, VectorOutcome]
-    val prepared = documents.zipWithIndex.flatMap { case (d, i) =>
-      prepare(context, d) match {
+    val prepared = documents.zipWithIndex.flatMap { case ((d, embedding), i) =>
+      prepare(context, d, embedding) match {
         case Left(r)  => outcomes(i) = r; None
         case Right(p) => Some(i -> p)
       }
@@ -167,7 +249,7 @@ final class VectorWriter(
         outcomes(i) = VectorOutcome.Rejected(
           p.subject,
           RejectReason.DuplicateKey,
-          s"${group.size} documents of this load derive the key (sources ${group.map(_._2.doc.sourceKey).distinct.mkString(", ")})"
+          s"${group.size} documents of this load derive the key (sources ${group.map(_._2.draft.sourceKey).distinct.mkString(", ")})"
         )
         true
       }
@@ -198,7 +280,11 @@ final class VectorWriter(
     }
 
     batches(toWrite.result()).foreach { batch =>
-      val ready = batch.flatMap { case (i, p) =>
+      val embedded = withVectors(batch, embedder).flatMap {
+        case Left((i, rejected)) => outcomes(i) = rejected; None
+        case Right(item)         => Some(item)
+      }
+      val ready = embedded.flatMap { case item @ (i, p, _) =>
         textWriter.write(
           p.textLocation,
           ObjectSource.bytes(p.text),
@@ -210,20 +296,20 @@ final class VectorWriter(
           case WriteOutcome.Rejected(l, reason, detail) =>
             outcomes(i) = VectorOutcome.Rejected(p.subject, reason, s"text object $l: $detail")
             None
-          case _ => Some(i -> p)
+          case _ => Some(item)
         }
       }
       if (ready.nonEmpty) {
         val indexName = ready.head._2.index.spec.name
         retrier.run("PutVectors", onRetry(s"$indexName/${ready.head._2.key}"))(
-          store.put(indexName, ready.map(_._2.vector))
+          store.put(indexName, ready.map { case (_, p, v) => StoredVector(p.key, v, p.metadata) })
         ) match {
           case Right(()) =>
-            ready.foreach { case (i, p) =>
+            ready.foreach { case (i, p, _) =>
               outcomes(i) = VectorOutcome.Stored(p.subject, p.key, p.textLocation, p.textSha256)
             }
           case Left(e) =>
-            ready.foreach { case (i, p) =>
+            ready.foreach { case (i, p, _) =>
               outcomes(i) = VectorOutcome.Rejected(p.subject, RejectReason.StoreFailure, e.describe)
             }
         }
@@ -243,6 +329,50 @@ final class VectorWriter(
     VectorWriteReport(ordered, ledgerErrors.result())
   }
 
+  /**
+   * The batch with every vector present: supplied vectors as they are, missing ones from one
+   * embedder call (checked like supplied ones). A failed or invalid embedding rejects its document.
+   */
+  private def withVectors(
+      batch: Vector[(Int, Prepared)],
+      embedder: DraftEmbedder
+  ): Vector[Either[(Int, VectorOutcome.Rejected), (Int, Prepared, Vector[Float])]] = {
+    val missing = batch.filter(_._2.embedding.isEmpty)
+    val computed: Map[Int, Either[(RejectReason, String), Vector[Float]]] =
+      if (missing.isEmpty) Map.empty
+      else {
+        val results =
+          embedder.embed(missing.map { case (_, p) =>
+            EmbeddingRequest(p.subject, p.key, p.draft.embeddingInput)
+          })
+        missing.zipWithIndex.map { case ((i, _), n) =>
+          i -> results
+            .lift(n)
+            .getOrElse(
+              Left(
+                (
+                  RejectReason.EmbeddingFailed,
+                  s"the embedder returned ${results.size} results for ${missing.size} requests"
+                )
+              )
+            )
+        }.toMap
+      }
+    batch.map { case (i, p) =>
+      p.embedding
+        .map(v => Right(v): Either[(RejectReason, String), Vector[Float]])
+        .getOrElse(computed(i)) match {
+        case Left((reason, detail)) => Left(i -> VectorOutcome.Rejected(p.subject, reason, detail))
+        case Right(v) =>
+          VectorChecks.problem(v, p.index.spec) match {
+            case Some((reason, detail)) =>
+              Left(i -> VectorOutcome.Rejected(p.subject, reason, detail))
+            case None => Right((i, p, v))
+          }
+      }
+    }
+  }
+
   private def compare(p: Prepared, existing: ExistingVector): VectorOutcome =
     VectorMetadataSchema.decode(existing.metadata, limits) match {
       case Left(errors) =>
@@ -257,11 +387,11 @@ final class VectorWriter(
           RejectReason.KeyConflict,
           s"the key holds text ${m.textSha256} (${m.textKey}); the new text is ${p.textSha256}; the stored vector is kept"
         )
-      case Right(m) if m.modelVersion != p.doc.modelVersion =>
+      case Right(m) if m.modelVersion != p.draft.modelVersion =>
         VectorOutcome.Rejected(
           p.subject,
           RejectReason.ModelVersionConflict,
-          s"the key holds this text embedded with ${m.modelVersion}, not ${p.doc.modelVersion}; the stored vector is kept"
+          s"the key holds this text embedded with ${m.modelVersion}, not ${p.draft.modelVersion}; the stored vector is kept"
         )
       case Right(_) => VectorOutcome.Unchanged(p.subject, p.key, p.textSha256)
     }
@@ -289,18 +419,19 @@ final class VectorWriter(
   private def provenance(c: VectorLoadContext, p: Prepared): ObjectProvenance =
     ObjectProvenance(
       c.sourceDataset,
-      p.doc.sourceKey,
-      p.doc.sourceRef,
+      p.draft.sourceKey,
+      p.draft.sourceRef,
       c.snapshot,
       c.runId,
       c.producer,
-      p.doc.textFormatVersion,
+      p.draft.textFormatVersion,
       c.policyVersion
     )
 
   private def prepare(
       c: VectorLoadContext,
-      d: VectorDocument
+      d: VectorDraft,
+      embedding: Option[Vector[Float]]
   ): Either[VectorOutcome.Rejected, Prepared] = {
     val pending = s"${d.index}/${d.sourceKey}${d.chunkId.fold("")("#" + _)}"
     def reject(subject: String, reason: RejectReason, detail: String) =
@@ -323,8 +454,10 @@ final class VectorWriter(
             RejectReason.TooLarge,
             s"text is ${textBytes.get.length} bytes, above max-text-bytes ${limits.maxTextBytes}"
           )
+        else if (embedding.isEmpty && Option(d.embeddingInput).forall(_.trim.isEmpty))
+          reject(pending, RejectReason.InvalidRecord, "the document has no embedding input")
         else
-          VectorChecks.problem(d.embedding, idx.spec) match {
+          embedding.flatMap(VectorChecks.problem(_, idx.spec)) match {
             case Some((reason, detail)) => reject(pending, reason, detail)
             case None =>
               VectorKeys.of(
@@ -395,7 +528,7 @@ final class VectorWriter(
                             case problems if problems.nonEmpty =>
                               reject(subject, RejectReason.TooLarge, problems.mkString("; "))
                             case _ =>
-                              val requestBytes = key.length.toLong + 4L * d.embedding.size +
+                              val requestBytes = key.length.toLong + 4L * idx.spec.dimension +
                                 VectorMetadataSchema.sizes(metadata, idx.spec.nonFilterableKeys)._1
                               if (requestBytes > limits.maxRequestBytes)
                                 reject(
@@ -412,7 +545,8 @@ final class VectorWriter(
                                     body,
                                     sha,
                                     loc,
-                                    StoredVector(key, d.embedding, metadata),
+                                    metadata,
+                                    embedding,
                                     requestBytes
                                   )
                                 )

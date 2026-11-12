@@ -121,7 +121,8 @@ final case class TemporalSettings(comparisons: Vector[WindowComparison])
 
 /**
  * Job 10 bounds: coauthors listed per researcher profile, members listed per community summary, the
- * smallest community that gets a summary, and the most work summaries per window.
+ * smallest community that gets a summary, and `maxWorkSummaries`, which is still required and
+ * recorded but no longer limits anything: job 10 writes a WORK summary for every row of `works`.
  */
 final case class SemanticSettings(
     maxCoauthorsPerProfile: Int,

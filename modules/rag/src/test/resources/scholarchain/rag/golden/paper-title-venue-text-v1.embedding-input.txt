@@ -1,0 +1,3 @@
+Paper
+title: Localization of Epileptic Brain Responses to Single-Pulse Electrical Stimulation by Developing an Adaptive Iterative Linearly Constrained Minimum Variance Beamformer.
+venue: Int. J. Neural Syst.

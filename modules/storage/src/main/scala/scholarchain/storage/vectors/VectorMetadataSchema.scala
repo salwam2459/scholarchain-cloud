@@ -1,10 +1,9 @@
 package scholarchain.storage.vectors
 
-import java.nio.charset.StandardCharsets
-
 import scholarchain.core.{IdNamespace, RunId, Sha256, SourceType, StableId, TimeWindow}
 import scholarchain.storage.config.S3VectorsSettings
 import scholarchain.storage.ports.MetadataValue
+import scholarchain.storage.ports.{VectorMetadataKeys => K}
 
 /**
  * The typed metadata of one vector (schema `vector-metadata-v1`). Long text is never metadata: the
@@ -69,45 +68,36 @@ final case class VectorMetadata(
  * never truncated.
  */
 object VectorMetadataSchema {
-  val Version = "vector-metadata-v1"
+  // Every name, key set, and the size estimate are defined once, in the port object
+  // scholarchain.storage.ports.VectorMetadataKeys; this object only aliases them.
+  val Version: String = K.Version
 
-  val DocType = "docType"
-  val SubjectId = "subjectId"
-  val WindowStart = "windowStart"
-  val WindowEnd = "windowEnd"
-  val Sources = "sources"
-  val ResearcherIds = "researcherIds"
-  val CommunityIds = "communityIds"
-  val TopicIds = "topicIds"
-  val InstitutionIds = "institutionIds"
+  val DocType: String = K.DocType
+  val SubjectId: String = K.SubjectId
+  val WindowStart: String = K.WindowStart
+  val WindowEnd: String = K.WindowEnd
+  val Sources: String = K.Sources
+  val ResearcherIds: String = K.ResearcherIds
+  val CommunityIds: String = K.CommunityIds
+  val TopicIds: String = K.TopicIds
+  val InstitutionIds: String = K.InstitutionIds
 
-  val Schema = "schema"
-  val TextKey = "textKey"
-  val TextSha256 = "textSha256"
-  val ModelVersion = "modelVersion"
-  val RunIdKey = "runId"
-  val Snapshot = "snapshot"
-  val SourceKey = "sourceKey"
-  val SourceVersion = "sourceVersion"
-  val ChunkId = "chunkId"
+  val Schema: String = K.Schema
+  val TextKey: String = K.TextKey
+  val TextSha256: String = K.TextSha256
+  val ModelVersion: String = K.ModelVersion
+  val RunIdKey: String = K.RunIdKey
+  val Snapshot: String = K.Snapshot
+  val SourceKey: String = K.SourceKey
+  val SourceVersion: String = K.SourceVersion
+  val ChunkId: String = K.ChunkId
 
-  val StringKeys: Set[String] = Set(DocType, SubjectId)
-  val NumberKeys: Set[String] = Set(WindowStart, WindowEnd)
-  val ListKeys: Set[String] = Set(Sources, ResearcherIds, CommunityIds, TopicIds, InstitutionIds)
-  val FilterableKeys: Set[String] = StringKeys ++ NumberKeys ++ ListKeys
-  val NonFilterableKeys: Set[String] =
-    Set(
-      Schema,
-      TextKey,
-      TextSha256,
-      ModelVersion,
-      RunIdKey,
-      Snapshot,
-      SourceKey,
-      SourceVersion,
-      ChunkId
-    )
-  val AllKeys: Set[String] = FilterableKeys ++ NonFilterableKeys
+  val StringKeys: Set[String] = K.StringKeys
+  val NumberKeys: Set[String] = K.NumberKeys
+  val ListKeys: Set[String] = K.ListKeys
+  val FilterableKeys: Set[String] = K.FilterableKeys
+  val NonFilterableKeys: Set[String] = K.NonFilterableKeys
+  val AllKeys: Set[String] = K.AllKeys
 
   def encode(m: VectorMetadata): Map[String, MetadataValue] = {
     def list(k: String, vs: Vector[String]) =
@@ -237,18 +227,11 @@ object VectorMetadataSchema {
   }
 
   /** The estimated size of a value (see the object documentation). */
-  def valueBytes(v: MetadataValue): Int = v match {
-    case MetadataValue.Str(s)      => bytes(s)
-    case MetadataValue.Num(_)      => 8
-    case MetadataValue.Bool(_)     => 1
-    case MetadataValue.StrList(vs) => vs.map(bytes).sum
-  }
+  def valueBytes(v: MetadataValue): Int = K.valueBytes(v)
 
   /** Estimated (total, filterable) metadata bytes; `nonFilterable` is the index's declared set. */
-  def sizes(metadata: Map[String, MetadataValue], nonFilterable: Set[String]): (Int, Int) = {
-    val each = metadata.toVector.map { case (k, v) => (k, bytes(k) + valueBytes(v)) }
-    (each.map(_._2).sum, each.filterNot(e => nonFilterable.contains(e._1)).map(_._2).sum)
-  }
+  def sizes(metadata: Map[String, MetadataValue], nonFilterable: Set[String]): (Int, Int) =
+    K.sizes(metadata, nonFilterable)
 
   /** The budget problems of a metadata map (empty when it fits every configured bound). */
   def budgetProblems(
@@ -274,5 +257,5 @@ object VectorMetadataSchema {
     case _: MetadataValue.StrList => "string list"
   }
 
-  private def bytes(s: String): Int = s.getBytes(StandardCharsets.UTF_8).length
+  private def bytes(s: String): Int = K.utf8Bytes(s)
 }

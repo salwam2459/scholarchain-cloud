@@ -5,7 +5,13 @@ import scala.util.Try
 import com.typesafe.config.{Config, ConfigValueType}
 import scholarchain.core.TimeWindow
 import scholarchain.core.config.{ConfigKeys, ConfigLoader, StorageSettings, VectorIndexNames}
-import scholarchain.storage.ports.{DistanceMetric, VectorDataType, VectorIndexSpec}
+import scholarchain.storage.ports.{
+  DistanceMetric,
+  VectorDataType,
+  VectorIndexSpec,
+  VectorIndexView,
+  VectorStoreLimits
+}
 import scholarchain.storage.retry.RetryPolicy
 import scholarchain.storage.vectors.{VectorKeys, VectorMetadataSchema}
 
@@ -215,7 +221,11 @@ final case class VectorIndexSettings(
     logicalName: String,
     spec: VectorIndexSpec,
     documentTypes: Vector[String]
-)
+) extends VectorIndexView {
+
+  /** The port view of `spec.dimension`. */
+  def dimension: Int = spec.dimension
+}
 
 /**
  * The export columns that carry a vector's routing and identity fields (all among a mapping's
@@ -285,7 +295,7 @@ final case class S3VectorsSettings(
     maxTopK: Int,
     maxRowsPerTable: Int,
     indexes: Vector[VectorIndexSettings]
-) {
+) extends VectorStoreLimits {
   def index(logicalName: String): Option[VectorIndexSettings] =
     indexes.find(_.logicalName == logicalName)
 

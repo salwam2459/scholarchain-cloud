@@ -35,7 +35,8 @@ object Versions {
   val typesafeConfig = "1.4.3" // HOCON configuration loader (plain Java); core, both Scala builds
 
   // ---- AWS SDK for Java v2 (storage only). One release for every software.amazon.awssdk artifact
-  // (s3, dynamodb, neptunedata, s3vectors, url-connection-client); they must stay identical.
+  // (s3, dynamodb, neptunedata, s3vectors, bedrockruntime, url-connection-client); they must stay
+  // identical.
   val awsSdkV2 = "2.57.11"
 
   // ---- Runtime-supplied platforms (Provided scope)

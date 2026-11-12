@@ -74,6 +74,12 @@ object RejectReason {
   /** The vector key already holds the same text embedded with a different model version. */
   case object ModelVersionConflict extends RejectReason("MODEL_VERSION_CONFLICT")
 
+  /**
+   * The embedding model refused the input or failed permanently, returned a vector that breaks its
+   * contract, or kept failing transiently for the whole bounded retry budget.
+   */
+  case object EmbeddingFailed extends RejectReason("EMBEDDING_FAILED")
+
   val values: Vector[RejectReason] = Vector(
     HashMismatch,
     LengthMismatch,
@@ -94,7 +100,8 @@ object RejectReason {
     DuplicateKey,
     DimensionMismatch,
     InvalidVector,
-    ModelVersionConflict
+    ModelVersionConflict,
+    EmbeddingFailed
   )
 }
 
@@ -152,6 +159,18 @@ object LoadEvent {
       attempt: Int,
       delayMillis: Long,
       error: String
+  ) extends LoadEvent
+
+  /**
+   * Named counters of one unit of work (an embedding batch or a whole embedding run): counts,
+   * tokens, request and byte totals, and timings in milliseconds. Names are short tokens in an
+   * order fixed by the producer.
+   */
+  final case class Summary(
+      runId: String,
+      target: String,
+      subject: String,
+      counters: Vector[(String, Long)]
   ) extends LoadEvent
 
   /** The loader finished; `complete` is false when anything was rejected. */
