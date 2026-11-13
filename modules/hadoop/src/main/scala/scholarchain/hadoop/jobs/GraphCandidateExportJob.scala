@@ -15,14 +15,16 @@ import scholarchain.hadoop.sources.*
 /**
  * One exported table: its schema version, partition column, and how a line gives (record ID,
  * partition value). Core records are decoded with `Wire.decode` (parse and validate); hadoop-local
- * records with uPickle.
+ * records with uPickle. A table with `derivedFrom` has no input of its own: J09 builds its records
+ * from the accepted lines of that input table.
  */
 final case class ExportTable(
     name: String,
     schemaVersion: String,
     contract: String,
     partitionColumn: String,
-    parse: String => Either[Vector[String], (String, String)]
+    parse: String => Either[Vector[String], (String, String)],
+    derivedFrom: Option[String] = None
 )
 
 /**
@@ -36,7 +38,10 @@ object GraphCandidateExportJob {
   val ExportDir = "export"
   val ManifestSchema = "hadoop-export-manifest-v1"
 
-  private def lower(s: SourceType): String = s.wire.toLowerCase(Locale.ROOT)
+  /** The derived table of core `author-affiliation-v1` records (built from `source-extras`). */
+  val AffiliationsTable = "author-affiliations"
+
+  private[jobs] def lower(s: SourceType): String = s.wire.toLowerCase(Locale.ROOT)
   private def year(y: Option[Int]): String = y.map(_.toString).getOrElse("unknown")
   private def core[A: upickle.default.ReadWriter: Validator](
       f: A => (String, String)
@@ -145,20 +150,42 @@ object GraphCandidateExportJob {
       "core",
       "kind",
       core[MatchCandidate](c => (c.candidateKey, c.kind.wire))
+    ),
+    ExportTable(
+      AffiliationsTable,
+      SchemaVersions.AuthorAffiliation.current,
+      "core",
+      "source",
+      core[AuthorAffiliation](a => (a.mentionId, lower(a.source))),
+      Some("source-extras")
     )
   )
 
+  /** Every exported table, input or derived. */
   val tableNames: Vector[String] = tables.map(_.name)
+
+  /** The tables read from an input directory (one `scholarchain.hadoop.j09.input.<table>` each). */
+  val inputTableNames: Vector[String] = tables.filter(_.derivedFrom.isEmpty).map(_.name)
   def table(name: String): ExportTable = tables.find(_.name == name).get
 
+  /** Map-side counters of the `author-affiliations` derivation. */
+  val affiliationCounters: Vector[String] = Vector(
+    "AFFILIATION_RECORDS_DERIVED",
+    "AFFILIATION_RECORDS_REJECTED",
+    "AFFILIATION_MENTIONS_WITHOUT_AFFILIATION",
+    "AFFILIATION_INSTITUTION_IDS_TRUNCATED",
+    "AFFILIATION_RAW_AFFILIATIONS_TRUNCATED",
+    "AFFILIATION_RAW_AFFILIATIONS_SHORTENED"
+  )
+
   val mapSide: Vector[String] =
-    Vector("MAP_ACCEPTED", "BLANK_LINES") ++ tableNames.map(t => s"INPUT_${Ctr.token(t)}") ++
+    Vector("MAP_ACCEPTED", "BLANK_LINES") ++ inputTableNames.map(t => s"INPUT_${Ctr.token(t)}") ++
       Vector(
         "REJECT_SCHEMA_FAILURE",
         "REJECT_SNAPSHOT_MISMATCH",
         "REJECT_OVERSIZE_RECORD",
         "REJECT_DUPLICATE_KEY_CONFLICT"
-      )
+      ) ++ affiliationCounters
   val reduceSide: Vector[String] =
     Vector(
       "EXPORTED_RECORDS",
@@ -172,10 +199,10 @@ object GraphCandidateExportJob {
     sys.exit(ToolRunner.run(new Configuration(), new GraphCandidateExportJob, args))
 
   def settings(conf: Configuration): J09Settings =
-    ChainSettings.orThrow(ChainSettings.j09(conf, tableNames))
+    ChainSettings.orThrow(ChainSettings.j09(conf, inputTableNames))
 
   def run(conf: Configuration): Either[Vector[String], JobResult] =
-    ChainSettings.j09(conf, tableNames).flatMap { s =>
+    ChainSettings.j09(conf, inputTableNames).flatMap { s =>
       JobDriver.run(
         conf,
         s.stage,
@@ -198,7 +225,7 @@ object GraphCandidateExportJob {
             "recordSnapshots" -> ujson.Arr.from(s.snapshots.all.toVector.sorted.map(ujson.Str(_))),
             "format" -> "JSON lines, one record per line; codec per outputCodec",
             "tables" -> ujson.Arr.from(tables.map { t =>
-              ujson.Obj(
+              val o = ujson.Obj(
                 "table" -> t.name,
                 "path" -> s"$ExportDir/${t.name}",
                 "schemaVersion" -> t.schemaVersion,
@@ -206,6 +233,8 @@ object GraphCandidateExportJob {
                 "partitionColumn" -> t.partitionColumn,
                 "records" -> c.findCounter(s"EXPORTED_${Ctr.token(t.name)}").getValue.toDouble
               )
+              t.derivedFrom.foreach(d => o("derivedFrom") = d)
+              o
             }),
             "notExported" -> ujson.Obj(
               "match-decisions" -> "entity resolution has produced no MatchDecision yet (Phase 5 or later)"
@@ -268,6 +297,43 @@ final class GraphCandidateExportMapper extends RoutedLineMapper {
       case Right((id, partition)) =>
         ctr.inc(ctx, "MAP_ACCEPTED")
         emit(ctx, s"R|$kind|$partition|$id", line)
+        if (kind == "source-extras") deriveAffiliations(offset, line, ctx)
+    }
+
+  /**
+   * `author-affiliations`: one core record per mention entry with an affiliation, keyed by mention
+   * ID, so the reducer deduplicates and detects conflicts as for every table. A record that fails
+   * core validation is rejected under `table=author_affiliations` with the record as the excerpt.
+   * The line has already parsed as `SourceWorkExtras` (the table parser), so the read succeeds.
+   */
+  private def deriveAffiliations(offset: Long, line: String, ctx: Ctx): Unit =
+    ChainRecords.read[SourceWorkExtras](line).foreach { e =>
+      val d = AffiliationExport.derive(e, stage.runId, Producer)
+      ctr.inc(ctx, "AFFILIATION_MENTIONS_WITHOUT_AFFILIATION", d.withoutAffiliation)
+      ctr.inc(ctx, "AFFILIATION_INSTITUTION_IDS_TRUNCATED", d.institutionIdsTruncated)
+      ctr.inc(ctx, "AFFILIATION_RAW_AFFILIATIONS_TRUNCATED", d.rawAffiliationsTruncated)
+      ctr.inc(ctx, "AFFILIATION_RAW_AFFILIATIONS_SHORTENED", d.rawAffiliationsShortened)
+      val src = SourceType.fromWire(e.source)
+      def rejectAffiliation(reasons: Vector[String], excerpt: String): Unit = {
+        ctr.inc(ctx, "AFFILIATION_RECORDS_REJECTED")
+        reject(
+          ctx,
+          AffiliationsTable,
+          StageRejectReason.SchemaFailure,
+          reasons,
+          src,
+          Option(e.sourceRecordId),
+          Option(e.workId),
+          offset,
+          excerpt
+        )
+      }
+      if (d.unusable.nonEmpty) rejectAffiliation(d.unusable, line)
+      d.invalid.foreach { case (a, reasons) => rejectAffiliation(reasons, Wire.encode(a)) }
+      d.records.foreach { a =>
+        ctr.inc(ctx, "AFFILIATION_RECORDS_DERIVED")
+        emit(ctx, s"R|$AffiliationsTable|${lower(a.source)}|${a.mentionId}", Wire.encode(a))
+      }
     }
 }
 

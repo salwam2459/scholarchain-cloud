@@ -163,6 +163,23 @@ object DynamoDbItemStore {
       )
       .build()
 
+  /**
+   * The same client for runtime reads, with an SDK API-call timeout (`serving.read.timeout-ms`).
+   */
+  def client(region: String, apiCallTimeoutMillis: Long): DynamoDbClient =
+    DynamoDbClient
+      .builder()
+      .region(Region.of(region))
+      .httpClient(UrlConnectionHttpClient.create())
+      .overrideConfiguration(
+        ClientOverrideConfiguration
+          .builder()
+          .retryStrategy(AwsRetryStrategy.doNotRetry())
+          .apiCallTimeout(java.time.Duration.ofMillis(apiCallTimeoutMillis))
+          .build()
+      )
+      .build()
+
   final private class UnsupportedAttribute(message: String) extends RuntimeException(message)
 
   /** Error codes that signal throttling or a transient server condition. UNVERIFIED (report). */

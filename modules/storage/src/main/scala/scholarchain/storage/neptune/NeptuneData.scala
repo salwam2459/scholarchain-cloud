@@ -114,6 +114,25 @@ object NeptuneData {
       )
       .build()
 
+  /**
+   * The same client for runtime reads, with an SDK API-call timeout (the configured
+   * `serving.read.timeout-ms`), so a call abandoned by `ReadDeadline` also ends on its own.
+   */
+  def client(endpoint: String, region: String, apiCallTimeoutMillis: Long): NeptunedataClient =
+    NeptunedataClient
+      .builder()
+      .region(Region.of(region))
+      .endpointOverride(URI.create(endpoint))
+      .httpClient(UrlConnectionHttpClient.create())
+      .overrideConfiguration(
+        ClientOverrideConfiguration
+          .builder()
+          .retryStrategy(AwsRetryStrategy.doNotRetry())
+          .apiCallTimeout(java.time.Duration.ofMillis(apiCallTimeoutMillis))
+          .build()
+      )
+      .build()
+
   /** Error codes that signal throttling or a transient server condition. UNVERIFIED (report). */
   val TransientCodes: Set[String] = Set(
     "ThrottlingException",

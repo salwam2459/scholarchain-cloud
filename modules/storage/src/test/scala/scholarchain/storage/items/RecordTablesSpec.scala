@@ -226,6 +226,52 @@ class EvidenceBundleTableSpec extends AnyFunSuite {
     assert(ItemProvenance.decode(item) == Right(ItemProvenance.fromCore(b.provenance)))
   }
 
+  test("a v2 bundle with a METRIC value round-trips under the unchanged item layout") {
+    val env = new DynamoEnv
+    val b = bundle()
+    assert(b.schemaVersion == SchemaVersions.EvidenceBundle.current)
+    assert(b.items.forall(_.schemaVersion == SchemaVersions.EvidenceItem.current))
+    assert(env.evidence.put(b, _ => ()).isInstanceOf[ItemWriteOutcome.Created])
+    val item = env.store.items(env.names.evidenceBundle).head
+    assert(item.string(Attr.SchemaVersion).contains("evidence-bundle-item-v1"))
+    val stored = env.evidence.get(QueryId, b.bundleId).toOption.flatten.get.bundle
+    assert(stored == b)
+    val metric = stored.items.filter(_.evidenceType == EvidenceType.Metric)
+    assert(metric.map(_.value) == Vector(Some(MetricValue.ofLong(MetricCount))))
+    assert(metric.map(_.metric) == Vector(Some(CollaborationMetric.DistinctCoauthorCount)))
+    assert(stored.items.filter(_.evidenceType != EvidenceType.Metric).forall(_.value.isEmpty))
+  }
+
+  test("a stored record whose metric value or schema version was changed reads as corrupt") {
+    val env = new DynamoEnv
+    val b = bundle()
+    env.evidence.put(b, _ => ())
+    val original = env.store.items(env.names.evidenceBundle).head
+    def reseeded(changed: EvidenceBundle) = {
+      env.store.seed(
+        env.names.evidenceBundle,
+        Item(
+          original.attributes + (EvidenceBundleTable.Record -> AttributeValue.S(
+            Wire.encode(changed)
+          ))
+        )
+      )
+      env.evidence.get(QueryId, b.bundleId)
+    }
+    // The value is part of the evidence ID, so a changed value under the old IDs is refused.
+    val revalued = b.copy(items = b.items.map { i =>
+      if (i.evidenceType == EvidenceType.Metric) i.copy(value = Some("4")) else i
+    })
+    assert(reseeded(revalued).left.exists(_.isInstanceOf[StorageError.Permanent]))
+    // A v1 record is no longer decodable; it fails closed rather than loading as v2.
+    val v1 = b.copy(
+      schemaVersion = "evidence-bundle-v1",
+      items = b.items.map(_.copy(schemaVersion = "evidence-item-v1"))
+    )
+    assert(reseeded(v1).left.exists(_.isInstanceOf[StorageError.Permanent]))
+    assert(reseeded(b) == Right(Some(StoredEvidence(b, None))))
+  }
+
   test("a different bundle under the same ID (changed scores) is a Conflict and not stored") {
     val env = new DynamoEnv
     val b = bundle()

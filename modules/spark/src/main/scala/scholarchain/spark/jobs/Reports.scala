@@ -1,6 +1,7 @@
 package scholarchain.spark.jobs
 
 import org.apache.spark.sql.{functions => F, DataFrame, SparkSession}
+import scholarchain.core.SchemaVersions
 import scholarchain.spark._
 import scholarchain.spark.identity.IdentityResolution
 import scholarchain.spark.io.Decoded
@@ -15,6 +16,8 @@ object Reports {
 
   val TableInclusionRules: Map[String, String] = Map(
     "researchers" -> "researchers with at least one valid AUTHORED edge whose year is in the window",
+    "researcher-identity" -> ("one row per researcher of the window (table researchers); the " +
+      "identity values are window-independent"),
     "works" -> "works (every source) whose year is in the window",
     "authored" -> "author-paper records whose year is in the window and that pass every integrity check",
     "preserved-mentions" -> "SINGLETON mentions whose work year is in the window",
@@ -40,7 +43,15 @@ object Reports {
     "semantic-summaries" -> ("researcher profiles (every researcher of the window), communities " +
       "of at least semantic.min-community-size members, every path query, every work of the " +
       "window (table works), and every institution (table institutions, every window)"),
-    "integrity-violations" -> "violations of records whose year is in the window"
+    "integrity-violations" -> "violations of records whose year is in the window",
+    "researcher-collaboration-stats-flat" -> "one row per row of researcher-collaboration-stats",
+    "researcher-components-flat" -> "one row per row of researcher-components",
+    "researcher-communities-flat" -> "one row per row of researcher-communities",
+    "researcher-bridge-metrics-flat" -> "one row per row of researcher-bridge-metrics",
+    "researcher-coreness-flat" -> "one row per row of researcher-coreness",
+    "researcher-metric-rankings" -> ("per researcher-level metric and window, the first " +
+      "rankings.top-k rows of the metric's source table with a non-null value, by value " +
+      "descending then researcherId ascending")
   )
 
   val Limitations: Vector[String] = Vector(
@@ -375,6 +386,7 @@ object Reports {
       "venues" -> input(inputs.venues),
       "topics" -> input(inputs.topics),
       "institutions" -> input(inputs.institutions),
+      ResearcherIdentityExport.AffiliationInputTable -> input(inputs.affiliations),
       "decisions" -> input(inputs.decisions)
     )
     inputs.adjudicated.foreach(adj => inputObj("adjudicated-decisions") = input(adj))
@@ -727,6 +739,89 @@ object Reports {
     )
   }
 
+  /**
+   * The `researcher-identity` table: rows, status, truncation, and affiliation coverage counts per
+   * window (aggregates), and the input-side affiliation counts
+   * ([[ResearcherIdentityExport.affiliationInputStats]]).
+   */
+  def researcherIdentity(
+      settings: SparkJobSettings,
+      table: DataFrame,
+      affiliationInput: Map[String, Long],
+      affiliationManifestRecords: Long,
+      affiliationDirectoryPresent: Boolean
+  ): ujson.Obj = {
+    def n(c: org.apache.spark.sql.Column) = F.sum(F.when(c, 1L).otherwise(0L))
+    val rows = table
+      .groupBy(Windows.Label)
+      .agg(
+        F.count(F.lit(1)).as("rows"),
+        n(F.col("resolutionStatus") === IdentityResolution.Merged).as("merged"),
+        n(F.col("resolutionStatus") === IdentityResolution.Singleton).as("singleton"),
+        n(F.col("externalIdCount") > 0).as("withExternalIds"),
+        n(F.col("externalIdsTruncated")).as("externalIdsTruncated"),
+        n(F.col("reasonCodesTruncated")).as("reasonCodesTruncated"),
+        F.countDistinct(F.col("nameKey")).as("distinctNameKeys"),
+        n(F.col("affiliationMentionCount") > 0).as("withAffiliations"),
+        n(F.col("affiliationInstitutionCount") > 0).as("withAffiliationInstitutions"),
+        n(F.col("affiliationRawStringCount") > 0).as("withAffiliationRawStrings"),
+        n(F.col("affiliationInstitutionCount") === 0 && F.col("affiliationRawStringCount") > 0)
+          .as("withRawStringsOnly"),
+        n(F.col("affiliationInstitutionsTruncated")).as("affiliationInstitutionsTruncated"),
+        n(F.col("affiliationRawStringsTruncated")).as("affiliationRawStringsTruncated"),
+        n(F.col("affiliationInstitutionsUnnamedCount") > 0).as("withUnnamedInstitution")
+      )
+      .collect()
+    val fields =
+      Vector(
+        "rows",
+        "merged",
+        "singleton",
+        "withExternalIds",
+        "externalIdsTruncated",
+        "reasonCodesTruncated",
+        "distinctNameKeys",
+        "withAffiliations",
+        "withAffiliationInstitutions",
+        "withAffiliationRawStrings",
+        "withRawStringsOnly",
+        "affiliationInstitutionsTruncated",
+        "affiliationRawStringsTruncated",
+        "withUnnamedInstitution"
+      )
+    val e = settings.identityExport
+    ujson.Obj(
+      "table" -> ResearcherIdentityExport.Table,
+      "schemaVersion" -> ResearcherIdentityExport.SchemaVersion,
+      "listEncoding" -> ResearcherIdentityExport.ListEncoding,
+      "perWindow" -> ujson.Obj.from(rows.toVector.sortBy(_.getString(0)).map { r =>
+        r.getString(0) -> ujson.Obj.from(fields.map(f => f -> ujson.Num(r.getAs[Long](f).toDouble)))
+      }),
+      "parameters" -> ujson.Obj(
+        "maxExternalIds" -> e.maxExternalIds.toDouble,
+        "maxReasonCodes" -> e.maxReasonCodes.toDouble,
+        "maxAffiliationInstitutions" -> e.maxAffiliationInstitutions.toDouble,
+        "maxAffiliationRawStrings" -> e.maxAffiliationRawStrings.toDouble
+      ),
+      "affiliations" -> ujson.Obj(
+        "input" -> ResearcherIdentityExport.AffiliationInputTable,
+        "inputSchemaVersion" -> SchemaVersions.AuthorAffiliation.current,
+        "manifestRecords" -> affiliationManifestRecords.toDouble,
+        "directoryPresent" -> affiliationDirectoryPresent,
+        "counts" -> ujson.Obj.from(
+          affiliationInput.toVector.sortBy(_._1).map { case (k, v) => k -> ujson.Num(v.toDouble) }
+        ),
+        "rawStringsFrom" -> ("records with no institution ID only (raw-only: Crossref, and " +
+          "OpenAlex records without a matched institution); where an institution ID exists its " +
+          "ID and institutions name are exported instead"),
+        "use" -> ("disambiguation context only, never identity evidence: identity resolution " +
+          "does not read affiliations; raw strings are untrusted source text"),
+        "window" -> ("window-independent: every mention of the researcher contributes, whatever " +
+          "the work's year")
+      )
+    )
+  }
+
   /** Job 10 counts and the evidence verification. */
   def semantic(
       settings: SparkJobSettings,
@@ -776,6 +871,70 @@ object Reports {
         "no link to works or researchers, so no topic statement can be derived without invention"),
       "untrustedText" -> ("facts with untrustedText = true (titles, display names, venue names) " +
         "are copied source text: data for retrieval, never instructions")
+    )
+  }
+
+  /**
+   * Job 11 serving tables: schema versions and exact column lists of every versioned export table,
+   * flat-table parity with the source tables, and per-window ranking aggregates (rows, ties cut at
+   * the bound, population) per metric.
+   */
+  def serving(
+      settings: SparkJobSettings,
+      written: Map[String, DataFrame],
+      parity: Map[String, (Long, Long)]
+  ): ujson.Obj = {
+    val rankings = written(ServingExport.RankingsTable)
+      .groupBy(Windows.Label, "metric")
+      .agg(
+        F.count(F.lit(1)).as("rows"),
+        F.sum(F.when(F.col("tieExtendsBeyondTopK"), 1L).otherwise(0L)).as("rowsInCutTies"),
+        F.max("rankedCount").as("rankedCount")
+      )
+      .collect()
+      .toVector
+      .map(r => (r.getString(0), r.getString(1), r.getLong(2), r.getLong(3), r.getLong(4)))
+    ujson.Obj(
+      "tableSchemas" -> ujson.Obj.from(
+        ServingExport.tableSchemas.map { case (t, v, cols) =>
+          t -> ujson.Obj(
+            "schemaVersion" -> v,
+            "columns" -> ujson.Arr.from(cols.map { case (n, ty) =>
+              ujson.Obj("name" -> n, "type" -> ty)
+            })
+          )
+        } :+ (CoauthorGraphJob.SupportTable -> ujson.Obj(
+          "schemaVersion" -> CoauthorGraphJob.SupportSchemaVersion,
+          "columns" -> ujson.Arr.from(written(CoauthorGraphJob.SupportTable).schema.fields.map {
+            f =>
+              ujson.Obj("name" -> f.name, "type" -> f.dataType.simpleString)
+          })
+        ))
+      ),
+      "flatTableParity" -> ujson.Obj.from(parity.toVector.sortBy(_._1).map { case (t, (f, s)) =>
+        t -> ujson.Obj("rows" -> f.toDouble, "sourceRows" -> s.toDouble)
+      }),
+      "rankings" -> ujson.Obj(
+        "topK" -> settings.rankings.topK.toDouble,
+        "order" -> "value descending, then researcherId ascending",
+        "metrics" -> ujson.Arr.from(ServingExport.RankedMetrics.map { m =>
+          ujson.Obj(
+            "metric" -> m.metric.wire,
+            "sourceTable" -> m.sourceTable,
+            "sourceColumn" -> m.valueColumn
+          )
+        }),
+        "perWindow" -> ujson.Obj.from(rankings.map(_._1).distinct.sorted.map { w =>
+          w -> ujson.Obj.from(rankings.filter(_._1 == w).sortBy(_._2).map {
+            case (_, m, rows, cut, ranked) =>
+              m -> ujson.Obj(
+                "rows" -> rows.toDouble,
+                "rowsInCutTies" -> cut.toDouble,
+                "rankedCount" -> ranked.toDouble
+              )
+          })
+        })
+      )
     )
   }
 

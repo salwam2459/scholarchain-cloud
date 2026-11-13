@@ -3,7 +3,7 @@ package scholarchain.rag.context
 import java.nio.ByteBuffer
 import java.nio.charset.{CharacterCodingException, CodingErrorAction, StandardCharsets}
 
-import scholarchain.core.Sha256
+import scholarchain.core.{ChunkId, CommunityId, IdNamespace, RunId, Sha256, StableId, TimeWindow}
 import scholarchain.rag.ContextSettings
 import scholarchain.rag.render.{DocumentCodec, SemanticLine, StoreFact}
 import scholarchain.storage.ports.{
@@ -38,7 +38,27 @@ object DropReason {
   case object OverItemBound extends DropReason("OVER_ITEM_BOUND")
 }
 
-/** One retrieved hit after checks. `contextId` (`S1`, `S2`, ...) is how answers cite it. */
+/**
+ * Where a retrieved document came from, read from the hit's `vector-metadata-v1` metadata: the
+ * Spark run and snapshot of the summary, the summary row key and version, and the core `chunk:v1:`
+ * ID of this document ([[SemanticContextBuilder.chunkIdOf]], rule `semantic-chunk-id-v1`).
+ * `chunkIdStored` is true when the vector carried the chunk ID (chunked documents), false when it
+ * was derived for an unchunked document.
+ */
+final case class SemanticSource(
+    runId: String,
+    snapshot: String,
+    sourceKey: String,
+    sourceVersion: String,
+    chunkId: String,
+    chunkIdStored: Boolean
+)
+
+/**
+ * One retrieved hit after checks. `contextId` (`S1`, `S2`, ...) is how answers cite it.
+ * `documentText` is the exact checked document text (its SHA-256 is `text.sha256`): untrusted data,
+ * never instructions.
+ */
 final case class SemanticContextItem(
     contextId: String,
     rank: Int,
@@ -55,7 +75,9 @@ final case class SemanticContextItem(
     chunkCount: Int,
     semantic: Vector[SemanticLine],
     storeFacts: Vector[StoreFact],
-    truncated: Boolean
+    truncated: Boolean,
+    documentText: String,
+    source: SemanticSource
 )
 
 final case class DroppedHit(
@@ -157,7 +179,10 @@ object SemanticContext {
  *      and its SHA-256 must equal the vector's `textSha256`.
  *   3. The text must be a canonical `scholarchain-document-v1` document whose header matches the
  *      hit (index, document type, subject, window).
- *   4. Semantic lines and store facts are cut to their per-item bounds (`truncated` records it); at
+ *   4. The vector must carry its provenance metadata (a `run:v1:` run ID, snapshot, source key,
+ *      source version) and a chunk ID that follows `semantic-chunk-id-v1`
+ *      ([[SemanticContextBuilder.chunkIdOf]]); otherwise the hit is dropped as IDENTITY_MISMATCH.
+ *   5. Semantic lines and store facts are cut to their per-item bounds (`truncated` records it); at
  *      most `context.max-items` items are kept.
  *
  * A hit that fails a check is listed in `dropped` with its reason and never reaches the agent.
@@ -182,7 +207,7 @@ final class SemanticContextBuilder(
       else
         check(index, hit) match {
           case Left((reason, detail)) => drop(reason, detail)
-          case Right((doc, window)) =>
+          case Right((doc, window, text, source)) =>
             kept += 1
             val semantic = doc.semantic.take(settings.maxSemanticLinesPerItem)
             val facts = doc.facts.take(settings.maxStoreFactsPerItem)
@@ -202,7 +227,9 @@ final class SemanticContextBuilder(
               doc.header.chunkCount,
               semantic,
               facts,
-              truncated = semantic.size < doc.semantic.size || facts.size < doc.facts.size
+              truncated = semantic.size < doc.semantic.size || facts.size < doc.facts.size,
+              documentText = text,
+              source = source
             )
         }
     }
@@ -212,7 +239,10 @@ final class SemanticContextBuilder(
   private def check(
       index: String,
       hit: VectorHit
-  ): Either[(DropReason, String), (scholarchain.rag.render.RenderedDocument, String)] =
+  ): Either[
+    (DropReason, String),
+    (scholarchain.rag.render.RenderedDocument, String, String, SemanticSource)
+  ] =
     for {
       _ <-
         if (hit.modelVersion == expectedModelVersion) Right(())
@@ -247,7 +277,47 @@ final class SemanticContextBuilder(
         case (what, inText, inHit) if inText != inHit =>
           DropReason.IdentityMismatch -> s"the text's $what is '$inText', the vector's is '$inHit'"
       }.toLeft(())
-    } yield (doc, window)
+      source <- sourceOf(hit, window, doc.header.chunkOrdinal).left.map(e =>
+        DropReason.IdentityMismatch -> e
+      )
+    } yield (doc, window, text, source)
+
+  private def sourceOf(
+      hit: VectorHit,
+      window: String,
+      ordinal: Int
+  ): Either[String, SemanticSource] = {
+    def str(k: String): Either[String, String] =
+      hit.metadata.get(k) match {
+        case Some(MetadataValue.Str(v)) if v.trim.nonEmpty => Right(v)
+        case _                                             => Left(s"the vector has no $k metadata")
+      }
+    val stored = hit.metadata.get(VectorMetadataKeys.ChunkId) match {
+      case Some(MetadataValue.Str(v)) => Right(Some(v))
+      case None                       => Right(None)
+      case Some(_)                    => Left("the vector's chunkId metadata is not a string")
+    }
+    for {
+      runId <- str(VectorMetadataKeys.RunIdKey)
+      _ <-
+        if (RunId.isWellFormed(runId)) Right(())
+        else Left(s"the vector's runId '$runId' is not a run ID")
+      snapshot <- str(VectorMetadataKeys.Snapshot)
+      sourceKey <- str(VectorMetadataKeys.SourceKey)
+      sourceVersion <- str(VectorMetadataKeys.SourceVersion)
+      chunk <- stored
+      chunkId <- SemanticContextBuilder.chunkIdOf(
+        chunk,
+        hit.subjectId,
+        hit.documentType,
+        window,
+        sourceVersion,
+        ordinal,
+        hit.text.sha256,
+        runId
+      )
+    } yield SemanticSource(runId, snapshot, sourceKey, sourceVersion, chunkId, chunk.isDefined)
+  }
 
   private def windowOf(hit: VectorHit): Either[String, String] =
     (
@@ -269,4 +339,45 @@ final class SemanticContextBuilder(
           .toString
       )
     catch { case e: CharacterCodingException => Left(s"the text is not UTF-8: ${e.getMessage}") }
+}
+
+object SemanticContextBuilder {
+  val ChunkIdRule = "semantic-chunk-id-v1"
+
+  /**
+   * The core `chunk:v1:` ID of one retrieved document (rule `semantic-chunk-id-v1`):
+   *
+   *   - a chunked document (paper abstracts) carries its chunk ID in the vector metadata, computed
+   *     when it was rendered; it must be a well-formed `chunk:v1:` ID and is used as is;
+   *   - an unchunked document gets `ChunkId.of(anchor, source version, document type, chunk
+   *     ordinal, text SHA-256)`, where the anchor is the subject ID when it is a stable ID
+   *     (researcher, work, institution), the core community ID of the label and window for a
+   *     COMMUNITY document (a Spark label is not a stable ID), and otherwise the vector's run ID (a
+   *     path-query subject has no stable ID; the text hash still makes the chunk ID unique).
+   */
+  def chunkIdOf(
+      stored: Option[String],
+      subjectId: String,
+      documentType: String,
+      window: String,
+      sourceVersion: String,
+      ordinal: Int,
+      textSha256: String,
+      runId: String
+  ): Either[String, String] =
+    stored match {
+      case Some(c) =>
+        if (StableId.isWellFormed(c, Vector(IdNamespace.Chunk))) Right(c)
+        else Left(s"the vector's chunkId '$c' is not a chunk:v1: ID")
+      case None =>
+        val anchor =
+          if (StableId.isWellFormed(subjectId)) Right(subjectId)
+          else if (documentType == "COMMUNITY")
+            TimeWindow.parse(window).flatMap(w => CommunityId.of(subjectId, w))
+          else Right(runId)
+        anchor
+          .flatMap(a => ChunkId.of(a, sourceVersion, documentType, ordinal, textSha256))
+          .left
+          .map(e => s"no chunk ID for the document: $e")
+    }
 }

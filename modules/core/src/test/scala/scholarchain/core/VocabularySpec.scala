@@ -46,9 +46,28 @@ class VocabularySpec extends AnyFunSuite {
       "WEIGHTED_DEGREE",
       "COMPONENT_SIZE",
       "BRIDGE_SCORE",
-      "CORENESS"
+      "CORENESS",
+      "COMMUNITY_SIZE",
+      "CROSS_COMMUNITY_EDGE_COUNT"
     )
   )
+
+  test("CollaborationMetric: value kind and subject of every metric are frozen") {
+    val decimal = Set("AVERAGE_COAUTHORS_PER_PAPER", "WEIGHTED_DEGREE", "BRIDGE_SCORE")
+    val community = Set("COMMUNITY_SIZE", "CROSS_COMMUNITY_EDGE_COUNT")
+    CollaborationMetric.values.foreach { m =>
+      assert(m.integral == !decimal.contains(m.wire), m.wire)
+      assert(m.communityLevel == community.contains(m.wire), m.wire)
+    }
+    assert(
+      CollaborationMetric.communityLevel.map(_.wire) ==
+        Vector("COMMUNITY_SIZE", "CROSS_COMMUNITY_EDGE_COUNT")
+    )
+    assert(
+      CollaborationMetric.researcherLevel ++ CollaborationMetric.communityLevel ==
+        CollaborationMetric.values
+    )
+  }
   frozen(
     QueryOperation,
     Vector(
@@ -63,9 +82,26 @@ class VocabularySpec extends AnyFunSuite {
     )
   )
   frozen(
+    QueryIntent,
+    Vector(
+      "RESEARCHER_RANKING",
+      "MAXIMUM_TEAM_SIZE",
+      "DIRECT_COAUTHORS",
+      "SHORTEST_PATH",
+      "COMPONENT_LOOKUP",
+      "COMMUNITY_COMPARISON",
+      "BRIDGE_RANKING",
+      "TEMPORAL_COMPARISON",
+      "TOPIC_FILTER",
+      "INSTITUTION_FILTER",
+      "SEMANTIC_EXPLANATION"
+    )
+  )
+  frozen(
     VerificationStatus,
     Vector("VERIFIED", "PARTIALLY_SUPPORTED", "UNSUPPORTED", "CONFLICTING")
   )
+  frozen(NameResolutionStatus, Vector("RESOLVED", "AMBIGUOUS", "ABSTAINED"))
   frozen(
     NodeType,
     Vector(

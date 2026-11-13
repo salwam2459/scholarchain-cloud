@@ -29,9 +29,20 @@ object SchemaVersions {
   val MatchDecision: Schema = only("MatchDecision", "match-decision-v1")
   val GraphNode: Schema = only("GraphNode", "graph-node-v1")
   val GraphEdge: Schema = only("GraphEdge", "graph-edge-v1")
-  val EvidenceItem: Schema = only("EvidenceItem", "evidence-item-v1")
-  val EvidenceBundle: Schema = only("EvidenceBundle", "evidence-bundle-v1")
-  val QueryPlan: Schema = only("QueryPlan", "query-plan-v1")
+  // Phase 9: evidence item v2 adds the typed exact `value` (required on METRIC) and
+  // `relatedCommunityId`, and lets METRIC and COMMUNITY evidence target a community ID; the evidence
+  // ID formula gains both fields. Evidence bundle v2 is v1 with v2 items (bundle ID formula
+  // unchanged). Neither v1 is accepted: a v1 METRIC item has no value to verify against (accepting
+  // it would bring back numeric checks on untrusted text), its stored evidence ID was computed
+  // with the v1 part list, and no runtime wrote v1 items or bundles before Phase 9.
+  val EvidenceItem: Schema = only("EvidenceItem", "evidence-item-v2")
+  val EvidenceBundle: Schema = only("EvidenceBundle", "evidence-bundle-v2")
+  // Phase 9: query plan v2 adds intents, venues, institutions, and comparisonWindows. v1 is not
+  // accepted: no runtime wrote v1 plans before Phase 9, and a v1 plan has no intents to recover.
+  // The two Phase 9 CollaborationMetric tokens (COMMUNITY_SIZE, CROSS_COMMUNITY_EDGE_COUNT) are
+  // part of v2 from the start: v2 is introduced in the same uncommitted phase, so no v2 plan was
+  // written without them, and the frozen v2 examples are unchanged.
+  val QueryPlan: Schema = only("QueryPlan", "query-plan-v2")
   val AnswerClaim: Schema = only("AnswerClaim", "answer-claim-v1")
   val AnswerResponse: Schema = only("AnswerResponse", "answer-response-v1")
   val RunManifest: Schema = only("RunManifest", "run-manifest-v1")
@@ -58,6 +69,13 @@ object SchemaVersions {
     Schema("LoadManifest", LoadManifestV2, Set(LoadManifestV1, LoadManifestV2))
   val ReproductionManifest: Schema =
     only("ReproductionManifest", "spark-reproduction-manifest-v1")
+
+  // Phase 9: per-mention affiliations, written by Hadoop J02 and read by Spark and the runtime.
+  val AuthorAffiliation: Schema = only("AuthorAffiliation", "author-affiliation-v1")
+
+  // Phase 9: the durable runtime audit record of one query (audit stage). It carries Provenance
+  // (no new exemption).
+  val QueryAudit: Schema = only("QueryAudit", "query-audit-v1")
 
   val all: Vector[Schema] = Vector(
     Provenance,
@@ -87,7 +105,9 @@ object SchemaVersions {
     MatchCandidate,
     OrcidProfile,
     LoadManifest,
-    ReproductionManifest
+    ReproductionManifest,
+    AuthorAffiliation,
+    QueryAudit
   )
 }
 

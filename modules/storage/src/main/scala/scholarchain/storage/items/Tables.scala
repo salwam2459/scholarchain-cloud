@@ -26,11 +26,12 @@ final case class TableDefinition(
 )
 
 /**
- * The five ScholarChain DynamoDB tables (Phase 7). For each, the stated access patterns come first
- * and the keys are chosen to serve exactly those patterns. No table has a secondary index, because
- * no stated pattern needs one: every read below is a GetItem on the full key or a Query on the
- * partition key (optionally with a sort-key prefix). Reverse lookups (for example "which mentions
- * resolve to researcher R") are graph facts and are served by Neptune `RESOLVES_TO`, not here.
+ * The ScholarChain DynamoDB item tables: the five loader tables (Phase 7) and QueryAudit (Phase 9).
+ * For each, the stated access patterns come first and the keys are chosen to serve exactly those
+ * patterns. No table has a secondary index, because no stated pattern needs one: every read below
+ * is a GetItem on the full key or a Query on the partition key (optionally with a sort-key prefix).
+ * Reverse lookups (for example "which mentions resolve to researcher R") are graph facts and are
+ * served by Neptune `RESOLVES_TO`, not here.
  *
  * '''RunLedger''' (append-only audit of loader outcomes, rejects, and retries)
  *   - R1: list every event of one run in recording order (audit of a load, the rejects and retries
@@ -72,6 +73,21 @@ final case class TableDefinition(
  *   - A3: one artifact of one run: GetItem(runId, artifactKey).
  *   - keys: pk `runId`, sk `artifactKey` = `<target>#<table>`.
  *   - TTL: none. The registry is the lineage record of loaded data.
+ *
+ * '''QueryAudit''' (Phase 9: the durable audit record of every runtime query, core `QueryAudit`)
+ *   - U1: the audit of one query: GetItem(sessionId, queryId). The runtime knows both IDs for every
+ *     query (QuerySession is keyed the same way), including queries refused before a plan or a
+ *     bundle exists, so finding an audit never depends on an evidence bundle.
+ *   - U2: the audits of one session in queryId order, for a session-level audit review:
+ *     Query(sessionId), paged and bounded.
+ *   - keys: pk `sessionId`, sk `queryId`, the record's own key (core states that the audit's key is
+ *     (`sessionId`, `queryId`)). The alternative pk `queryId` / sk `<sessionId>#query-audit-v1` was
+ *     rejected: it cannot serve U2 without a secondary index, and a schema version in the key would
+ *     let a later schema write a second, different audit of the same query instead of being refused
+ *     as a conflict. The record's schema version is the attribute `auditSchemaVersion`.
+ *   - TTL: none. Audit data must not expire; QuerySession (TTL) is not the audit record.
+ *   - Not part of [[Tables.all]]: its name is configured in its own section
+ *     (`scholarchain.storage-loader.query-audit.table`), so loader deployments need none of it.
  */
 object Tables {
   val RunLedger: TableDefinition =
@@ -105,6 +121,15 @@ object Tables {
       "artifact-registry-item-v1"
     )
 
+  val QueryAudit: TableDefinition =
+    TableDefinition(
+      "QueryAudit",
+      KeySchema("sessionId", "queryId"),
+      None,
+      "query-audit-item-v1"
+    )
+
+  /** The five loader tables named under `dynamodb.tables` (QueryAudit is configured separately). */
   val all: Vector[TableDefinition] =
     Vector(RunLedger, EntityLinkCache, QuerySession, EvidenceBundle, ArtifactRegistry)
 

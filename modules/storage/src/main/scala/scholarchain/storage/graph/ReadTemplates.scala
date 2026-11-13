@@ -173,6 +173,21 @@ object ParamKind {
 
   /** A result limit, 1 to the configured `max-result-limit`. */
   case object Limit extends ParamKind
+
+  /**
+   * A fetch limit for a read that reports truncation: one more than a result limit, so 2 to the
+   * configured `max-result-limit` + 1. The store returns at most this many rows; the typed read
+   * keeps `fetchLimit - 1` and reports `truncated` when the extra row came back.
+   */
+  case object FetchLimit extends ParamKind
+
+  /**
+   * A researcher name key (core `TextNormalization.normalizeName` output form, see
+   * [[scholarchain.storage.ports.NameKeyParam]]) of at most `maxBytes` UTF-8 bytes. The bound is
+   * the configured `max-property-value-bytes`: the loader refuses any longer property value, so a
+   * longer key cannot match a stored one.
+   */
+  final case class NameKey(maxBytes: Int) extends ParamKind
 }
 
 /**
@@ -186,22 +201,74 @@ final case class ReadTemplate(id: String, text: String, parameters: Map[String, 
  * depth is written into the variable-length pattern when the allowlist is built (openCypher does
  * not accept a parameter there), and `$limit` is checked against `max-result-limit` on every call.
  *
- * | id                     | parameters                                      |
- * |:-----------------------|:------------------------------------------------|
- * | researcher             | researcherId                                    |
- * | coauthors              | researcherId, window, limit                     |
- * | coauthor-edge-evidence | edgeId                                          |
- * | works-of-researcher    | researcherId, limit                             |
- * | shared-works           | researcherA, researcherB, limit                 |
- * | collaboration-paths    | fromResearcherId, toResearcherId, window, limit |
+ * | id                            | parameters                                      |
+ * |:------------------------------|:------------------------------------------------|
+ * | researcher                    | researcherId                                    |
+ * | coauthors                     | researcherId, window, limit                     |
+ * | coauthor-edge-evidence        | edgeId                                          |
+ * | works-of-researcher           | researcherId, limit                             |
+ * | shared-works                  | researcherA, researcherB, limit                 |
+ * | collaboration-paths           | fromResearcherId, toResearcherId, window, limit |
+ * | researcher-candidates-by-name | nameKey, fetchLimit                             |
+ *
+ * [[fromSettings]] also allowlists the typed collaboration-read templates of
+ * [[CollaborationTemplates]] (`coauthors-of`, `coauthor-edge`, `shortest-paths-d1` to
+ * `shortest-paths-d<max-path-depth>`).
+ *
+ * `researcher-candidates-by-name` is read through the typed
+ * [[AllowlistedGraphReader.researcherCandidatesByName]], which passes `fetchLimit = limit + 1` and
+ * decodes the rows ([[ResearcherIdentityRows]]).
  */
 final class ReadTemplates private (val all: Map[String, ReadTemplate], val maxResultLimit: Int)
 
 object ReadTemplates {
   private val Researcher = ParamKind.StableIdOf(IdNamespace.researcherNamespaces)
 
+  /** The ID of the name-key candidate template. */
+  val CandidatesByName = "researcher-candidates-by-name"
+
+  /**
+   * The configured allowlist: the templates above plus the typed collaboration-read templates
+   * ([[CollaborationTemplates]], one shortest-path template per depth 1 to `max-path-depth`).
+   */
   def fromSettings(s: NeptuneSettings): Either[Vector[String], ReadTemplates] =
-    build(templates(s.maxPathDepth), s.maxResultLimit)
+    build(
+      templates(s.maxPathDepth, s.maxPropertyValueBytes) ++
+        CollaborationTemplates.templates(s.maxPathDepth),
+      s.maxResultLimit
+    )
+
+  /**
+   * Every template: the ID-keyed ones of `templates(maxPathDepth)` plus
+   * `researcher-candidates-by-name`, whose name key may be at most `maxNameKeyBytes` UTF-8 bytes.
+   */
+  def templates(maxPathDepth: Int, maxNameKeyBytes: Int): Vector[ReadTemplate] =
+    templates(maxPathDepth) :+ candidatesByName(maxNameKeyBytes)
+
+  /**
+   * Researchers by name key, ordered by ID, at most `$fetchLimit` rows. Every RESEARCHER property
+   * loaded from the Spark `researcher-identity` table is returned under its own name, plus the ID
+   * and the window the properties came from (`metricsWindow`). The text is fixed here; the key
+   * travels only as the `nameKey` parameter.
+   */
+  def candidatesByName(maxNameKeyBytes: Int): ReadTemplate = {
+    val properties = ResearcherIdentityRows.Columns
+      .filterNot(c => c == "researcherId" || c == ResearcherIdentityRows.PropertiesWindow)
+      .map(c => s"r.$c AS $c")
+    val returns = ("id(r) AS researcherId" +: properties :+
+      s"r.${GraphRecords.MetricsWindow} AS ${ResearcherIdentityRows.PropertiesWindow}")
+      .grouped(3)
+      .map(_.mkString(", "))
+      .mkString(",\n  ")
+    ReadTemplate(
+      CandidatesByName,
+      s"""MATCH (r:RESEARCHER) WHERE r.nameKey = $$nameKey
+         |RETURN $returns
+         |ORDER BY researcherId
+         |LIMIT $$fetchLimit""".stripMargin,
+      Map("nameKey" -> ParamKind.NameKey(maxNameKeyBytes), "fetchLimit" -> ParamKind.FetchLimit)
+    )
+  }
 
   /** Builds an allowlist, refusing any template the guard does not accept as read-only. */
   def build(
@@ -216,11 +283,27 @@ object ReadTemplates {
             case p if !t.text.contains("$" + p) => s"${t.id}: parameter $p is not used"
           }
         ) ++
+        templates.collect {
+          case t if t.parameters.values.count(isLimit) > 1 =>
+            s"${t.id}: more than one limit parameter"
+        } ++
+        templates.flatMap(t =>
+          t.parameters.toVector.sortBy(_._1).collect {
+            case (p, ParamKind.NameKey(n)) if n < 1 => s"${t.id}: parameter $p bound must be >= 1"
+          }
+        ) ++
         (if (maxResultLimit < 1) Vector("max-result-limit must be >= 1") else Vector.empty)
     if (errors.nonEmpty) Left(errors)
     else Right(new ReadTemplates(templates.map(t => t.id -> t).toMap, maxResultLimit))
   }
 
+  /** A parameter kind that bounds the number of rows a template returns. */
+  def isLimit(k: ParamKind): Boolean = k == ParamKind.Limit || k == ParamKind.FetchLimit
+
+  /**
+   * The ID-keyed templates (stable IDs, windows, and limits only). [[fromSettings]] also adds
+   * `researcher-candidates-by-name` (see the two-argument `templates`).
+   */
   def templates(maxPathDepth: Int): Vector[ReadTemplate] = Vector(
     ReadTemplate(
       "researcher",
@@ -305,6 +388,12 @@ object ReadTemplates {
             Right(name -> ujson.Str(v))
           case (ParamKind.Limit, QueryParam.Integer(n)) if n >= 1 && n <= maxResultLimit =>
             Right(name -> ujson.Num(n.toDouble))
+          case (ParamKind.FetchLimit, QueryParam.Integer(n))
+              if n >= 2 && n <= maxResultLimit.toLong + 1 =>
+            Right(name -> ujson.Num(n.toDouble))
+          case (ParamKind.NameKey(max), QueryParam.Text(v))
+              if NameKeyParam.problem(v, max).isEmpty =>
+            Right(name -> ujson.Str(v))
           case (kind, _) => Left(s"parameter $name does not satisfy $kind")
         }
       }
@@ -324,6 +413,35 @@ object ReadTemplates {
  */
 final class AllowlistedGraphReader(executor: OpenCypherExecutor, templates: ReadTemplates)
     extends GraphReadPort {
+
+  /**
+   * Runs `researcher-candidates-by-name` with `fetchLimit = limit + 1` and decodes the rows: at
+   * most `limit` candidates, `truncated` when the extra row came back. A row that does not decode
+   * refuses the whole read.
+   */
+  def researcherCandidatesByName(
+      nameKey: String,
+      limit: Int
+  ): Either[GraphReadError, ResearcherCandidates] =
+    if (limit < 1 || limit > templates.maxResultLimit)
+      Left(
+        GraphReadError.InvalidParameters(
+          s"limit $limit is outside 1 to max-result-limit ${templates.maxResultLimit}"
+        )
+      )
+    else
+      read(
+        ReadTemplates.CandidatesByName,
+        Map(
+          "nameKey" -> QueryParam.Text(nameKey),
+          "fetchLimit" -> QueryParam.Integer(limit.toLong + 1)
+        )
+      ).flatMap(rows =>
+        ResearcherIdentityRows
+          .candidates(nameKey, limit, rows)
+          .left
+          .map(e => GraphReadError.Store(StorageError.Malformed(ReadTemplates.CandidatesByName, e)))
+      )
 
   def read(
       templateId: String,
@@ -355,7 +473,11 @@ final class AllowlistedGraphReader(executor: OpenCypherExecutor, templates: Read
     list match {
       case Some(ujson.Arr(items)) if items.forall(_.isInstanceOf[ujson.Obj]) =>
         val rows = items.toVector.map(_.asInstanceOf[ujson.Obj])
-        val limit = params.value.get("limit").map(_.num.toLong).getOrElse(1L)
+        val limit = t.parameters
+          .collectFirst { case (p, k) if ReadTemplates.isLimit(k) => p }
+          .flatMap(params.value.get)
+          .map(_.num.toLong)
+          .getOrElse(1L)
         if (rows.size.toLong > limit)
           Left(
             GraphReadError.Store(

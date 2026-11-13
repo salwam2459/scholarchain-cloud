@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scholarchain:prompts/schemas/answer-draft-v1.schema.json",
+  "title": "ScholarChain answer draft, version answer-draft-v1",
+  "description": "The synthesis model's reply to prompt answer-synthesis-prompt-v1. Validated strictly by scholarchain.rag.answer.AnswerDraftSchema.parse (no other member, none missing, none repeated at any depth, at most synthesis.max-response-chars). There is no summary member and no reasoning member: a reply with either is rejected and retried within synthesis.max-retries. Item bounds come from configuration (synthesis.max-claims, max-claim-chars, max-citations-per-claim, max-assertions-per-claim). A schema-valid draft is not an answer: claim-verification-v1 checks every claim against the deterministic evidence and answer-composition-v1 removes or labels what fails.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "claims"],
+  "properties": {
+    "schemaVersion": { "const": "answer-draft-v1" },
+    "claims": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/claim" }
+    }
+  },
+  "$defs": {
+    "window": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{4}$" },
+    "metric": {
+      "enum": [
+        "PUBLICATION_COUNT",
+        "DISTINCT_COAUTHOR_COUNT",
+        "TOTAL_COAUTHOR_OCCURRENCES",
+        "AVERAGE_COAUTHORS_PER_PAPER",
+        "MAXIMUM_COAUTHORS_ON_ONE_PAPER",
+        "WEIGHTED_DEGREE",
+        "COMPONENT_SIZE",
+        "BRIDGE_SCORE",
+        "CORENESS",
+        "COMMUNITY_SIZE",
+        "CROSS_COMMUNITY_EDGE_COUNT"
+      ]
+    },
+    "id": { "type": "string", "minLength": 1 },
+    "text": { "type": "string", "minLength": 1 },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["claimId", "text", "evidenceIds", "assertions", "uncertainty"],
+      "properties": {
+        "claimId": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$" },
+        "text": { "$ref": "#/$defs/text" },
+        "evidenceIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^evidence:" }
+        },
+        "assertions": { "type": "array", "items": { "$ref": "#/$defs/assertion" } },
+        "uncertainty": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/text" }] }
+      }
+    },
+    "assertion": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "researcherId", "displayName"],
+          "properties": {
+            "type": { "const": "IDENTITY" },
+            "researcherId": { "$ref": "#/$defs/id" },
+            "displayName": { "$ref": "#/$defs/text" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "researcherId", "displayName"],
+          "properties": {
+            "type": { "const": "IDENTITY_CANDIDATE" },
+            "researcherId": { "$ref": "#/$defs/id" },
+            "displayName": { "$ref": "#/$defs/text" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "targetId", "metric", "window", "value"],
+          "properties": {
+            "type": { "const": "METRIC" },
+            "targetId": { "$ref": "#/$defs/id" },
+            "metric": { "$ref": "#/$defs/metric" },
+            "window": { "$ref": "#/$defs/window" },
+            "value": { "type": "string", "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]*[1-9])?$" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "researcherId", "metric", "window", "rank"],
+          "properties": {
+            "type": { "const": "RANK" },
+            "researcherId": { "$ref": "#/$defs/id" },
+            "metric": { "$ref": "#/$defs/metric" },
+            "window": { "$ref": "#/$defs/window" },
+            "rank": { "type": "integer", "minimum": 1 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "researcherIds", "window"],
+          "properties": {
+            "type": { "const": "PATH" },
+            "researcherIds": {
+              "type": "array",
+              "minItems": 2,
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/id" }
+            },
+            "window": { "$ref": "#/$defs/window" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "researcherIds", "window", "jointPublicationCount"],
+          "properties": {
+            "type": { "const": "COAUTHOR_EDGE" },
+            "researcherIds": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/id" }
+            },
+            "window": { "$ref": "#/$defs/window" },
+            "jointPublicationCount": {
+              "oneOf": [{ "type": "null" }, { "type": "integer", "minimum": 0 }]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "researcherId", "communityLabel", "window"],
+          "properties": {
+            "type": { "const": "COMMUNITY_MEMBERSHIP" },
+            "researcherId": { "$ref": "#/$defs/id" },
+            "communityLabel": { "$ref": "#/$defs/text" },
+            "window": { "$ref": "#/$defs/window" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "workId", "title"],
+          "properties": {
+            "type": { "const": "PUBLICATION" },
+            "workId": { "$ref": "#/$defs/id" },
+            "title": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/text" }] }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -456,6 +456,10 @@ SC_SPARK_JOB_REQUIRED_KEYS=(
   scholarchain.spark.paths.estimate.effective-diameter-quantile scholarchain.spark.temporal.comparisons
   scholarchain.spark.semantic.max-coauthors-per-profile scholarchain.spark.semantic.max-members-per-community
   scholarchain.spark.semantic.min-community-size scholarchain.spark.semantic.max-work-summaries
+  scholarchain.spark.identity-export.max-external-ids scholarchain.spark.identity-export.max-reason-codes
+  scholarchain.spark.identity-export.max-affiliation-institutions
+  scholarchain.spark.identity-export.max-affiliation-raw-strings
+  scholarchain.spark.rankings.top-k
 )
 SC_SPARK_BRIDGE_MEASURE='cross-community-degree+participation-coefficient'
 

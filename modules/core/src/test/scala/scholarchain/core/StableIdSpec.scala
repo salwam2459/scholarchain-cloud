@@ -383,7 +383,7 @@ class StableIdSpec extends AnyFunSuite {
     )
     assert(
       Fixtures.bundle.bundleId ==
-        "evidence-bundle:v1:cbde7a10c4e717148a2bb2f20394b7fde3224ed7dfbce75a9cfbc1c21fd0a54b"
+        "evidence-bundle:v1:c84a1c27b693ca8862fd24afeeebe2219e22c175e3f763a0ea9250254e082bdb"
     )
     assert(
       Fixtures.venueId ==
@@ -414,28 +414,73 @@ class StableIdSpec extends AnyFunSuite {
   test("evidence IDs match the oracles for text, metric, community, path, and source evidence") {
     assert(
       Fixtures.textEvidence.evidenceId ==
-        "evidence:v1:4020f92b315ebadc4f5e5d2ffa017c66cbb8a23d4f6383c4855b6f3083400873"
+        "evidence:v1:8a4314867c09a1540f4c5c27caf4e378576c7dbe5d9b4db790849890779e8b8e"
     )
     assert(
       Fixtures.metricEvidence.evidenceId ==
-        "evidence:v1:ef167d8e320c89ffd6e310493c4ed3c83c03a29c2d0c35553882369488c9c7d5"
+        "evidence:v1:9abfe2bf3916a9f8ea477b70fa6946f28b57cccc908e03e62b7e32c0ff396054"
     )
     assert(
       Fixtures.communityEvidence.evidenceId ==
-        "evidence:v1:b980d2aaaa660a878fa791280b3af4a0103383e27e7ce95ed6c7383aaf210e6a"
+        "evidence:v1:42c6d9ed5a6f7f7bcbd36a9422bd54983021cd0bca3c407dffca58a0be6ce095"
     )
     assert(
       Fixtures.pathEvidence.evidenceId ==
-        "evidence:v1:a2b245209d4f459b9c3a0eb9998869a8a8f110a864611829d57d8ab2bb71271d"
+        "evidence:v1:5030112fc58129b96e8fe342f6690bf655b29da1f317556a4daea4d347e69131"
     )
     assert(
       Fixtures.dblpSourceEvidence.evidenceId ==
-        "evidence:v1:08cffea8b38ef74070af884f47acce56999df2ecf62751449d1416b3a741e1a5"
+        "evidence:v1:7e37c3fc0cd02610b406e71dad806e6b79383e7f5ab7e901af3a2ad01dd687f5"
     )
     assert(
       Fixtures.openAlexSourceEvidence.evidenceId ==
-        "evidence:v1:94ab194cd8a64bb4d4367d4fc0d167ac595db10917f5ee7d381a8fa657860bac"
+        "evidence:v1:de56ea50a82835fbce96776542ff65e7663d628aa628e49a7ac02ec570720b54"
     )
+    // Phase 9 (evidence-item-v2) community-level evidence.
+    assert(
+      Fixtures.communitySizeEvidence.evidenceId ==
+        "evidence:v1:ce803596629984f17e763b34e9212d5e66ee8dee835354e4201d53e6b56bf631"
+    )
+    assert(
+      Fixtures.neighborCommunityEvidence.evidenceId ==
+        "evidence:v1:b60b6846eb679576a17af19821e0bff4172c6e2b7fb6fe62112f8a4ad170194f"
+    )
+  }
+
+  test("community ID: window and label, matching the oracle") {
+    // printf 'community\x1fv1\x1f2015\x1f2026\x1fcommunity-1' | sha256sum
+    assert(
+      ok(CommunityId.of("community-1", TimeWindow(2015, 2026))) ==
+        "community:v1:2eb84e8a97b3d692b67487d8a761300119e523b936c66134f979fb002081f519"
+    )
+    // printf 'community\x1fv1\x1f2015\x1f2026\x1fcommunity-2' | sha256sum
+    assert(
+      ok(CommunityId.of("community-2", TimeWindow(2015, 2026))) ==
+        "community:v1:c57a65da677673832d2cdd4bc366de7f4cad417441f88698f5f9218d33cf046d"
+    )
+    assert(
+      ok(CommunityId.of("community-1", TimeWindow(2015, 2020))) !=
+        ok(CommunityId.of("community-1", TimeWindow(2015, 2026)))
+    )
+    // The label is used exactly as written.
+    assert(
+      ok(CommunityId.of(" community-1", TimeWindow(2015, 2026))) !=
+        ok(CommunityId.of("community-1", TimeWindow(2015, 2026)))
+    )
+    assert(CommunityId.of(" ", TimeWindow(2015, 2026)).isLeft)
+    assert(CommunityId.of(null, TimeWindow(2015, 2026)).isLeft)
+    assert(CommunityId.of("community-1", TimeWindow(2026, 2015)).isLeft)
+    assert(CommunityId.of("community-1", null).isLeft)
+    assert(CommunityId.of("a\u001fb", TimeWindow(2015, 2026)).isLeft)
+    val id = ok(CommunityId.of("community-1", TimeWindow(2015, 2026)))
+    assert(StableId.isWellFormed(id, Vector(IdNamespace.Community)))
+    assert(IdNamespace.hashed.contains(IdNamespace.Community))
+  }
+
+  test("community ID: a Spark community label is never a well-formed stable ID") {
+    val label = "community:2015-2026:researcher:v1:orcid:0000-0000-0000-001X"
+    assert(!StableId.isWellFormed(label))
+    assert(CommunityId.of(label, TimeWindow(2015, 2026)).isRight)
   }
 
   test("evidence IDs (M1a): DBLP and OpenAlex SOURCE_RECORD items for one work, no text, differ") {
@@ -487,7 +532,19 @@ class StableIdSpec extends AnyFunSuite {
       t -> t.copy(textHash = None, text = None),
       m -> m.copy(window = Some(TimeWindow(2015, 2020))),
       m -> m.copy(metric = Some(CollaborationMetric.WeightedDegree)),
-      m -> m.copy(evidenceType = EvidenceType.Community, metric = None, communityId = Some("c")),
+      m -> m.copy(
+        evidenceType = EvidenceType.Community,
+        metric = None,
+        value = None,
+        communityId = Some("c")
+      ),
+      m -> m.copy(value = Some("4")),
+      Fixtures.communitySizeEvidence -> Fixtures.communitySizeEvidence.copy(
+        metric = Some(CollaborationMetric.CrossCommunityEdgeCount)
+      ),
+      Fixtures.neighborCommunityEvidence -> Fixtures.neighborCommunityEvidence.copy(
+        relatedCommunityId = Some("community-3")
+      ),
       m -> m.copy(provenance = p.copy(snapshot = "2026-11-01")),
       m -> m.copy(provenance = p.copy(runId = Run2)),
       m -> m.copy(provenance = p.copy(producer = "rag.other")),
@@ -518,7 +575,7 @@ class StableIdSpec extends AnyFunSuite {
   test("evidence IDs: one researcher's metric in two windows of one run are distinct") {
     val w1 = Fixtures.metricEvidence.evidenceId
     val w2 = evidenceIdOf(Fixtures.metricEvidence.copy(window = Some(TimeWindow(2015, 2020))))
-    assert(w2 == "evidence:v1:071fa31151c2ddfcbf35d7eacaef5029f082316a386cda85950bd71fbafcf631")
+    assert(w2 == "evidence:v1:32abe690fecc788bf00dd397764e3ccf2d578805a802e9b47c04330de75a1f61")
     assert(w1 != w2)
     val other =
       evidenceIdOf(Fixtures.metricEvidence.copy(metric = Some(CollaborationMetric.WeightedDegree)))
@@ -547,12 +604,19 @@ class StableIdSpec extends AnyFunSuite {
   test("evidence IDs: type-specific inputs are required on their type and refused elsewhere") {
     val w = Some(TimeWindow(2015, 2026))
     val m = Some(CollaborationMetric.PublicationCount)
+    val v = Some("4")
+    val size = Some(CollaborationMetric.CommunitySize)
+    val c1 = Some(Fixtures.CommunityLabel1)
+    val c2 = Some(Fixtures.CommunityLabel2)
+    val community = Fixtures.communityId1
     def of(
         t: EvidenceType,
         target: String,
         metric: Option[CollaborationMetric] = None,
+        value: Option[String] = None,
         window: Option[TimeWindow] = None,
         community: Option[String] = None,
+        related: Option[String] = None,
         path: Option[Vector[String]] = None
     ) =
       EvidenceId.of(
@@ -563,24 +627,65 @@ class StableIdSpec extends AnyFunSuite {
         None,
         path,
         metric,
+        value,
         window,
         community,
+        related,
         None,
         Fixtures.metricEvidence.provenance
       )
-    assert(of(EvidenceType.Metric, A, window = w).isLeft) // no metric
-    assert(of(EvidenceType.Metric, A, metric = m).isLeft) // no window
+    assert(of(EvidenceType.Metric, A, metric = m, value = v, window = w).isRight)
+    assert(of(EvidenceType.Metric, A, value = v, window = w).isLeft) // no metric
+    assert(of(EvidenceType.Metric, A, metric = m, value = v).isLeft) // no window
+    assert(of(EvidenceType.Metric, A, metric = m, window = w).isLeft) // no value
+    assert(of(EvidenceType.Metric, A, metric = m, value = Some("04"), window = w).isLeft)
+    assert(of(EvidenceType.Metric, A, metric = m, value = Some("4.5"), window = w).isLeft)
+    assert(of(EvidenceType.Metric, A, metric = m, value = Some("-4"), window = w).isLeft)
+    assert(of(EvidenceType.Metric, A, metric = m, value = v, window = w, community = c1).isLeft)
+    assert(of(EvidenceType.Metric, A, metric = m, value = v, window = w, related = c2).isLeft)
+    assert(of(EvidenceType.Metric, Work, metric = m, value = v, window = w).isLeft)
+    assert(of(EvidenceType.Metric, community, metric = m, value = v, window = w).isLeft)
+    // Community-level metrics target the community ID bound to the label and window.
+    assert(of(EvidenceType.Metric, community, size, v, w, c1).isRight)
+    assert(of(EvidenceType.Metric, community, size, v, w).isLeft) // no label
+    assert(of(EvidenceType.Metric, community, size, v, w, c2).isLeft) // wrong label
+    assert(of(EvidenceType.Metric, community, size, v, Some(TimeWindow(2015, 2020)), c1).isLeft)
+    assert(of(EvidenceType.Metric, A, size, v, w, c1).isLeft) // researcher target
+    assert(of(EvidenceType.Metric, community, size, v, w, c1, c2).isLeft) // related on METRIC
+    // COMMUNITY: membership (researcher target) or neighbor (community target).
+    assert(of(EvidenceType.Community, A, window = w, community = c1).isRight)
     assert(of(EvidenceType.Community, A, window = w).isLeft) // no community
     assert(of(EvidenceType.Community, A, community = Some("c")).isLeft) // no window
     assert(of(EvidenceType.Community, A, window = w, community = Some(" ")).isLeft)
+    assert(of(EvidenceType.Community, A, window = w, community = c1, related = c2).isLeft)
+    assert(of(EvidenceType.Community, A, m, v, w, c1).isLeft) // metric and value on COMMUNITY
+    assert(of(EvidenceType.Community, community, window = w, community = c1, related = c2).isRight)
+    assert(of(EvidenceType.Community, community, window = w, community = c1).isLeft) // no related
+    assert(of(EvidenceType.Community, community, window = w, community = c1, related = c1).isLeft)
+    assert(of(EvidenceType.Community, community, window = w, community = c2, related = c1).isLeft)
+    assert(
+      of(EvidenceType.Community, community, window = w, community = c1, related = Some(" ")).isLeft
+    )
+    assert(of(EvidenceType.Community, Work, window = w, community = c1).isLeft)
+    // GRAPH_PATH and the rest.
     assert(of(EvidenceType.GraphPath, B).isLeft) // no path
     assert(of(EvidenceType.GraphPath, B, path = Some(Vector(B))).isLeft) // one node
     assert(of(EvidenceType.GraphPath, A, path = Some(Vector(A, B))).isLeft) // target != last
     assert(of(EvidenceType.GraphPath, B, path = Some(Vector("x", B))).isLeft) // malformed node
     assert(of(EvidenceType.SourceRecord, Work, metric = m, window = w).isLeft)
+    assert(of(EvidenceType.SourceRecord, Work, value = v).isLeft)
+    assert(of(EvidenceType.SourceRecord, Work, related = c2).isLeft)
     assert(of(EvidenceType.CoauthorEdge, A, community = Some("c"), window = w).isLeft)
     assert(of(EvidenceType.SourceRecord, B, path = Some(Vector(A, B))).isLeft)
-    assert(of(EvidenceType.Metric, A, metric = m, window = Some(TimeWindow(2020, 2019))).isLeft)
+    assert(
+      of(
+        EvidenceType.Metric,
+        A,
+        metric = m,
+        value = v,
+        window = Some(TimeWindow(2020, 2019))
+      ).isLeft
+    )
     assert(of(EvidenceType.SourceRecord, "not-an-id").isLeft)
     assert(of(EvidenceType.SourceRecord, Work).isRight)
   }

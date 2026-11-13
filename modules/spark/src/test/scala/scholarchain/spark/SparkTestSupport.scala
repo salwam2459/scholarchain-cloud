@@ -87,7 +87,14 @@ object SparkTestSupport {
     kcoreMaxIterations = 20,
     paths = PathSettings(4, 10, 3, 5L, 10, 0.9),
     temporal = TemporalSettings(Vector(WindowComparison("2001-2002", "2003-2004"))),
-    semantic = SemanticSettings(2, 2, 2, 3)
+    semantic = SemanticSettings(2, 2, 2, 3),
+    identityExport = IdentityExportSettings(
+      maxExternalIds = 2,
+      maxReasonCodes = 2,
+      maxAffiliationInstitutions = 2,
+      maxAffiliationRawStrings = 2
+    ),
+    rankings = RankingSettings(topK = 2)
   )
 
   val ctx: RunContext = RunContext(runId('5'), "test-snapshot", runId('6'), runId('7'))

@@ -41,19 +41,48 @@ object EvidenceType extends WireEnum[EvidenceType]("EvidenceType") {
     Vector(SourceRecord, CoauthorEdge, GraphPath, Metric, Community, MatchDecision, TextChunk)
 }
 
-/** Collaboration measures a query may rank by (docs/course/spec.md, "What must be measured"). */
-sealed abstract class CollaborationMetric(val wire: String) extends WireToken
+/**
+ * Collaboration measures (docs/course/spec.md, "What must be measured", and Phase 9,
+ * "CommunityAnalystAgent").
+ *
+ * `integral` says how the stored value is typed: `true` for a count stored as a Long (or an Int,
+ * coreness), `false` for a finite Double. `communityLevel` says what the measure describes: `false`
+ * for one researcher in a window (the `ResearcherMetrics` columns), `true` for one whole community
+ * in a window (the Spark `communities` table). METRIC evidence for a community-level measure
+ * targets a community ID ([[CommunityId]]); every other METRIC evidence targets a researcher. See
+ * [[MetricValue]] for the wire form of the value. `COMMUNITY_SIZE` and `CROSS_COMMUNITY_EDGE_COUNT`
+ * were added in Phase 9 together with `evidence-item-v2`.
+ */
+sealed abstract class CollaborationMetric(
+    val wire: String,
+    val integral: Boolean,
+    val communityLevel: Boolean
+) extends WireToken
 object CollaborationMetric extends WireEnum[CollaborationMetric]("CollaborationMetric") {
-  case object PublicationCount extends CollaborationMetric("PUBLICATION_COUNT")
-  case object DistinctCoauthorCount extends CollaborationMetric("DISTINCT_COAUTHOR_COUNT")
-  case object TotalCoauthorOccurrences extends CollaborationMetric("TOTAL_COAUTHOR_OCCURRENCES")
-  case object AverageCoauthorsPerPaper extends CollaborationMetric("AVERAGE_COAUTHORS_PER_PAPER")
+  case object PublicationCount extends CollaborationMetric("PUBLICATION_COUNT", true, false)
+  case object DistinctCoauthorCount
+      extends CollaborationMetric("DISTINCT_COAUTHOR_COUNT", true, false)
+  case object TotalCoauthorOccurrences
+      extends CollaborationMetric("TOTAL_COAUTHOR_OCCURRENCES", true, false)
+  case object AverageCoauthorsPerPaper
+      extends CollaborationMetric("AVERAGE_COAUTHORS_PER_PAPER", false, false)
   case object MaximumCoauthorsOnOnePaper
-      extends CollaborationMetric("MAXIMUM_COAUTHORS_ON_ONE_PAPER")
-  case object WeightedDegree extends CollaborationMetric("WEIGHTED_DEGREE")
-  case object ComponentSize extends CollaborationMetric("COMPONENT_SIZE")
-  case object BridgeScore extends CollaborationMetric("BRIDGE_SCORE")
-  case object Coreness extends CollaborationMetric("CORENESS")
+      extends CollaborationMetric("MAXIMUM_COAUTHORS_ON_ONE_PAPER", true, false)
+  case object WeightedDegree extends CollaborationMetric("WEIGHTED_DEGREE", false, false)
+  case object ComponentSize extends CollaborationMetric("COMPONENT_SIZE", true, false)
+  case object BridgeScore extends CollaborationMetric("BRIDGE_SCORE", false, false)
+  case object Coreness extends CollaborationMetric("CORENESS", true, false)
+
+  /** Members of one community in one window (Spark `communities.communitySize`). */
+  case object CommunitySize extends CollaborationMetric("COMMUNITY_SIZE", true, true)
+
+  /**
+   * Coauthor edges of one window with exactly one endpoint in the community (Spark
+   * `communities.crossCommunityEdgeCount`).
+   */
+  case object CrossCommunityEdgeCount
+      extends CollaborationMetric("CROSS_COMMUNITY_EDGE_COUNT", true, true)
+
   val values: Vector[CollaborationMetric] = Vector(
     PublicationCount,
     DistinctCoauthorCount,
@@ -63,8 +92,16 @@ object CollaborationMetric extends WireEnum[CollaborationMetric]("CollaborationM
     WeightedDegree,
     ComponentSize,
     BridgeScore,
-    Coreness
+    Coreness,
+    CommunitySize,
+    CrossCommunityEdgeCount
   )
+
+  /** The researcher-level metrics (the Phase 3 token list), in declaration order. */
+  val researcherLevel: Vector[CollaborationMetric] = values.filterNot(_.communityLevel)
+
+  /** The community-level metrics, in declaration order. */
+  val communityLevel: Vector[CollaborationMetric] = values.filter(_.communityLevel)
 }
 
 /** Steps a runtime query plan may contain. */
@@ -90,6 +127,39 @@ object QueryOperation extends WireEnum[QueryOperation]("QueryOperation") {
   )
 }
 
+/**
+ * The question classes a runtime query plan may request (docs/course/spec.md, Phase 9,
+ * "QueryPlannerAgent"). An intent says what the user asked; a [[QueryOperation]] says which
+ * allowlisted step executes it. Added in `query-plan-v2`.
+ */
+sealed abstract class QueryIntent(val wire: String) extends WireToken
+object QueryIntent extends WireEnum[QueryIntent]("QueryIntent") {
+  case object ResearcherRanking extends QueryIntent("RESEARCHER_RANKING")
+  case object MaximumTeamSize extends QueryIntent("MAXIMUM_TEAM_SIZE")
+  case object DirectCoauthors extends QueryIntent("DIRECT_COAUTHORS")
+  case object ShortestPath extends QueryIntent("SHORTEST_PATH")
+  case object ComponentLookup extends QueryIntent("COMPONENT_LOOKUP")
+  case object CommunityComparison extends QueryIntent("COMMUNITY_COMPARISON")
+  case object BridgeRanking extends QueryIntent("BRIDGE_RANKING")
+  case object TemporalComparison extends QueryIntent("TEMPORAL_COMPARISON")
+  case object TopicFilter extends QueryIntent("TOPIC_FILTER")
+  case object InstitutionFilter extends QueryIntent("INSTITUTION_FILTER")
+  case object SemanticExplanation extends QueryIntent("SEMANTIC_EXPLANATION")
+  val values: Vector[QueryIntent] = Vector(
+    ResearcherRanking,
+    MaximumTeamSize,
+    DirectCoauthors,
+    ShortestPath,
+    ComponentLookup,
+    CommunityComparison,
+    BridgeRanking,
+    TemporalComparison,
+    TopicFilter,
+    InstitutionFilter,
+    SemanticExplanation
+  )
+}
+
 /** Claim verification result (docs/course/spec.md, "ClaimVerificationAgent"). */
 sealed abstract class VerificationStatus(val wire: String) extends WireToken
 object VerificationStatus extends WireEnum[VerificationStatus]("VerificationStatus") {
@@ -99,6 +169,19 @@ object VerificationStatus extends WireEnum[VerificationStatus]("VerificationStat
   case object Conflicting extends VerificationStatus("CONFLICTING")
   val values: Vector[VerificationStatus] =
     Vector(Verified, PartiallySupported, Unsupported, Conflicting)
+}
+
+/**
+ * The runtime outcome of resolving one user-supplied researcher name (carried by
+ * [[NameResolutionAudit]] in `query-audit-v1`). RESOLVED gives exactly one researcher ID; AMBIGUOUS
+ * keeps every candidate and chooses none; ABSTAINED gives no identity.
+ */
+sealed abstract class NameResolutionStatus(val wire: String) extends WireToken
+object NameResolutionStatus extends WireEnum[NameResolutionStatus]("NameResolutionStatus") {
+  case object Resolved extends NameResolutionStatus("RESOLVED")
+  case object Ambiguous extends NameResolutionStatus("AMBIGUOUS")
+  case object Abstained extends NameResolutionStatus("ABSTAINED")
+  val values: Vector[NameResolutionStatus] = Vector(Resolved, Ambiguous, Abstained)
 }
 
 /**

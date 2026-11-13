@@ -34,7 +34,8 @@ J08 CoauthorPair-      J04 ExactIdentifierJoinJob (index + works)
       +-------+--------+
               v
 J09 GraphCandidateExportJob (every prepared record) -> export/<table>/<column>=<value>/,
-    _reports/export-manifest.json
+    _reports/export-manifest.json; derives export/author-affiliations/ (core
+    author-affiliation-v1) from source-extras
 ```
 
 Every job also writes `rejects/schema=<version>/...`, `_SUCCESS`, and `_reports/counters.json`.

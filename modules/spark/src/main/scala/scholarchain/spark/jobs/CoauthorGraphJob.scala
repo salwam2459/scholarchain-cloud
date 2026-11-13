@@ -37,6 +37,16 @@ object CoauthorGraphJob {
 
   val SupportTable = "coauthor-edge-support"
 
+  /**
+   * Schema of [[SupportTable]], also written in its column `supportSchemaVersion`. v2 (Phase 9)
+   * adds `title` (the supporting work's title, copied from `works`: untrusted source text, data
+   * only) and `supportSchemaVersion`; v1 (Phase 6) had neither. Columns, in order: `window`,
+   * `windowStartYear`, `windowEndYear`, `edgeId`, `researcherA`, `researcherB`, `workId`, `year`
+   * (int, the work's publication year), `title`, `supportSchemaVersion`, `provenance` (the pair
+   * candidate's source, source record ID, and snapshot; this run; job 2; the coauthor policy).
+   */
+  val SupportSchemaVersion = "spark-coauthor-edge-support-v2"
+
   final case class Output(
       edges: DataFrame,
       support: DataFrame,
@@ -81,7 +91,12 @@ object CoauthorGraphJob {
       .join(ident.toDF("mentionA", "researcherOfA"), Seq("mentionA"), "left")
       .join(ident.toDF("mentionB", "researcherOfB"), Seq("mentionB"), "left")
       .join(
-        workNodes.select($"workId", $"year".as("workYear"), F.lit(true).as("workExists")),
+        workNodes.select(
+          $"workId",
+          $"year".as("workYear"),
+          $"title".as("workTitle"),
+          F.lit(true).as("workExists")
+        ),
         Seq("workId"),
         "left"
       )
@@ -146,6 +161,7 @@ object CoauthorGraphJob {
           F.greatest($"researcherOfA", $"researcherOfB").as("researcherB"),
           $"workId",
           $"year",
+          $"workTitle",
           $"source",
           $"sourceRecordId",
           $"snapshot"
@@ -229,6 +245,8 @@ object CoauthorGraphJob {
           $"researcherB",
           $"workId",
           $"year",
+          $"workTitle".as("title"),
+          F.lit(SupportSchemaVersion).as("supportSchemaVersion"),
           ProvenanceColumn(
             $"source",
             $"sourceRecordId",

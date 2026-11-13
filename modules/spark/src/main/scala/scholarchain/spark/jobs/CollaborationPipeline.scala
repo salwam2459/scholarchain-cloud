@@ -80,9 +80,11 @@ object PipelineArgs {
  * Every graph computation runs per configured window.
  *
  * Inputs (read only, never reparsed from raw data): the Hadoop J09 export (`works`,
- * `author-mentions`, `author-paper`, `pair-candidates`, `venues`, `topics`, `institutions`), the
- * entity-resolution decisions (`decisions/kind=mention`, `adjudicated-decisions/kind=mention`), and
- * the benchmark pair file (`--path-benchmarks`).
+ * `author-mentions`, `author-paper`, `pair-candidates`, `venues`, `topics`, `institutions`,
+ * `author-affiliations`; the last must be listed in the export manifest and may be absent on disk
+ * only when the manifest says it has 0 records), the entity-resolution decisions
+ * (`decisions/kind=mention`, `adjudicated-decisions/kind=mention`), and the benchmark pair file
+ * (`--path-benchmarks`).
  *
  * Output: `<output-root>/spark-collaboration/snapshot=<snapshot>/run_id=<run token>/` with one
  * Parquet table per directory, each partitioned by `window=YYYY-YYYY`, a JSON Lines copy of every
@@ -103,6 +105,7 @@ object CollaborationPipeline {
   /** Tables and their sort keys (also the repartition keys). */
   val TableKeys: Vector[(String, Seq[String])] = Vector(
     "researchers" -> Seq("researcherId"),
+    ResearcherIdentityExport.Table -> ResearcherIdentityExport.KeyColumns,
     "works" -> Seq("workId"),
     "authored" -> Seq("researcherId", "workId", "mentionId"),
     "preserved-mentions" -> Seq("mentionId"),
@@ -131,7 +134,8 @@ object CollaborationPipeline {
   val SummaryTable = "semantic-summaries"
   val SummaryKeys: Seq[String] = Seq("summaryId")
 
-  val AllTableKeys: Vector[(String, Seq[String])] = TableKeys :+ (SummaryTable -> SummaryKeys)
+  val AllTableKeys: Vector[(String, Seq[String])] =
+    (TableKeys :+ (SummaryTable -> SummaryKeys)) ++ ServingExport.TableKeys
 
   /** Shuffle boundaries per job, as written into the summary report. */
   val ShuffleBoundaries: Map[String, Vector[String]] = Map(
@@ -144,7 +148,12 @@ object CollaborationPipeline {
         "by label",
       "per-mention decision counts: aggregation by mentionId (pivot by outcome)",
       "clusters: aggregations by clusterKey (members, names, external IDs), ORCID uniqueness " +
-        "aggregation by ORCID iD"
+        "aggregation by ORCID iD",
+      "researcher-identity: affiliation records joined to the mention identity by mentionId; " +
+        "institution IDs made distinct by (researcherId, institutionId), joined to institution " +
+        "names by institutionId, grouped by researcherId; raw-only strings made distinct by " +
+        "(researcherId, string), grouped by researcherId; left join to the windowed researchers " +
+        "table by researcherId; encodings are per-row UDFs (no cache)"
     ),
     Producers.Canonical -> Vector(
       "author-paper joins: by mentionId (identity), researcherId (nodes), workId (works)",
@@ -234,7 +243,15 @@ object CollaborationPipeline {
         "the key columns, sort within partitions, JSON write to jsonl/<table>/window=<w>/; one " +
         "line count per window directory (checked against Parquet rows); checksums as above",
       "DynamoDB item keys: per item table one global aggregation (rows, distinct (partition key, " +
-        "sort key)); PUBLISHED_IN policy check: one filtered count of works"
+        "sort key)); PUBLISHED_IN policy check: one filtered count of works",
+      "flat researcher tables: projections of the written metric tables (no shuffle before the " +
+        "write); list and provenance encodings are per-row UDFs; parity: one count per flat and " +
+        "source table",
+      "rankings: union of nine projections (narrow); row_number over (window, metric) with the " +
+        "rank <= top-k filter (window group limit: partial top-k before the shuffle by (window, " +
+        "metric)); tie counts aggregated by (window, metric, value) and the population by " +
+        "(window, metric), both joined to the top rows; competition rank window by (window, " +
+        "metric, value) over the top rows; one count of non-canonical values"
     ),
     "output" -> Vector(
       "every table: hash repartition to output-partitions by (window, key columns), sort " +
@@ -270,6 +287,7 @@ object CollaborationPipeline {
       venues: Decoded[EntityRow],
       topics: Decoded[EntityRow],
       institutions: Decoded[EntityRow],
+      affiliations: Decoded[AffiliationRow],
       decisions: Decoded[DecisionRow],
       adjudicated: Option[Decoded[DecisionRow]]
   )
@@ -323,8 +341,22 @@ object CollaborationPipeline {
       val rels = Outputs.listing(spark, root).map(l => l.substring(0, l.lastIndexOf(' ')))
       ExportJob.checksums(spark, root, rels).map(e => s"$label/${e.path} ${e.bytes} ${e.sha256}")
     }
+    // author-affiliations (Phase 9): required in the manifest; an absent directory means 0 records.
+    val affiliationTable = ResearcherIdentityExport.AffiliationInputTable
+    val affiliationDir = s"$exportRoot/$affiliationTable"
+    val affiliationManifestRecords = ResearcherIdentityExport
+      .affiliationManifestRecords(exportManifest)
+      .fold(e => throw new IllegalStateException(e), x => x)
+    val hasAffiliations = Outputs.exists(spark, affiliationDir)
+    if (!hasAffiliations && affiliationManifestRecords > 0)
+      throw new IllegalStateException(
+        s"export manifest lists $affiliationManifestRecords $affiliationTable records, " +
+          s"but $affiliationDir does not exist"
+      )
     val inputListing =
       tables.flatMap(t => hashed(s"$exportRoot/$t", s"export/$t")) ++
+        (if (hasAffiliations) hashed(affiliationDir, s"export/$affiliationTable")
+         else Vector.empty) ++
         hashed(decisionDir, "decisions/kind=mention") ++
         (if (hasAdjudicated) hashed(adjudicatedDir, "adjudicated-decisions/kind=mention")
          else Vector.empty)
@@ -368,6 +400,10 @@ object CollaborationPipeline {
       topics = Inputs.decode(spark, "topics", Seq(s"$exportRoot/topics"), Decoders.topic _),
       institutions = Inputs
         .decode(spark, "institutions", Seq(s"$exportRoot/institutions"), Decoders.institution _),
+      affiliations =
+        if (hasAffiliations)
+          Inputs.decode(spark, affiliationTable, Seq(affiliationDir), Decoders.affiliation _)
+        else Decoded(spark.emptyDataset[AffiliationRow], spark.emptyDataset[RejectRow]),
       decisions = Inputs
         .decode(spark, "decisions", Seq(decisionDir), Decoders.decision(adjudicated = false) _),
       adjudicated =
@@ -392,6 +428,7 @@ object CollaborationPipeline {
       in.venues.rejects,
       in.topics.rejects,
       in.institutions.rejects,
+      in.affiliations.rejects,
       in.decisions.rejects
     ) ++ in.adjudicated.map(_.rejects).toSeq
     val rejectsAll = rejects.reduce(_ union _).toDF()
@@ -404,7 +441,8 @@ object CollaborationPipeline {
       in.pairs.rows.select("runId"),
       in.venues.rows.select("runId"),
       in.topics.rows.select("runId"),
-      in.institutions.rows.select("runId")
+      in.institutions.rows.select("runId"),
+      in.affiliations.rows.select("runId")
     ).reduce(_ union _).distinct().as[String].collect().toVector.sorted
     val erRunIds = allDecisions.select("runId").distinct().as[String].collect().toVector.sorted
     val manifestRunId = exportManifest("runId").str
@@ -540,6 +578,13 @@ object CollaborationPipeline {
       j8.violations
     ).foldLeft(j1.violations)(_ unionByName _)
     val outputs: Map[String, DataFrame] = j1.tables ++ Map(
+      ResearcherIdentityExport.Table -> ResearcherIdentityExport.build(
+        j1.tables("researchers"),
+        ident.mentionIdentity,
+        in.affiliations.rows.toDF(),
+        in.institutions.rows.toDF(),
+        settings.identityExport
+      ),
       "coauthor-edges" -> j2.edges,
       CoauthorGraphJob.SupportTable -> j2.support,
       "dropped-self-pairs" -> j2.selfPairs,
@@ -584,12 +629,31 @@ object CollaborationPipeline {
     val summaryPlan = summaries.queryExecution.executedPlan.toString
     spark.sparkContext.setJobGroup("output", "write Parquet tables")
     Outputs.writeWindowed(summaries, s"$out/$SummaryTable", SummaryKeys, settings.outputPartitions)
-    val plans = firstPlans :+ (SummaryTable -> summaryPlan)
+
+    // Job 11 serving tables (flat metric tables and rankings), from the written tables only.
+    spark.sparkContext.setJobGroup(Producers.Export, "serving tables")
+    val serving = ServingExport.build(firstWritten, settings.rankings.topK)
+    spark.sparkContext.setJobGroup("output", "write Parquet tables")
+    val servingPlans = ServingExport.TableKeys.map { case (table, keys) =>
+      val df = serving(table)
+      val plan = df.queryExecution.executedPlan.toString
+      Outputs.writeWindowed(df, s"$out/$table", keys, settings.outputPartitions)
+      table -> plan
+    }
+    val plans = (firstPlans :+ (SummaryTable -> summaryPlan)) ++ servingPlans
     plans.foreach { case (table, plan) =>
       Outputs.writeText(spark, s"$out/_reports/plans/$table.txt", plan)
     }
     val written: Map[String, DataFrame] = firstWritten +
-      (SummaryTable -> spark.read.schema(summaries.schema).parquet(s"$out/$SummaryTable"))
+      (SummaryTable -> spark.read.schema(summaries.schema).parquet(s"$out/$SummaryTable")) ++
+      ServingExport.TableKeys.map { case (t, _) =>
+        t -> spark.read.schema(serving(t).schema).parquet(s"$out/$t")
+      }
+    val servingParity = ServingExport.parity(written)
+    servingParity.toVector.sortBy(_._1).foreach { case (t, (flat, source)) =>
+      if (flat != source)
+        throw new IllegalStateException(s"$t has $flat rows, its source table has $source")
+    }
 
     // Checks (aggregates only).
     spark.sparkContext.setJobGroup("checks", "post-write checks and reports")
@@ -658,6 +722,17 @@ object CollaborationPipeline {
     )
     summary("paths") = Reports.paths(settings, written, j5.queryPasses, j5.estimatePasses)
     summary("temporal") = Reports.temporal(settings, written("researcher-temporal-changes"))
+    summary("researcherIdentity") = Reports.researcherIdentity(
+      settings,
+      written(ResearcherIdentityExport.Table),
+      ResearcherIdentityExport.affiliationInputStats(
+        ident.mentionIdentity,
+        in.affiliations.rows.toDF(),
+        in.institutions.rows.toDF()
+      ),
+      affiliationManifestRecords,
+      hasAffiliations
+    )
     summary("semanticSummaries") = Reports.semantic(settings, written(SummaryTable), verification)
     summary("export") = Reports.export(
       descriptors,
@@ -665,6 +740,7 @@ object CollaborationPipeline {
       itemDuplicates,
       publishedInWithoutPolicy
     )
+    summary("serving") = Reports.serving(settings, written, servingParity)
     summary("stageMetrics") = Reports.stageMetricsJson(metrics.snapshot)
     Outputs.writeText(spark, s"$out/_reports/summary.json", ujson.write(summary, indent = 2))
     Outputs.writeText(spark, s"$out/_reports/input-manifest.txt", inputManifestText + "\n")
@@ -748,7 +824,7 @@ object CollaborationPipeline {
       ),
       "statsResearcherMissing" ->
         anti(written("researcher-collaboration-stats"), researchers, "researcherId", "researcherId")
-    ) ++ GraphResearcherTables.flatMap { t =>
+    ) ++ (GraphResearcherTables :+ ResearcherIdentityExport.Table).flatMap { t =>
       val table = written(t)
       Seq(
         s"$t:researcherMissing" -> anti(table, researchers, "researcherId", "researcherId"),

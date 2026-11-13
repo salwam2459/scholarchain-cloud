@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scholarchain:prompts/schemas/answer-synthesis-request-v1.schema.json",
+  "title": "ScholarChain answer synthesis request, version answer-synthesis-request-v1",
+  "description": "The data section of prompt answer-synthesis-prompt-v1, written by scholarchain.rag.answer.AnswerSynthesisAgent.requestData through StrictJson.forPrompt (every <, >, and & escaped, so data cannot close the section). Deterministic graph evidence and semantic context are separate members. Every string is data: question, text, displayName, and communityLabel values are untrusted. Untrusted text is cut to synthesis.max-item-text-chars (textTruncated).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "requestSchemaVersion",
+    "question",
+    "plan",
+    "identities",
+    "deterministic",
+    "semantic",
+    "gaps",
+    "truncated",
+    "bounds"
+  ],
+  "properties": {
+    "requestSchemaVersion": { "const": "answer-synthesis-request-v1" },
+    "question": { "type": "string" },
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["intents", "rankingMetric", "windows", "topics", "venues", "institutions"],
+      "properties": {
+        "intents": { "type": "array", "items": { "type": "string" } },
+        "rankingMetric": { "type": ["string", "null"] },
+        "windows": { "type": "array", "items": { "type": "string" } },
+        "topics": { "type": "array", "items": { "type": "string" } },
+        "venues": { "type": "array", "items": { "type": "string" } },
+        "institutions": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "identities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["requestedName", "status", "researcherId", "candidates"],
+        "properties": {
+          "requestedName": { "type": "string" },
+          "status": { "enum": ["RESOLVED", "AMBIGUOUS", "ABSTAINED"] },
+          "researcherId": { "type": ["string", "null"] },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["researcherId", "displayName", "identityConfidence", "evidenceId"],
+              "properties": {
+                "researcherId": { "type": "string" },
+                "displayName": { "type": "string" },
+                "identityConfidence": { "type": ["string", "null"] },
+                "evidenceId": { "type": ["string", "null"] }
+              }
+            }
+          }
+        }
+      }
+    },
+    "deterministic": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "evidenceId",
+          "category",
+          "evidenceType",
+          "targetId",
+          "workId",
+          "metric",
+          "value",
+          "window",
+          "graphPath",
+          "communityLabel",
+          "relatedCommunityLabel",
+          "source",
+          "facts",
+          "text",
+          "textTruncated"
+        ],
+        "properties": {
+          "evidenceId": { "type": "string" },
+          "category": { "type": "string" },
+          "evidenceType": { "type": "string" },
+          "targetId": { "type": "string" },
+          "workId": { "type": ["string", "null"] },
+          "metric": { "type": ["string", "null"] },
+          "value": { "type": ["string", "null"] },
+          "window": { "type": ["string", "null"] },
+          "graphPath": { "oneOf": [{ "type": "null" }, { "type": "array", "items": { "type": "string" } }] },
+          "communityLabel": { "type": ["string", "null"] },
+          "relatedCommunityLabel": { "type": ["string", "null"] },
+          "source": { "type": "string" },
+          "facts": { "type": "object", "additionalProperties": { "type": "string" } },
+          "text": { "type": ["string", "null"] },
+          "textTruncated": { "type": "boolean" }
+        }
+      }
+    },
+    "semantic": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["contextId", "evidenceId", "documentType", "subjectId", "window", "text", "textTruncated"],
+        "properties": {
+          "contextId": { "type": "string" },
+          "evidenceId": { "type": "string" },
+          "documentType": { "type": "string" },
+          "subjectId": { "type": "string" },
+          "window": { "type": "string" },
+          "text": { "type": ["string", "null"] },
+          "textTruncated": { "type": "boolean" }
+        }
+      }
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["stage", "code", "operation"],
+        "properties": {
+          "stage": { "type": "string" },
+          "code": { "type": "string" },
+          "operation": { "type": "string" }
+        }
+      }
+    },
+    "truncated": { "type": "boolean" },
+    "bounds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maxClaims", "maxClaimChars", "maxCitationsPerClaim", "maxAssertionsPerClaim"],
+      "properties": {
+        "maxClaims": { "type": "integer" },
+        "maxClaimChars": { "type": "integer" },
+        "maxCitationsPerClaim": { "type": "integer" },
+        "maxAssertionsPerClaim": { "type": "integer" }
+      }
+    }
+  }
+}

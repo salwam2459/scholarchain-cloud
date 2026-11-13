@@ -28,7 +28,8 @@ object RecordCase {
 
   /**
    * Every record in the contract: the 20 Phase 3 types, RunManifest, the 3 Phase 4 mention-level
-   * types, the 2 Phase 5 entity-resolution inputs, and the 2 Phase 7 Spark run descriptors.
+   * types, the 2 Phase 5 entity-resolution inputs, the 2 Phase 7 Spark run descriptors, and the
+   * Phase 9 AuthorAffiliation and QueryAudit.
    */
   val all: Vector[RecordCase[_]] = {
     import Fixtures._
@@ -68,7 +69,9 @@ object RecordCase {
         "ReproductionManifest",
         SparkManifestFixtures.reproductionManifest,
         SchemaVersions.ReproductionManifest
-      )
+      ),
+      RecordCase("AuthorAffiliation", openAlexAffiliation, SchemaVersions.AuthorAffiliation),
+      RecordCase("QueryAudit", queryAudit, SchemaVersions.QueryAudit)
     )
   }
 }
@@ -78,23 +81,38 @@ class RecordContractSpec extends AnyFunSuite {
   private def codes(r: Either[Vector[ValidationError], _]): Vector[ValidationCode] =
     r.left.toOption.getOrElse(Vector.empty).map(_.code)
 
-  test("the contract has 28 record types (21 Phase 3, 3 Phase 4, 2 Phase 5, 2 Phase 7), distinct") {
-    assert(RecordCase.all.size == 28)
-    assert(RecordCase.all.map(_.name).distinct.size == 28)
-    assert(SchemaVersions.all.size == 28)
-    assert(SchemaVersions.all.map(_.current).distinct.size == 28)
+  test(
+    "the contract has 30 record types (21 Phase 3, 3 Phase 4, 2 Phase 5, 2 Phase 7, 2 Phase 9), " +
+      "distinct"
+  ) {
+    assert(RecordCase.all.size == 30)
+    assert(RecordCase.all.map(_.name).distinct.size == 30)
+    assert(SchemaVersions.all.size == 30)
+    assert(SchemaVersions.all.map(_.current).distinct.size == 30)
     assert(RecordCase.all.map(_.schema).toSet == SchemaVersions.all.toSet)
     RecordCase.all.foreach(c => assert(c.schema.recordType == c.name, c.name))
     SchemaVersions.all.foreach(s => assert(s.accepted.contains(s.current), s.recordType))
   }
 
-  test("every schema version is v1, except the load manifest at v2 (which still accepts v1)") {
+  test(
+    "every schema version is v1, except the load manifest at v2 (which still accepts v1) " +
+      "and the query plan, evidence item, and evidence bundle at v2 (which do not)"
+  ) {
+    val v2Only = Map(
+      SchemaVersions.QueryPlan -> "query-plan-v2",
+      SchemaVersions.EvidenceItem -> "evidence-item-v2",
+      SchemaVersions.EvidenceBundle -> "evidence-bundle-v2"
+    )
     SchemaVersions.all
-      .filterNot(_ == SchemaVersions.LoadManifest)
+      .filterNot(s => s == SchemaVersions.LoadManifest || v2Only.contains(s))
       .foreach { s =>
         assert(s.current.endsWith("-v1"), s.recordType)
         assert(s.accepted == Set(s.current), s.recordType)
       }
+    v2Only.foreach { case (s, v) =>
+      assert(s.current == v, s.recordType)
+      assert(s.accepted == Set(v), s.recordType)
+    }
     assert(SchemaVersions.LoadManifest.current == "spark-load-manifest-v2")
     assert(
       SchemaVersions.LoadManifest.accepted == Set(

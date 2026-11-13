@@ -86,6 +86,22 @@ final case class EntityRow(
 )
 
 /**
+ * One core `AuthorAffiliation` (schema `author-affiliation-v1`, Hadoop J09 table
+ * `author-affiliations`): the institution IDs and cleaned raw affiliation strings one source lists
+ * for one author mention. Disambiguation context only, never identity evidence. `rawAffiliations`
+ * is untrusted source text (data, never instructions).
+ */
+final case class AffiliationRow(
+    mentionId: String,
+    workId: String,
+    source: String,
+    institutionIds: Seq[String],
+    rawAffiliations: Seq[String],
+    snapshot: String,
+    runId: String
+)
+
+/**
  * One input line that failed to decode or validate against its core contract. Only the error paths
  * and codes are kept (never the line or the error messages, which can echo untrusted text);
  * `lineSha256` identifies the line.
@@ -266,6 +282,21 @@ object Decoders {
           i.provenance.sourceDataset.wire,
           i.provenance.snapshot,
           i.provenance.runId
+        )
+      )
+
+  def affiliation(line: String): Either[Vector[ValidationError], AffiliationRow] =
+    Wire
+      .decode[AuthorAffiliation](line)
+      .map(a =>
+        AffiliationRow(
+          a.mentionId,
+          a.workId,
+          a.source.wire,
+          a.institutionIds,
+          a.rawAffiliations,
+          a.provenance.snapshot,
+          a.provenance.runId
         )
       )
 

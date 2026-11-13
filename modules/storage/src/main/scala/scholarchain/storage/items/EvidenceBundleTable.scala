@@ -15,7 +15,9 @@ final case class StoredEvidence(bundle: EvidenceBundle, answer: Option[AnswerRes
  * Item layout (`evidence-bundle-item-v1`): `queryId` (pk), `bundleId` (sk), `record` (the bundle
  * wire JSON), `itemCount` (N), `truncated` (BOOL), the provenance attributes of the bundle's
  * Provenance, `schemaVersion`, `contentSha256`; after the answer, `answer` (AnswerResponse wire
- * JSON) and `answerSha256`.
+ * JSON) and `answerSha256`. The layout version covers only the attribute set: `record` carries its
+ * own core schema version (currently `evidence-bundle-v2`) and is decoded and validated by core
+ * `Wire.decode` on every read, so a record core no longer accepts reads as a corrupt item.
  *
  * Conditions: the bundle is a conditional create (the bundle ID is content-derived, so a retried
  * write is Unchanged; a different bundle under the same ID, for example different scores, is a

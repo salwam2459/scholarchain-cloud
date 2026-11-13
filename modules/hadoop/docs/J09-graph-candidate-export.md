@@ -11,7 +11,8 @@ data or reaches into upstream job directories.
 
 - Records are copied **unchanged**: the line as read, so each record keeps the provenance of the
   job that produced it.
-- J09 only validates, deduplicates, detects conflicts, and partitions.
+- J09 only validates, deduplicates, detects conflicts, and partitions. The one exception is the
+  derived `author-affiliations` table (Phase 9), which J09 builds from `source-extras`.
 
 Shared plumbing (input routing, rejects, driver, partitioner, codecs, idempotency) is described in
 `J02-source-normalize.md` and `J01-dblp-extract.md`.
@@ -34,6 +35,7 @@ Shared plumbing (input routing, rejects, driver, partitioner, codecs, idempotenc
 | `orcid-profiles` | J02 `orcid-profiles/` | `OrcidProfile` | core | `source` | researcher ID |
 | `exact-matches` | J04 `exact-matches/` | `ExactMatch` | hadoop-local | `kind` | `entityA|entityB` |
 | `match-candidates` | J06 `candidates/` | `MatchCandidate` | core | `kind` | candidate key |
+| `author-affiliations` | none: derived by J09 from accepted `source-extras` lines (Phase 9) | `AuthorAffiliation` (`author-affiliation-v1`) | core | `source` | mention ID |
 
 - `year` is `unknown` when the record has no year.
 - Each table's schema version is the current core `SchemaVersions` value, or the hadoop-local
@@ -42,6 +44,8 @@ Shared plumbing (input routing, rejects, driver, partitioner, codecs, idempotenc
   they are decoded with `Wire.decode` (parse and validate) and the manifest lists their contract
   as `core`. Their schema versions (`orcid-profile-v1`, `hadoop-match-candidate-v1`) and record
   JSON are unchanged.
+- `author-affiliations` is the only derived table (see "Derived table `author-affiliations`"
+  below). Its manifest entry has `"derivedFrom": "source-extras"`, and it has no input key.
 - Not exported: match decisions. Entity resolution has produced none yet; the manifest records
   this under `notExported`.
 - Not exported: J03 to J06 diagnostics (index, conflicts, oversize records, blocks) and every
@@ -52,7 +56,7 @@ Shared plumbing (input routing, rejects, driver, partitioner, codecs, idempotenc
 | Key | Meaning |
 |---|---|
 | `scholarchain.run-id`, `scholarchain.snapshot`, `scholarchain.hadoop.output-root`, `scholarchain.hadoop.snapshot.{openalex,crossref,orcid}` | as for J02. An input record whose `provenance.snapshot` is in none of the four labels is rejected. |
-| `scholarchain.hadoop.j09.input.<table>` | one key per table above (comma-separated directories). In the pipeline, a table with no upstream directory points at an empty placeholder under `<root>/pipeline/.../_empty-input-<n>`. |
+| `scholarchain.hadoop.j09.input.<table>` | one key per input table above, so every table except `author-affiliations` (comma-separated directories). In the pipeline, a table with no upstream directory points at an empty placeholder under `<root>/pipeline/.../_empty-input-<n>`. |
 | `scholarchain.hadoop.j09.reducers` | reducer count |
 | `scholarchain.hadoop.reject.excerpt-chars`, `scholarchain.hadoop.team.oversize-threshold`, codecs | as for J01 |
 
@@ -75,6 +79,41 @@ The parser yields the record ID and partition value. The mapper then checks
 |---|---|
 | `R|<table>|<partition value>|<record ID>` | the input line, unchanged |
 | `X|<table>|<file>@<offset>` | `StageReject` JSON |
+| `R|author-affiliations|<source>|<mention ID>` | `AuthorAffiliation` JSON (`Wire.encode`), derived from an accepted `source-extras` line |
+
+## Derived table `author-affiliations` (Phase 9)
+
+- Schema `author-affiliation-v1`, core record `scholarchain.core.AuthorAffiliation`. Path
+  `export/author-affiliations/source=<openalex|crossref>/part-r-<n>.gz`. Record ID: mention ID.
+- Code: `scholarchain.hadoop.sources.AffiliationExport.derive` (pure, no Hadoop runtime), called
+  by the J09 mapper for every `source-extras` line that passed the table parser and the snapshot
+  check. It reads the `affiliations` entries (`MentionAffiliation`) that J02 already extracted.
+- One record per entry whose canonical lists are not both empty:
+  - `institutionIds` = `AuthorAffiliation.canonicalInstitutionIds(entry.institutionIds)`
+  - `rawAffiliations` = `AuthorAffiliation.canonicalRawAffiliations(entry.rawAffiliations)`
+    (this cleans the Crossref names, and sorts and deduplicates the OpenAlex strings)
+  - `mentionId`, `position` from the entry; `workId`, `source`, `sourceRecordId` from the extras
+    record. `source` is the extras `source` token decoded with `SourceType.fromWire`.
+  - Provenance: `sourceDataset` = `source`, `sourceRecordId` and `snapshot` of the extras record,
+    the J09 run ID, producer `hadoop.j09-graph-candidate-export`, the extras record's
+    `policyVersion` (the J02 normalization policy that extracted the affiliations), and
+    `derivedFrom` = the work ID.
+- An entry with no affiliation after canonicalization (for example only blank strings or only
+  malformed institution IDs) writes no record and counts `AFFILIATION_MENTIONS_WITHOUT_AFFILIATION`.
+- Each built record goes through the core validator before it is emitted. A record that fails is
+  rejected as `SCHEMA_FAILURE` under `rejects/schema=hadoop-stage-reject-v1/table=author_affiliations/`,
+  with the record JSON as the excerpt and the validation messages as reasons, and counts
+  `AFFILIATION_RECORDS_REJECTED`. An extras record whose `source` is not a `SourceType` token gives
+  one reject (excerpt: the extras line), also counted there. The extras record itself is still
+  exported to `source-extras`.
+- The reducer treats derived records like every table: identical copies (for example two identical
+  extras lines) are written once, and different records with one mention ID are a
+  `DUPLICATE_KEY_CONFLICT`. Because derivation happens in the mapper, two different extras lines
+  with one work ID (an extras conflict) still export their affiliation records when those records
+  are identical.
+- Determinism: canonical lists are sorted, records are emitted in mention-ID order, and the JSON
+  is the uPickle encoding of the case class, so the table is independent of input order and
+  reducer count (covered by the `ChainSpec` determinism test, which compares all of `export/`).
 
 ## Combiner
 
@@ -120,6 +159,17 @@ holds:
 - rejected: `MAP_REJECTED`, `REJECTED_RECORDS`, `REJECT_SCHEMA_FAILURE`, `REJECT_SNAPSHOT_MISMATCH`
   (`REJECT_OVERSIZE_RECORD` is registered, but J09 sets no line bound, so it stays 0)
 - duplicate and conflict: `DUPLICATE_RECORDS`, `CONFLICT_KEYS`, `REJECT_DUPLICATE_KEY_CONFLICT`
+- `author-affiliations` (map side; derived records have no `INPUT_` counter):
+  - `AFFILIATION_RECORDS_DERIVED`: valid records emitted (before reducer deduplication)
+  - `EXPORTED_AUTHOR_AFFILIATIONS` (reduce side): records written
+  - `AFFILIATION_RECORDS_REJECTED`: records rejected (each also counts `MAP_REJECTED` and
+    `REJECT_SCHEMA_FAILURE`)
+  - `AFFILIATION_MENTIONS_WITHOUT_AFFILIATION`: entries that wrote no record
+  - `AFFILIATION_INSTITUTION_IDS_TRUNCATED`: distinct well-formed institution IDs dropped by the
+    32-entry bound
+  - `AFFILIATION_RAW_AFFILIATIONS_TRUNCATED`: distinct canonical raw strings dropped by the
+    8-entry bound
+  - `AFFILIATION_RAW_AFFILIATIONS_SHORTENED`: raw strings cut to 512 code points
 
 The counters report adds `exportManifest` (its path) and `outputs`.
 
@@ -130,7 +180,7 @@ table in lower case, with `-` replaced by `_`.
 
 | Code | Condition |
 |---|---|
-| `SCHEMA_FAILURE` | not JSON, not the table's record, or (core tables) core validation fails; a missing key fails here |
+| `SCHEMA_FAILURE` | not JSON, not the table's record, or (core tables) core validation fails; a missing key fails here. For `author-affiliations`: a derived record fails core validation, or the extras `source` is unknown |
 | `SNAPSHOT_MISMATCH` | `provenance.snapshot` is missing or not a run snapshot label |
 | `DUPLICATE_KEY_CONFLICT` | different lines share one record ID within a table (every distinct line) |
 
@@ -169,6 +219,15 @@ reducers, and checked on the real bounded run.
   `export/pair-candidates/year=2020` exist.
 - Every exported work has the run ID.
 - There are 0 rejects.
+
+`ChainSpec` "J09 author-affiliations" (same run): the manifest entry (path, schema, contract,
+partition column, `derivedFrom`) and 2 records (OpenAlex W100 with an institution ID and a raw
+string; Crossref alpha raw-only), 4 entries without affiliation, 0 rejects, every record decodes
+with `Wire.decode` and names an exported mention. A second J09-only run with a crafted extras line
+(wrong mention ID) rejects 1 record under `table=author_affiliations` and exports none, while the
+extras record is still exported. `AffiliationExportSpec` (no runtime) covers OpenAlex, Crossref
+cleaning, no-affiliation entries, truncation counters, invalid and unusable records, and order
+independence.
 
 `ChainSpec` "determinism" compares a second full run (new run ID, other reducer counts) after
 replacing the run ID.

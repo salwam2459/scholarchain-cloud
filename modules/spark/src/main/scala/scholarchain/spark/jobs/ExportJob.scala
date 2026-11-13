@@ -223,12 +223,32 @@ object ExportJob {
   )
 
   /**
+   * The Neptune node-property tables of RESEARCHER nodes: the flat metric tables
+   * ([[ServingExport.FlatResearcherTables]]: scalar, prefixed columns; Phase 9, because the
+   * analytic metric tables have struct and array columns and share property names) and the identity
+   * table ([[ResearcherIdentityExport]], scalar columns only). Each has one row per researcher and
+   * window, and no property name appears in two of them (checked by [[manifests]]).
+   */
+  val ResearcherPropertyTables: Vector[String] =
+    ServingExport.FlatResearcherTables :+ ResearcherIdentityExport.Table
+
+  /**
    * The DynamoDB item keys. Each (partition key, sort key) pair is unique over the whole table, all
    * windows together:
    *
-   *   - a table whose unique key is one column K within each window (researcher metric tables,
-   *     components, communities, path-queries `queryId`, path-evidence `hopId`,
-   *     path-length-estimates): item key (K, window), unique because K is unique per window;
+   *   - a table whose unique key is one column K within each window (the flat researcher metric
+   *     tables `researcherId`, components, communities, path-queries `queryId`, path-evidence
+   *     `hopId`, path-length-estimates): item key (K, window), unique because K is unique per
+   *     window;
+   *   - `cross-community-edges`: item key (edgeId, window); the edge ID is core `CoauthorEdgeId`,
+   *     unique per window (it is derived from the pair, the window, and the policy), so the pair is
+   *     unique over the table; the declared key (researcherA, researcherB) per window is the same
+   *     row identity;
+   *   - `coauthor-edge-support`: item key (edgeId, workId), unique over the table because an edge
+   *     ID belongs to one window and its supporting works are distinct (declared key (edgeId,
+   *     workId) per window);
+   *   - `researcher-metric-rankings`: item key (rankingKey, rank) with rankingKey =
+   *     `<metric>#<window>` and rank the unique position 1..K ([[ServingExport.rankings]]);
    *   - `researcher-temporal-changes` (unique key comparisonId, researcherId, window): item key
    *     (researcherId, comparisonWindowKey) with comparisonWindowKey = `<comparisonId>#<window>`,
    *     see [[TemporalJob.ItemSortKey]].
@@ -238,14 +258,34 @@ object ExportJob {
    * manifest where it is not 0.
    */
   val DynamoItems: Vector[ItemKey] =
-    ResearcherMetricTables.map(t => ItemKey(t, "researcherId", Windows.Label)) ++ Vector(
-      ItemKey("components", "componentId", Windows.Label),
-      ItemKey("communities", "communityId", Windows.Label),
-      ItemKey("path-queries", "queryId", Windows.Label),
-      ItemKey("path-evidence", "hopId", Windows.Label),
-      ItemKey("path-length-estimates", "componentId", Windows.Label),
-      ItemKey("researcher-temporal-changes", "researcherId", TemporalJob.ItemSortKey)
+    ServingExport.FlatResearcherTables.map(t => ItemKey(t, "researcherId", Windows.Label)) ++
+      Vector(
+        ItemKey("components", "componentId", Windows.Label),
+        ItemKey("communities", "communityId", Windows.Label),
+        ItemKey("cross-community-edges", "edgeId", Windows.Label),
+        ItemKey(CoauthorGraphJob.SupportTable, "edgeId", "workId"),
+        ItemKey(ServingExport.RankingsTable, ServingExport.RankingKeyColumn, "rank"),
+        ItemKey("path-queries", "queryId", Windows.Label),
+        ItemKey("path-evidence", "hopId", Windows.Label),
+        ItemKey("path-length-estimates", "componentId", Windows.Label),
+        ItemKey("researcher-temporal-changes", "researcherId", TemporalJob.ItemSortKey)
+      )
+
+  /**
+   * Fails unless the RESEARCHER node-property tables can be loaded together: scalar columns, valid
+   * unreserved names, and no property name in two tables ([[ServingExport.nodePropertyProblems]]).
+   */
+  def requireLoadableNodeProperties(d: Map[String, TableDescriptor]): Unit = {
+    val problems = ServingExport.nodePropertyProblems(
+      ResearcherPropertyTables.map(t => t -> d(t).columns),
+      "researcherId",
+      Windows.Label
     )
+    if (problems.nonEmpty)
+      throw new IllegalStateException(
+        "RESEARCHER node-property tables cannot be loaded together: " + problems.mkString("; ")
+      )
+  }
 
   /**
    * Rows minus distinct (partitionKey, sortKey) pairs over the whole table, all windows together
@@ -338,6 +378,7 @@ object ExportJob {
       header: ujson.Obj,
       itemDuplicates: Map[String, Long]
   ): Map[String, ujson.Obj] = {
+    requireLoadableNodeProperties(d)
     def manifest(target: String, note: String, groups: (String, ujson.Arr)*): ujson.Obj = {
       val o = ujson.Obj("schemaVersion" -> ManifestVersion, "target" -> target)
       header.value.foreach { case (k, v) => o(k) = v }
@@ -347,6 +388,30 @@ object ExportJob {
     }
     def node(t: String, nodeType: String, id: String, label: String) =
       entry(d, t, "nodeType" -> nodeType, "idColumn" -> id, "labelColumn" -> label)
+    val identityNote = s"${ResearcherIdentityExport.Table} (schema " +
+      s"${ResearcherIdentityExport.SchemaVersion}) holds only scalar columns; its list properties " +
+      "externalIds ([{scheme, value}] sorted by scheme then value), reasonCodes (sorted strings), " +
+      "affiliationInstitutions ([{institutionId, name or null}] sorted by institutionId), " +
+      "affiliationRawStrings (sorted strings of raw-only affiliation records; untrusted source " +
+      "text, data only), and provenanceDerivedFrom (run IDs in recorded order) are compact JSON " +
+      s"array strings (${ResearcherIdentityExport.ListEncoding}), bounded by identity-export " +
+      "settings, with full counts and truncation flags in externalIdCount, " +
+      "externalIdsTruncated, reasonCodeCount, reasonCodesTruncated, " +
+      "affiliationInstitutionCount, affiliationInstitutionsTruncated, " +
+      "affiliationRawStringCount, affiliationRawStringsTruncated. Affiliations are " +
+      "disambiguation context only, never identity evidence. "
+    val flatNote = "The RESEARCHER metric properties come from the flat tables " +
+      ServingExport.FlatTables
+        .map(t => s"${t.table} (schema ${t.schemaVersion}, prefix ${t.prefix})")
+        .mkString(", ") +
+      ": one row per row of the analytic table of the same name without -flat, values copied " +
+      "exactly, every column scalar and prefixed so that no property name repeats across the " +
+      "node-property tables; provenance flattened to <prefix>provenance* string columns " +
+      s"(<prefix>provenanceDerivedFrom a ${ServingExport.ListEncoding} array of run IDs); " +
+      "stats_maximumCoauthorsWorkIds is a " + ServingExport.ListEncoding + " array of work IDs " +
+      "(ascending, at most max-responsible-work-ids) with stats_maximumCoauthorsWorkCount (all " +
+      "works reaching M_r) and stats_maximumCoauthorsWorkIdsTruncated; window (the partition " +
+      "column) is the only window column. "
     val copies = "Every table also has a JSON Lines copy (field jsonLines: same rows, one object " +
       "per row with every column including window, explicit nulls) under jsonl/<table>/."
     val neptune = manifest(
@@ -355,7 +420,8 @@ object ExportJob {
         "selects it (column window). GraphEdge IDs are not precomputed; core GraphEdgeId.of(" +
         "edgeType, from, to, policyVersion, sourceEvidence) gives them from the named columns. " +
         "PUBLISHED_IN takes its policy version from the work's provenance (the upstream Hadoop " +
-        "normalization policy that produced the work and its venue link). " + copies,
+        "normalization policy that produced the work and its venue link). " + flatNote +
+        identityNote + copies,
       "nodes" -> ujson.Arr(
         node("researchers", "RESEARCHER", "researcherId", "displayName"),
         node("works", "WORK", "workId", "title"),
@@ -400,7 +466,7 @@ object ExportJob {
         )
       ),
       "nodeProperties" -> ujson.Arr.from(
-        ResearcherMetricTables.map(t =>
+        ResearcherPropertyTables.map(t =>
           entry(d, t, "nodeType" -> "RESEARCHER", "idColumn" -> "researcherId")
         )
       )
@@ -422,8 +488,24 @@ object ExportJob {
       "dynamodb",
       "Item keys (partition key, sort key) are unique over the whole table, all windows together " +
         "(duplicateItemKeys = rows - distinct item keys = 0); researcher-temporal-changes uses " +
-        "comparisonWindowKey = <comparisonId>#<window>. Table names, capacity, and indexes " +
-        "belong to the storage stage. " + copies,
+        "comparisonWindowKey = <comparisonId>#<window>; cross-community-edges uses (edgeId, " +
+        "window), coauthor-edge-support (edgeId, workId; edge IDs are per window), and " +
+        s"${ServingExport.RankingsTable} (rankingKey = <metric>#<window>, rank). " +
+        "Researcher metrics are the -flat tables (scalar columns, values copied exactly, see the " +
+        "neptune manifest note). " + s"${ServingExport.RankingsTable} (schema " +
+        s"${ServingExport.RankingsSchemaVersion}): for every core researcher-level metric and " +
+        "window, the first topK researchers by value descending then researcherId ascending; " +
+        "value is the core MetricValue canonical form (exact), valueLong or valueDouble the " +
+        "typed value; ties are explicit (competitionRank = 1 + researchers with a greater value, " +
+        "tieCount = researchers with this value, tieExtendsBeyondTopK when the tie is cut); " +
+        "rankedCount counts researchers with a non-null value; BRIDGE_SCORE ranks " +
+        "researcher-bridge-metrics.participationCoefficient (sourceTable and sourceColumn name " +
+        s"the value of every row). ${CoauthorGraphJob.SupportTable} (schema " +
+        s"${CoauthorGraphJob.SupportSchemaVersion}) carries the supporting work's year and title " +
+        "(untrusted source text, data only). Grouping columns for secondary indexes: " +
+        "community_communityId (members), communityA and communityB (cross-community edges and " +
+        "neighbouring communities). Table names, capacity, and indexes belong to the storage " +
+        "stage. " + copies,
       "items" -> ujson.Arr.from(DynamoItems.map(item))
     )
     val vectors = manifest(

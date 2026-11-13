@@ -9,6 +9,7 @@ import scholarchain.storage.config.{ItemKeyScanSettings, StorageLoaderSettings}
 import scholarchain.storage.items._
 import scholarchain.storage.ports._
 import scholarchain.storage.retry.RetryAttempt
+import scholarchain.storage.serving.{ServingRowLoader, ServingTableLoad}
 
 /**
  * The rule that decides whether a suggested DynamoDB item key identifies one row.
@@ -151,8 +152,13 @@ final case class ItemLoadReport(
     status: StagingStatus,
     outcomes: Vector[ItemWriteOutcome],
     refusal: Vector[String],
-    ledgerErrors: Vector[String]
+    ledgerErrors: Vector[String],
+    rows: Vector[ServingTableLoad] = Vector.empty
 ) {
+
+  /** Every rejected or conflicting serving item write (or refused serving table). */
+  def rowFailures: Vector[ItemWriteOutcome] = rows.flatMap(_.failures)
+
   def created: Vector[ItemWriteOutcome.Created] = outcomes.collect {
     case c: ItemWriteOutcome.Created => c
   }
@@ -170,11 +176,13 @@ final case class ItemLoadReport(
 /**
  * Loads one Spark run's DynamoDB load manifest (`_reports/load-manifests/dynamodb.json`).
  *
- * Scope: the manifest's tables are per-researcher and per-component metrics with suggested item
- * keys. Their row-level destination would be the optional ResearcherMetricCache table, which is not
- * implemented in Phase 7 (human decision), and this module reads no Parquet. So this loader
- * registers each table in ArtifactRegistry, with its validated item key, after verifying it, and a
- * later row loader can rely on the registered key.
+ * Scope: every mapping is registered in ArtifactRegistry, with its validated item key, after it is
+ * verified (Phase 7). Phase 9 (human decision H2, reversing the Phase 7 decision that no metric
+ * cache is implemented): when `servingRows` is configured, the rows of every served table
+ * (`scholarchain.storage.serving.ServingTables.served`: the five `-flat` researcher metric tables,
+ * the rankings, communities, components, cross-community edges, and the coauthor edge support) are
+ * also loaded into the serving tables by [[ServingRowLoader]], after the table's registration was
+ * created or found unchanged. Other tables (path and temporal tables) stay registration-only.
  *
  * Steps:
  *
@@ -188,16 +196,20 @@ final case class ItemLoadReport(
  *      ([[ItemKeyScan]]), so `duplicateItemKeys = 0` is checked, not trusted; then register it with
  *      a conditional create. A v2 manifest without a configured `keyScan` is refused mapping by
  *      mapping (`UNSUPPORTED_MAPPING`): its item keys cannot be checked.
- *   3. Record every outcome, reject, and retry in the ledger, then `Finished`.
+ *   3. For a served table with `servingRows`, load its rows (see [[ServingRowLoader]]); every
+ *      failed item write fails the load (`Incomplete`) and leaves that window uncataloged.
+ *   4. Record every outcome, reject, and retry in the ledger, then `Finished`.
  *
- * Reloading the same run is idempotent: every registration is Unchanged and nothing is written.
+ * Reloading the same run is idempotent: every registration and every serving item is Unchanged and
+ * nothing is written.
  */
 final class DynamoDbManifestLoader(
     registry: ArtifactRegistryTable,
     registryTableName: String,
     settings: StorageLoaderSettings,
     ledger: LoadLedger,
-    keyScan: Option[ItemKeyScan] = None
+    keyScan: Option[ItemKeyScan] = None,
+    servingRows: Option[ServingRowLoader] = None
 ) {
   val Target: String = LoadTarget.DynamoDb.wire
   private val limits = settings.dynamodb
@@ -293,19 +305,34 @@ final class DynamoDbManifestLoader(
               }
           }
           log(ItemWriteOutcome.eventOf(runId, Target, outcome))
-          outcome
+          val rows = (outcome, servingRows) match {
+            case (_: ItemWriteOutcome.Created | _: ItemWriteOutcome.Unchanged, Some(loader))
+                if loader.isServed(mapping.table.table) =>
+              loader.load(run, m, runManifest, mapping, log, onRetry) match {
+                case Right(r) => Some(r)
+                case Left(refused) =>
+                  log(ItemWriteOutcome.eventOf(runId, Target, refused))
+                  Some(ServingTableLoad(mapping.table.table, Vector.empty, Vector(refused)))
+              }
+            case _ => None
+          }
+          (outcome, rows)
         }
-        val failed = outcomes.count {
+        val rowLoads = outcomes.flatMap(_._2)
+        val registrations = outcomes.map(_._1)
+        val failed = registrations.count {
           case _: ItemWriteOutcome.Rejected | _: ItemWriteOutcome.Conflict => true
           case _                                                           => false
-        }
+        } + rowLoads.map(_.failures.size).sum
         log(
           LoadEvent.Finished(
             runId,
             Target,
             run.describe,
-            stored = outcomes.count(_.isInstanceOf[ItemWriteOutcome.Created]),
-            unchanged = outcomes.count(_.isInstanceOf[ItemWriteOutcome.Unchanged]),
+            stored = registrations.count(_.isInstanceOf[ItemWriteOutcome.Created]) +
+              rowLoads.flatMap(_.windows).map(_.created).sum,
+            unchanged = registrations.count(_.isInstanceOf[ItemWriteOutcome.Unchanged]) +
+              rowLoads.flatMap(_.windows).map(_.unchanged).sum,
             rejected = failed,
             complete = failed == 0
           )
@@ -315,9 +342,10 @@ final class DynamoDbManifestLoader(
         ItemLoadReport(
           Some(runId),
           if (failed == 0 && errors.isEmpty) StagingStatus.Complete else StagingStatus.Incomplete,
-          outcomes,
+          registrations,
           Vector.empty,
-          errors
+          errors,
+          rowLoads
         )
     }
   }

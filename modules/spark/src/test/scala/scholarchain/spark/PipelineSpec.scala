@@ -138,6 +138,23 @@ class PipelineSpec extends AnyFunSuite with BeforeAndAfterAll {
       )
     )
 
+  private lazy val institutionId = get(EntityKeyId.of(IdNamespace.Institution, "ror", "r1"))
+
+  private def affiliation(key: String, pos: Int, ids: Vector[String], raw: Vector[String]) =
+    AuthorAffiliation(
+      SchemaVersions.AuthorAffiliation.current,
+      mentionId(key, pos),
+      workId(key),
+      SourceType.Dblp,
+      key,
+      pos,
+      ids,
+      raw,
+      prov(SourceType.Dblp, key, "hadoop.j09-graph-candidate-export").copy(
+        derivedFrom = Vector(workId(key))
+      )
+    )
+
   private def write(dir: Path, lines: Seq[String]): Unit = {
     Files.createDirectories(dir)
     Files.write(
@@ -238,10 +255,40 @@ class PipelineSpec extends AnyFunSuite with BeforeAndAfterAll {
         )
       )
     )
+    // Affiliations of Ann's two mentions (one with an institution ID, one raw-only) and one
+    // invalid record (no institution and no raw string) for Cy, which core rejects. The fixture's
+    // works are all dblp, so the records name dblp mentions; the contract accepts any source but
+    // SCHOLARCHAIN.
+    write(
+      export.resolve("export/author-affiliations/source=dblp"),
+      Seq(
+        affiliation("conf/t/A01", 1, Vector(institutionId), Vector.empty),
+        affiliation("conf/t/B03", 1, Vector.empty, Vector("Test Lab, Dept. of Testing")),
+        affiliation("conf/t/B03", 2, Vector.empty, Vector.empty)
+      ).map(a => Wire.encode(a))
+    )
     Files.createDirectories(export.resolve("_reports"))
     Files.write(
       export.resolve("_reports/export-manifest.json"),
-      s"""{"snapshot": "$snapshot", "runId": "$hadoopRun"}""".getBytes(StandardCharsets.UTF_8)
+      ujson
+        .write(
+          ujson.Obj(
+            "snapshot" -> snapshot,
+            "runId" -> hadoopRun,
+            "tables" -> ujson.Arr(
+              ujson.Obj(
+                "table" -> "author-affiliations",
+                "path" -> "export/author-affiliations",
+                "schemaVersion" -> SchemaVersions.AuthorAffiliation.current,
+                "contract" -> "core",
+                "partitionColumn" -> "source",
+                "records" -> 3,
+                "derivedFrom" -> "source-extras"
+              )
+            )
+          )
+        )
+        .getBytes(StandardCharsets.UTF_8)
     )
     val annA = mentionId("conf/t/A01", 1)
     val annB = mentionId("conf/t/B03", 1)
@@ -338,8 +385,10 @@ class PipelineSpec extends AnyFunSuite with BeforeAndAfterAll {
   test("the summary reports rejects, identity, contract checks, and zero dangling edges") {
     SparkTestSupport.requireSparkRuntime(this)
     val s = summary(firstRun)
-    assert(s("inputs")("rejectsTotal").num == 1)
+    assert(s("inputs")("rejectsTotal").num == 2)
     assert(s("inputs")("tables")("works")("rejects").num == 1)
+    assert(s("inputs")("tables")("author-affiliations")("rejects").num == 1)
+    assert(s("inputs")("tables")("author-affiliations")("rows").num == 2)
     assert(s("upstream")("hadoopRunId").str == hadoopRun)
     assert(s("upstream")("erRunId").str == erRun)
     assert(s("identity")("researchers").num == 4)
@@ -422,11 +471,14 @@ class PipelineSpec extends AnyFunSuite with BeforeAndAfterAll {
       "path-evidence",
       "path-length-estimates",
       "researcher-temporal-changes",
-      "semantic-summaries"
+      "semantic-summaries",
+      "researcher-collaboration-stats-flat",
+      "researcher-metric-rankings"
     ).foreach { t =>
       val a = spark.read
         .parquet(s"$firstRun/$t")
         .drop("provenance")
+        .transform(df => df.drop(df.columns.filter(_.endsWith("rovenanceRunId")): _*))
         .collect()
         .map(_.toString)
         .sorted
@@ -434,6 +486,7 @@ class PipelineSpec extends AnyFunSuite with BeforeAndAfterAll {
       val b = spark.read
         .parquet(s"$second/$t")
         .drop("provenance")
+        .transform(df => df.drop(df.columns.filter(_.endsWith("rovenanceRunId")): _*))
         .collect()
         .map(_.toString)
         .sorted
@@ -897,6 +950,213 @@ class PipelineSpec extends AnyFunSuite with BeforeAndAfterAll {
     }
   }
 
+  test("job 11: researcher-identity is a RESEARCHER node-property table of scalar columns") {
+    SparkTestSupport.requireSparkRuntime(this)
+    val t = jobs.ResearcherIdentityExport.Table
+    val neptune = readJson("_reports/load-manifests/neptune.json")
+    val entries = neptune("nodeProperties").arr.filter(_("table").str == t)
+    assert(entries.size == 1)
+    val e = entries.head
+    assert(e("nodeType").str == "RESEARCHER" && e("idColumn").str == "researcherId")
+    // Read back from Parquet, the partition column comes last.
+    val (window, rest) = jobs.ResearcherIdentityExport.Columns.partition(_._1 == "window")
+    assert(e("columns").arr.map(c => c("name").str -> c("type").str).toVector == rest ++ window)
+    assert(neptune("note").str.contains(jobs.ResearcherIdentityExport.ListEncoding))
+    // One row per researchers row and window; the fixture's four researchers in 2001-2004.
+    val ids = table(t).select("window", "researcherId").collect().map(_.toString).toSet
+    assert(
+      ids == table("researchers").select("window", "researcherId").collect().map(_.toString).toSet
+    )
+    val all = table(t).where("window = '2001-2004'").collect()
+    assert(all.length == 4)
+    val annRow = all.find(_.getAs[String]("researcherId") == ann).get
+    assert(annRow.getAs[String]("nameKey") == "ann lee")
+    assert(annRow.getAs[String]("resolutionStatus") == "MERGED")
+    assert(annRow.getAs[Long]("mentionCount") == 2L)
+    assert(annRow.getAs[Double]("identityConfidence") == 0.9)
+    assert(annRow.getAs[String]("externalIds") == "[]")
+    assert(
+      annRow.getAs[String]("provenanceRunId") ==
+        readJson("_reports/run-manifest.json")("runId").str
+    )
+    val boRow = all.find(_.getAs[String]("researcherId") == boC).get
+    assert(
+      ujson.read(boRow.getAs[String]("reasonCodes")).arr.map(_.str).toVector ==
+        Vector("HAS_UNRESOLVED_DECISION", "NO_ACCEPTED_DECISION")
+    )
+    val s = summary(firstRun)("researcherIdentity")
+    assert(s("schemaVersion").str == jobs.ResearcherIdentityExport.SchemaVersion)
+    assert(s("perWindow")("2001-2004")("rows").num == 4)
+    assert(s("perWindow")("2001-2004")("merged").num == 1)
+    assert(s("parameters")("maxExternalIds").num == 2)
+    assert(s("parameters")("maxAffiliationInstitutions").num == 2)
+    assert(s("parameters")("maxAffiliationRawStrings").num == 2)
+    assert(!s.obj.contains("notExported"))
+  }
+
+  test("researcher-identity: affiliations from the decoded J09 author-affiliations table") {
+    SparkTestSupport.requireSparkRuntime(this)
+    val t = jobs.ResearcherIdentityExport.Table
+    val all = table(t).where("window = '2001-2004'").collect()
+    def row(id: String) = all.find(_.getAs[String]("researcherId") == id).get
+    // Ann (merged from two mentions): the A01 institution with its institutions name, and the
+    // raw-only B03 string.
+    val annRow = row(ann)
+    assert(
+      annRow.getAs[String]("affiliationInstitutions") ==
+        s"""[{"institutionId":"$institutionId","name":"Test University"}]"""
+    )
+    assert(annRow.getAs[Int]("affiliationInstitutionCount") == 1)
+    assert(annRow.getAs[Int]("affiliationInstitutionsUnnamedCount") == 0)
+    assert(annRow.getAs[String]("affiliationRawStrings") == """["Test Lab, Dept. of Testing"]""")
+    assert(annRow.getAs[Long]("affiliationMentionCount") == 2L)
+    // Cy's only record was rejected by core validation; Bo has none.
+    Seq(cy, boA, boC).foreach { id =>
+      assert(row(id).getAs[String]("affiliationInstitutions") == "[]", id)
+      assert(row(id).getAs[String]("affiliationRawStrings") == "[]", id)
+      assert(row(id).getAs[Long]("affiliationMentionCount") == 0L, id)
+    }
+    val s = summary(firstRun)("researcherIdentity")
+    val a = s("affiliations")
+    assert(a("manifestRecords").num == 3 && a("directoryPresent").bool)
+    assert(a("inputSchemaVersion").str == SchemaVersions.AuthorAffiliation.current)
+    assert(a("counts")("records").num == 2 && a("counts")("recordsLinked").num == 2)
+    assert(a("counts")("recordsMentionUnknown").num == 0)
+    assert(a("counts")("recordsWorkMismatch").num == 0)
+    assert(a("counts")("institutionIdsWithoutInstitutionRecord").num == 0)
+    val w = s("perWindow")("2001-2004")
+    assert(w("withAffiliations").num == 1 && w("withAffiliationInstitutions").num == 1)
+    assert(w("withAffiliationRawStrings").num == 1 && w("withRawStringsOnly").num == 0)
+    val rejects = SparkTestSupport.spark.read
+      .parquet(java.nio.file.Paths.get(firstRun, "_reports", "input-rejects").toString)
+      .where("table = 'author-affiliations'")
+      .collect()
+    assert(rejects.length == 1)
+    assert(rejects.head.getAs[String]("errorCodes").contains("MISSING_FIELD"))
+    // The input digest covers the affiliation files.
+    val files = readJson("_reports/reproduction-manifest.json")("inputs")("files").arr.map(_.str)
+    assert(files.exists(_.startsWith("export/author-affiliations/source=dblp/")))
+  }
+
+  test("job 11: no RESEARCHER node property repeats across mappings, and every column is scalar") {
+    SparkTestSupport.requireSparkRuntime(this)
+    val props = readJson("_reports/load-manifests/neptune.json")("nodeProperties").arr
+      .filter(_("nodeType").str == "RESEARCHER")
+    val tables = props.map(_("table").str).toVector
+    assert(
+      tables == jobs.ServingExport.FlatResearcherTables :+ jobs.ResearcherIdentityExport.Table
+    )
+    // The analytic metric tables (struct provenance, array columns, shared names) are not mapped.
+    assert(tables.intersect(jobs.ExportJob.ResearcherMetricTables).isEmpty)
+    val cols = props.map { p =>
+      assert(p("idColumn").str == "researcherId" && p("partitionColumn").str == "window")
+      p("table").str -> p("columns").arr.map(c => c("name").str -> c("type").str).toVector
+    }.toVector
+    val names = cols.flatMap(_._2.map(_._1)).filterNot(Set("researcherId", "window"))
+    assert(names.distinct.size == names.size, names.diff(names.distinct))
+    cols.foreach { case (t, cs) =>
+      cs.foreach { case (n, ty) =>
+        assert(jobs.ServingExport.ScalarTypes.contains(ty), s"$t.$n $ty")
+        assert(n.matches(jobs.ServingExport.PropertyNamePattern), s"$t.$n")
+        assert(!jobs.ServingExport.ReservedNodePropertyNames.contains(n), s"$t.$n")
+      }
+    }
+    assert(jobs.ServingExport.nodePropertyProblems(cols, "researcherId", "window").isEmpty)
+    // Each flat table's manifest columns are its declared columns (Parquet puts window last).
+    jobs.ServingExport.FlatTables.foreach { t =>
+      val (w, rest) = t.columns.partition(_._1 == "window")
+      assert(cols.toMap.apply(t.table) == rest ++ w, t.table)
+    }
+  }
+
+  test("job 11: flat metric tables copy their source rows and values exactly") {
+    SparkTestSupport.requireSparkRuntime(this)
+    import org.apache.spark.sql.{functions => F}
+    jobs.ServingExport.FlatTables.foreach { t =>
+      val flat = table(t.table)
+      val src = table(t.source)
+      assert(flat.count() == src.count() && flat.count() > 0, t.table)
+      val scalar = t.fields
+        .map(_.name)
+        .filterNot(Set("maximumCoauthorsWorkIds", "maximumCoauthorsWorkIdsTruncated"))
+      val key = Seq(F.col("window"), F.col("researcherId"))
+      val a = src.select((key ++ scalar.map(F.col) :+ F.col("provenance.runId").as("run")): _*)
+      val b = flat.select(
+        (key ++ scalar.map(c => F.col(t.prefix + c).as(c)) :+
+          F.col(t.prefix + "provenanceRunId").as("run")): _*
+      )
+      assert(a.except(b).count() == 0 && b.except(a).count() == 0, t.table)
+    }
+    val s = summary(firstRun)("serving")
+    assert(s("flatTableParity").obj.values.forall(p => p("rows").num == p("sourceRows").num))
+    assert(
+      s("tableSchemas")(jobs.ServingExport.RankingsTable)("schemaVersion").str ==
+        jobs.ServingExport.RankingsSchemaVersion
+    )
+    assert(
+      s("tableSchemas")("coauthor-edge-support")("schemaVersion").str ==
+        jobs.CoauthorGraphJob.SupportSchemaVersion
+    )
+  }
+
+  test("job 11: rankings hold the top-k stored values per metric and window, ties explicit") {
+    SparkTestSupport.requireSparkRuntime(this)
+    val r = table(jobs.ServingExport.RankingsTable).collect().toVector
+    val topK = settings.rankings.topK
+    val groups = r.groupBy(x => (x.getAs[String]("window"), x.getAs[String]("metric")))
+    // Every configured window and every core researcher-level metric has a ranking.
+    settings.windows.map(SparkJobSettings.label).foreach { w =>
+      CollaborationMetric.researcherLevel
+        .foreach(m => assert(groups.contains(w -> m.wire), s"$w ${m.wire}"))
+    }
+    groups.foreach { case (k, rs) =>
+      assert(
+        rs.size <= topK && rs.size == math.min(topK.toLong, rs.head.getAs[Long]("rankedCount")),
+        k
+      )
+      assert(rs.map(_.getAs[Int]("rank")).sorted == (1 to rs.size).toVector, k)
+    }
+    // Each row's value is the stored value of its source table and column, exactly.
+    r.foreach { x =>
+      val src = table(x.getAs[String]("sourceTable"))
+        .where(
+          s"window = '${x.getAs[String]("window")}' and researcherId = '${x.getAs[String]("researcherId")}'"
+        )
+        .head()
+      val col = x.getAs[String]("sourceColumn")
+      val stored = src.getAs[Any](col)
+      val m = CollaborationMetric.fromWire(x.getAs[String]("metric")).get
+      val expected =
+        if (m.integral) MetricValue.ofLong(stored.asInstanceOf[Number].longValue)
+        else MetricValue.ofDouble(stored.asInstanceOf[Double]).toOption.get
+      assert(x.getAs[String]("value") == expected, x)
+      assert(x.getAs[String]("rankingKey") == s"${m.wire}#${x.getAs[String]("window")}")
+    }
+    // The fixture's 2001-2004 publication counts: Ann 2, every other researcher 1 (a cut tie).
+    val pubs = groups("2001-2004" -> "PUBLICATION_COUNT").sortBy(_.getAs[Int]("rank"))
+    assert(
+      pubs.head.getAs[String]("researcherId") == ann && pubs.head.getAs[String]("value") == "2"
+    )
+    assert(
+      pubs(1).getAs[Int]("competitionRank") == 2 && pubs(1).getAs[Boolean]("tieExtendsBeyondTopK")
+    )
+    assert(summary(firstRun)("serving")("rankings")("topK").num == topK)
+  }
+
+  test("job 2: coauthor-edge-support rows carry the supporting work's year and title") {
+    SparkTestSupport.requireSparkRuntime(this)
+    val support = table("coauthor-edge-support")
+    assert(support.where("title is null or year is null").count() == 0)
+    val works = table("works").select("window", "workId", "title", "year")
+    val joined = support.join(works.toDF("window", "workId", "t", "y"), Seq("window", "workId"))
+    assert(joined.count() == support.count())
+    assert(joined.where("t != title or y != year").count() == 0)
+    assert(
+      support.select("supportSchemaVersion").distinct().collect().map(_.getString(0)).toSeq ==
+        Seq(jobs.CoauthorGraphJob.SupportSchemaVersion)
+    )
+  }
+
   test("job 11: DynamoDB item keys are unique over the whole table, across all windows") {
     SparkTestSupport.requireSparkRuntime(this)
     import org.apache.spark.sql.{functions => F}
@@ -906,7 +1166,18 @@ class PipelineSpec extends AnyFunSuite with BeforeAndAfterAll {
     assert(keys("path-queries") == ("queryId" -> "window"))
     assert(keys("path-evidence") == ("hopId" -> "window"))
     assert(keys("researcher-temporal-changes") == ("researcherId" -> "comparisonWindowKey"))
-    items.foreach { i =>
+    assert(keys("cross-community-edges") == ("edgeId" -> "window"))
+    assert(keys("coauthor-edge-support") == ("edgeId" -> "workId"))
+    assert(keys("researcher-metric-rankings") == ("rankingKey" -> "rank"))
+    assert(keys("communities") == ("communityId" -> "window"))
+    assert(keys("components") == ("componentId" -> "window"))
+    jobs.ServingExport.FlatResearcherTables.foreach(t =>
+      assert(keys(t) == ("researcherId" -> "window"), t)
+    )
+    // Researcher metrics are served from the flat tables only.
+    assert(keys.keySet.intersect(jobs.ExportJob.ResearcherMetricTables.toSet).isEmpty)
+    // A table without rows has no Parquet file (the fixture has no cross-community edge).
+    items.filter(_("rows").num > 0).foreach { i =>
       val t = i("table").str
       val (pk, sk) = keys(t)
       val df = table(t)

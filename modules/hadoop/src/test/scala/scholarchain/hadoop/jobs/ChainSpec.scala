@@ -500,6 +500,84 @@ class ChainSpec extends AnyFunSuite with BeforeAndAfterAll {
   }
 
   test(
+    "J09 author-affiliations: core records derived from source-extras, counted, in the manifest"
+  ) {
+    TestSupport.requireHadoopRuntime(this)
+    val r = main(GraphCandidateExportJob.Name)
+    val fs = r.jobRoot.getFileSystem(mainConf)
+    val g = GraphCandidateExportJob.ctr.group
+    val manifest = upickle.default.read[ujson.Value](
+      new String(
+        fs.open(new Path(r.jobRoot, "_reports/export-manifest.json")).readAllBytes(),
+        StandardCharsets.UTF_8
+      )
+    )
+    val entry = manifest("tables").arr.find(_("table").str == "author-affiliations").get
+    assert(entry("path").str == "export/author-affiliations")
+    assert(entry("schemaVersion").str == "author-affiliation-v1" && entry("contract").str == "core")
+    assert(entry("partitionColumn").str == "source" && entry("derivedFrom").str == "source-extras")
+    // OpenAlex W100 Ana (institution + raw string) and Crossref alpha Ana (raw only); W100 is read
+    // twice in J02 but merged there. Bo and the W200 authors have no affiliation.
+    assert(entry("records").num.toLong == 2L)
+    assert(ctrOf(r, g, "EXPORTED_AUTHOR_AFFILIATIONS") == 2L)
+    assert(ctrOf(r, g, "AFFILIATION_RECORDS_DERIVED") == 2L)
+    assert(ctrOf(r, g, "AFFILIATION_RECORDS_REJECTED") == 0L)
+    assert(ctrOf(r, g, "AFFILIATION_MENTIONS_WITHOUT_AFFILIATION") == 4L)
+    assert(ctrOf(r, g, "AFFILIATION_INSTITUTION_IDS_TRUNCATED") == 0L)
+    assert(r.report("counters")(g).obj.contains("AFFILIATION_RAW_AFFILIATIONS_TRUNCATED"))
+    assert(fs.exists(new Path(r.jobRoot, "export/author-affiliations/source=openalex")))
+    assert(fs.exists(new Path(r.jobRoot, "export/author-affiliations/source=crossref")))
+    val affs = lines(mainConf, r, "export/author-affiliations").map(l =>
+      Wire.decode[AuthorAffiliation](l).fold(e => fail(e.mkString("; ")), identity)
+    )
+    val mentionIds = lines(mainConf, r, "export/author-mentions")
+      .map(l => Wire.decode[AuthorMention](l).toOption.get.mentionId)
+      .toSet
+    assert(affs.forall(a => mentionIds.contains(a.mentionId)))
+    assert(affs.forall(_.provenance.runId == TestSupport.runId('5')))
+    val oa = affs.find(_.source == SourceType.OpenAlex).get
+    assert(
+      oa.institutionIds.nonEmpty && oa.rawAffiliations == Vector("Synthetic University, Nowhere")
+    )
+    val cr = affs.find(_.source == SourceType.Crossref).get
+    assert(cr.institutionIds.isEmpty && cr.rawAffiliations == Vector("Synthetic University"))
+    assert(ctrOf(r, g, "REJECTED_RECORDS") == 0L)
+  }
+
+  test(
+    "J09 author-affiliations: an invalid derived record is rejected, counted, and not exported"
+  ) {
+    TestSupport.requireHadoopRuntime(this)
+    val upstream = main(GraphCandidateExportJob.Name).report("inputs")
+    val base = scholarchain.hadoop.sources.SourceNormalizers.openAlex(openAlex(), ctx) match {
+      case scholarchain.hadoop.sources.SourceOutcome.Accepted(b) => b.extras.get
+      case other                                                 => fail(other.toString)
+    }
+    val wrong = MentionId.of(SourceType.OpenAlex, "W999", 1).toOption.get
+    val bad = base.copy(affiliations = base.affiliations.map(_.copy(mentionId = wrong)))
+    val extrasFile = file("in/bad-extras", "part-00000", Seq(upickle.default.write(bad)))
+    val c = conf("out-bad-affiliation")
+    GraphCandidateExportJob.inputTableNames.foreach { t =>
+      c.set(ChainKeys.j09Input(t), upstream(t).arr.map(_.str).mkString(","))
+    }
+    c.set(ChainKeys.j09Input("source-extras"), extrasFile.getParent.toUri.toString)
+    val r = GraphCandidateExportJob.run(c).fold(e => fail(e.mkString("; ")), identity)
+    val g = GraphCandidateExportJob.ctr.group
+    assert(ctrOf(r, g, "AFFILIATION_RECORDS_REJECTED") == 1L, "Ana's entry has a wrong mention ID")
+    assert(ctrOf(r, g, "AFFILIATION_RECORDS_DERIVED") == 0L)
+    assert(ctrOf(r, g, "EXPORTED_AUTHOR_AFFILIATIONS") == 0L)
+    assert(
+      ctrOf(r, g, "EXPORTED_SOURCE_EXTRAS") == 1L,
+      "the extras record itself is still exported"
+    )
+    val rejects = lines(c, r, "rejects/schema=hadoop-stage-reject-v1/table=author_affiliations")
+      .map(upickle.default.read[StageReject](_))
+    assert(rejects.size == 1)
+    assert(rejects.head.reasonCode == StageRejectReason.SchemaFailure)
+    assert(rejects.head.reasons.exists(_.contains("mentionId")))
+  }
+
+  test(
     "determinism: a second full run (new run ID, other reducer counts) is logically equivalent"
   ) {
     TestSupport.requireHadoopRuntime(this)

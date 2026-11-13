@@ -18,6 +18,9 @@ object RecordFixtures {
   val QueryId = "qry-synthetic-1"
   val ExcerptText = "A bounded supporting excerpt."
 
+  /** The stored DISTINCT_COAUTHOR_COUNT that `metricEvidence` cites (and the answer claims). */
+  val MetricCount: Long = 3L
+
   val runId: String = TestSupport.RunIdValue
   val runId2: String = ok(
     RunId.of(
@@ -90,6 +93,8 @@ object RecordFixtures {
         None,
         None,
         None,
+        None,
+        None,
         0.842,
         Some(ExcerptText),
         Some(hash),
@@ -109,7 +114,9 @@ object RecordFixtures {
       None,
       None,
       Some(CollaborationMetric.DistinctCoauthorCount),
+      Some(MetricValue.ofLong(MetricCount)),
       Some(window),
+      None,
       None,
       1.0,
       None,
@@ -132,10 +139,14 @@ object RecordFixtures {
     SchemaVersions.QueryPlan.current,
     QueryId,
     "Which researchers have the most distinct coauthors since 2015?",
+    Vector(QueryIntent.ResearcherRanking),
     Vector(QueryOperation.RankResearchers, QueryOperation.CollaborationMetrics),
     Vector.empty,
     Some(window),
+    Vector.empty,
     Vector("distributed systems"),
+    Vector.empty,
+    Vector.empty,
     Some(CollaborationMetric.DistinctCoauthorCount),
     QueryLimits(100, 30, 6, 50),
     "planner-1"

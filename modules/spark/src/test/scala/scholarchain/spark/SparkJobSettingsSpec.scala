@@ -184,6 +184,89 @@ class SparkJobSettingsSpec extends AnyFunSuite {
     )
   }
 
+  test("the rankings top-k bound is loaded, required, positive, and part of the config digest") {
+    val s = SparkJobSettings.load(file, Map.empty).fold(e => fail(e.mkString("; ")), x => x)
+    assert(s.rankings == RankingSettings(2))
+    assert(s.canonicalText.contains("rankingsTopK=2"))
+    assert(s.canonicalText != s.copy(rankings = RankingSettings(3)).canonicalText)
+    assert(SparkJobSettings.RankingsTopK == "scholarchain.spark.rankings.top-k")
+    assert(SparkJobSettings.requiredKeys.contains(SparkJobSettings.RankingsTopK))
+    val base = ConfigFactory.parseFile(new java.io.File(file))
+    def errorsWith(cfg: com.typesafe.config.Config) =
+      SparkJobSettings
+        .fromSpark(SparkTestSupport.settings.windows, "c", bridge, cfg)
+        .fold(e => e, _ => Vector.empty)
+    assert(
+      errorsWith(base.withoutPath("scholarchain.spark.rankings.top-k"))
+        .exists(_.startsWith(SparkJobSettings.RankingsTopK))
+    )
+    Seq("0", "-1", "\"__UNSET__\"", "\"ten\"").foreach { v =>
+      assert(
+        errorsWith(
+          ConfigFactory
+            .parseString(s"scholarchain.spark.rankings.top-k = $v")
+            .withFallback(base)
+        ).exists(_.startsWith(SparkJobSettings.RankingsTopK)),
+        v
+      )
+    }
+  }
+
+  test("researcher identity export bounds are loaded, required, and positive") {
+    val s = SparkJobSettings.load(file, Map.empty).fold(e => fail(e.mkString("; ")), x => x)
+    assert(s.identityExport == IdentityExportSettings(2, 2, 2, 2))
+    assert(s.canonicalText.contains("identityExportMaxExternalIds=2"))
+    assert(s.canonicalText.contains("identityExportMaxReasonCodes=2"))
+    assert(s.canonicalText.contains("identityExportMaxAffiliationInstitutions=2"))
+    assert(s.canonicalText.contains("identityExportMaxAffiliationRawStrings=2"))
+    Seq(
+      IdentityExportSettings(3, 2, 2, 2),
+      IdentityExportSettings(2, 2, 3, 2),
+      IdentityExportSettings(2, 2, 2, 3)
+    ).foreach(e => assert(s.canonicalText != s.copy(identityExport = e).canonicalText, e))
+    val base = ConfigFactory.parseFile(new java.io.File(file))
+    def errorsWith(cfg: com.typesafe.config.Config) =
+      SparkJobSettings
+        .fromSpark(SparkTestSupport.settings.windows, "c", bridge, cfg)
+        .fold(e => e, _ => Vector.empty)
+    assert(
+      errorsWith(
+        ConfigFactory
+          .parseString("scholarchain.spark.identity-export.max-external-ids = 0")
+          .withFallback(base)
+      ).exists(_.startsWith(SparkJobSettings.IdentityExportMaxExternalIds))
+    )
+    assert(
+      errorsWith(base.withoutPath("scholarchain.spark.identity-export.max-reason-codes"))
+        .exists(_.startsWith(SparkJobSettings.IdentityExportMaxReasonCodes))
+    )
+    assert(
+      errorsWith(
+        ConfigFactory
+          .parseString("scholarchain.spark.identity-export.max-affiliation-institutions = 0")
+          .withFallback(base)
+      ).exists(_.startsWith(SparkJobSettings.IdentityExportMaxAffiliationInstitutions))
+    )
+    assert(
+      errorsWith(base.withoutPath("scholarchain.spark.identity-export.max-affiliation-raw-strings"))
+        .exists(_.startsWith(SparkJobSettings.IdentityExportMaxAffiliationRawStrings))
+    )
+    Seq(
+      SparkJobSettings.IdentityExportMaxExternalIds,
+      SparkJobSettings.IdentityExportMaxReasonCodes,
+      SparkJobSettings.IdentityExportMaxAffiliationInstitutions,
+      SparkJobSettings.IdentityExportMaxAffiliationRawStrings
+    ).foreach(k => assert(SparkJobSettings.requiredKeys.contains(k), k))
+    assert(
+      SparkJobSettings.IdentityExportMaxAffiliationInstitutions ==
+        "scholarchain.spark.identity-export.max-affiliation-institutions"
+    )
+    assert(
+      SparkJobSettings.IdentityExportMaxAffiliationRawStrings ==
+        "scholarchain.spark.identity-export.max-affiliation-raw-strings"
+    )
+  }
+
   test("duplicate windows are rejected") {
     val cfg = ConfigFactory.parseFile(new java.io.File(file))
     val errors = SparkJobSettings

@@ -30,6 +30,7 @@ object IdNamespace {
   val Topic = "topic"
   val DatasetSnapshot = "dataset-snapshot"
   val MatchDecision = "match-decision"
+  val Community = "community"
 
   val all: Vector[String] = Vector(
     Work,
@@ -46,7 +47,8 @@ object IdNamespace {
     Institution,
     Topic,
     DatasetSnapshot,
-    MatchDecision
+    MatchDecision,
+    Community
   )
 
   /** Namespaces whose IDs are readable (`<namespace>:v1:<scheme>:<value>`), not hashed. */
@@ -575,10 +577,38 @@ object GraphEdgeId {
 }
 
 /**
- * Evidence IDs (formula v1): `evidence:v1:` + sha256 of these parts, joined by U+001F as in
- * [[StableId]]. Every field of an [[EvidenceItem]] that can tell two evidence items apart is a
- * part, in record field order; an absent optional value is the empty string, and each list is
- * written as its element count followed by its elements.
+ * Community IDs (formula v1): `community:v1:` + sha256(`community`, `v1`, window start year, window
+ * end year, community label), joined by U+001F as in [[StableId]].
+ *
+ * The community label is the Spark `communityId` column of the `communities`,
+ * `researcher-communities`, and `cross-community-edges` tables (today
+ * `community:<window>:<representative researcher ID>`), used exactly as written: it is not trimmed
+ * or normalized, and core never parses it. A Spark label is never a well-formed stable ID (its
+ * second segment is a window, not `v1`), so a label and a community ID cannot be confused. The
+ * window is a part because a label is only unique within its window.
+ */
+object CommunityId {
+  def of(communityLabel: String, window: TimeWindow): Either[String, String] =
+    if (window == null || !window.isValid) Left("community window is missing or invalid")
+    else
+      StableId
+        .requireText("community label", communityLabel)
+        .flatMap(label =>
+          StableId.derive(
+            IdNamespace.Community,
+            Vector(window.startYear.toString, window.endYear.toString, label)
+          )
+        )
+}
+
+/**
+ * Evidence IDs (formula v1, `evidence-item-v2` part list): `evidence:v1:` + sha256 of these parts,
+ * joined by U+001F as in [[StableId]]. The `v1` in the prefix is the stable-ID format version
+ * shared by every namespace; the part list below is the one for `evidence-item-v2`, which added
+ * `value` and `relatedCommunityId`. `evidence-item-v1` items are not accepted, so no accepted item
+ * carries an ID computed with the older list. Every field of an [[EvidenceItem]] that can tell two
+ * evidence items apart is a part, in record field order; an absent optional value is the empty
+ * string, and each list is written as its element count followed by its elements.
  *
  * {{{
  * "evidence", "v1",
@@ -589,8 +619,10 @@ object GraphEdgeId {
  * chunk ID                             ("" when absent),
  * graph path node count                ("0" when absent), then node 1, ..., node n,
  * metric token                         ("" when absent),
+ * value                                ("" when absent),
  * window start year, window end year   ("", "" when absent),
  * community ID                         ("" when absent),
+ * related community ID                 ("" when absent),
  * text hash                            ("" when absent),
  * provenance source dataset token,
  * provenance source record ID,
@@ -604,41 +636,126 @@ object GraphEdgeId {
  * Not part of the ID: `schemaVersion` and `provenance.schemaVersion` (versioning, not identity),
  * `evidenceId` itself, `score` (a retrieval-time ranking of the same evidence), and `text` (it is
  * bound through `textHash`, which the validator checks against `text`). The empty string is never a
- * legal present value (present optional IDs must be well-formed, present policy versions and
- * community IDs non-blank), and lists carry their count, so the part list is unambiguous.
+ * legal present value (present optional IDs must be well-formed, present values canonical
+ * [[MetricValue]] strings, present policy versions and community labels non-blank), and lists carry
+ * their count, so the part list is unambiguous.
  *
- * Shape rules (checked here and by EvidenceItem's validator): METRIC needs a metric and a window;
- * COMMUNITY needs a community ID and a window; GRAPH_PATH needs a path of at least two well-formed
- * stable IDs whose last node is the target. A metric, a community ID, or a path on any other type
- * is rejected.
+ * Shape rules (checked here and by EvidenceItem's validator; a field not listed for a shape must be
+ * absent):
+ *
+ *   - METRIC: `metric`, `window`, and `value` are set, and `value` is the canonical [[MetricValue]]
+ *     form for the metric's kind. A researcher-level metric targets a researcher ID. A
+ *     community-level metric (`COMMUNITY_SIZE`, `CROSS_COMMUNITY_EDGE_COUNT`) targets a community
+ *     ID and also sets `communityId` to that community's label, with `targetId ==
+ *     CommunityId.of(communityId, window)`.
+ *   - COMMUNITY, researcher target (membership): `communityId` (the label of the researcher's
+ *     community) and `window`.
+ *   - COMMUNITY, community target (neighbor): `communityId` (the target's label, bound as above),
+ *     `relatedCommunityId` (the label of a different community joined to it by at least one
+ *     coauthor edge in the window), and `window`.
+ *   - GRAPH_PATH: `graphPath`, at least two well-formed stable IDs whose last node is the target;
+ *     `window` is optional.
+ *
+ * A metric, a value, a community label, a related community label, or a path on any other type is
+ * rejected.
  */
 object EvidenceId {
+
+  private val RelatedOnlyOnNeighbor =
+    "relatedCommunityId is set only on COMMUNITY evidence that targets a community"
+
+  private def isCommunityTarget(id: String): Boolean =
+    StableId.isWellFormed(id, Vector(IdNamespace.Community))
+
+  private def isResearcherTarget(id: String): Boolean =
+    StableId.isWellFormed(id, IdNamespace.researcherNamespaces)
+
+  private def boundTo(targetId: String, label: String, window: TimeWindow): Option[String] =
+    if (CommunityId.of(label, window) == Right(targetId)) None
+    else Some("targetId must equal CommunityId.of(communityId, window)")
+
+  private def metricShape(
+      targetId: String,
+      metric: CollaborationMetric,
+      value: String,
+      window: TimeWindow,
+      communityId: Option[String],
+      relatedCommunityId: Option[String]
+  ): Option[String] =
+    if (relatedCommunityId.isDefined) Some(RelatedOnlyOnNeighbor)
+    else if (!MetricValue.isCanonicalFor(metric, value))
+      Some(s"value is not the canonical ${MetricValue.kindName(metric)} form for ${metric.wire}")
+    else if (metric.communityLevel) {
+      if (!isCommunityTarget(targetId)) Some(s"${metric.wire} evidence targets a community ID")
+      else
+        communityId match {
+          case None        => Some(s"${metric.wire} evidence needs communityId")
+          case Some(label) => boundTo(targetId, label, window)
+        }
+    } else if (communityId.isDefined)
+      Some("communityId is set on METRIC evidence only for a community-level metric")
+    else if (!isResearcherTarget(targetId)) Some(s"${metric.wire} evidence targets a researcher ID")
+    else None
+
+  private def communityShape(
+      targetId: String,
+      window: TimeWindow,
+      communityId: Option[String],
+      relatedCommunityId: Option[String]
+  ): Option[String] =
+    communityId match {
+      case None => Some("COMMUNITY evidence needs communityId")
+      case Some(label) =>
+        if (isResearcherTarget(targetId)) {
+          if (relatedCommunityId.isDefined) Some(RelatedOnlyOnNeighbor) else None
+        } else if (isCommunityTarget(targetId))
+          relatedCommunityId match {
+            case None =>
+              Some("COMMUNITY evidence that targets a community needs relatedCommunityId")
+            case Some(related) if related == label =>
+              Some("relatedCommunityId must differ from communityId")
+            case Some(_) => boundTo(targetId, label, window)
+          }
+        else Some("COMMUNITY evidence targets a researcher ID or a community ID")
+    }
 
   /** Shape errors for the type-specific inputs, or None when the combination is allowed. */
   def shapeError(
       evidenceType: EvidenceType,
       targetId: String,
       metric: Option[CollaborationMetric],
+      value: Option[String],
       window: Option[TimeWindow],
       communityId: Option[String],
+      relatedCommunityId: Option[String],
       graphPath: Option[Vector[String]]
-  ): Option[String] =
+  ): Option[String] = {
+    val isMetric = evidenceType == EvidenceType.Metric
+    val isCommunity = evidenceType == EvidenceType.Community
     if (evidenceType == null) Some("evidence type is missing")
-    else if (metric == null || window == null || communityId == null || graphPath == null)
+    else if (
+      metric == null || value == null || window == null || communityId == null ||
+      relatedCommunityId == null || graphPath == null
+    )
       Some("an optional evidence input is null")
     else if (window.exists(w => (w eq null) || !w.isValid)) Some("window is invalid")
-    else if ((evidenceType == EvidenceType.Metric) != metric.isDefined)
-      Some("metric is set exactly on METRIC evidence")
-    else if (evidenceType == EvidenceType.Metric && window.isEmpty)
-      Some("METRIC evidence needs a window")
-    else if ((evidenceType == EvidenceType.Community) != communityId.isDefined)
-      Some("communityId is set exactly on COMMUNITY evidence")
-    else if (evidenceType == EvidenceType.Community && window.isEmpty)
-      Some("COMMUNITY evidence needs a window")
-    else if (communityId.exists(c => (c eq null) || c.trim.isEmpty))
-      Some("communityId is empty")
+    else if (metric.exists(_ eq null)) Some("metric is null")
+    else if (value.exists(_ eq null)) Some("value is null")
+    else if (isMetric != metric.isDefined) Some("metric is set exactly on METRIC evidence")
+    else if (isMetric != value.isDefined) Some("value is set exactly on METRIC evidence")
+    else if ((isMetric || isCommunity) && window.isEmpty)
+      Some(s"${evidenceType.wire} evidence needs a window")
+    else if (communityId.exists(c => (c eq null) || c.trim.isEmpty)) Some("communityId is empty")
+    else if (relatedCommunityId.exists(c => (c eq null) || c.trim.isEmpty))
+      Some("relatedCommunityId is empty")
     else if ((evidenceType == EvidenceType.GraphPath) != graphPath.isDefined)
       Some("graphPath is set exactly on GRAPH_PATH evidence")
+    else if (isMetric)
+      metricShape(targetId, metric.get, value.get, window.get, communityId, relatedCommunityId)
+    else if (isCommunity) communityShape(targetId, window.get, communityId, relatedCommunityId)
+    else if (communityId.isDefined)
+      Some("communityId is set only on COMMUNITY and community-level METRIC evidence")
+    else if (relatedCommunityId.isDefined) Some(RelatedOnlyOnNeighbor)
     else
       graphPath.flatMap { p =>
         if (p.size < 2) Some("graphPath needs at least two nodes")
@@ -646,6 +763,7 @@ object EvidenceId {
         else if (p.last != targetId) Some("the last graphPath node must be the target ID")
         else None
       }
+  }
 
   private def optionalId(
       label: String,
@@ -692,8 +810,10 @@ object EvidenceId {
       chunkId: Option[String],
       graphPath: Option[Vector[String]],
       metric: Option[CollaborationMetric],
+      value: Option[String],
       window: Option[TimeWindow],
       communityId: Option[String],
+      relatedCommunityId: Option[String],
       textHash: Option[String],
       provenance: Provenance
   ): Either[String, String] =
@@ -701,7 +821,16 @@ object EvidenceId {
       Left("text hash must be sha256:<64 lowercase hex>")
     else if (!StableId.isWellFormed(targetId)) Left(s"malformed evidence target ID: $targetId")
     else
-      shapeError(evidenceType, targetId, metric, window, communityId, graphPath) match {
+      shapeError(
+        evidenceType,
+        targetId,
+        metric,
+        value,
+        window,
+        communityId,
+        relatedCommunityId,
+        graphPath
+      ) match {
         case Some(reason) => Left(reason)
         case None =>
           val path = graphPath.getOrElse(Vector.empty)
@@ -715,9 +844,11 @@ object EvidenceId {
               Vector(evidenceType.wire, targetId, w, u, c, path.size.toString) ++ path ++
                 Vector(
                   metric.map(_.wire).getOrElse(""),
+                  value.getOrElse(""),
                   window.map(_.startYear.toString).getOrElse(""),
                   window.map(_.endYear.toString).getOrElse(""),
                   communityId.getOrElse(""),
+                  relatedCommunityId.getOrElse(""),
                   textHash.getOrElse("")
                 ) ++ p
             )
@@ -736,8 +867,10 @@ object EvidenceId {
         e.chunkId,
         e.graphPath,
         e.metric,
+        e.value,
         e.window,
         e.communityId,
+        e.relatedCommunityId,
         e.textHash,
         e.provenance
       )

@@ -311,12 +311,16 @@ object StorageKit {
 
   def plan(queryId: String = "q-adv-1", question: String = "Who collaborates with A?"): QueryPlan =
     QueryPlan(
-      "query-plan-v1",
+      SchemaVersions.QueryPlan.current,
       queryId,
       question,
+      Vector(QueryIntent.DirectCoauthors),
       Vector(QueryOperation.ResolveResearchers),
       Vector("A. Researcher"),
       Some(TW),
+      Vector.empty,
+      Vector.empty,
+      Vector.empty,
       Vector.empty,
       None,
       QueryLimits(10, 5, 3, 20),
@@ -341,16 +345,20 @@ object StorageKit {
         None,
         None,
         None,
+        None,
+        None,
         p
       )
     )
     EvidenceItem(
-      "evidence-item-v1",
+      SchemaVersions.EvidenceItem.current,
       id,
       EvidenceType.SourceRecord,
       target,
       None,
       uri,
+      None,
+      None,
       None,
       None,
       None,
@@ -368,7 +376,7 @@ object StorageKit {
       items: Vector[EvidenceItem] = Vector(evidenceItem(r(0)))
   ): EvidenceBundle =
     EvidenceBundle(
-      "evidence-bundle-v1",
+      SchemaVersions.EvidenceBundle.current,
       orThrow(EvidenceBundleId.of(queryId, items.map(_.evidenceId))),
       queryId,
       items,

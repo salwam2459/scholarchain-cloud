@@ -36,13 +36,28 @@ class WireContractSpec extends AnyFunSuite {
   private val Md =
     "match-decision:v1:adb44b0713f0e94aafead90469520d32aae1c6dad88bd7595ea2f5e163ed318f"
   private val Chunk = "chunk:v1:088ab55f86ba338f6cc7c17242471703f938bc60bd59944665f238d5317b3b51"
+  // evidence-item-v2 IDs (Phase 9; the part list gained value and relatedCommunityId).
   private val EvText =
-    "evidence:v1:4020f92b315ebadc4f5e5d2ffa017c66cbb8a23d4f6383c4855b6f3083400873"
+    "evidence:v1:8a4314867c09a1540f4c5c27caf4e378576c7dbe5d9b4db790849890779e8b8e"
   private val EvMetric =
-    "evidence:v1:ef167d8e320c89ffd6e310493c4ed3c83c03a29c2d0c35553882369488c9c7d5"
+    "evidence:v1:9abfe2bf3916a9f8ea477b70fa6946f28b57cccc908e03e62b7e32c0ff396054"
   private val EvSource =
-    "evidence:v1:08cffea8b38ef74070af884f47acce56999df2ecf62751449d1416b3a741e1a5"
+    "evidence:v1:7e37c3fc0cd02610b406e71dad806e6b79383e7f5ab7e901af3a2ad01dd687f5"
+  private val EvCommunitySize =
+    "evidence:v1:ce803596629984f17e763b34e9212d5e66ee8dee835354e4201d53e6b56bf631"
+  private val EvNeighbor =
+    "evidence:v1:b60b6846eb679576a17af19821e0bff4172c6e2b7fb6fe62112f8a4ad170194f"
+  // printf 'community\x1fv1\x1f2015\x1f2026\x1fcommunity-1' | sha256sum
+  private val Community1 =
+    "community:v1:2eb84e8a97b3d692b67487d8a761300119e523b936c66134f979fb002081f519"
   private val Bundle =
+    "evidence-bundle:v1:c84a1c27b693ca8862fd24afeeebe2219e22c175e3f763a0ea9250254e082bdb"
+  // evidence-item-v1 and evidence-bundle-v1 IDs, kept only for the retired v1 wire forms.
+  private val EvMetricV1 =
+    "evidence:v1:ef167d8e320c89ffd6e310493c4ed3c83c03a29c2d0c35553882369488c9c7d5"
+  private val EvTextV1 =
+    "evidence:v1:4020f92b315ebadc4f5e5d2ffa017c66cbb8a23d4f6383c4855b6f3083400873"
+  private val BundleV1 =
     "evidence-bundle:v1:cbde7a10c4e717148a2bb2f20394b7fde3224ed7dfbce75a9cfbc1c21fd0a54b"
   private val TextHash = "sha256:6778ec8c1d707ebe19e49d2dd60c679293691ba6358387044dd1409dce91d0be"
   private val InDigest = "sha256:a40299a37ab73d8bcc5ef0a74cbc1543781934becf82f8498abe4fe8a10734cf"
@@ -168,39 +183,107 @@ class WireContractSpec extends AnyFunSuite {
       """"jointPublicationCount":"1","lastCollaborationYear":"2020","window":"2015-2026"},""" +
       s""""provenance":${derivedProv("storage.neptune-loader")}}"""
 
-  val frozenTextEvidence: String =
-    s"""{"schemaVersion":"evidence-item-v1","evidenceId":"$EvText","evidenceType":"TEXT_CHUNK",""" +
+  /**
+   * The retired evidence-item-v1 and evidence-bundle-v1 wire forms (Phase 3). Kept only to prove
+   * they are rejected: v2 does not accept v1 (a v1 METRIC item has no value, and its evidence ID
+   * was computed with the v1 part list).
+   */
+  val retiredTextEvidenceV1: String =
+    s"""{"schemaVersion":"evidence-item-v1","evidenceId":"$EvTextV1","evidenceType":"TEXT_CHUNK",""" +
       s""""targetId":"$Chunk","workId":"$Work","sourceUri":"urn:scholarchain:synthetic:chunk:1",""" +
       s""""chunkId":"$Chunk","graphPath":null,"metric":null,"window":null,"communityId":null,""" +
       s""""score":0.842,"text":"A bounded supporting excerpt.","textHash":"$TextHash",""" +
       s""""provenance":${prov("rag.semantic-context")}}"""
 
-  val frozenMetricEvidence: String =
-    s"""{"schemaVersion":"evidence-item-v1","evidenceId":"$EvMetric","evidenceType":"METRIC",""" +
+  val retiredMetricEvidenceV1: String =
+    s"""{"schemaVersion":"evidence-item-v1","evidenceId":"$EvMetricV1","evidenceType":"METRIC",""" +
       s""""targetId":"$A","workId":null,"sourceUri":"urn:scholarchain:synthetic:metrics:1",""" +
       """"chunkId":null,"graphPath":null,"metric":"DISTINCT_COAUTHOR_COUNT",""" +
       s""""window":$Window,"communityId":null,"score":1,"text":null,"textHash":null,""" +
       s""""provenance":${derivedProv("rag.collaboration-metrics")}}"""
 
+  val retiredBundleV1: String =
+    s"""{"schemaVersion":"evidence-bundle-v1","bundleId":"$BundleV1",""" +
+      s""""queryId":"qry-synthetic-1","items":[$retiredTextEvidenceV1,$retiredMetricEvidenceV1],""" +
+      s""""truncated":false,"provenance":${derivedProv("rag.evidence-builder")}}"""
+
+  val frozenTextEvidence: String =
+    s"""{"schemaVersion":"evidence-item-v2","evidenceId":"$EvText","evidenceType":"TEXT_CHUNK",""" +
+      s""""targetId":"$Chunk","workId":"$Work","sourceUri":"urn:scholarchain:synthetic:chunk:1",""" +
+      s""""chunkId":"$Chunk","graphPath":null,"metric":null,"value":null,"window":null,""" +
+      """"communityId":null,"relatedCommunityId":null,"score":0.842,""" +
+      s""""text":"A bounded supporting excerpt.","textHash":"$TextHash",""" +
+      s""""provenance":${prov("rag.semantic-context")}}"""
+
+  val frozenMetricEvidence: String =
+    s"""{"schemaVersion":"evidence-item-v2","evidenceId":"$EvMetric","evidenceType":"METRIC",""" +
+      s""""targetId":"$A","workId":null,"sourceUri":"urn:scholarchain:synthetic:metrics:1",""" +
+      """"chunkId":null,"graphPath":null,"metric":"DISTINCT_COAUTHOR_COUNT","value":"3",""" +
+      s""""window":$Window,"communityId":null,"relatedCommunityId":null,"score":1,""" +
+      s""""text":null,"textHash":null,"provenance":${derivedProv("rag.collaboration-metrics")}}"""
+
+  val frozenCommunitySizeEvidence: String =
+    s"""{"schemaVersion":"evidence-item-v2","evidenceId":"$EvCommunitySize",""" +
+      s""""evidenceType":"METRIC","targetId":"$Community1","workId":null,""" +
+      """"sourceUri":"urn:scholarchain:synthetic:communities:1","chunkId":null,"graphPath":null,""" +
+      s""""metric":"COMMUNITY_SIZE","value":"2","window":$Window,"communityId":"community-1",""" +
+      """"relatedCommunityId":null,"score":1,"text":null,"textHash":null,""" +
+      s""""provenance":${derivedProv("rag.community-analyst")}}"""
+
+  val frozenNeighborEvidence: String =
+    s"""{"schemaVersion":"evidence-item-v2","evidenceId":"$EvNeighbor",""" +
+      s""""evidenceType":"COMMUNITY","targetId":"$Community1","workId":null,""" +
+      """"sourceUri":"urn:scholarchain:synthetic:cross-community-edges:1","chunkId":null,""" +
+      s""""graphPath":null,"metric":null,"value":null,"window":$Window,""" +
+      """"communityId":"community-1","relatedCommunityId":"community-2","score":1,""" +
+      s""""text":null,"textHash":null,"provenance":${derivedProv("rag.community-analyst")}}"""
+
   val frozenSourceEvidence: String =
-    s"""{"schemaVersion":"evidence-item-v1","evidenceId":"$EvSource",""" +
+    s"""{"schemaVersion":"evidence-item-v2","evidenceId":"$EvSource",""" +
       s""""evidenceType":"SOURCE_RECORD","targetId":"$Work","workId":"$Work",""" +
       """"sourceUri":"urn:scholarchain:synthetic:dblp:1","chunkId":null,"graphPath":null,""" +
-      """"metric":null,"window":null,"communityId":null,"score":1,"text":null,""" +
+      """"metric":null,"value":null,"window":null,"communityId":null,""" +
+      """"relatedCommunityId":null,"score":1,"text":null,""" +
       s""""textHash":null,"provenance":${prov("rag.source-records")}}"""
 
   val frozenBundle: String =
-    s"""{"schemaVersion":"evidence-bundle-v1","bundleId":"$Bundle","queryId":"qry-synthetic-1",""" +
+    s"""{"schemaVersion":"evidence-bundle-v2","bundleId":"$Bundle","queryId":"qry-synthetic-1",""" +
       s""""items":[$frozenTextEvidence,$frozenMetricEvidence],"truncated":false,""" +
       s""""provenance":${derivedProv("rag.evidence-builder")}}"""
 
-  val frozenQueryPlan: String =
+  /**
+   * The retired query-plan-v1 wire form (Phase 3). Kept only to prove it is rejected: v2 does not
+   * accept v1 (no runtime wrote v1 plans, and v1 has no intents).
+   */
+  val retiredQueryPlanV1: String =
     """{"schemaVersion":"query-plan-v1","queryId":"qry-synthetic-1",""" +
       """"question":"Which researchers have the most distinct coauthors since 2015?",""" +
       """"operations":["RANK_RESEARCHERS","COLLABORATION_METRICS"],"researcherNames":[],""" +
       s""""window":$Window,"topics":["distributed systems"],""" +
       """"rankingMetric":"DISTINCT_COAUTHOR_COUNT","limits":{"graphLimit":100,""" +
       """"vectorLimit":30,"maxPathDepth":6,"maxEvidenceItems":50},"plannerVersion":"planner-1"}"""
+
+  val frozenQueryPlan: String =
+    """{"schemaVersion":"query-plan-v2","queryId":"qry-synthetic-1",""" +
+      """"question":"Which researchers have the most distinct coauthors since 2015?",""" +
+      """"intents":["RESEARCHER_RANKING","TOPIC_FILTER"],""" +
+      """"operations":["RANK_RESEARCHERS","COLLABORATION_METRICS"],"researcherNames":[],""" +
+      s""""window":$Window,"comparisonWindows":[],"topics":["distributed systems"],""" +
+      """"venues":[],"institutions":[],""" +
+      """"rankingMetric":"DISTINCT_COAUTHOR_COUNT","limits":{"graphLimit":100,""" +
+      """"vectorLimit":30,"maxPathDepth":6,"maxEvidenceItems":50},"plannerVersion":"planner-1"}"""
+
+  val frozenTemporalQueryPlan: String =
+    """{"schemaVersion":"query-plan-v2","queryId":"qry-synthetic-2",""" +
+      """"question":"How did Example Researcher's collaborations at Example University change?",""" +
+      """"intents":["TEMPORAL_COMPARISON","INSTITUTION_FILTER"],""" +
+      """"operations":["RESOLVE_RESEARCHERS","COLLABORATION_METRICS","TEMPORAL_TREND"],""" +
+      """"researcherNames":["Example Researcher"],"window":null,""" +
+      """"comparisonWindows":[{"startYear":2010,"endYear":2014},""" +
+      """{"startYear":2015,"endYear":2026}],"topics":[],"venues":["Example Conference"],""" +
+      """"institutions":["Example University"],"rankingMetric":"DISTINCT_COAUTHOR_COUNT",""" +
+      """"limits":{"graphLimit":100,"vectorLimit":30,"maxPathDepth":6,"maxEvidenceItems":50},""" +
+      """"plannerVersion":"planner-2"}"""
 
   val frozenClaim: String =
     """{"schemaVersion":"answer-claim-v1","claimId":"claim-1",""" +
@@ -301,6 +384,92 @@ class WireContractSpec extends AnyFunSuite {
       """"lastModified":"2026-10-01T00:00:00Z","retrievedAtUtc":null,""" +
       s""""provenance":$orcidProv}"""
 
+  // printf 'mention\x1fv1\x1fCROSSREF\x1f10.0000/synthetic.work.1\x1f2' | sha256sum (Phase 9)
+  private val MCr2 = "mention:v1:352bd622fdde4a6e29da46605aaa17f192e4e79e85bfd6c500f9a0509929a78e"
+
+  private def affiliationProv(dataset: String, recordId: String): String =
+    s"""{"schemaVersion":"provenance-v1","sourceDataset":"$dataset",""" +
+      s""""sourceRecordId":"$recordId","snapshot":"2026-10-31","runId":"$Run",""" +
+      """"producer":"hadoop.j02-source-normalize","policyVersion":"source-normalization-1",""" +
+      """"derivedFrom":[]}"""
+
+  val frozenOpenAlexAffiliation: String =
+    s"""{"schemaVersion":"author-affiliation-v1","mentionId":"$MOa","workId":"$OaWork",""" +
+      """"source":"OPENALEX","sourceRecordId":"W0000000001","position":1,""" +
+      s""""institutionIds":["$Inst"],"rawAffiliations":["Synthetic Institute, Example City"],""" +
+      s""""provenance":${affiliationProv("OPENALEX", "W0000000001")}}"""
+
+  val frozenCrossrefAffiliation: String =
+    s"""{"schemaVersion":"author-affiliation-v1","mentionId":"$MCr2","workId":"$Work",""" +
+      """"source":"CROSSREF","sourceRecordId":"10.0000/synthetic.work.1","position":2,""" +
+      """"institutionIds":[],"rawAffiliations":["Example Lab","Synthetic University"],""" +
+      s""""provenance":${affiliationProv("CROSSREF", "10.0000/synthetic.work.1")}}"""
+
+  // ---- Phase 9 query audit (query-audit-v1)
+
+  // printf '%s' 'The researcher has 3 distinct coauthors in the 2015 to 2026 window.' | sha256sum
+  private val ClaimTextHash =
+    "sha256:d431f1dcec30d2cde34973c85142bda6cab234e69b02bd2e43992610d664fe18"
+  // printf '%s' 'synthetic synthesis template 1' | sha256sum
+  private val TemplateHash =
+    "sha256:1c0ac42893f6525fe4cc41553850bec3b97f9a09a71233130f3fa62b59480041"
+  // printf '%s' 'synthetic answer 1' | sha256sum
+  private val AnswerHash =
+    "sha256:828eac4e919f0f4164a02c18147edd419e61ec616cd82c1b4a7c4b1cdb7cdaca"
+
+  private def auditProv(queryId: String, derivedFrom: String): String =
+    """{"schemaVersion":"provenance-v1","sourceDataset":"SCHOLARCHAIN",""" +
+      s""""sourceRecordId":"$queryId","snapshot":"2026-10-31","runId":"$Run",""" +
+      """"producer":"rag.query-audit","policyVersion":"query-audit-stage-1",""" +
+      s""""derivedFrom":[$derivedFrom]}"""
+
+  private val answeredAuditProv: String = auditProv("qry-synthetic-1", "\"" + Bundle + "\"")
+
+  val frozenAuditPlan: String =
+    """{"schemaVersion":"query-plan-v2","queryId":"qry-synthetic-1",""" +
+      """"question":"Which researchers have the most distinct coauthors since 2015?",""" +
+      """"intents":["RESEARCHER_RANKING","TOPIC_FILTER"],""" +
+      """"operations":["RANK_RESEARCHERS","COLLABORATION_METRICS"],""" +
+      """"researcherNames":["Ada Example","Bo Sample"],""" +
+      s""""window":$Window,"comparisonWindows":[],"topics":["distributed systems"],""" +
+      """"venues":[],"institutions":[],""" +
+      """"rankingMetric":"DISTINCT_COAUTHOR_COUNT","limits":{"graphLimit":100,""" +
+      """"vectorLimit":30,"maxPathDepth":6,"maxEvidenceItems":50},"plannerVersion":"planner-1"}"""
+
+  val frozenQueryAudit: String =
+    """{"schemaVersion":"query-audit-v1","sessionId":"session-synthetic-1",""" +
+      s""""queryId":"qry-synthetic-1","plan":$frozenAuditPlan,"plannerRefusal":[],""" +
+      s""""resolutions":[{"status":"RESOLVED","researcherId":"$A","candidateIds":["$A"],""" +
+      """"reasons":["RESOLVER_UNIQUE_CANDIDATE"]},{"status":"AMBIGUOUS","researcherId":null,""" +
+      s""""candidateIds":["$A","$B"],"reasons":["RESOLVER_MULTIPLE_CANDIDATES"]}],""" +
+      s""""resolvedResearcherIds":["$A"],"evidenceBundleId":"$Bundle",""" +
+      s""""evidenceIds":["$EvText","$EvMetric"],"citedEvidenceIds":["$EvMetric"],""" +
+      s""""metricVersions":["metrics-1"],"graphRunIds":["$Run"],"semanticRunIds":["$Run"],""" +
+      s""""promptVersions":["synthesis-prompt-1"],"promptTemplateHashes":["$TemplateHash"],""" +
+      """"modelVersions":["model-placeholder"],"stageVersions":["query-planner-1",""" +
+      """"researcher-resolution-1","claim-verification-1"],"tokens":[{"stage":"query-planner",""" +
+      """"attempts":0,"estimatedPromptTokens":0,"reportedInputTokens":null,""" +
+      """"reportedOutputTokens":null},{"stage":"answer-synthesis","attempts":1,""" +
+      """"estimatedPromptTokens":1200,"reportedInputTokens":1180,"reportedOutputTokens":240}],""" +
+      """"latencyMillis":650,"stageLatencyMillis":[{"stage":"query-planner","millis":3},""" +
+      """{"stage":"answer-synthesis","millis":410}],"overallStatus":"VERIFIED",""" +
+      """"claims":[{"claimId":"claim-1","status":"VERIFIED","codes":["OK"],""" +
+      s""""textSha256":"$ClaimTextHash"}],"abstained":false,"abstentionReasons":[],""" +
+      s""""answerSha256":"$AnswerHash","provenance":$answeredAuditProv}"""
+
+  val frozenRefusedQueryAudit: String =
+    """{"schemaVersion":"query-audit-v1","sessionId":"session-synthetic-1",""" +
+      """"queryId":"qry-synthetic-3","plan":null,"plannerRefusal":["PLAN_NOT_ALLOWLISTED"],""" +
+      """"resolutions":[],"resolvedResearcherIds":[],"evidenceBundleId":null,"evidenceIds":[],""" +
+      """"citedEvidenceIds":[],"metricVersions":[],"graphRunIds":[],"semanticRunIds":[],""" +
+      """"promptVersions":[],"promptTemplateHashes":[],"modelVersions":[],""" +
+      """"stageVersions":["query-planner-1"],"tokens":[{"stage":"query-planner","attempts":2,""" +
+      """"estimatedPromptTokens":900,"reportedInputTokens":880,"reportedOutputTokens":null}],""" +
+      """"latencyMillis":120,"stageLatencyMillis":[{"stage":"query-planner","millis":118}],""" +
+      """"overallStatus":null,"claims":[],"abstained":true,""" +
+      """"abstentionReasons":["PLAN_REFUSED","PLAN_NOT_ALLOWLISTED"],"answerSha256":null,""" +
+      s""""provenance":${auditProv("qry-synthetic-3", "")}}"""
+
   /** Record types that have at least one frozen example. */
   private val covered = mutable.LinkedHashSet.empty[String]
 
@@ -341,8 +510,65 @@ class WireContractSpec extends AnyFunSuite {
   frozen("EvidenceItem", "TEXT_CHUNK", Fixtures.textEvidence, frozenTextEvidence)
   frozen("EvidenceItem", "METRIC", Fixtures.metricEvidence, frozenMetricEvidence)
   frozen("EvidenceItem", "SOURCE_RECORD", Fixtures.dblpSourceEvidence, frozenSourceEvidence)
+  frozen(
+    "EvidenceItem",
+    "METRIC COMMUNITY_SIZE, community target",
+    Fixtures.communitySizeEvidence,
+    frozenCommunitySizeEvidence
+  )
+  frozen(
+    "EvidenceItem",
+    "COMMUNITY neighbor, community target",
+    Fixtures.neighborCommunityEvidence,
+    frozenNeighborEvidence
+  )
   frozen("EvidenceBundle", "two items", Fixtures.bundle, frozenBundle)
+
+  test("the frozen Phase 9 community ID matches the fixture") {
+    assert(Fixtures.communityId1 == Community1)
+  }
+
+  test("EvidenceItem and EvidenceBundle: the retired v1 wire forms are rejected") {
+    def codes[A: ReadWriter: Validator](json: String) =
+      Wire.decode[A](json).left.toOption.map(_.map(_.code))
+    // v1 lacks value and relatedCommunityId: absent keys are decode failures.
+    assert(
+      codes[EvidenceItem](retiredMetricEvidenceV1) == Some(Vector(ValidationCode.DecodeFailure))
+    )
+    assert(codes[EvidenceItem](retiredTextEvidenceV1) == Some(Vector(ValidationCode.DecodeFailure)))
+    assert(codes[EvidenceBundle](retiredBundleV1) == Some(Vector(ValidationCode.DecodeFailure)))
+    // A v2-shaped item or bundle labelled v1 is an unsupported version.
+    val item = ujson.read(frozenSourceEvidence)
+    item("schemaVersion") = "evidence-item-v1"
+    assert(
+      codes[EvidenceItem](ujson.write(item)) ==
+        Some(Vector(ValidationCode.UnsupportedSchemaVersion))
+    )
+    val bundle = ujson.read(frozenBundle)
+    bundle("schemaVersion") = "evidence-bundle-v1"
+    assert(
+      codes[EvidenceBundle](ujson.write(bundle)) ==
+        Some(Vector(ValidationCode.UnsupportedSchemaVersion))
+    )
+  }
   frozen("QueryPlan", "ranking", Fixtures.queryPlan, frozenQueryPlan)
+  frozen(
+    "QueryPlan",
+    "temporal comparison with venue and institution",
+    Fixtures.temporalQueryPlan,
+    frozenTemporalQueryPlan
+  )
+
+  test("QueryPlan: the retired query-plan-v1 wire form is rejected") {
+    val codes = Wire.decode[QueryPlan](retiredQueryPlanV1).left.toOption.map(_.map(_.code))
+    assert(codes == Some(Vector(ValidationCode.DecodeFailure)), "v1 lacks the v2 fields")
+    val withV2Fields = ujson.read(frozenQueryPlan)
+    withV2Fields("schemaVersion") = "query-plan-v1"
+    assert(
+      Wire.decode[QueryPlan](ujson.write(withV2Fields)).left.toOption.map(_.map(_.code)) ==
+        Some(Vector(ValidationCode.UnsupportedSchemaVersion))
+    )
+  }
   frozen("AnswerClaim", "verified", Fixtures.claim, frozenClaim)
   frozen("AnswerResponse", "one claim", Fixtures.answer, frozenAnswer)
   frozen("RunManifest", "first attempt", Fixtures.runManifest, frozenRunManifest)
@@ -391,6 +617,35 @@ class WireContractSpec extends AnyFunSuite {
     SparkManifestFixtures.reproductionManifest,
     SparkManifestFixtures.compact(SparkManifestFixtures.ReproductionFile)
   )
+
+  // Phase 9 affiliations.
+  frozen(
+    "AuthorAffiliation",
+    "OpenAlex, identified institution",
+    Fixtures.openAlexAffiliation,
+    frozenOpenAlexAffiliation
+  )
+  frozen(
+    "AuthorAffiliation",
+    "Crossref, raw names only",
+    Fixtures.crossrefAffiliation,
+    frozenCrossrefAffiliation
+  )
+
+  // Phase 9 query audit.
+  frozen("QueryAudit", "answered, two names", Fixtures.queryAudit, frozenQueryAudit)
+  frozen("QueryAudit", "planner refused", Fixtures.refusedQueryAudit, frozenRefusedQueryAudit)
+
+  test("the frozen query-audit hashes match the fixture hashes") {
+    assert(Fixtures.queryAudit.claims.map(_.textSha256) == Vector(ClaimTextHash))
+    assert(Fixtures.queryAudit.promptTemplateHashes == Vector(TemplateHash))
+    assert(Fixtures.queryAudit.answerSha256 == Some(AnswerHash))
+    assert(Fixtures.queryAudit.evidenceBundleId == Some(Bundle))
+  }
+
+  test("the frozen Phase 9 affiliation mention ID matches the fixture") {
+    assert(Fixtures.crossrefAffiliation.mentionId == MCr2)
+  }
 
   test("the frozen Phase 5 IDs match the fixture IDs") {
     assert(Fixtures.openAlexMentionId == MOa)

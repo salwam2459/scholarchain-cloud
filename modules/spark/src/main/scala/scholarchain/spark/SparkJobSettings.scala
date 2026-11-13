@@ -43,7 +43,11 @@ final case class SparkJobSettings(
     kcoreMaxIterations: Int,
     paths: PathSettings,
     temporal: TemporalSettings,
-    semantic: SemanticSettings
+    semantic: SemanticSettings,
+    // Unset (all 0) only for settings built in code; the loader always sets it from the file.
+    identityExport: IdentityExportSettings = IdentityExportSettings.Unset,
+    // Unset (0) only for settings built in code; the loader always sets it from the file.
+    rankings: RankingSettings = RankingSettings.Unset
 ) {
 
   /** The identity policy version recorded on every researcher identity ID. */
@@ -81,7 +85,12 @@ final case class SparkJobSettings(
       s"semanticMaxCoauthorsPerProfile=${semantic.maxCoauthorsPerProfile}",
       s"semanticMaxMembersPerCommunity=${semantic.maxMembersPerCommunity}",
       s"semanticMinCommunitySize=${semantic.minCommunitySize}",
-      s"semanticMaxWorkSummaries=${semantic.maxWorkSummaries}"
+      s"semanticMaxWorkSummaries=${semantic.maxWorkSummaries}",
+      s"identityExportMaxExternalIds=${identityExport.maxExternalIds}",
+      s"identityExportMaxReasonCodes=${identityExport.maxReasonCodes}",
+      s"identityExportMaxAffiliationInstitutions=${identityExport.maxAffiliationInstitutions}",
+      s"identityExportMaxAffiliationRawStrings=${identityExport.maxAffiliationRawStrings}",
+      s"rankingsTopK=${rankings.topK}"
     ).mkString("\n")
 }
 
@@ -131,6 +140,47 @@ final case class SemanticSettings(
     maxWorkSummaries: Int
 )
 
+/**
+ * Bounds of the `researcher-identity` table (see
+ * [[scholarchain.spark.jobs.ResearcherIdentityExport]]): the most external IDs, reason codes,
+ * affiliation institutions, and raw affiliation strings kept in one researcher's encoded list
+ * properties. A longer list keeps its first `max` entries in the documented sort order, and the row
+ * records the full count and a truncation flag, so a truncation is never silent.
+ */
+final case class IdentityExportSettings(
+    maxExternalIds: Int,
+    maxReasonCodes: Int,
+    maxAffiliationInstitutions: Int,
+    maxAffiliationRawStrings: Int
+)
+
+object IdentityExportSettings {
+
+  /**
+   * Not configured: every bound 0. Only settings built directly in code (not loaded) can carry it;
+   * [[SparkJobSettings.load]] always reads every required key, and building the identity table with
+   * these bounds fails (bounds must be >= 1). It is not a default bound.
+   */
+  val Unset: IdentityExportSettings = IdentityExportSettings(0, 0, 0, 0)
+}
+
+/**
+ * Bound of the `researcher-metric-rankings` table (see
+ * [[scholarchain.spark.jobs.ServingExport.rankings]]): the number of ranked rows kept per
+ * (researcher-level metric, window). Ties at the cut are marked on the rows, never hidden.
+ */
+final case class RankingSettings(topK: Int)
+
+object RankingSettings {
+
+  /**
+   * Not configured (0). Only settings built directly in code can carry it;
+   * [[SparkJobSettings.load]] always reads the required key, and building the rankings with it
+   * fails (topK must be >= 1).
+   */
+  val Unset: RankingSettings = RankingSettings(0)
+}
+
 object SparkJobSettings {
 
   /** Version of the rule that turns ACCEPTED mention links into researcher identities. */
@@ -162,6 +212,13 @@ object SparkJobSettings {
   val SemanticMaxMembers: String = Prefix + "semantic.max-members-per-community"
   val SemanticMinCommunitySize: String = Prefix + "semantic.min-community-size"
   val SemanticMaxWorkSummaries: String = Prefix + "semantic.max-work-summaries"
+  val IdentityExportMaxExternalIds: String = Prefix + "identity-export.max-external-ids"
+  val IdentityExportMaxReasonCodes: String = Prefix + "identity-export.max-reason-codes"
+  val IdentityExportMaxAffiliationInstitutions: String =
+    Prefix + "identity-export.max-affiliation-institutions"
+  val IdentityExportMaxAffiliationRawStrings: String =
+    Prefix + "identity-export.max-affiliation-raw-strings"
+  val RankingsTopK: String = Prefix + "rankings.top-k"
 
   /** The only `graph.bridge.measure` value job 7 accepts: the two measures it computes. */
   val SupportedBridgeMeasure = "cross-community-degree+participation-coefficient"
@@ -190,7 +247,12 @@ object SparkJobSettings {
     SemanticMaxCoauthors,
     SemanticMaxMembers,
     SemanticMinCommunitySize,
-    SemanticMaxWorkSummaries
+    SemanticMaxWorkSummaries,
+    IdentityExportMaxExternalIds,
+    IdentityExportMaxReasonCodes,
+    IdentityExportMaxAffiliationInstitutions,
+    IdentityExportMaxAffiliationRawStrings,
+    RankingsTopK
   )
 
   /** `YYYY-YYYY`, the window label used in output paths and rows. */
@@ -330,7 +392,14 @@ object SparkJobSettings {
         maxMembersPerCommunity = positive(SemanticMaxMembers),
         minCommunitySize = positive(SemanticMinCommunitySize),
         maxWorkSummaries = positive(SemanticMaxWorkSummaries)
-      )
+      ),
+      identityExport = IdentityExportSettings(
+        maxExternalIds = positive(IdentityExportMaxExternalIds),
+        maxReasonCodes = positive(IdentityExportMaxReasonCodes),
+        maxAffiliationInstitutions = positive(IdentityExportMaxAffiliationInstitutions),
+        maxAffiliationRawStrings = positive(IdentityExportMaxAffiliationRawStrings)
+      ),
+      rankings = RankingSettings(topK = positive(RankingsTopK))
     )
     val found = errors.result()
     if (found.isEmpty) Right(s) else Left(found)

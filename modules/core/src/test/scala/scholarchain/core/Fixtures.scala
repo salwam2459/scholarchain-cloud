@@ -362,6 +362,45 @@ object Fixtures {
     )
   )
 
+  // ---- Phase 9 affiliations
+
+  val affiliationProvenance: Provenance = Provenance(
+    SchemaVersions.Provenance.current,
+    SourceType.OpenAlex,
+    OpenAlexWorkKey,
+    Snapshot,
+    runId,
+    "hadoop.j02-source-normalize",
+    Some("source-normalization-1"),
+    Vector.empty
+  )
+
+  /** OpenAlex slot 1: one identified institution and its raw affiliation string. */
+  val openAlexAffiliation: AuthorAffiliation = AuthorAffiliation(
+    SchemaVersions.AuthorAffiliation.current,
+    openAlexMentionId,
+    openAlexWorkId,
+    SourceType.OpenAlex,
+    OpenAlexWorkKey,
+    1,
+    Vector(institution.institutionId),
+    Vector("Synthetic Institute, Example City"),
+    affiliationProvenance
+  )
+
+  /** Crossref slot 2 of the DOI work: raw names only (Crossref identifies no institutions). */
+  val crossrefAffiliation: AuthorAffiliation = AuthorAffiliation(
+    SchemaVersions.AuthorAffiliation.current,
+    ok(MentionId.of(SourceType.Crossref, DoiValue, 2)),
+    workId,
+    SourceType.Crossref,
+    DoiValue,
+    2,
+    Vector.empty,
+    Vector("Example Lab", "Synthetic University"),
+    affiliationProvenance.copy(sourceDataset = SourceType.Crossref, sourceRecordId = DoiValue)
+  )
+
   val coauthorEdge: CoauthorEdge = CoauthorEdge(
     SchemaVersions.CoauthorEdge.current,
     coauthorEdgeId,
@@ -441,6 +480,8 @@ object Fixtures {
       None,
       None,
       None,
+      None,
+      None,
       0.842,
       Some(ExcerptText),
       Some(textHash),
@@ -459,7 +500,9 @@ object Fixtures {
       None,
       None,
       Some(CollaborationMetric.DistinctCoauthorCount),
+      Some(MetricValue.ofLong(metrics.distinctCoauthorCount)),
       Some(window),
+      None,
       None,
       1.0,
       None,
@@ -481,13 +524,39 @@ object Fixtures {
     SchemaVersions.QueryPlan.current,
     QueryId,
     "Which researchers have the most distinct coauthors since 2015?",
+    Vector(QueryIntent.ResearcherRanking, QueryIntent.TopicFilter),
     Vector(QueryOperation.RankResearchers, QueryOperation.CollaborationMetrics),
     Vector.empty,
     Some(window),
+    Vector.empty,
     Vector("distributed systems"),
+    Vector.empty,
+    Vector.empty,
     Some(CollaborationMetric.DistinctCoauthorCount),
     QueryLimits(100, 30, 6, 50),
     "planner-1"
+  )
+
+  /** A v2 plan that uses every new field: a temporal comparison at one venue and institution. */
+  val temporalQueryPlan: QueryPlan = QueryPlan(
+    SchemaVersions.QueryPlan.current,
+    "qry-synthetic-2",
+    "How did Example Researcher's collaborations at Example University change?",
+    Vector(QueryIntent.TemporalComparison, QueryIntent.InstitutionFilter),
+    Vector(
+      QueryOperation.ResolveResearchers,
+      QueryOperation.CollaborationMetrics,
+      QueryOperation.TemporalTrend
+    ),
+    Vector("Example Researcher"),
+    None,
+    Vector(TimeWindow(2010, 2014), TimeWindow(2015, 2026)),
+    Vector.empty,
+    Vector("Example Conference"),
+    Vector("Example University"),
+    Some(CollaborationMetric.DistinctCoauthorCount),
+    QueryLimits(100, 30, 6, 50),
+    "planner-2"
   )
 
   val claim: AnswerClaim = AnswerClaim(
@@ -537,6 +606,7 @@ object Fixtures {
       evidenceType = EvidenceType.Community,
       sourceUri = "urn:scholarchain:synthetic:community:1",
       metric = None,
+      value = None,
       communityId = Some("community-1")
     )
   )
@@ -548,7 +618,56 @@ object Fixtures {
       sourceUri = "urn:scholarchain:synthetic:path:1",
       graphPath = Some(Vector(researcherA, researcherB)),
       metric = None,
+      value = None,
       window = None
+    )
+  )
+
+  // Phase 9 community-level evidence (evidence-item-v2). The labels are synthetic stand-ins for
+  // the Spark `communityId` column.
+  val CommunityLabel1 = "community-1"
+  val CommunityLabel2 = "community-2"
+  val communityId1: String = ok(CommunityId.of(CommunityLabel1, window))
+
+  /** COMMUNITY_SIZE of community-1 in the window, targeting the community ID. */
+  val communitySizeEvidence: EvidenceItem = withEvidenceId(
+    EvidenceItem(
+      SchemaVersions.EvidenceItem.current,
+      "",
+      EvidenceType.Metric,
+      communityId1,
+      None,
+      "urn:scholarchain:synthetic:communities:1",
+      None,
+      None,
+      Some(CollaborationMetric.CommunitySize),
+      Some(MetricValue.ofLong(2L)),
+      Some(window),
+      Some(CommunityLabel1),
+      None,
+      1.0,
+      None,
+      None,
+      derivedProvenance.copy(producer = "rag.community-analyst")
+    )
+  )
+
+  /** community-1 neighbors community-2 in the window (COMMUNITY evidence, community target). */
+  val neighborCommunityEvidence: EvidenceItem = withEvidenceId(
+    communitySizeEvidence.copy(
+      evidenceType = EvidenceType.Community,
+      sourceUri = "urn:scholarchain:synthetic:cross-community-edges:1",
+      metric = None,
+      value = None,
+      relatedCommunityId = Some(CommunityLabel2)
+    )
+  )
+
+  /** WEIGHTED_DEGREE of researcher A (a Double metric) with the exact value of 1.5. */
+  val weightedDegreeEvidence: EvidenceItem = withEvidenceId(
+    metricEvidence.copy(
+      metric = Some(CollaborationMetric.WeightedDegree),
+      value = Some(ok(MetricValue.ofDouble(1.5)))
     )
   )
 
@@ -561,6 +680,8 @@ object Fixtures {
       workId,
       Some(workId),
       "urn:scholarchain:synthetic:dblp:1",
+      None,
+      None,
       None,
       None,
       None,
@@ -582,5 +703,108 @@ object Fixtures {
         sourceRecordId = "W0000000001"
       )
     )
+  )
+
+  // ---- Phase 9 query audit (query-audit-v1)
+
+  val AuditSessionId = "session-synthetic-1"
+  val RefusedQueryId = "qry-synthetic-3"
+
+  /** The ranking plan with two requested names, so the audit carries both resolution shapes. */
+  val auditPlan: QueryPlan = queryPlan.copy(researcherNames = Vector("Ada Example", "Bo Sample"))
+
+  val resolvedName: NameResolutionAudit = NameResolutionAudit(
+    NameResolutionStatus.Resolved,
+    Some(researcherA),
+    Vector(researcherA),
+    Vector("RESOLVER_UNIQUE_CANDIDATE")
+  )
+
+  val ambiguousName: NameResolutionAudit = NameResolutionAudit(
+    NameResolutionStatus.Ambiguous,
+    None,
+    Vector(researcherA, researcherB),
+    Vector("RESOLVER_MULTIPLE_CANDIDATES")
+  )
+
+  val auditProvenance: Provenance = Provenance(
+    SchemaVersions.Provenance.current,
+    SourceType.ScholarChain,
+    QueryId,
+    Snapshot,
+    runId,
+    "rag.query-audit",
+    Some("query-audit-stage-1"),
+    Vector(bundle.bundleId)
+  )
+
+  /** An answered query: a plan, a bundle, one verified claim, and model token counts. */
+  val queryAudit: QueryAudit = QueryAudit(
+    SchemaVersions.QueryAudit.current,
+    AuditSessionId,
+    QueryId,
+    Some(auditPlan),
+    Vector.empty,
+    Vector(resolvedName, ambiguousName),
+    Vector(researcherA),
+    Some(bundle.bundleId),
+    bundle.items.map(_.evidenceId),
+    Vector(metricEvidence.evidenceId),
+    Vector("metrics-1"),
+    Vector(runId),
+    Vector(runId),
+    Vector("synthesis-prompt-1"),
+    Vector(Sha256.contentHash("synthetic synthesis template 1")),
+    Vector("model-placeholder"),
+    Vector("query-planner-1", "researcher-resolution-1", "claim-verification-1"),
+    Vector(
+      StageTokenUsage("query-planner", 0, 0L, None, None),
+      StageTokenUsage("answer-synthesis", 1, 1200L, Some(1180L), Some(240L))
+    ),
+    650L,
+    Vector(StageLatency("query-planner", 3L), StageLatency("answer-synthesis", 410L)),
+    Some(VerificationStatus.Verified),
+    Vector(
+      ClaimVerificationAudit(
+        "claim-1",
+        VerificationStatus.Verified,
+        Vector("OK"),
+        Sha256.contentHash(claim.text)
+      )
+    ),
+    false,
+    Vector.empty,
+    Some(Sha256.contentHash("synthetic answer 1")),
+    auditProvenance
+  )
+
+  /** A query the planner refused: no plan, no bundle, no answer; it abstains. */
+  val refusedQueryAudit: QueryAudit = QueryAudit(
+    SchemaVersions.QueryAudit.current,
+    AuditSessionId,
+    RefusedQueryId,
+    None,
+    Vector("PLAN_NOT_ALLOWLISTED"),
+    Vector.empty,
+    Vector.empty,
+    None,
+    Vector.empty,
+    Vector.empty,
+    Vector.empty,
+    Vector.empty,
+    Vector.empty,
+    Vector.empty,
+    Vector.empty,
+    Vector.empty,
+    Vector("query-planner-1"),
+    Vector(StageTokenUsage("query-planner", 2, 900L, Some(880L), None)),
+    120L,
+    Vector(StageLatency("query-planner", 118L)),
+    None,
+    Vector.empty,
+    true,
+    Vector("PLAN_REFUSED", "PLAN_NOT_ALLOWLISTED"),
+    None,
+    auditProvenance.copy(sourceRecordId = RefusedQueryId, derivedFrom = Vector.empty)
   )
 }

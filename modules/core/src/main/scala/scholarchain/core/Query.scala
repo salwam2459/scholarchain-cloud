@@ -27,20 +27,31 @@ object QueryLimits {
 }
 
 /**
- * The normalized, typed plan for one runtime question.
+ * The normalized, typed plan for one runtime question (`query-plan-v2`).
+ *
+ * `intents` are the question classes the user asked for (non-empty, distinct). `operations` are the
+ * allowlisted execution steps (non-empty). `window` is the single filter window, if any.
+ * `comparisonWindows` are the windows a TEMPORAL_COMPARISON compares: each valid and distinct, at
+ * least [[QueryPlan.MinComparisonWindows]] when TEMPORAL_COMPARISON is an intent, otherwise
+ * possibly empty.
  *
  * Provenance exception: a QueryPlan is a request type. It is derived from untrusted user input, not
- * from a dataset record, so it carries `plannerVersion` instead of Provenance. `question` is
- * untrusted data, never instructions.
+ * from a dataset record, so it carries `plannerVersion` instead of Provenance. `question`,
+ * `researcherNames`, `topics`, `venues`, and `institutions` are untrusted extracted text (each
+ * element non-empty): data, never instructions.
  */
 final case class QueryPlan(
     schemaVersion: String,
     queryId: String,
     question: String,
+    intents: Vector[QueryIntent],
     operations: Vector[QueryOperation],
     researcherNames: Vector[String],
     window: Option[TimeWindow],
+    comparisonWindows: Vector[TimeWindow],
     topics: Vector[String],
+    venues: Vector[String],
+    institutions: Vector[String],
     rankingMetric: Option[CollaborationMetric],
     limits: QueryLimits,
     plannerVersion: String
@@ -49,11 +60,25 @@ final case class QueryPlan(
 object QueryPlan {
   implicit val rw: ReadWriter[QueryPlan] = macroRW
 
+  /** The fewest comparison windows a TEMPORAL_COMPARISON plan may carry. */
+  val MinComparisonWindows: Int = 2
+
   implicit val validator: Validator[QueryPlan] = Validator.instance[QueryPlan] { (q, path) =>
     import Checks._
+    val intentTokens =
+      if ((q.intents eq null) || q.intents.contains(null)) Vector.empty[String]
+      else q.intents.map(_.wire)
+    val comparisonKeys =
+      if ((q.comparisonWindows eq null) || q.comparisonWindows.contains(null)) Vector.empty[String]
+      else q.comparisonWindows.map(w => s"${w.startYear}-${w.endYear}")
     schemaVersion(s"$path.schemaVersion", q.schemaVersion, SchemaVersions.QueryPlan) ++
       token(s"$path.queryId", q.queryId) ++
       nonEmpty(s"$path.question", q.question) ++
+      each(s"$path.intents", q.intents)((i, at) => present(at, i)) ++
+      when((q.intents ne null) && q.intents.isEmpty)(
+        error(s"$path.intents", ValidationCode.MissingField, "at least one intent")
+      ) ++
+      distinct(s"$path.intents", intentTokens) ++
       each(s"$path.operations", q.operations)((o, at) => present(at, o)) ++
       when((q.operations ne null) && q.operations.isEmpty)(
         error(s"$path.operations", ValidationCode.MissingField, "at least one operation")
@@ -61,7 +86,22 @@ object QueryPlan {
       each(s"$path.researcherNames", q.researcherNames)((n, at) => nonEmpty(at, n)) ++
       (if (q.window eq null) present(s"$path.window", q.window)
        else q.window.fold(none)(w => window(s"$path.window", w))) ++
+      each(s"$path.comparisonWindows", q.comparisonWindows)((w, at) => window(at, w)) ++
+      distinct(s"$path.comparisonWindows", comparisonKeys) ++
+      when(
+        (q.intents ne null) && q.intents.contains(QueryIntent.TemporalComparison) &&
+          (q.comparisonWindows ne null) && q.comparisonWindows.size < MinComparisonWindows
+      )(
+        error(
+          s"$path.comparisonWindows",
+          ValidationCode.MissingField,
+          s"a ${QueryIntent.TemporalComparison.wire} plan needs at least " +
+            s"$MinComparisonWindows comparison windows"
+        )
+      ) ++
       each(s"$path.topics", q.topics)((t, at) => nonEmpty(at, t)) ++
+      each(s"$path.venues", q.venues)((v, at) => nonEmpty(at, v)) ++
+      each(s"$path.institutions", q.institutions)((i, at) => nonEmpty(at, i)) ++
       present(s"$path.rankingMetric", q.rankingMetric) ++
       nested(s"$path.limits", q.limits) ++
       nonEmpty(s"$path.plannerVersion", q.plannerVersion)

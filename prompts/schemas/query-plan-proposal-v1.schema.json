@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scholarchain:prompts/schemas/query-plan-proposal-v1.schema.json",
+  "title": "ScholarChain query plan proposal, version query-plan-proposal-v1",
+  "description": "The planner model's reply to prompt query-planner-prompt-v1. Validated strictly by scholarchain.rag.planner.PlanProposal.parse (no other member, none missing, none repeated at any depth, at most planner.max-response-chars) and then by policy plan-policy-v1 (every text value must occur in the question; name and filter shapes; intent requirements; configured windows). It carries no operations, templates, query text, limits, or cloud operations: plan-allowlist-v1 derives every step from the intents. Item bounds come from configuration (planner.max-intents, max-names, max-filter-values, max-comparison-windows).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "intents",
+    "researcherNames",
+    "window",
+    "comparisonWindows",
+    "topics",
+    "venues",
+    "institutions",
+    "rankingMetric"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "query-plan-proposal-v1" },
+    "intents": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "RESEARCHER_RANKING",
+          "MAXIMUM_TEAM_SIZE",
+          "DIRECT_COAUTHORS",
+          "SHORTEST_PATH",
+          "COMPONENT_LOOKUP",
+          "COMMUNITY_COMPARISON",
+          "BRIDGE_RANKING",
+          "TEMPORAL_COMPARISON",
+          "TOPIC_FILTER",
+          "INSTITUTION_FILTER",
+          "SEMANTIC_EXPLANATION"
+        ]
+      }
+    },
+    "researcherNames": { "$ref": "#/$defs/texts" },
+    "window": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/window" }] },
+    "comparisonWindows": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/window" }
+    },
+    "topics": { "$ref": "#/$defs/texts" },
+    "venues": { "$ref": "#/$defs/texts" },
+    "institutions": { "$ref": "#/$defs/texts" },
+    "rankingMetric": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "enum": [
+            "PUBLICATION_COUNT",
+            "DISTINCT_COAUTHOR_COUNT",
+            "TOTAL_COAUTHOR_OCCURRENCES",
+            "AVERAGE_COAUTHORS_PER_PAPER",
+            "MAXIMUM_COAUTHORS_ON_ONE_PAPER",
+            "WEIGHTED_DEGREE",
+            "COMPONENT_SIZE",
+            "BRIDGE_SCORE",
+            "CORENESS"
+          ]
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "texts": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["startYear", "endYear"],
+      "properties": {
+        "startYear": { "type": "integer", "minimum": 1000, "maximum": 9999 },
+        "endYear": { "type": "integer", "minimum": 1000, "maximum": 9999 }
+      }
+    }
+  }
+}

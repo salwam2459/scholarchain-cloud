@@ -157,8 +157,12 @@ object GraphReadError {
  * The read-only graph port for runtime services. It runs only allowlisted, parameterized read
  * templates (see `scholarchain.storage.graph.ReadTemplates`); there is no way to submit query text.
  * Result rows are JSON objects keyed by the template's RETURN aliases.
+ *
+ * Typed reads, whose results storage decodes from the store format, are inherited:
+ * [[ResearcherCandidateReadPort.researcherCandidatesByName]] (template
+ * `researcher-candidates-by-name`).
  */
-trait GraphReadPort {
+trait GraphReadPort extends ResearcherCandidateReadPort {
   def read(
       templateId: String,
       parameters: Map[String, QueryParam]
