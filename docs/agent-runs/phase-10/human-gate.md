@@ -122,5 +122,9 @@ No real AWS run and no real startup wiring exist yet for Phase 10. Deferred to P
 
 
 
-(fill in after commit)
+\## Accepted commit hash
+
+
+
+52d4c52
 
