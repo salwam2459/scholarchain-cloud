@@ -38,7 +38,16 @@ class ReadTemplatesSpec extends AnyFunSuite {
       "window" -> T("2001-2002"),
       "fetchLimit" -> N(11)
     ),
-    CollaborationTemplates.CoauthorEdge -> Map("edgeId" -> T(edgeId))
+    CollaborationTemplates.CoauthorEdge -> Map("edgeId" -> T(edgeId)),
+    CollaborationTemplates.CoauthorsAfter -> Map(
+      "researcherId" -> T(A),
+      "window" -> T("2001-2002"),
+      "afterCount" -> N(2),
+      "afterId" -> T(B),
+      "fetchLimit" -> N(11)
+    ),
+    CollaborationTemplates.ResearcherNode -> Map("researcherId" -> T(A)),
+    CollaborationTemplates.WorkNode -> Map("workId" -> T(W1))
   ) ++ (1 to settings.maxPathDepth).map(d =>
     CollaborationTemplates.shortestPaths(d) -> Map[String, QueryParam](
       "fromResearcherId" -> T(A),

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "query-response-v1",
+  "queryId": "q-1",
+  "sessionId": "s-1",
+  "jobId": "q-1",
+  "mode": "SYNC",
+  "status": "ANSWERED",
+  "summary": "Hub Researcher has 4 distinct coauthors in 2020-2026.",
+  "answer": {
+    "schemaVersion": "answer-response-v1",
+    "queryId": "q-1",
+    "summary": "Hub Researcher has 4 distinct coauthors in 2020-2026.",
+    "claims": [
+      {
+        "schemaVersion": "answer-claim-v1",
+        "claimId": "c1",
+        "text": "Hub Researcher has stored DISTINCT_COAUTHOR_COUNT 4 in 2020-2026.",
+        "evidenceIds": ["evidence:v1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],
+        "verificationStatus": "VERIFIED",
+        "uncertainty": null
+      }
+    ],
+    "evidenceBundleId": "evidence-bundle:v1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "overallStatus": "VERIFIED",
+    "promptVersions": ["answer-synthesis-prompt-v1"],
+    "modelVersions": ["fake:answer-v1"]
+  },
+  "abstentionReasons": [],
+  "audit": { "stored": true, "failureCode": null },
+  "links": { "self": "/v1/jobs/q-1", "result": "/v1/jobs/q-1/result" }
+}

@@ -92,3 +92,47 @@ trait QueryAuditPort {
   def record(audit: QueryAudit): Either[StorageError, AuditWriteOutcome]
   def get(sessionId: String, queryId: String): Either[StorageError, Option[StoredQueryAudit]]
 }
+
+/** Why an audit lookup by query ID failed. */
+sealed trait AuditLookupError {
+  def message: String
+}
+
+object AuditLookupError {
+
+  /** The query ID is not a core token; nothing was read. */
+  final case class InvalidQueryId(message: String) extends AuditLookupError
+
+  /**
+   * Pointers of one query ID name more than one session (query IDs are meant to be unique). The
+   * audit is not chosen: the caller gets the session IDs found (at most two, in ascending order).
+   */
+  final case class AmbiguousQuery(queryId: String, sessionIds: Vector[String])
+      extends AuditLookupError {
+    def message: String =
+      s"query $queryId has audits in more than one session: ${sessionIds.mkString(", ")}"
+  }
+
+  /**
+   * The store failed (after the bounded retries), or a stored pointer or audit is unreadable or
+   * inconsistent (`StorageError.Malformed`, fail closed).
+   */
+  final case class Store(error: StorageError) extends AuditLookupError {
+    def message: String = error.describe
+  }
+}
+
+/**
+ * The audit of one query found by its query ID alone (for the explain API, which has no session
+ * ID). Implemented by `QueryAuditTable` and `InMemoryQueryAudits` through query pointer items
+ * written with every audit (see `QueryAuditTable`, access pattern U3). A separate trait from
+ * [[QueryAuditPort]] so existing implementations of that port keep compiling.
+ *
+ *   - None: no audit of this query was recorded (or its record call has not completed; a retried
+ *     `record` completes the pointer).
+ *   - The returned audit is read, decoded, and validated exactly as `get` reads it, and its content
+ *     hash must equal the one its pointer recorded.
+ */
+trait QueryAuditLookupPort {
+  def getByQueryId(queryId: String): Either[AuditLookupError, Option[StoredQueryAudit]]
+}

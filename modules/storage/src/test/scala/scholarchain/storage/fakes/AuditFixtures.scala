@@ -150,4 +150,12 @@ final class AuditEnv(limitsOverride: Option[QueryAuditLimits] = None) {
   )
 
   def stored: Vector[Item] = store.items(tableName)
+
+  /** The audit items only (query pointer items share the table). */
+  def audits: Vector[Item] =
+    stored.filter(_.string("schemaVersion").contains(Tables.QueryAudit.itemSchemaVersion))
+
+  /** The query pointer items only. */
+  def pointers: Vector[Item] =
+    stored.filter(_.string("schemaVersion").contains(Tables.QueryAuditPointer.itemSchemaVersion))
 }

@@ -51,6 +51,14 @@ final class ReadDeadline(val timeoutMillis: Long, maxConcurrent: Int, maxQueued:
    */
   def run[A](operation: String)(
       body: (String => Unit) => Either[CollaborationReadError, A]
+  ): Either[CollaborationReadError, A] = runWithin(operation, timeoutMillis)(body)
+
+  /**
+   * As [[run]], with a per-call deadline `millis` (the caller has checked that it is 1 to the
+   * configured `timeoutMillis`).
+   */
+  def runWithin[A](operation: String, millis: Long)(
+      body: (String => Unit) => Either[CollaborationReadError, A]
   ): Either[CollaborationReadError, A] = {
     val step = new AtomicReference[String]("")
     val task: java.util.concurrent.Callable[Either[CollaborationReadError, A]] = () =>
@@ -58,11 +66,11 @@ final class ReadDeadline(val timeoutMillis: Long, maxConcurrent: Int, maxQueued:
     def name = Option(step.get()).filter(_.nonEmpty).fold(operation)(s => s"$operation/$s")
     try {
       val f = pool.submit(task)
-      try f.get(timeoutMillis, TimeUnit.MILLISECONDS)
+      try f.get(millis, TimeUnit.MILLISECONDS)
       catch {
         case _: TimeoutException =>
           f.cancel(true)
-          Left(CollaborationReadError.Timeout(name, timeoutMillis))
+          Left(CollaborationReadError.Timeout(name, millis))
         case e: ExecutionException =>
           val c = Option(e.getCause).getOrElse(e)
           Left(
@@ -73,7 +81,7 @@ final class ReadDeadline(val timeoutMillis: Long, maxConcurrent: Int, maxQueued:
         case _: InterruptedException =>
           f.cancel(true)
           Thread.currentThread().interrupt()
-          Left(CollaborationReadError.Timeout(name, timeoutMillis))
+          Left(CollaborationReadError.Timeout(name, millis))
       }
     } catch {
       case _: RejectedExecutionException =>

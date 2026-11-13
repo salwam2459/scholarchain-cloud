@@ -1,0 +1,43 @@
+{
+  "schemaVersion": "graph-neighbors-v1",
+  "nodeId": "researcher-identity:v1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "window": "2020-2026",
+  "edgeTypes": ["COAUTHORED_WITH"],
+  "depth": 2,
+  "limit": 2,
+  "items": [
+    {
+      "neighborId": "researcher-identity:v1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "nodeType": "RESEARCHER",
+      "name": "Name A1",
+      "depth": 1,
+      "edgeType": "COAUTHORED_WITH",
+      "pathNodeIds": ["researcher-identity:v1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "researcher-identity:v1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],
+      "pathEdges": [
+        {
+          "graphEdgeId": "graph-edge:v1:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "edgeType": "COAUTHORED_WITH",
+          "fromNodeId": "researcher-identity:v1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "toNodeId": "researcher-identity:v1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "window": "2020-2026",
+          "jointPublicationCount": 5,
+          "firstCollaborationYear": 2021,
+          "lastCollaborationYear": 2025,
+          "provenance": {
+            "runId": "run:v1:9f597a61ec0bfad9a36dab74e2959242296d015053d8ff13891fd92a437c9b31",
+            "snapshot": "dblp-2026-01",
+            "policyVersion": "coauthor-policy-v1",
+            "coauthorEdgeId": "coauthor-edge:v1:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "evidenceTable": "coauthor-edge-support"
+          }
+        }
+      ]
+    }
+  ],
+  "truncated": true,
+  "nextCursor": "eyJ2IjoxLCJiIjoic2hhMjU2Oi4uLiIsInMiOiIuLi4ifQ",
+  "links": {
+    "self": "/v1/graph/nodes/researcher-identity:v1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/neighbors?window=2020-2026&edgeTypes=COAUTHORED_WITH&depth=2&limit=2&timeoutMillis=3000",
+    "next": "/v1/graph/nodes/researcher-identity:v1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/neighbors?window=2020-2026&edgeTypes=COAUTHORED_WITH&depth=2&limit=2&timeoutMillis=3000&cursor=eyJ2IjoxLCJiIjoic2hhMjU2Oi4uLiIsInMiOiIuLi4ifQ"
+  }
+}

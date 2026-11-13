@@ -221,7 +221,7 @@ class EvidenceBundleTableSpec extends AnyFunSuite {
     assert(env.evidence.put(b, _ => ()).isInstanceOf[ItemWriteOutcome.Created])
     assert(env.evidence.get(QueryId, b.bundleId) == Right(Some(StoredEvidence(b, None))))
     assert(env.evidence.put(b, _ => ()).isInstanceOf[ItemWriteOutcome.Unchanged])
-    val item = env.store.items(env.names.evidenceBundle).head
+    val item = env.store.item(env.names.evidenceBundle, QueryId, b.bundleId).get
     assert(item.long("itemCount").contains(2L) && item.bool("truncated").contains(false))
     assert(ItemProvenance.decode(item) == Right(ItemProvenance.fromCore(b.provenance)))
   }
@@ -232,7 +232,7 @@ class EvidenceBundleTableSpec extends AnyFunSuite {
     assert(b.schemaVersion == SchemaVersions.EvidenceBundle.current)
     assert(b.items.forall(_.schemaVersion == SchemaVersions.EvidenceItem.current))
     assert(env.evidence.put(b, _ => ()).isInstanceOf[ItemWriteOutcome.Created])
-    val item = env.store.items(env.names.evidenceBundle).head
+    val item = env.store.item(env.names.evidenceBundle, QueryId, b.bundleId).get
     assert(item.string(Attr.SchemaVersion).contains("evidence-bundle-item-v1"))
     val stored = env.evidence.get(QueryId, b.bundleId).toOption.flatten.get.bundle
     assert(stored == b)
@@ -246,7 +246,7 @@ class EvidenceBundleTableSpec extends AnyFunSuite {
     val env = new DynamoEnv
     val b = bundle()
     env.evidence.put(b, _ => ())
-    val original = env.store.items(env.names.evidenceBundle).head
+    val original = env.store.item(env.names.evidenceBundle, QueryId, b.bundleId).get
     def reseeded(changed: EvidenceBundle) = {
       env.store.seed(
         env.names.evidenceBundle,

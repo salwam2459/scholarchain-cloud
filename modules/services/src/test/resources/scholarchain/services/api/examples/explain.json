@@ -1,0 +1,65 @@
+{
+  "schemaVersion": "explain-v1",
+  "queryId": "q-1",
+  "sessionId": "s-1",
+  "plan": {
+    "schemaVersion": "query-plan-v2",
+    "queryId": "q-1",
+    "question": "Who are the coauthors of \"Hub Researcher\"?",
+    "intents": ["DIRECT_COAUTHORS"],
+    "operations": ["COLLABORATION_METRICS"],
+    "researcherNames": [],
+    "window": { "startYear": 2020, "endYear": 2026 },
+    "comparisonWindows": [],
+    "topics": [],
+    "venues": [],
+    "institutions": [],
+    "rankingMetric": null,
+    "limits": { "graphLimit": 10, "vectorLimit": 5, "maxPathDepth": 3, "maxEvidenceItems": 40 },
+    "plannerVersion": "query-planner-v1"
+  },
+  "plannerRefusal": [],
+  "stagesExecuted": [
+    { "stage": "query-planner", "millis": 5 },
+    { "stage": "evidence-builder", "millis": 5 },
+    { "stage": "claim-verification", "millis": 5 }
+  ],
+  "stageVersions": ["query-planner-v1", "evidence-builder-v2", "claim-verification-v1"],
+  "promptVersions": ["query-planner-prompt-v1", "answer-synthesis-prompt-v1"],
+  "promptTemplateHashes": ["sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"],
+  "modelVersions": ["fake:planner-v1", "fake:answer-v1"],
+  "evidenceBundleId": "evidence-bundle:v1:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "evidenceIds": ["evidence:v1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],
+  "citedEvidenceIds": ["evidence:v1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],
+  "scores": [ { "evidenceId": "evidence:v1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "evidenceType": "METRIC", "score": 1 } ],
+  "scoresAvailable": true,
+  "counters": {
+    "latencyMillis": 42,
+    "tokens": [
+      { "stage": "query-planner", "attempts": 1, "estimatedPromptTokens": 900, "reportedInputTokens": 850, "reportedOutputTokens": 120 }
+    ],
+    "evidenceItems": 1,
+    "citedEvidenceItems": 1,
+    "claims": 1
+  },
+  "verification": {
+    "overallStatus": "VERIFIED",
+    "claims": [ { "claimId": "c1", "status": "VERIFIED", "codes": ["METRIC_MATCH"], "textSha256": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd" } ],
+    "abstained": false,
+    "abstentionReasons": []
+  },
+  "answerSha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "recordedAt": "2026-11-12T00:00:01Z",
+  "auditContentSha256": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "provenance": {
+    "schemaVersion": "provenance-v1",
+    "sourceDataset": "SCHOLARCHAIN",
+    "sourceRecordId": "q-1",
+    "snapshot": "serving-2026-11",
+    "runId": "run:v1:9f597a61ec0bfad9a36dab74e2959242296d015053d8ff13891fd92a437c9b31",
+    "producer": "rag.query-audit-stage",
+    "policyVersion": "query-audit-stage-v2",
+    "derivedFrom": ["evidence-bundle:v1:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"]
+  },
+  "links": { "self": "/v1/explain/q-1" }
+}

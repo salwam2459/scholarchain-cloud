@@ -182,6 +182,12 @@ object ParamKind {
   case object FetchLimit extends ParamKind
 
   /**
+   * A positive integer count (1 to 2^53 - 1, so it travels exactly as a JSON number), for example
+   * the joint publication count of a keyset cursor. It bounds nothing, so it is not a limit.
+   */
+  case object Count extends ParamKind
+
+  /**
    * A researcher name key (core `TextNormalization.normalizeName` output form, see
    * [[scholarchain.storage.ports.NameKeyParam]]) of at most `maxBytes` UTF-8 bytes. The bound is
    * the configured `max-property-value-bytes`: the loader refuses any longer property value, so a
@@ -223,6 +229,9 @@ final class ReadTemplates private (val all: Map[String, ReadTemplate], val maxRe
 
 object ReadTemplates {
   private val Researcher = ParamKind.StableIdOf(IdNamespace.researcherNamespaces)
+
+  /** The largest integer a JSON number (IEEE double) holds exactly: 2^53 - 1. */
+  val MaxExactCount: Long = 9007199254740991L
 
   /** The ID of the name-key candidate template. */
   val CandidatesByName = "researcher-candidates-by-name"
@@ -390,6 +399,9 @@ object ReadTemplates {
             Right(name -> ujson.Num(n.toDouble))
           case (ParamKind.FetchLimit, QueryParam.Integer(n))
               if n >= 2 && n <= maxResultLimit.toLong + 1 =>
+            Right(name -> ujson.Num(n.toDouble))
+          case (ParamKind.Count, QueryParam.Integer(n))
+              if n >= 1 && n <= ReadTemplates.MaxExactCount =>
             Right(name -> ujson.Num(n.toDouble))
           case (ParamKind.NameKey(max), QueryParam.Text(v))
               if NameKeyParam.problem(v, max).isEmpty =>

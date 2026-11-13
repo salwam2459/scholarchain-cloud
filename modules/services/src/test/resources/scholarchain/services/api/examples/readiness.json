@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "readiness-v1",
+  "status": "NOT_READY",
+  "checks": [
+    { "name": "graph-rag-workflow", "status": "UP", "reason": null },
+    { "name": "evidence-bundle-store", "status": "UP", "reason": null },
+    { "name": "evidence-lookup", "status": "UP", "reason": null },
+    { "name": "graph-exploration", "status": "DOWN", "reason": "CIRCUIT_OPEN" },
+    { "name": "query-audit-lookup", "status": "UP", "reason": null }
+  ],
+  "executor": { "saturated": false, "activeRuns": 0, "queuedRuns": 0 }
+}

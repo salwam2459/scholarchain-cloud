@@ -63,6 +63,12 @@ final case class TableDefinition(
  *   - E1: the bundle cited by an answer: GetItem(queryId, bundleId) (an AnswerResponse carries
  *     both).
  *   - E2: every bundle assembled for one query: Query(queryId).
+ *   - E3 (Phase 10): the bundles that cite one evidence ID, for the evidence API:
+ *     Query(`evidence#<evidenceId>`), bounded. Served by pointer items in the same table, written
+ *     with the bundle ([[EvidencePointer]]): pk `evidence#<evidenceId>`, sk `<bundleId>`. A pointer
+ *     partition can never collide with a query's: a query ID is a core token, which cannot contain
+ *     `#`. No index is needed (a GSI on an evidence attribute was rejected: the item would have to
+ *     carry every evidence ID of the bundle, and a GSI is eventually consistent).
  *   - keys: pk `queryId`, sk `bundleId`.
  *   - TTL: none. Evidence is audit data and must not expire silently.
  *
@@ -85,6 +91,12 @@ final case class TableDefinition(
  *     rejected: it cannot serve U2 without a secondary index, and a schema version in the key would
  *     let a later schema write a second, different audit of the same query instead of being refused
  *     as a conflict. The record's schema version is the attribute `auditSchemaVersion`.
+ *   - U3 (Phase 10): the audit of one query by query ID alone (the explain API has no session ID):
+ *     Query(`query#<queryId>`), at most two items, then GetItem(sessionId, queryId). Served by
+ *     create-only pointer items in the same table ([[QueryAuditPointer]]): pk `query#<queryId>`, sk
+ *     `<sessionId>`, written with the audit. A pointer partition never collides with a session's: a
+ *     session ID is a core token, which cannot contain `#`. No index (a GSI on `queryId` would be
+ *     new infrastructure and eventually consistent).
  *   - TTL: none. Audit data must not expire; QuerySession (TTL) is not the audit record.
  *   - Not part of [[Tables.all]]: its name is configured in its own section
  *     (`scholarchain.storage-loader.query-audit.table`), so loader deployments need none of it.
@@ -113,12 +125,37 @@ object Tables {
       None,
       "evidence-bundle-item-v1"
     )
+
+  /**
+   * The evidence pointer items of the EvidenceBundle table (access pattern E3): same table and key
+   * schema, their own item layout. Not in [[all]]: it is not a separate table.
+   */
+  val EvidencePointer: TableDefinition =
+    TableDefinition(
+      "EvidenceBundle",
+      KeySchema("queryId", "bundleId"),
+      None,
+      "evidence-pointer-item-v1"
+    )
+
   val ArtifactRegistry: TableDefinition =
     TableDefinition(
       "ArtifactRegistry",
       KeySchema("runId", "artifactKey"),
       None,
       "artifact-registry-item-v1"
+    )
+
+  /**
+   * The query pointer items of the QueryAudit table (access pattern U3, Phase 10): same table and
+   * key schema, their own item layout. Not a separate table.
+   */
+  val QueryAuditPointer: TableDefinition =
+    TableDefinition(
+      "QueryAudit",
+      KeySchema("sessionId", "queryId"),
+      None,
+      "query-audit-pointer-item-v1"
     )
 
   val QueryAudit: TableDefinition =

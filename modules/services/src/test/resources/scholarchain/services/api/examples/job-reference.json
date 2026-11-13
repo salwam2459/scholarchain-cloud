@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "job-reference-v1",
+  "jobId": "q-1",
+  "queryId": "q-1",
+  "sessionId": "s-1",
+  "mode": "ASYNC",
+  "state": "QUEUED",
+  "submittedAt": "2026-11-12T00:00:00Z",
+  "deadlineAt": "2026-11-12T00:02:00Z",
+  "links": { "self": "/v1/jobs/q-1", "result": "/v1/jobs/q-1/result" }
+}

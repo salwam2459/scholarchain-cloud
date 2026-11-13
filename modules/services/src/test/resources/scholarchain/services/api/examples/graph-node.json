@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "graph-node-v1",
+  "nodeId": "researcher-identity:v1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "nodeType": "RESEARCHER",
+  "name": "Name HUB",
+  "identity": {
+    "researcherId": "researcher-identity:v1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "displayName": "Name HUB",
+    "identityConfidence": 1,
+    "resolutionStatus": "MERGED",
+    "reasonCodes": ["NO_MATCH_CANDIDATE"],
+    "mentionCount": 3,
+    "identityPolicyVersion": "er-v1+spark-identity-cluster-v1",
+    "identitySchemaVersion": "spark-researcher-identity-v2",
+    "propertiesWindow": "2020-2026",
+    "provenance": {
+      "schemaVersion": "provenance-v1",
+      "sourceDataset": "DBLP",
+      "sourceRecordId": "hub",
+      "snapshot": "dblp-2026-01",
+      "runId": "run:v1:9f597a61ec0bfad9a36dab74e2959242296d015053d8ff13891fd92a437c9b31",
+      "producer": "spark.collaboration-identity",
+      "policyVersion": "collaboration-metrics-v1",
+      "derivedFrom": []
+    }
+  },
+  "source": { "runId": "run:v1:9f597a61ec0bfad9a36dab74e2959242296d015053d8ff13891fd92a437c9b31", "snapshot": "dblp-2026-01" },
+  "links": {
+    "self": "/v1/graph/nodes/researcher-identity:v1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "neighbors": "/v1/graph/nodes/researcher-identity:v1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/neighbors"
+  }
+}

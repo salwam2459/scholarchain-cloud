@@ -175,7 +175,7 @@ class NeptuneCollaborationReadsSpec extends AnyFunSuite {
     assert(
       ids == Vector("coauthors-of", "coauthor-edge") ++ (1 to settings.maxPathDepth).map(d =>
         s"shortest-paths-d$d"
-      )
+      ) ++ Vector("coauthors-after", "researcher-node", "work-node")
     )
     ids.foreach { id =>
       val t = templates.all(id)

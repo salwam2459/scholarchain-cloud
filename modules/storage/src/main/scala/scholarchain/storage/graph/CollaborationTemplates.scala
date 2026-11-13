@@ -9,11 +9,21 @@ import scholarchain.core.IdNamespace
  * edge ID (`sourceEvidence`), window, joint publication count, first and last collaboration year,
  * policy version, evidence table, run ID, and snapshot.
  *
- * | id                    | parameters                                           |
- * |:----------------------|:-----------------------------------------------------|
- * | coauthors-of          | researcherId, window, fetchLimit                     |
- * | coauthor-edge         | edgeId                                               |
- * | shortest-paths-d1..dN | fromResearcherId, toResearcherId, window, fetchLimit |
+ * | id                    | parameters                                            |
+ * |:----------------------|:------------------------------------------------------|
+ * | coauthors-of          | researcherId, window, fetchLimit                      |
+ * | coauthor-edge         | edgeId                                                |
+ * | shortest-paths-d1..dN | fromResearcherId, toResearcherId, window, fetchLimit  |
+ * | coauthors-after       | researcherId, window, afterCount, afterId, fetchLimit |
+ * | researcher-node       | researcherId                                          |
+ * | work-node             | workId                                                |
+ *
+ * `coauthors-after` is the keyset continuation of `coauthors-of` (Phase 10 graph exploration): the
+ * coauthors strictly after (`afterCount`, `afterId`) in the order joint publication count
+ * descending, then coauthor ID, so consecutive pages neither repeat nor skip a coauthor. The node
+ * templates return the node's `name`, `runId`, and `snapshot`; `researcher-node` also returns every
+ * `researcher-identity` property under the same aliases as `researcher-candidates-by-name` (an
+ * absent property is null), so the same decoder reads both.
  *
  * `shortest-paths-d<d>` matches paths of exactly `d` hops (`*d..d`): openCypher accepts no
  * parameter in a variable-length pattern, so there is one allowlisted template per depth, from 1 to
@@ -26,6 +36,9 @@ object CollaborationTemplates {
   val CoauthorsOf = "coauthors-of"
   val CoauthorEdge = "coauthor-edge"
   def shortestPaths(depth: Int): String = s"shortest-paths-d$depth"
+  val CoauthorsAfter = "coauthors-after"
+  val ResearcherNode = "researcher-node"
+  val WorkNode = "work-node"
 
   private val Researcher = ParamKind.StableIdOf(IdNamespace.researcherNamespaces)
 
@@ -77,7 +90,58 @@ object CollaborationTemplates {
       )
     )
 
-  /** Every template, with one shortest-path template per depth 1 to `maxPathDepth`. */
+  def coauthorsAfter: ReadTemplate =
+    ReadTemplate(
+      CoauthorsAfter,
+      s"""MATCH (r:RESEARCHER)-[e:COAUTHORED_WITH]-(c:RESEARCHER)
+         |WHERE id(r) = $$researcherId AND e.window = $$window
+         |  AND (e.jointPublicationCount < $$afterCount
+         |    OR (e.jointPublicationCount = $$afterCount AND id(c) > $$afterId))
+         |RETURN id(c) AS coauthorId, c.name AS name, {$EdgeFields} AS edge,
+         |  e.jointPublicationCount AS jointPublicationCount
+         |ORDER BY jointPublicationCount DESC, coauthorId
+         |LIMIT $$fetchLimit""".stripMargin,
+      Map(
+        "researcherId" -> Researcher,
+        "window" -> ParamKind.Window,
+        "afterCount" -> ParamKind.Count,
+        "afterId" -> Researcher,
+        "fetchLimit" -> ParamKind.FetchLimit
+      )
+    )
+
+  /** The RETURN aliases of the researcher identity, as in `researcher-candidates-by-name`. */
+  private def identityReturns: String =
+    ResearcherIdentityRows.Columns
+      .filterNot(c => c == "researcherId" || c == ResearcherIdentityRows.PropertiesWindow)
+      .map(c => s"r.$c AS $c")
+      .:+(s"r.${GraphRecords.MetricsWindow} AS ${ResearcherIdentityRows.PropertiesWindow}")
+      .grouped(3)
+      .map(_.mkString(", "))
+      .mkString(",\n  ")
+
+  def researcherNode: ReadTemplate =
+    ReadTemplate(
+      ResearcherNode,
+      s"""MATCH (r:RESEARCHER) WHERE id(r) = $$researcherId
+         |RETURN id(r) AS researcherId, r.name AS name, r.runId AS runId, r.snapshot AS snapshot,
+         |  $identityReturns""".stripMargin,
+      Map("researcherId" -> Researcher)
+    )
+
+  def workNode: ReadTemplate =
+    ReadTemplate(
+      WorkNode,
+      s"""MATCH (w:WORK) WHERE id(w) = $$workId
+         |RETURN id(w) AS workId, w.name AS title, w.runId AS runId, w.snapshot AS snapshot""".stripMargin,
+      Map("workId" -> ParamKind.StableIdOf(Vector(IdNamespace.Work)))
+    )
+
+  /**
+   * Every template: one shortest-path template per depth 1 to `maxPathDepth`, and the graph
+   * exploration templates.
+   */
   def templates(maxPathDepth: Int): Vector[ReadTemplate] =
-    Vector(coauthorsOf, coauthorEdge) ++ (1 to maxPathDepth).map(shortestPathsAt)
+    Vector(coauthorsOf, coauthorEdge) ++ (1 to maxPathDepth).map(shortestPathsAt) ++
+      Vector(coauthorsAfter, researcherNode, workNode)
 }

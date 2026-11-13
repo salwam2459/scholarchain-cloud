@@ -41,6 +41,18 @@ import scholarchain.storage.retry.{Retrier, RetryAttempt}
  * Read: the item must hold exactly the attributes above, its content must match `contentSha256`,
  * `record` must decode and validate with core, and the key and derived attributes must equal the
  * record's. Anything else is `StorageError.Malformed` (fail closed).
+ *
+ * Query pointers (access pattern U3, layout `query-audit-pointer-item-v1`, Phase 10): after the
+ * audit is stored (Recorded or Unchanged), `record` creates one pointer item with the same
+ * `PutItem ... attribute_not_exists(sessionId)`: pk `query#<queryId>`, sk `<sessionId>`, holding
+ * `pointerQueryId`, `auditSessionId`, `auditContentSha256` (the audit item's content hash), the
+ * audit's provenance attributes (human decision 7: mandatory provenance), `schemaVersion`, and
+ * `contentSha256` over all of them. No record text is copied. The pointer is written after the
+ * audit, so it never points at a missing audit; a failure writing it is `Left` (the caller retries
+ * `record`, which is then Unchanged for the audit and completes the pointer); a different pointer
+ * under the key is Conflict and is kept. The pointer's keys and size are checked with the audit's
+ * before any write. `get` and `list` never return a pointer: a pointer partition key contains `#`,
+ * which no session ID (a core token) can, so such a key is refused before any store call.
  */
 final class QueryAuditTable(
     store: ItemStore,
@@ -50,33 +62,70 @@ final class QueryAuditTable(
     bounds: RuntimeBounds,
     clock: Clock,
     onRetry: RetryAttempt => Unit
-) extends QueryAuditPort {
+) extends QueryAuditPort
+    with QueryAuditLookupPort {
   import QueryAuditTable._
 
   private val keys = Tables.QueryAudit.keys
+
+  /** A conditional create; on a failed condition, `onExists` of the stored item. */
+  private def create(key: ItemKey, item: Item)(
+      created: => AuditWriteOutcome,
+      onExists: Item => AuditWriteOutcome
+  ): Either[StorageError, AuditWriteOutcome] =
+    retrier.run("PutItem", onRetry)(
+      store.putIf(tableName, item, Condition.AttributeNotExists(keys.partitionKey))
+    ) match {
+      case Right(()) => Right(created)
+      case Left(_: StorageError.PreconditionFailed) =>
+        retrier.run("GetItem", onRetry)(store.get(tableName, key)).flatMap {
+          case Some(existing) => Right(onExists(existing))
+          case None =>
+            Left(
+              StorageError.Permanent(
+                "PutItem",
+                s"$tableName: conditional create failed but no item exists under ${key.describe}"
+              )
+            )
+        }
+      case Left(e) => Left(e)
+    }
 
   def record(audit: QueryAudit): Either[StorageError, AuditWriteOutcome] =
     prepare(audit, bounds, limits, clock.instant()) match {
       case Left(refused) => Right(refused)
       case Right(p) =>
-        retrier.run("PutItem", onRetry)(
-          store.putIf(tableName, p.item, Condition.AttributeNotExists(keys.partitionKey))
-        ) match {
-          case Right(()) =>
-            Right(AuditWriteOutcome.Recorded(p.sessionId, p.queryId, p.contentSha256, p.bytes))
-          case Left(_: StorageError.PreconditionFailed) =>
-            retrier.run("GetItem", onRetry)(store.get(tableName, p.key)).flatMap {
-              case Some(existing) => Right(compare(existing, p))
-              case None =>
-                Left(
-                  StorageError.Permanent(
-                    "PutItem",
-                    s"$tableName: conditional create failed but no item exists under ${p.key.describe}"
-                  )
-                )
-            }
-          case Left(e) => Left(e)
+        create(p.key, p.item)(
+          AuditWriteOutcome.Recorded(p.sessionId, p.queryId, p.contentSha256, p.bytes),
+          compare(_, p)
+        ).flatMap {
+          case stored @ (_: AuditWriteOutcome.Recorded | _: AuditWriteOutcome.Unchanged) =>
+            create(p.pointerKey, p.pointer)(stored, comparePointer(_, p).getOrElse(stored))
+          case other => Right(other)
         }
+    }
+
+  def getByQueryId(queryId: String): Either[AuditLookupError, Option[StoredQueryAudit]] =
+    pointerQueryIdOf(queryId).flatMap { q =>
+      val pk = pointerPartition(q)
+      @annotation.tailrec
+      def loop(acc: Vector[Item], after: Option[ItemKey]): Either[StorageError, Vector[Item]] =
+        retrier.run("Query", onRetry)(
+          store.query(tableName, keys, pk, None, MaxPointersRead - acc.size, after)
+        ) match {
+          case Left(e) => Left(e)
+          case Right(page) =>
+            val all = acc ++ page.items
+            if (all.size >= MaxPointersRead || page.lastKey.isEmpty) Right(all)
+            else loop(all, page.lastKey)
+        }
+      loop(Vector.empty, None).left
+        .map(AuditLookupError.Store(_))
+        .flatMap(pointers =>
+          resolve(tableName, q, pointers)(s =>
+            retrier.run("GetItem", onRetry)(store.get(tableName, ItemKey(keys, s, q)))
+          )
+        )
     }
 
   def get(sessionId: String, queryId: String): Either[StorageError, Option[StoredQueryAudit]] =
@@ -129,12 +178,131 @@ object QueryAuditTable {
   def limitsOf(d: DynamoDbLimits): QueryAuditLimits =
     QueryAuditLimits(d.maxItemBytes, d.maxPartitionKeyBytes, d.maxSortKeyBytes, d.queryPageLimit)
 
-  /** A checked item, ready for a conditional create. */
+  /** The partition-key prefix of query pointer items (`query#<queryId>`). */
+  val PointerPrefix: String = "query" + Attr.KeySeparator
+  val PointerQueryId = "pointerQueryId"
+  val PointerSessionId = "auditSessionId"
+  val PointerAuditSha256 = "auditContentSha256"
+
+  /**
+   * Pointers read per lookup: one is the answer, a second proves the query ID is ambiguous. A
+   * semantic constant (one versus more than one), not a tunable bound.
+   */
+  val MaxPointersRead = 2
+
+  def pointerPartition(queryId: String): String = PointerPrefix + queryId
+
+  /** The pointer of `audit` whose audit item hashes to `auditSha256`, with its content hash. */
+  def pointerItem(a: QueryAudit, auditSha256: String): (Item, String) = {
+    val S = AttributeValue.S
+    val keys = Tables.QueryAuditPointer.keys
+    val content = Item(
+      Map(
+        keys.partitionKey -> S(pointerPartition(a.queryId)),
+        keys.sortKey -> S(a.sessionId),
+        PointerQueryId -> S(a.queryId),
+        PointerSessionId -> S(a.sessionId),
+        PointerAuditSha256 -> S(auditSha256),
+        Attr.SchemaVersion -> S(Tables.QueryAuditPointer.itemSchemaVersion)
+      ) ++ ItemProvenance.fromCore(a.provenance).attributes
+    )
+    val sha = ItemContent.hash(content, content.attributes.keySet)
+    (content ++ Map(Attr.ContentSha256 -> S(sha)), sha)
+  }
+
+  /** The query ID, if it is a core token. */
+  private[items] def pointerQueryIdOf(queryId: String): Either[AuditLookupError, String] = {
+    val errors = Checks.token("$.queryId", queryId)
+    if (errors.nonEmpty) Left(AuditLookupError.InvalidQueryId(describe(errors)))
+    else Right(queryId)
+  }
+
+  /** None when `existing` is the pointer `p` would write; otherwise the Conflict. */
+  def comparePointer(existing: Item, p: Prepared): Option[AuditWriteOutcome] = {
+    val stored = existing.string(Attr.ContentSha256)
+    val recomputed =
+      ItemContent.hash(existing, existing.attributes.keySet - Attr.ContentSha256)
+    if (stored.contains(recomputed) && recomputed == p.pointerSha256) None
+    else
+      Some(
+        AuditWriteOutcome.Conflict(
+          p.sessionId,
+          p.queryId,
+          stored,
+          p.pointerSha256,
+          s"a different query pointer is stored under ${p.pointerKey.describe}; it was kept"
+        )
+      )
+  }
+
+  /** The session and audit hash a stored pointer of `queryId` names, or why it is refused. */
+  def pointerOf(queryId: String, item: Item): Either[String, (String, String)] = {
+    val keys = Tables.QueryAuditPointer.keys
+    for {
+      layout <- item.string(Attr.SchemaVersion).toRight(s"${Attr.SchemaVersion} missing")
+      _ <-
+        if (layout == Tables.QueryAuditPointer.itemSchemaVersion) Right(())
+        else Left(s"${Attr.SchemaVersion} is $layout, not the pointer layout")
+      sha <- item.string(Attr.ContentSha256).toRight(s"${Attr.ContentSha256} missing")
+      _ <-
+        if (ItemContent.hash(item, item.attributes.keySet - Attr.ContentSha256) == sha) Right(())
+        else Left(s"the pointer's content does not match its ${Attr.ContentSha256}")
+      q <- item.string(PointerQueryId).toRight(s"$PointerQueryId missing")
+      _ <- if (q == queryId) Right(()) else Left(s"pointer is for query $q, not $queryId")
+      s <- item.string(PointerSessionId).toRight(s"$PointerSessionId missing")
+      _ <-
+        if (item.string(keys.sortKey).contains(s) && Checks.token("$.sessionId", s).isEmpty)
+          Right(())
+        else Left("the pointer's session does not match its key or is not a session ID")
+      audit <- item.string(PointerAuditSha256).toRight(s"$PointerAuditSha256 missing")
+      _ <- ItemProvenance.decode(item)
+    } yield (s, audit)
+  }
+
+  /**
+   * The lookup rule shared by the table and the in-memory port: decode every pointer read (at most
+   * [[MaxPointersRead]]); none is None; two sessions is AmbiguousQuery; one is read with `read`,
+   * and the audit must exist, decode, and hash to what the pointer recorded.
+   */
+  def resolve(table: String, queryId: String, pointers: Vector[Item])(
+      read: String => Either[StorageError, Option[Item]]
+  ): Either[AuditLookupError, Option[StoredQueryAudit]] = {
+    def bad(detail: String) = AuditLookupError.Store(malformed(table, "Query")(detail))
+    val decoded = pointers.zipWithIndex.map { case (i, n) =>
+      pointerOf(queryId, i).left.map(e => s"query pointer ${n + 1}: $e")
+    }
+    decoded.collectFirst { case Left(e) => e } match {
+      case Some(e) => Left(bad(e))
+      case None =>
+        val found = decoded.collect { case Right(x) => x }
+        found.map(_._1).distinct.sorted match {
+          case Vector() => Right(None)
+          case Vector(session) =>
+            val auditSha = found.head._2
+            read(session).left.map(AuditLookupError.Store(_)).flatMap {
+              case None => Left(bad(s"pointer to a missing audit ($session, $queryId)"))
+              case Some(item) =>
+                storedOf(item) match {
+                  case Left(e) => Left(AuditLookupError.Store(malformed(table, "GetItem")(e)))
+                  case Right(s) if s.contentSha256 != auditSha =>
+                    Left(bad("the stored audit differs from the audit the pointer recorded"))
+                  case Right(s) => Right(Some(s))
+                }
+            }
+          case sessions => Left(AuditLookupError.AmbiguousQuery(queryId, sessions))
+        }
+    }
+  }
+
+  /** A checked audit item and its query pointer, ready for conditional creates. */
   final case class Prepared(
       key: ItemKey,
       item: Item,
       contentSha256: String,
-      bytes: Long
+      bytes: Long,
+      pointerKey: ItemKey,
+      pointer: Item,
+      pointerSha256: String
   ) {
     def sessionId: String = key.partitionValue
     def queryId: String = key.sortValue
@@ -215,13 +383,35 @@ object QueryAuditTable {
               RecordedAt -> AttributeValue.S(recordedAt.toString)
             )
             val bytes = ItemContent.estimatedBytes(item)
+            val (pointer, pointerSha) = pointerItem(valid, sha)
+            val pointerKey =
+              ItemKey(Tables.QueryAuditPointer.keys, pointerPartition(queryId), sessionId)
+            val pointerBytes = ItemContent.estimatedBytes(pointer)
             if (bytes > limits.maxItemBytes.toLong)
               refuse(
                 RejectReason.TooLarge,
                 s"the audit item is about $bytes bytes, above max-item-bytes " +
                   s"${limits.maxItemBytes}; it is refused, not truncated"
               )
-            else Right(Prepared(key, item, sha, bytes))
+            else if (pointerKey.partitionBytes > limits.maxPartitionKeyBytes)
+              refuse(
+                RejectReason.InvalidKey,
+                s"the query pointer key is ${pointerKey.partitionBytes} bytes, above " +
+                  s"${limits.maxPartitionKeyBytes}"
+              )
+            else if (pointerKey.sortBytes > limits.maxSortKeyBytes)
+              refuse(
+                RejectReason.InvalidKey,
+                s"sessionId (the query pointer sort key) is ${pointerKey.sortBytes} bytes, " +
+                  s"above ${limits.maxSortKeyBytes}"
+              )
+            else if (pointerBytes > limits.maxItemBytes.toLong)
+              refuse(
+                RejectReason.TooLarge,
+                s"the query pointer is about $pointerBytes bytes, above max-item-bytes " +
+                  s"${limits.maxItemBytes}"
+              )
+            else Right(Prepared(key, item, sha, bytes, pointerKey, pointer, pointerSha))
           }
       }
   }
@@ -302,23 +492,43 @@ object QueryAuditTable {
  * fail-closed decoding of every read. It never fails with a store error. Thread-safe.
  */
 final class InMemoryQueryAudits(limits: QueryAuditLimits, bounds: RuntimeBounds, clock: Clock)
-    extends QueryAuditPort {
+    extends QueryAuditPort
+    with QueryAuditLookupPort {
   import QueryAuditTable._
 
   private val items = mutable.TreeMap.empty[(String, String), Item]
 
+  /** The audit, then its query pointer, as the table writes them (pointer only after the audit). */
   def record(audit: QueryAudit): Either[StorageError, AuditWriteOutcome] =
     prepare(audit, bounds, limits, clock.instant()) match {
       case Left(refused) => Right(refused)
       case Right(p) =>
         items.synchronized {
-          items.get((p.sessionId, p.queryId)) match {
-            case Some(existing) => Right(compare(existing, p))
+          val stored = items.get((p.sessionId, p.queryId)) match {
+            case Some(existing) => compare(existing, p)
             case None =>
               items((p.sessionId, p.queryId)) = p.item
-              Right(AuditWriteOutcome.Recorded(p.sessionId, p.queryId, p.contentSha256, p.bytes))
+              AuditWriteOutcome.Recorded(p.sessionId, p.queryId, p.contentSha256, p.bytes)
+          }
+          stored match {
+            case _: AuditWriteOutcome.Recorded | _: AuditWriteOutcome.Unchanged =>
+              val k = (p.pointerKey.partitionValue, p.pointerKey.sortValue)
+              items.get(k) match {
+                case Some(existing) => Right(comparePointer(existing, p).getOrElse(stored))
+                case None           => items(k) = p.pointer; Right(stored)
+              }
+            case other => Right(other)
           }
         }
+    }
+
+  def getByQueryId(queryId: String): Either[AuditLookupError, Option[StoredQueryAudit]] =
+    pointerQueryIdOf(queryId).flatMap { q =>
+      val pk = pointerPartition(q)
+      val pointers = items.synchronized(
+        items.iterator.filter(_._1._1 == pk).map(_._2).take(MaxPointersRead).toVector
+      )
+      resolve("in-memory", q, pointers)(s => Right(items.synchronized(items.get((s, q)))))
     }
 
   def get(sessionId: String, queryId: String): Either[StorageError, Option[StoredQueryAudit]] =
@@ -330,7 +540,10 @@ final class InMemoryQueryAudits(limits: QueryAuditLimits, bounds: RuntimeBounds,
       }
     }
 
-  /** Every stored audit in (sessionId, queryId) order. */
+  /** Every stored audit in (sessionId, queryId) order (query pointers are not audits). */
   def recorded: Vector[QueryAudit] =
-    items.synchronized(items.values.toVector).flatMap(i => storedOf(i).toOption.map(_.audit))
+    items
+      .synchronized(items.values.toVector)
+      .filter(_.string(Attr.SchemaVersion).contains(Tables.QueryAudit.itemSchemaVersion))
+      .flatMap(i => storedOf(i).toOption.map(_.audit))
 }

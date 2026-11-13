@@ -1,0 +1,14 @@
+{
+  "error": {
+    "schemaVersion": "api-error-v1",
+    "code": "UNSUPPORTED_CONSTRAINT",
+    "status": 422,
+    "message": "the request asks for a query constraint the API does not support",
+    "requestId": "req-1",
+    "traceId": "00000000000000000000000000000001",
+    "jobId": null,
+    "details": [
+      { "field": "$.constraints.maxPathDepth", "issue": "not a supported constraint (supported: timeoutMillis)" }
+    ]
+  }
+}

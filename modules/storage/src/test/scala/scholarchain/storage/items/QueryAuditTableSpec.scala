@@ -47,7 +47,7 @@ class QueryAuditTableSpec extends AnyFunSuite {
     assert(got.toOption.flatten.map(_.contentSha256).contains(r.contentSha256))
     assert(got.toOption.flatten.map(_.recordedAt).contains("2026-11-12T09:00:00Z"))
     assert(got.toOption.flatten.map(_.bytes).contains(r.bytes))
-    val item = env.stored.head
+    val item = env.audits.head
     assert(item.string("sessionId").contains(AuditSessionId))
     assert(item.string("queryId").contains(RecordFixtures.QueryId))
     assert(item.string("schemaVersion").contains("query-audit-item-v1"))
@@ -70,7 +70,7 @@ class QueryAuditTableSpec extends AnyFunSuite {
       env.table.get(AuditSessionId, RefusedQueryId).map(_.map(_.audit)) ==
         Right(Some(refusedQueryAudit))
     )
-    val item = env.stored.head
+    val item = env.audits.head
     assert(item.bool("abstained").contains(true))
     assert(!item.attributes.contains("evidenceBundleId"))
     assert(!item.attributes.contains("answerSha256"))
@@ -98,8 +98,8 @@ class QueryAuditTableSpec extends AnyFunSuite {
           AuditWriteOutcome.Unchanged(AuditSessionId, RecordFixtures.QueryId, first.contentSha256)
         )
     )
-    assert(env.stored.size == 1)
-    assert(env.stored.head.string("recordedAt").contains("2026-11-12T09:00:00Z"))
+    assert(env.audits.size == 1)
+    assert(env.audits.head.string("recordedAt").contains("2026-11-12T09:00:00Z"))
   }
 
   test("a put whose response was lost is retried and resolves to Unchanged") {
@@ -107,17 +107,17 @@ class QueryAuditTableSpec extends AnyFunSuite {
     env.store.lostResponses = 1
     env.table.record(queryAudit) match {
       case Right(AuditWriteOutcome.Unchanged(_, _, sha)) =>
-        assert(env.stored.head.string("contentSha256").contains(sha))
+        assert(env.audits.head.string("contentSha256").contains(sha))
       case other => fail(s"expected Unchanged, got $other")
     }
     assert(env.retries == Vector("PutItem"))
-    assert(env.store.calls == Vector("PutItem", "PutItem", "GetItem"))
+    assert(env.store.calls == Vector("PutItem", "PutItem", "GetItem", "PutItem"))
   }
 
   test("a different audit under the same key is a Conflict and the stored audit is kept") {
     val env = new AuditEnv
     val first = recorded(env.table.record(queryAudit))
-    val before = env.stored
+    val before = env.audits
     val changed = queryAudit.copy(latencyMillis = 700L)
     env.table.record(changed) match {
       case Right(c: AuditWriteOutcome.Conflict) =>
@@ -125,7 +125,7 @@ class QueryAuditTableSpec extends AnyFunSuite {
         assert(c.newSha256 != first.contentSha256)
       case other => fail(s"expected Conflict, got $other")
     }
-    assert(env.stored == before)
+    assert(env.audits == before)
     assert(
       env.table.get(AuditSessionId, RecordFixtures.QueryId).map(_.map(_.audit)) == Right(
         Some(queryAudit)
@@ -136,19 +136,19 @@ class QueryAuditTableSpec extends AnyFunSuite {
   test("a stored item whose content no longer matches its hash is a Conflict, never replaced") {
     val env = new AuditEnv
     env.table.record(queryAudit)
-    val tampered = env.stored.head ++ Map("latencyMillis" -> AttributeValue.long(1L))
+    val tampered = env.audits.head ++ Map("latencyMillis" -> AttributeValue.long(1L))
     env.store.seed(env.tableName, tampered)
     env.table.record(queryAudit) match {
       case Right(c: AuditWriteOutcome.Conflict) => assert(c.detail.contains("does not match"))
       case other                                => fail(s"expected Conflict, got $other")
     }
-    assert(env.stored == Vector(tampered))
+    assert(env.audits == Vector(tampered))
   }
 
   test("malformed stored items fail closed on read") {
     val env = new AuditEnv
     env.table.record(queryAudit)
-    val good = env.stored.head
+    val good = env.audits.head
     val key = (AuditSessionId, RecordFixtures.QueryId)
     def readWith(item: Item) = {
       env.store.seed(env.tableName, item)
@@ -197,14 +197,14 @@ class QueryAuditTableSpec extends AnyFunSuite {
     val probe = new AuditEnv
     val size = recorded(probe.table.record(queryAudit)).bytes
     val at = new AuditEnv(Some(probe.limits.copy(maxItemBytes = size.toInt)))
-    assert(at.table.record(queryAudit).isRight && at.stored.size == 1)
+    assert(at.table.record(queryAudit).isRight && at.audits.size == 1)
     val env = new AuditEnv(Some(probe.limits.copy(maxItemBytes = size.toInt - 1)))
     env.table.record(queryAudit) match {
       case Right(AuditWriteOutcome.Refused(_, _, RejectReason.TooLarge, d)) =>
         assert(d.contains("not truncated"))
       case other => fail(s"expected TooLarge, got $other")
     }
-    assert(env.stored.isEmpty && env.store.calls.isEmpty)
+    assert(env.audits.isEmpty && env.store.calls.isEmpty)
   }
 
   test("invalid, out-of-bounds, and oversized-key audits are refused before any store call") {
@@ -255,7 +255,7 @@ class QueryAuditTableSpec extends AnyFunSuite {
       case Left(StorageError.RetriesExhausted("PutItem", n, _)) => assert(n == budget)
       case other => fail(s"expected RetriesExhausted, got $other")
     }
-    assert(env.stored.isEmpty)
+    assert(env.audits.isEmpty)
     // the caller retries the same audit once the store recovers
     assert(env.table.record(queryAudit).exists(_.isInstanceOf[AuditWriteOutcome.Recorded]))
   }

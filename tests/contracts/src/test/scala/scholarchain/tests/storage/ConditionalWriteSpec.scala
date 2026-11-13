@@ -219,7 +219,8 @@ class ConditionalWriteSpec extends AnyFunSuite {
     val dy = dynamo()
     val b = bundle(items = Vector(evidenceItem(r(0)), evidenceItem(r(1))))
     dy.bundles.put(b, _ => ())
-    val bundleHash = dy.store.items(dy.names.evidenceBundle).head.string(Attr.ContentSha256).get
+    // The bundle is selected by key: the table also holds evidence pointer items (Phase 10).
+    val bundleHash = storedBundleItem(dy, b).string(Attr.ContentSha256).get
     val a = answer(b)
     assert(isA[ItemWriteOutcome.Updated](dy.bundles.attachAnswer(a, _ => ())))
     val cond = dy.store.conditions.filter(_._1 == "updateIf").head._3

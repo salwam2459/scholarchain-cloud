@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "evidence-v1",
+  "evidenceId": "evidence:v1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "evidenceType": "METRIC",
+  "targetId": "researcher-identity:v1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "workId": null,
+  "sourceUri": "neptune://metric?metric=DISTINCT_COAUTHOR_COUNT&window=2020-2026&metricVersion=metric-v1",
+  "sourceRecord": {
+    "sourceDataset": "DBLP",
+    "sourceRecordId": "hub",
+    "snapshot": "dblp-2026-01",
+    "runId": "run:v1:9f597a61ec0bfad9a36dab74e2959242296d015053d8ff13891fd92a437c9b31",
+    "producer": "spark.collaboration-metrics",
+    "policyVersion": "collaboration-metrics-v1"
+  },
+  "provenance": {
+    "schemaVersion": "provenance-v1",
+    "sourceDataset": "DBLP",
+    "sourceRecordId": "hub",
+    "snapshot": "dblp-2026-01",
+    "runId": "run:v1:9f597a61ec0bfad9a36dab74e2959242296d015053d8ff13891fd92a437c9b31",
+    "producer": "spark.collaboration-metrics",
+    "policyVersion": "collaboration-metrics-v1",
+    "derivedFrom": []
+  },
+  "graphPath": null,
+  "textPointer": null,
+  "metric": "DISTINCT_COAUTHOR_COUNT",
+  "value": "4",
+  "window": { "startYear": 2020, "endYear": 2026 },
+  "communityId": null,
+  "relatedCommunityId": null,
+  "content": null,
+  "contentTruncated": false,
+  "citedIn": [ { "queryId": "q-1", "bundleId": "evidence-bundle:v1:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" } ],
+  "citedInTruncated": false
+}

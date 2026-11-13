@@ -36,127 +36,25 @@ final class NeptuneCollaborationReads private (
         if (windows.contains(w)) Right(tw) else Left(WindowNotLoaded(w, windows.sorted, "neptune"))
       )
 
+  private val decoder = new NeptuneRowDecoder(servingRunId)
+  import decoder._
+
   private def read(templateId: String, params: Map[String, QueryParam]): R[Vector[ujson.Obj]] =
-    graph.read(templateId, params).left.map {
-      case GraphReadError.InvalidParameters(m) => InvalidParameters(m)
-      case GraphReadError.UnknownTemplate(m)   => Store(StorageError.Permanent(templateId, m))
-      case GraphReadError.Store(e)             => Store(e)
-    }
-
-  // ---- JSON rows
-
-  private type J = Map[String, ujson.Value]
-
-  private def obj(v: ujson.Value, at: String): Either[String, J] = v match {
-    case ujson.Obj(m) => Right(m.toMap)
-    case _            => Left(s"$at is not an object")
-  }
-  private def str(m: J, k: String): Either[String, String] = m.get(k) match {
-    case Some(ujson.Str(s)) if s.trim.nonEmpty => Right(s)
-    case _                                     => Left(s"$k is missing, blank, or not a string")
-  }
-  private def optStr(m: J, k: String): Either[String, Option[String]] = m.get(k) match {
-    case None | Some(ujson.Null) => Right(None)
-    case Some(ujson.Str(s))      => Right(Some(s))
-    case _                       => Left(s"$k is not a string")
-  }
-  private def long(m: J, k: String): Either[String, Long] = m.get(k) match {
-    case Some(ujson.Num(n)) if n.isWhole && math.abs(n) <= 9.007199254740991e15 => Right(n.toLong)
-    case _ => Left(s"$k is missing or not an integer")
-  }
-  private def int(m: J, k: String): Either[String, Int] =
-    long(m, k).flatMap(n => if (n.isValidInt) Right(n.toInt) else Left(s"$k exceeds an int"))
-  private def arr(m: J, k: String): Either[String, Vector[ujson.Value]] = m.get(k) match {
-    case Some(ujson.Arr(xs)) => Right(xs.toVector)
-    case _                   => Left(s"$k is missing or not a list")
-  }
-
-  /** The edge map of a row, for the researchers x and y it must join, in window `w`. */
-  private def edge(
-      v: ujson.Value,
-      x: String,
-      y: String,
-      w: TimeWindow
-  ): Either[String, CoauthorEdge] = {
-    val (a, b) = if (x < y) (x, y) else (y, x)
-    for {
-      m <- obj(v, "edge")
-      id <- str(m, "edgeId")
-      coauthor <- str(m, "coauthorEdgeId")
-      window <- str(m, "window")
-      n <- long(m, "jointPublicationCount")
-      first <- int(m, "firstCollaborationYear")
-      last <- int(m, "lastCollaborationYear")
-      policy <- str(m, "policyVersion")
-      table <- optStr(m, "evidenceTable")
-      run <- str(m, "runId")
-      snapshot <- str(m, "snapshot")
-      e = CoauthorEdge(
-        id,
-        coauthor,
-        a,
-        b,
-        window,
-        n,
-        first,
-        last,
-        GraphProvenance(run, snapshot, policy, coauthor, table)
-      )
-      expected = s"${w.startYear}-${w.endYear}"
-      _ <- ServingCodec.check(window == expected, s"edge $id is in window $window, not $expected")
-      _ <- ServingCodec.check(
-        n >= 1 && first <= last && w.contains(first) && w.contains(last),
-        s"edge $id counts or years disagree"
-      )
-      _ <- ServingCodec.check(edgeJoins(e, a, b, w), s"edge $id IDs do not match core for $a, $b")
-      _ <- ServingCodec.check(
-        run == servingRunId,
-        s"edge $id is from run $run, not the serving run $servingRunId"
-      )
-    } yield e
-  }
-
-  private def researcherOf(m: J, k: String): Either[String, String] =
-    str(m, k).flatMap(id => researcher(id).left.map(_ => s"$k is not a core researcher ID"))
+    NeptuneRowDecoder.read(graph, templateId, params)
 
   // ---- Reads
 
-  def coauthorsOf(researcherId: String, window: String, limit: Int): R[Bounded[Coauthor]] = {
-    val t = CollaborationTemplates.CoauthorsOf
+  def coauthorsOf(researcherId: String, window: String, limit: Int): R[Bounded[Coauthor]] =
     for {
       r <- researcher(researcherId)
       n <- CollaborationRules.limit(limit, limits)
       w <- windowLoaded(window)
       out <- deadline.run("coauthorsOf") { step =>
-        step(t)
-        read(
-          t,
-          Map(
-            "researcherId" -> QueryParam.Text(r),
-            "window" -> QueryParam.Text(window),
-            "fetchLimit" -> QueryParam.Integer(n.toLong + 1)
-          )
-        ).flatMap { rows =>
-          val decoded = ServingCodec.traverse(rows.zipWithIndex) { case (row, i) =>
-            (for {
-              c <- researcherOf(row.value.toMap, "coauthorId")
-              name <- optStr(row.value.toMap, "name")
-              e <- row.value.get("edge").toRight("edge is missing").flatMap(edge(_, r, c, w))
-            } yield Coauthor(r, c, name, e)).left.map(e => s"row ${i + 1}: $e")
-          }
-          decoded.left.map(Malformed(t, _)).flatMap { cs =>
-            if (cs.map(_.coauthorId).distinct.size != cs.size)
-              Left(Malformed(t, "a coauthor appears twice"))
-            else if (cs.exists(_.coauthorId == r))
-              Left(Malformed(t, "a researcher is its own coauthor"))
-            else if (cs != cs.sorted(coauthorOrder))
-              Left(Malformed(t, "rows are not in port order"))
-            else Right(bounded(cs, n))
-          }
-        }
+        NeptuneRowDecoder
+          .coauthorPage(graph, decoder, r, window, w, n + 1, None, step)
+          .map(bounded(_, n))
       }
     } yield out
-  }
 
   def coauthorEdge(graphEdgeId: String): R[Option[CoauthorEdge]] = {
     val t = CollaborationTemplates.CoauthorEdge

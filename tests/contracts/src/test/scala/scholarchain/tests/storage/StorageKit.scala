@@ -219,6 +219,23 @@ object StorageKit {
   def dynamo(attempts: Int = 3): Dynamo =
     new Dynamo(new FakeItemStore(tableNames), new NoSleep, attempts)
 
+  /**
+   * The stored bundle item of `b`, selected by its key (queryId, bundleId), never by position:
+   * since Phase 10 the EvidenceBundle table also holds evidence pointer items
+   * (`evidence#<evidenceId>`, `<bundleId>`), which sort before ordinary query IDs.
+   */
+  def storedBundleItem(dy: Dynamo, b: EvidenceBundle): Item = {
+    val k = Tables.EvidenceBundle.keys
+    val hits = dy.store
+      .items(dy.names.evidenceBundle)
+      .filter(i =>
+        i.string(k.partitionKey).contains(b.queryId) && i.string(k.sortKey).contains(b.bundleId)
+      )
+    assert(hits.size == 1, s"expected exactly one bundle item for ${b.queryId}/${b.bundleId}")
+    assert(hits.head.string(EvidenceBundleTable.Record).isDefined, "selected item is not a bundle")
+    hits.head
+  }
+
   def objectWriter(store: ObjectStore, sleeper: NoSleep = new NoSleep): VersionedObjectWriter =
     new VersionedObjectWriter(store, retrier(sleeper), Settings.s3)
 

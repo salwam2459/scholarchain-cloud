@@ -136,12 +136,32 @@ class StorageSerializationSpec extends AnyFunSuite {
     val b = bundle()
     dy.bundles.put(b, _ => ())
     dy.bundles.attachAnswer(answer(b), _ => ())
-    val item = dy.store.items(dy.names.evidenceBundle).head
+    // The bundle is selected by key: the table also holds evidence pointer items (Phase 10).
+    val item = storedBundleItem(dy, b)
+    assert(item.string(EvidenceBundleTable.AnswerSha256).isDefined, "answer was not attached")
     dy.store.plant(
       dy.names.evidenceBundle,
       item ++ Map("answer" -> AttributeValue.S(Wire.encode(answer(b, "A tampered answer."))))
     )
+    // The tamper landed on the real bundle item, and the read refuses it.
+    assert(storedBundleItem(dy, b).string("answer") != item.string("answer"))
     assert(dy.bundles.get(b.queryId, b.bundleId).isLeft)
+  }
+
+  test("R-SER-DDB: evidence pointer items are never returned by EvidenceBundle get or list") {
+    val dy = dynamo()
+    val b = bundle(items = Vector(evidenceItem(r(0)), evidenceItem(r(1))))
+    assert(dy.bundles.put(b, _ => ()).isInstanceOf[ItemWriteOutcome.Created])
+    val pointers = dy.store
+      .items(dy.names.evidenceBundle)
+      .filter(_.string("queryId").exists(EvidenceBundleTable.isPointerPartition))
+    assert(pointers.size == b.items.size, pointers)
+    assert(dy.bundles.list(b.queryId) == Right((Vector(StoredEvidence(b, None)), false)))
+    b.items.foreach { e =>
+      val pk = EvidenceBundleTable.pointerPartition(e.evidenceId)
+      assert(dy.bundles.get(pk, b.bundleId) == Right(None), pk)
+      assert(dy.bundles.list(pk) == Right((Vector.empty, false)), pk)
+    }
   }
 
   test("R-SER-DDB: ArtifactRegistry item round-trips to the same ArtifactEntry") {

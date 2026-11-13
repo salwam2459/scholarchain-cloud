@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "job-status-v1",
+  "jobId": "q-1",
+  "queryId": "q-1",
+  "sessionId": "s-1",
+  "mode": "ASYNC",
+  "state": "SUCCEEDED",
+  "stage": "completed",
+  "stagesCompleted": ["query-planner", "researcher-resolver", "collaboration-metrics", "evidence-builder", "answer-synthesis", "claim-verification"],
+  "submittedAt": "2026-11-12T00:00:00Z",
+  "startedAt": "2026-11-12T00:00:00.010Z",
+  "finishedAt": "2026-11-12T00:00:01.200Z",
+  "deadlineAt": "2026-11-12T00:02:00Z",
+  "error": null,
+  "links": { "self": "/v1/jobs/q-1", "result": "/v1/jobs/q-1/result" }
+}

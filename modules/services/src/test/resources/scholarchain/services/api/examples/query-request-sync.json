@@ -1,0 +1,6 @@
+{
+  "question": "Who are the coauthors of \"Hub Researcher\"?",
+  "mode": "SYNC",
+  "sessionId": "s-client-7",
+  "constraints": { "timeoutMillis": 5000 }
+}

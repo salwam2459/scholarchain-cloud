@@ -147,3 +147,111 @@ an item size of 400 KB including attribute names, enforced by `dynamodb.max-item
 verify: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/ServiceQuotas.html. The
 key byte limits are the ones in the service-limit table above, enforced by
 `dynamodb.max-partition-key-bytes` and `dynamodb.max-sort-key-bytes`.
+
+## Phase 10 runtime reads (graph exploration and evidence by ID)
+
+No new table, index, or Terraform resource. Both reads use existing stores.
+
+### EvidenceBundle access pattern E3: evidence by evidence ID
+
+Executable form: `scholarchain.storage.items.EvidenceLookup` (port
+`scholarchain.storage.ports.EvidenceLookupPort`). Pointer items live in the existing EvidenceBundle
+table (key schema `queryId` S HASH, `bundleId` S RANGE, unchanged):
+
+| Attribute | Value |
+|---|---|
+| `queryId` (pk) | `evidence#<evidenceId>`. No core query ID can contain `#` (core token rule), so a pointer partition never collides with a query's bundles. `EvidenceBundleTable.get` and `list` return nothing for such a key. |
+| `bundleId` (sk) | the citing bundle's ID |
+| `evidenceId`, `citedQueryId`, `evidenceType`, `targetId` | S |
+| `itemSha256` | SHA-256 of the evidence item's wire JSON in that bundle |
+| provenance | `sourceDataset`, `sourceRecordId`, `snapshot`, `runId`, `producer`, `policyVersion` of the evidence item's own Provenance |
+| `schemaVersion` | `evidence-pointer-item-v1` |
+| `contentSha256` | hash of every attribute above |
+
+- Written by `EvidenceBundleTable.put` after the bundle is stored, one conditional `PutItem`
+  (`attribute_not_exists(queryId)`) per evidence item. A retry is Unchanged; different content under
+  the key is a Conflict and is never overwritten. `put` reports success only when the bundle and
+  every pointer are Created or Unchanged; a retried `put` completes missing pointers. No update, no
+  delete, no TTL. No text is copied into a pointer.
+- Read: `Query(evidence#<evidenceId>)`, strongly consistent, paged by `dynamodb.query-page-limit`,
+  at most `evidence-lookup.max-citations + 1` items; then `GetItem` of the first citing bundle.
+- IAM need (for infra-engineer): the role that runs the audit stage already needs `PutItem` on
+  EvidenceBundle for bundles; pointers need nothing more. The evidence API role needs `Query` and
+  `GetItem` on EvidenceBundle.
+
+### Graph exploration
+
+Executable form: `scholarchain.storage.serving.NeptuneGraphExploration` (port
+`scholarchain.storage.ports.GraphExplorationPort`, pure test double `InMemoryGraphExploration`).
+Allowlisted templates added: `coauthors-after` (keyset page of `coauthors-of`), `researcher-node`,
+`work-node`. Supported edge types: `COAUTHORED_WITH`. Supported node views: `RESEARCHER`, `WORK`.
+
+### Configuration (separate sections, every key required, no default)
+
+```
+scholarchain.storage-loader.graph-exploration {
+  max-depth, max-result-limit, max-fanout, max-expanded-nodes, max-cursor-bytes, timeout-ms,
+  max-concurrent-reads, max-queued-reads
+}
+scholarchain.storage-loader.evidence-lookup {
+  max-citations, timeout-ms, max-concurrent-reads, max-queued-reads
+}
+```
+
+`graph-exploration.max-result-limit` and `max-fanout` must be at most `neptune.max-result-limit`
+(checked when the adapter is built).
+
+`graph-exploration.max-cursor-bytes` has a floor, `NeighborCursor.floor(max-depth, neptune.windows)`,
+checked when `NeptuneGraphExploration` is built. A smaller value is refused with a message naming
+the floor. The floor is the length of the worst-case cursor, produced by the real encoder
+(unpadded base64url of the cursor JSON) from these inputs:
+
+- the longest run ID: `run:v1:` + 64 hex = 71 characters;
+- the longest researcher ID, as both the start node and the neighbor:
+  `researcher-identity:v1:` + 64 hex = 87 characters (an ORCID ID is 39);
+- the longest loaded window (9 characters for `YYYY-YYYY`);
+- every supported edge type (`["COAUTHORED_WITH"]`);
+- `max-depth`, as both maxDepth and depth;
+- the largest exact count, 2^53 - 1 (16 digits);
+- the fixed JSON keys and punctuation.
+
+Formula: `floor = ceil(4 * J / 3)`, where `J` is the UTF-8 byte length of
+`{"v":1,"run":<run>,"node":<id>,"window":<window>,"types":[<types>],"maxDepth":<d>,"depth":<d>,"count":9007199254740991,"id":<id>}`.
+With `max-depth` 1 to 9 and 9-character windows, the floor is 502. Each extra digit of
+`max-depth` adds 2 bytes to `J`, and each extra window character adds 1.
+
+As a defence in depth, a cursor that would exceed `max-cursor-bytes` is never emitted. The read
+fails with `Store(Permanent("neighbors/cursor", ...))`.
+
+### QueryAudit access pattern U3: audit by query ID (Phase 10)
+
+Executable form: `QueryAuditTable.getByQueryId` and `InMemoryQueryAudits.getByQueryId` (port
+`scholarchain.storage.ports.QueryAuditLookupPort`). There is no new table, index, or Terraform
+change, and the IAM is unchanged. The runtime role already has `PutItem`, `GetItem`, and `Query` on
+the table ARN, with no `dynamodb:LeadingKeys` condition. The explicit Deny of update, delete, batch,
+and PartiQL writes (human decision 7, option A) is untouched.
+
+Pointer item (layout `query-audit-pointer-item-v1`), one per audit, in the QueryAudit table:
+
+| Attribute | Value |
+|---|---|
+| `sessionId` (pk) | `query#<queryId>`. No session ID can contain `#` (core token rule). |
+| `queryId` (sk) | the audit's session ID |
+| `pointerQueryId`, `auditSessionId` | S |
+| `auditContentSha256` | the audit item's `contentSha256` |
+| provenance | the audit's `sourceDataset`, `sourceRecordId`, `snapshot`, `runId`, `producer`, `policyVersion` (human decision 7: mandatory provenance) |
+| `schemaVersion` | `query-audit-pointer-item-v1` |
+| `contentSha256` | hash of every attribute above |
+
+- Write: after the audit is Recorded or Unchanged, `PutItem` with `attribute_not_exists(sessionId)`.
+  The pointer is create-only, like the audit, and is never updated or deleted. An identical retry is
+  Unchanged. A different pointer under the key is a Conflict, and the stored pointer is kept. A
+  failed pointer write is `Left`, and the caller's retried `record` completes it. The pointer's key
+  bytes and size are checked before the audit is written.
+- Read: `Query(query#<queryId>)` returns at most 2 items. None found means None. Two sessions found
+  is `AmbiguousQuery`. One session found leads to `GetItem(sessionId, queryId)`. The audit must
+  exist, decode as in `get`, and its content hash must equal `auditContentSha256`. Anything else is
+  `Store(Malformed)`.
+- `get` and `list` refuse a `query#` key before any store call, so they never return a pointer.
+- Residual risk (the same as decision 11's accepted risk): a role with `PutItem` could overwrite a
+  pointer unconditionally. Integrity checks on read detect this, and PITR is the recovery path.
