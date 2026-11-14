@@ -65,7 +65,7 @@ settings = {
   # window never needs cleanup_mode and never touches another stateful resource.
   neptune = {
     enabled               = false
-    engine_version        = "VERIFY-ME" # required when enabled: a verified engine version, for example 1.N.N.N
+    engine_version        = "1.4.8.1" # required when enabled: a verified engine version, for example 1.N.N.N
     min_ncu               = 1
     max_ncu               = 2.5
     reader_count          = 0

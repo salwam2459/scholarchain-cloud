@@ -51,7 +51,7 @@ settings = {
 
   neptune = {
     enabled               = true
-    engine_version        = "VERIFY-ME"
+    engine_version        = "1.4.8.1"
     min_ncu               = 1
     max_ncu               = 8
     reader_count          = 1
