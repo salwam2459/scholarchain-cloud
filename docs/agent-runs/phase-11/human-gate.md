@@ -112,5 +112,5 @@ Readiness v2 as the new readiness contract.
 
 
 
-Accepted commit hash. Fill in after commit.
+Accepted commit hash. d551cfe
 
