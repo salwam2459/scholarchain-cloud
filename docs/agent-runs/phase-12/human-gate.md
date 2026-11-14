@@ -136,4 +136,4 @@ Manual actions before any deployment, in order.
 8. Record plan_sha256 in a later gate.
 9. Optionally re-run bash -n and shellcheck yourself on deploy.sh, rollback.sh, smoke-test.sh, archive-evidence.sh and cleanup.sh.
 
-Accepted commit hash. Pending. Not committed; awaiting human review of this file.
+Accepted commit hash. f2905cb
