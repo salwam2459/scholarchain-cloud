@@ -114,6 +114,12 @@
 #
 # USAGE: bash scripts/cleanup.sh --config <file> [--inventory <inventory.txt>] [--delete-* ...]
 #        [--execute --approved-config-sha256 <hex> --account <12 digits> --region <code>]
+#    or: bash scripts/cleanup.sh --terraform-env <env> --backend-config <file>
+#        [--execute --plan-dir <dry-run evidence dir> --approved-destroy-plan-sha256 <hex>
+#         --account <12 digits> --region <code>]
+#        (Phase 12 Terraform mode, human-only, ephemeral environments only; documented in
+#        scripts/lib/terraform-cleanup.sh. Once the Phase 8 resources are imported into Terraform
+#        they carry the managed-by marker tag and this Phase 8 mode refuses them.)
 #   --inventory  an inventory.txt written by run-embedding-ingestion.sh; its account, Region, and
 #                the resources named by the delete flags must agree with it.
 # Configuration: infra/runs/cleanup.example.conf documents every key.
@@ -125,6 +131,19 @@ set -euo pipefail
 SC_TAG='[cleanup]'
 # shellcheck source=lib/pipeline-common.sh
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/pipeline-common.sh"
+
+# Phase 12: Terraform mode. 'bash scripts/cleanup.sh --terraform-env <env> ...' destroys one
+# EPHEMERAL Terraform environment through a reviewed, checksummed destroy plan with pre- and
+# post-cleanup inventories (scripts/lib/terraform-cleanup.sh documents it). It is dispatched here,
+# before the Phase 8 argument parser, so every Phase 8 flag and behaviour below is unchanged.
+if [ "${1:-}" = --terraform-env ]; then
+  # shellcheck source=lib/terraform-cleanup.sh
+  . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/terraform-cleanup.sh"
+  # Called as a plain command (not under '||' or 'if') so errexit stays in force inside tc_main:
+  # any failing step ends the run with its status (2 for a refusal), never a silent READY.
+  tc_main "$@"
+  exit 0
+fi
 
 readonly CEIL_MAX_DELETE_OBJECTS=500000
 readonly S3_DELETE_BATCH=1000

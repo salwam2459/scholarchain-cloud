@@ -1,0 +1,10 @@
+# Partial S3 backend configuration for the prod environment. Owner: infra-engineer.
+# Copy to backend.hcl and pass it to 'terraform init -backend-config=backend.hcl'. The state bucket
+# is created once by infra/terraform/bootstrap/state-backend. No credentials belong here.
+
+bucket       = "CHANGE_ME-scholarchain-tfstate"
+key          = "scholarchain/prod/terraform.tfstate"
+region       = "us-east-1"
+encrypt      = true
+kms_key_id   = "alias/scholarchain-tfstate"
+use_lockfile = true

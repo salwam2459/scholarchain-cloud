@@ -1,0 +1,12 @@
+# Partial S3 backend configuration for the course environment. Owner: infra-engineer.
+# Copy to backend.hcl (outside Git history if the bucket name identifies the account) and pass it to
+# 'terraform init -backend-config=backend.hcl'. The state bucket is created once by
+# infra/terraform/bootstrap/state-backend (versioned, SSE-KMS, TLS-only, public access blocked).
+# No credentials belong here: the AWS profile comes from the human's environment (AWS_PROFILE).
+
+bucket       = "CHANGE_ME-scholarchain-tfstate"
+key          = "scholarchain/course/terraform.tfstate"
+region       = "us-east-1"
+encrypt      = true
+kms_key_id   = "alias/scholarchain-tfstate"
+use_lockfile = true

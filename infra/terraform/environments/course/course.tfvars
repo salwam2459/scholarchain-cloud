@@ -1,0 +1,114 @@
+# Course environment inputs. Owner: infra-engineer. NO SECRETS, NO ACCOUNT ID.
+# scripts/plan.sh passes this file with -var-file and the account-specific values as TF_VAR_*
+# (see variables.tf). Every bound below is a reviewed default; raising an EMR, ECS, Neptune, or
+# Bedrock bound is an expensive scale change that needs human approval (docs/agents.md section 8).
+
+aws_region  = "us-east-1" # Phase 8 resources and the Titan v2 model are in us-east-1
+environment = "course"
+
+# Required tags: project = scholarchain and environment are fixed in main.tf; course and owner come
+# from TF_VAR_tag_course and TF_VAR_tag_owner (not committed).
+tag_expiration = "2026-12-31"
+
+settings = {
+  environment_kind = "ephemeral"
+  cleanup_mode     = false # set true only for the final human-approved teardown (README "Cleanup mode")
+
+  # Storage layout. Kept equal to the Phase 8 run configuration so the Phase 8 import keeps names
+  # and the existing objects under the root prefix stay addressable.
+  s3_root_prefix             = "scholarchain/dev"
+  dynamodb_table_prefix      = "scholarchain-dev-"
+  vector_sse_type            = "AES256" # the Phase 8 vector bucket is AES256; aws:kms would replace it
+  s3_versioning              = { raw = true, curated = false, artifacts = true, logs = false }
+  s3_noncurrent_version_days = 30
+  s3_log_retention_days      = 30
+
+  kms_deletion_window_days = 7
+  budget = {
+    enabled               = true
+    limit_usd             = 25 # course bound: Phase 8 human gate, "well under the 25 dollar budget"
+    thresholds_percent    = [50, 80, 100]
+    filter_by_project_tag = false
+  }
+
+  # Network: two AZs, gateway endpoints only (S3, DynamoDB: no hourly cost), and NO NAT by default:
+  # an always-on NAT gateway alone is about 33 USD per month (README "Cost"). Set nat_mode = "single"
+  # only for a bounded run window (EMR, ingestion, or loader tasks need it to reach ECR, Bedrock, the
+  # EMR control plane, and S3 Vectors), then set it back to "none"; each change goes through
+  # plan.sh, human approval, and deploy.sh.
+  vpc_cidr                    = "10.42.0.0/16"
+  az_count                    = 2
+  nat_mode                    = "none"
+  interface_endpoint_services = []
+  vpc_flow_logs_enabled       = true
+
+  # Runtime. The API service stays off until service-engineer ships the HTTP entry point.
+  api_service_enabled = false
+  api_container_port  = 8080
+  api_autoscaling     = { min = 1, max = 2, cpu_target_percent = 60, requests_per_target = 200 }
+  container_insights  = false
+  config_file_path    = null
+  workloads = {
+    api       = { cpu = 1024, memory = 2048, command = [], environment = {} }
+    ingestion = { cpu = 1024, memory = 4096, command = [], environment = {} }
+    loader    = { cpu = 1024, memory = 4096, command = [], environment = {} }
+  }
+  embedding_model_id = "amazon.titan-embed-text-v2:0" # Phase 8 human decision 1
+  llm_model_ids      = []                             # chosen later by rag-engineer and the human
+  log_retention_days = 14
+
+  # Neptune Serverless v2 bills its minimum NCU every hour it exists (about 117 USD per month at
+  # 1 NCU, README "Cost"), so the course creates it only for a bounded load and query window:
+  # enabled = true, plan, approve, deploy; afterwards enabled = false, plan, approve, deploy
+  # (README "Neptune window"). The course cluster has its own deletion_protection = false and no
+  # final snapshot because it holds nothing that is not reloadable from <root>/graph/; ending a
+  # window never needs cleanup_mode and never touches another stateful resource.
+  neptune = {
+    enabled               = false
+    engine_version        = "VERIFY-ME" # required when enabled: a verified engine version, for example 1.N.N.N
+    min_ncu               = 1
+    max_ncu               = 2.5
+    reader_count          = 0
+    backup_retention_days = 1
+    deletion_protection   = false
+    final_snapshot        = false
+  }
+
+  # Bounds match infra/runs/hadoop-smoke.example.conf (EMR_MAX_INSTANCES=3, m5.xlarge, idle 1800).
+  emr = {
+    release_label        = "emr-7.0.0"
+    instance_type        = "m5.xlarge"
+    core_count           = 1
+    max_capacity_units   = 3
+    spot_task_enabled    = false
+    idle_timeout_seconds = 1800
+    max_lifetime_minutes = 180
+    spark_max_executors  = 8
+    cluster_enabled      = false # transient clusters through Step Functions
+    extra_input_prefixes = []
+  }
+
+  workflow = {
+    # 1800 create + 2 x 3000 steps + 2430 worst-case terminate + 2 x 1800 loaders = 13830 <= 14400
+    pipeline_timeout_seconds  = 14400
+    step_timeout_seconds      = 3000
+    task_timeout_seconds      = 1800
+    ingestion_timeout_seconds = 14400
+    max_retries               = 2
+    max_loader_tasks          = 2
+    queue_retention_seconds   = 345600
+    dlq_retention_seconds     = 1209600
+    max_receive_count         = 5
+  }
+
+  alarm_thresholds = {
+    api_error_lines_per_5m       = 10
+    api_5xx_per_5m               = 5
+    api_p95_seconds              = 25
+    ecs_cpu_percent              = 85
+    ecs_memory_percent           = 85
+    neptune_cpu_percent          = 80
+    dynamodb_throttles_per_5m    = 0
+    bedrock_input_tokens_per_day = 52000000 # Phase 8 MAX_INPUT_TOKENS
+  }
+}
