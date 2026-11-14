@@ -115,6 +115,24 @@ class ContractExamplesSpec extends AnyFunSuite {
     }
   }
 
+  test("readyz emits readiness-v2 (with jobRegistry) and the v2 example decodes and round-trips") {
+    assert(ops.ReadinessService.Schema == "readiness-v2")
+    assert(ops.ReadinessService.RetiredSchemas == Vector("readiness-v1"))
+    val exR = example("readiness.json")
+    val decoded = upickle.default.read[ops.ReadinessView](exR)
+    assert(decoded.schemaVersion == "readiness-v2")
+    assert(decoded.jobRegistry == "durable")
+    val rewritten = upickle.default.write(decoded)
+    assert(upickle.default.read[ops.ReadinessView](rewritten) == decoded)
+    assert(ujson.read(rewritten) == ujson.read(exR))
+    withApi() { api =>
+      val live = json(api.get("/readyz", auth = false))
+      assert(live("schemaVersion").str == "readiness-v2")
+      assert(Set("durable", "in-process-local").contains(live("jobRegistry").str))
+      assert(!api.get("/readyz", auth = false).body.contains("readiness-v1"))
+    }
+  }
+
   test("every JSON response type has a reference example") {
     val types = Vector(
       "query-response.json" -> ApiSchemas.QueryResponse,

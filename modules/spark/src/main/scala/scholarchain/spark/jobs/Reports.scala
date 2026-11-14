@@ -63,8 +63,9 @@ object Reports {
       "are Work nodes without AUTHORED edges, because no work-level link was ACCEPTED and attributing " +
       "them would count the same paper twice.",
     "Researcher identity is window-independent: a merge holds in every window.",
-    "A candidate identity cluster with any non-ACCEPTED decision or two ORCID iDs inside it is not " +
-      "merged (rule spark-identity-cluster-v1); its mentions stay separate researchers.",
+    "A candidate identity cluster with any non-ACCEPTED decision, two ORCID iDs, or two author slots " +
+      "of one work in one source inside it is not merged (rule spark-identity-cluster-v2); its " +
+      "mentions stay separate researchers.",
     "Topics and institutions have no year; they are repeated in every window (rule ALL) and are not " +
       "comparable across windows.",
     "Distribution quantiles use percentile_approx with the configured accuracy."

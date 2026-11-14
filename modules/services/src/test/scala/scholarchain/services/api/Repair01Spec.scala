@@ -119,7 +119,7 @@ class Repair01Spec extends AnyFunSuite {
     assert(errors(s"$key = __UNSET__") == Vector(s"$key: still __UNSET__"))
     assert(errors(s"$key = 0") == Vector(s"$key: must be in [1, 3600], got 0"))
     assert(errors(s"$key = 3601") == Vector(s"$key: must be in [1, 3600], got 3601"))
-    assert(errors(s"$key = soon") == Vector(s"$key: not an integer: soon"))
+    assert(errors(s"$key = soon") == Vector(s"$key: not an integer"))
     val missing = ApiSettings.fromConfig(
       ConfigFactory.parseString(configText("")).resolve().withoutPath(key),
       Map(KeyEnvVar -> TestKey)

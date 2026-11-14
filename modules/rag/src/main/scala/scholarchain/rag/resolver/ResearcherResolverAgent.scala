@@ -130,7 +130,14 @@ final case class ResolutionReport(
  *      - `IDENTITY_REASON_CODES_TRUNCATED`: some reason codes were cut, so they cannot be checked;
  *      - `IDENTITY_REASON_CODE_BLOCKS:<code>`: any reason code not in `non-blocking-reason-codes`
  *        (fail closed: unknown codes block; for example HAS_UNRESOLVED_DECISION,
- *        CLUSTER_CONTRADICTED_BY_*, CLUSTER_ORCID_CONFLICT, ORCID_SHARED_ACROSS_RESEARCHERS).
+ *        CLUSTER_CONTRADICTED_BY_*, CLUSTER_ORCID_CONFLICT, ORCID_SHARED_ACROSS_RESEARCHERS, and,
+ *        since Spark identity rule `spark-identity-cluster-v2`, CLUSTER_SAME_SOURCE_WORK_MENTIONS:
+ *        a candidate cluster held two author slots of one work in one source, so it was not merged
+ *        and each mention is a SINGLETON; such an identity is a split, not a clean one, and is
+ *        never resolved, while two split singletons sharing a name key stay AMBIGUOUS). The
+ *        identity policy version (for example `er-v1+spark-identity-cluster-v1` or
+ *        `er-v2+spark-identity-cluster-v2`) is carried through to evidence and is not checked here;
+ *        only the identity schema version is gated.
  *   1. Decision, in order:
  *      - no candidate: ABSTAINED `RESOLVER_NO_CANDIDATES`;
  *      - with a homonym number, candidates whose display name carries another number are excluded;

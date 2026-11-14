@@ -196,9 +196,11 @@ class ResolveAdjudicationSpec extends AnyFunSuite with BeforeAndAfterAll {
 
     val adjAbstain = decisions(root.resolve("abstain/adjudicated-decisions"))
     assert(adjAbstain.size == 6)
-    val baseById = base.map(d => d.decisionId -> d).toMap
+    // An adjudication has its own decision ID (match-decision-v2); its base is found by the pair.
+    val baseById = base.map(d => (d.sourceId, d.targetId) -> d).toMap
     adjAbstain.foreach { d =>
-      val b = baseById(d.decisionId)
+      val b = baseById((d.sourceId, d.targetId))
+      assert(d.decisionId != b.decisionId)
       assert(b.decision == MatchOutcome.Unresolved)
       assert(d.decision == MatchOutcome.Unresolved)
       assert(d.confidence == b.confidence)

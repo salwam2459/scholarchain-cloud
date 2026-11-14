@@ -95,8 +95,8 @@ class RecordContractSpec extends AnyFunSuite {
   }
 
   test(
-    "every schema version is v1, except the load manifest at v2 (which still accepts v1) " +
-      "and the query plan, evidence item, and evidence bundle at v2 (which do not)"
+    "every schema version is v1, except the load manifest and match decision at v2 (which " +
+      "still accept v1) and the query plan, evidence item, and evidence bundle at v2 (which do not)"
   ) {
     val v2Only = Map(
       SchemaVersions.QueryPlan -> "query-plan-v2",
@@ -104,7 +104,10 @@ class RecordContractSpec extends AnyFunSuite {
       SchemaVersions.EvidenceBundle -> "evidence-bundle-v2"
     )
     SchemaVersions.all
-      .filterNot(s => s == SchemaVersions.LoadManifest || v2Only.contains(s))
+      .filterNot(s =>
+        s == SchemaVersions.LoadManifest || s == SchemaVersions.MatchDecision ||
+          v2Only.contains(s)
+      )
       .foreach { s =>
         assert(s.current.endsWith("-v1"), s.recordType)
         assert(s.accepted == Set(s.current), s.recordType)
@@ -113,6 +116,10 @@ class RecordContractSpec extends AnyFunSuite {
       assert(s.current == v, s.recordType)
       assert(s.accepted == Set(v), s.recordType)
     }
+    assert(SchemaVersions.MatchDecision.current == "match-decision-v2")
+    assert(
+      SchemaVersions.MatchDecision.accepted == Set("match-decision-v1", "match-decision-v2")
+    )
     assert(SchemaVersions.LoadManifest.current == "spark-load-manifest-v2")
     assert(
       SchemaVersions.LoadManifest.accepted == Set(

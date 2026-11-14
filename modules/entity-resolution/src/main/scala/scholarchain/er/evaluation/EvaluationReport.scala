@@ -336,26 +336,7 @@ final case class EvaluationReport(
     )
     line()
 
-    line("## Treatment of outcomes")
-    line()
-    line("- Positive = gold `same`. Predicted merge = ACCEPTED only.")
-    line("- REJECTED is not merged. CONFLICT is not merged (human scope decision 7).")
-    line(
-      "- UNRESOLVED is not a merge decision. It has its own column in every confusion matrix. Coverage is the share " +
-        "of labeled (`same` or `different`) pairs that received ACCEPTED, REJECTED or CONFLICT; the unresolved rate is " +
-        "1 - coverage."
-    )
-    line(
-      "- Two treatments are reported. **Headline: UNRESOLVED counted as not merged**, over every labeled pair. " +
-        "Downstream stages merge only ACCEPTED pairs, so an UNRESOLVED gold-same pair is a split identity in the " +
-        "graph; this treatment measures what the graph receives. **Decided only** leaves UNRESOLVED pairs out and " +
-        "measures the decisions the system did make. Precision is the same in both (UNRESOLVED never adds a merge); " +
-        "recall and F1 differ."
-    )
-    line(
-      s"- `unsure` pairs (${result.labelCounts(GoldLabel.Unsure)}) are counted and excluded from every metric."
-    )
-    line()
+    treatmentSection(result.labelCounts(GoldLabel.Unsure)).foreach(line(_))
 
     line("## Overall metrics")
     line()
@@ -520,8 +501,9 @@ final case class EvaluationReport(
     line("## Feature definitions and known limits")
     line()
     line(
-      "Feature definitions, weights, and rules: `modules/entity-resolution/docs/er-v1-policy.md` (`er-features-v1`, " +
-        "`er-rules-v1`). Known limits that bear on these numbers: `er.orcidProfileListsWork` and " +
+      "Feature definitions, weights, and rules: `modules/entity-resolution/docs/er-v1-policy.md` " +
+        s"(`${scholarchain.er.features.ResearcherFeatures.Version}`, " +
+        s"`${scholarchain.er.policy.ErPolicy.RulesVersion}`). Known limits that bear on these numbers: `er.orcidProfileListsWork` and " +
         "`er.affiliationCompatibility` are unavailable on every real candidate, citation-neighborhood evidence is " +
         "unavailable, and no live model adjudicated any pair."
     )
@@ -607,6 +589,42 @@ object EvaluationReport {
       "only applies the exact-ID work rule to the J06 work candidates (different DOIs give CONFLICT, an agreeing " +
       "identifier gives ACCEPTED, anything else stays UNRESOLVED with `WORK_NOT_MODELED`). It is described here and " +
       "not evaluated as a model; the gold set holds researcher pairs only."
+
+  /**
+   * The pairwise limitation of both treatments (review findings R8 and N3). It states only that
+   * cluster-level figures are not measured and are not bounded by the pairwise ones: transitive
+   * closure can add true or false merges, and the Spark identity stage can dissolve a cluster that
+   * holds an ACCEPTED pair.
+   */
+  val PairwiseLimitationText: String =
+    "Both treatments are **pairwise**: each labeled pair is scored by its own decision. They do not measure " +
+      "what the graph receives. The Spark identity stage forms clusters by transitive closure over ACCEPTED " +
+      "decisions and then dissolves contradicted clusters under its own rules, so two mentions can be merged in " +
+      "the graph without an ACCEPTED decision of their own (A-B and B-C ACCEPTED can merge A and C), and an " +
+      "ACCEPTED pair can end up not merged. Cluster-level precision and recall are not measured here, and the " +
+      "pairwise figures do not bound them in either direction: cluster-level precision can be higher or lower " +
+      "than pairwise precision. An UNRESOLVED gold-same pair is not necessarily a split identity in the graph."
+
+  /**
+   * The "Treatment of outcomes" section, from its heading to its trailing blank line, one element
+   * per line. It depends only on the number of `unsure` pairs, so a committed report can be checked
+   * against the generator text.
+   */
+  def treatmentSection(unsure: Int): Vector[String] = Vector(
+    "## Treatment of outcomes",
+    "",
+    "- Positive = gold `same`. Predicted merge = ACCEPTED only.",
+    "- REJECTED is not merged. CONFLICT is not merged (human scope decision 7).",
+    "- UNRESOLVED is not a merge decision. It has its own column in every confusion matrix. Coverage is the share " +
+      "of labeled (`same` or `different`) pairs that received ACCEPTED, REJECTED or CONFLICT; the unresolved rate is " +
+      "1 - coverage.",
+    "- Two treatments are reported. **Headline: UNRESOLVED counted as not merged**, over every labeled pair. " +
+      "**Decided only** leaves UNRESOLVED pairs out and measures the decisions the system did make. Precision is " +
+      "the same in both (an UNRESOLVED decision is never itself a merge); recall and F1 differ.",
+    "- " + PairwiseLimitationText,
+    s"- `unsure` pairs ($unsure) are counted and excluded from every metric.",
+    ""
+  )
 
   def outcomesText(m: Map[MatchOutcome, Int]): String =
     if (m.isEmpty) "none"

@@ -77,10 +77,11 @@ object NeighborCursor {
   def decode(cursor: String, binding: String, maxChars: Int): Either[String, String] =
     if (cursor.isEmpty || cursor.length > maxChars) Left("the cursor is empty or too long")
     else
-      Try(ujson.read(new String(dec.decode(cursor), StandardCharsets.UTF_8))).toOption match {
+      Try(ujson.read(Utf16.strictDecode(dec.decode(cursor)).toOption.get)).toOption match {
         case Some(ujson.Obj(f))
             if f.get("v").contains(ujson.Num(1)) && f.size == 3 &&
-              f.get("b").exists(_.strOpt.isDefined) && f.get("s").exists(_.strOpt.isDefined) =>
+              f.get("b").exists(_.strOpt.isDefined) &&
+              f.get("s").exists(_.strOpt.exists(Utf16.isWellFormed)) =>
           if (f("b").str != binding) Left("the cursor belongs to other query parameters")
           else Right(f("s").str)
         case _ => Left("the cursor does not decode")
@@ -108,7 +109,7 @@ final class GraphService(
   private val supportedNamespaces = port.supportedNodeTypes.flatMap(_.idNamespaces)
 
   private def checkNodeId(nodeId: String): Either[ApiError, String] =
-    if (!StableId.isWellFormed(nodeId)) Left(nodeNotFound)
+    if (!Utf16.isWellFormed(nodeId) || !StableId.isWellFormed(nodeId)) Left(nodeNotFound)
     else if (!StableId.isWellFormed(nodeId, supportedNamespaces))
       Left(
         ApiError(

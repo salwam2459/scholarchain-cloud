@@ -26,7 +26,11 @@ final case class ApiRequest(
 
 object ApiRequest {
 
-  /** A request from a target that may carry a query string (`/v1/x?a=1`). */
+  /**
+   * A request from a target that may carry a query string (`/v1/x?a=1`). The body string becomes
+   * bytes losslessly ([[scholarchain.services.api.Utf16.losslessBytes]]): an unpaired surrogate is
+   * kept as bytes no strict UTF-8 decoder accepts, never replaced by `?`.
+   */
   def apply(
       method: String,
       target: String,
@@ -41,7 +45,7 @@ object ApiRequest {
       method,
       path,
       headers.groupMap(_._1.toLowerCase)(_._2).map { case (k, v) => k -> v.toVector },
-      body.getBytes(StandardCharsets.UTF_8),
+      scholarchain.services.api.Utf16.losslessBytes(body),
       query = query
     )
   }

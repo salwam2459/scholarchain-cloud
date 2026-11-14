@@ -22,7 +22,7 @@ class SparkJobSettingsSpec extends AnyFunSuite {
     assert(s.maxRepresentativeWorkIds == 2 && s.maxResponsibleWorkIds == 1)
     assert(s.acceptedErPolicyVersion == "test-er-policy")
     assert(s.identityMaxIterations == 20 && s.checkpointInterval == 2)
-    assert(s.identityPolicyVersion == "test-er-policy+spark-identity-cluster-v1")
+    assert(s.identityPolicyVersion == "test-er-policy+spark-identity-cluster-v2")
   }
 
   test("the environment overrides the windows (core precedence)") {

@@ -55,7 +55,7 @@ object Pricing {
         Try(BigDecimal(v)).toOption match {
           case Some(d) if d >= 0 => Some(k -> d)
           case _ =>
-            errors += s"$root.$k: '$v' is not a non-negative decimal"; None
+            errors += s"$root.$k: not a non-negative decimal"; None
         }
       }
     }.toMap
@@ -68,8 +68,8 @@ object Pricing {
         .foreach(k => errors += s"$root.$k: unknown price key; known: ${Keys.mkString(", ")}")
     }
     val currency = value("currency")
-    currency.filterNot(Currency.matches).foreach { v =>
-      errors += s"$root.currency: '$v' is not an ISO 4217 code"
+    currency.filterNot(Currency.matches).foreach { _ =>
+      errors += s"$root.currency: not an ISO 4217 code"
     }
     if (prices.nonEmpty && currency.isEmpty)
       errors += s"$root.currency: required when a price is set"

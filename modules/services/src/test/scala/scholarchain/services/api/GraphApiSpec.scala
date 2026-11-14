@@ -326,7 +326,12 @@ class GraphApiSpec extends AnyFunSuite {
       .swap
       .toOption
       .get
-    assert(unknown.contains("scholarchain.api.graph.edge-types: 'KNOWS' is not an edge type"))
+    assert(
+      unknown.exists(
+        _.startsWith("scholarchain.api.graph.edge-types: an entry is not an edge type")
+      )
+    )
+    assert(!unknown.mkString.contains("KNOWS"), "the configured value is not echoed")
   }
 
   test("the application is not built on a graph port whose bounds are below the API's") {

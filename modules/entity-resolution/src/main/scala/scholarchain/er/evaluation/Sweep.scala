@@ -4,17 +4,19 @@ import scala.collection.mutable
 
 import scholarchain.core.{MatchDecision, MatchOutcome}
 import scholarchain.core.config.EntityResolutionSettings
-import scholarchain.er.policy.{MatchPath, Thresholds}
+import scholarchain.er.policy.{DecisionEngine, MatchPath, Thresholds}
 
 /**
  * What the threshold sweep needs from one recorded researcher decision: its path, its recorded
- * score, whether a source ID disagreed (the `SOURCE_ID_DISAGREEMENT_BLOCKS_ACCEPT` guard), and the
- * recorded outcome.
+ * score, whether an accept guard applies (a source ID disagreed, the
+ * `SOURCE_ID_DISAGREEMENT_BLOCKS_ACCEPT` guard, or the given names conflict, the er-rules-v2
+ * `GIVEN_NAME_CONFLICT_BLOCKS_ACCEPT` guard recorded as `GIVEN_NAMES_DIFFER`), and the recorded
+ * outcome.
  */
 final case class Scored(
     path: Option[MatchPath],
     score: Option[Double],
-    sourceIdDisagrees: Boolean,
+    acceptBlocked: Boolean,
     recorded: MatchOutcome
 ) {
 
@@ -28,6 +30,9 @@ final case class Scored(
 object Scored {
   val SourceIdDisagreementPrefix = "SOURCE_ID_DISAGREES_"
 
+  /** The er-rules-v2 given-name conflict, recorded on every probabilistic decision it touches. */
+  val GivenNamesDifferCode: String = DecisionEngine.GivenNamesDiffer
+
   def of(
       rulesFired: Vector[String],
       reasonCodes: Vector[String],
@@ -37,7 +42,9 @@ object Scored {
     Scored(
       MatchPath.fromRulesFired(rulesFired),
       score,
-      reasonCodes.exists(_.startsWith(SourceIdDisagreementPrefix)),
+      reasonCodes.exists(r =>
+        r.startsWith(SourceIdDisagreementPrefix) || r == GivenNamesDifferCode
+      ),
       o
     )
 
@@ -53,7 +60,8 @@ final case class ThresholdPoint(accept: Double, reject: Double)
 /**
  * Recomputes outcomes from recorded scores at other thresholds, without changing the policy: the
  * policy's own [[Thresholds.classify]] is applied to a copy of the loaded settings, then the
- * recorded source-ID guard (an accept is UNRESOLVED when a source ID disagrees) is reapplied.
+ * recorded accept guards (an accept is UNRESOLVED when a source ID disagrees or the given names
+ * conflict) are reapplied.
  */
 object Sweep {
 
@@ -62,7 +70,7 @@ object Sweep {
     else {
       val s = base.copy(acceptThreshold = p.accept, rejectThreshold = p.reject)
       val byScore = Thresholds.classify(x.score.get, s)
-      if (byScore == MatchOutcome.Accepted && x.sourceIdDisagrees) MatchOutcome.Unresolved
+      if (byScore == MatchOutcome.Accepted && x.acceptBlocked) MatchOutcome.Unresolved
       else byScore
     }
 
@@ -102,7 +110,7 @@ final class RunSweep {
 
   def add(x: Scored): Unit =
     if (x.moves) {
-      scores += x.score.get; blocked += x.sourceIdDisagrees; moving += 1
+      scores += x.score.get; blocked += x.acceptBlocked; moving += 1
     } else fixed.update(x.recorded, fixed.getOrElse(x.recorded, 0L) + 1L)
 
   private lazy val scoreArray = scores.result()

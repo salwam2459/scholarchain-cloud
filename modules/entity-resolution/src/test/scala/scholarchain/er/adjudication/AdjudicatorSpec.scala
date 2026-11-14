@@ -1,7 +1,7 @@
 package scholarchain.er.adjudication
 
 import org.scalatest.funsuite.AnyFunSuite
-import scholarchain.core.{MatchOutcome, SourceType, Wire}
+import scholarchain.core.{MatchDecisionId, MatchOutcome, SchemaVersions, SourceType, Wire}
 import scholarchain.core.resolution.MatchCandidate
 import scholarchain.er.TestData
 import scholarchain.er.TestData.Author
@@ -232,6 +232,61 @@ class AdjudicatorSpec extends AnyFunSuite {
     assert(item.decided.decision == base)
   }
 
+  test("an adjudicated decision is match-decision-v2 with the adjudicated-stage decision ID") {
+    val item = bandItem(1)
+    val base = item.decided.decision
+    val d = only(run(Vector(item), script(FakeReply.Verdict(LlmOutcome.Abstain, 0.0)))).decision
+    assert(d.schemaVersion == SchemaVersions.MatchDecisionV2)
+    assert(d.schemaVersion == SchemaVersions.MatchDecision.current)
+    val expected = MatchDecisionId.adjudicated(
+      base.sourceId,
+      base.targetId,
+      policy.policyVersion,
+      TestData.stamp.runId,
+      FakeLlmClient.ModelVersion,
+      config.promptVersion
+    )
+    assert(Right(d.decisionId) == expected)
+    assert(Right(d.decisionId) == MatchDecisionId.ofDecision(d))
+    // Never the ID of the policy decision it supersedes, which keeps its own policy-stage ID.
+    assert(d.decisionId != base.decisionId)
+    assert(
+      Right(base.decisionId) ==
+        MatchDecisionId.of(base.sourceId, base.targetId, policy.policyVersion, base.runId)
+    )
+    assert(Wire.validate(d).isRight)
+    // A different prompt version gives a different adjudicated ID for the same pair and run.
+    assert(
+      MatchDecisionId.adjudicated(
+        base.sourceId,
+        base.targetId,
+        policy.policyVersion,
+        TestData.stamp.runId,
+        FakeLlmClient.ModelVersion,
+        config.promptVersion + "-other"
+      ) != expected
+    )
+  }
+
+  test("a pair whose given names conflict is never sent (GIVEN_NAME_BLOCKED)") {
+    def tagged(i: Int, code: String): AdjudicationItem = {
+      val it = bandItem(i)
+      val d = it.decided.decision
+      it.copy(decided = it.decided.copy(decision = d.copy(reasonCodes = d.reasonCodes :+ code)))
+    }
+    val items = Vector(
+      tagged(1, scholarchain.er.policy.DecisionEngine.GivenNamesDiffer),
+      tagged(2, scholarchain.er.policy.DecisionEngine.GivenNameBlocksAccept),
+      bandItem(3)
+    )
+    val client = script(FakeReply.Verdict(LlmOutcome.Accept, 1.0))
+    val r = run(items, client)
+    assert(r.selection.excluded == Vector("GIVEN_NAME_BLOCKED" -> 2))
+    assert(r.selection.selected.map(_.candidateKey) == Vector(bandItem(3).candidate.candidateKey))
+    assert(client.calls == 1)
+    assert(BandSelection.Version == "er-adjudication-selection-v2")
+  }
+
   test("a decision already adjudicated is not sent again") {
     val first = only(run(Vector(bandItem(1)), script(FakeReply.Verdict(LlmOutcome.Abstain, 0.0))))
     val again = bandItem(1).copy(decided = bandItem(1).decided.copy(decision = first.decision))
@@ -257,7 +312,7 @@ class AdjudicatorSpec extends AnyFunSuite {
     assert(a.selected.map(_.rank) == expected.map(BandSelection.rank))
     assert(
       BandSelection.rank("x") == scholarchain.core.Sha256.hexOfUtf8(
-        "er-adjudication-selection-v1|x"
+        "er-adjudication-selection-v2|x"
       )
     )
   }
@@ -698,11 +753,101 @@ class AdjudicatorSpec extends AnyFunSuite {
     assert(AdjudicationConfig.fromConfig(c, otherPolicy).isLeft)
   }
 
+  test("a blank, whitespace, or placeholder version key fails closed naming the key") {
+    val c = com.typesafe.config.ConfigFactory.parseResources(AdjudicationConfig.Resource)
+    val keys = Vector(
+      "adjudication-version",
+      "policy-version",
+      "prompt-version",
+      "prompt-resource",
+      "request-schema-version",
+      "response-schema-version",
+      "selection-version",
+      "cache-key-version"
+    )
+    for {
+      k <- keys
+      v <- Vector("", "   ", "__UNSET__")
+    } {
+      val path = s"${AdjudicationConfig.Root}.$k"
+      val edited = c.withValue(path, com.typesafe.config.ConfigValueFactory.fromAnyRef(v))
+      val r = AdjudicationConfig.fromConfig(edited, policy)
+      assert(r.left.toOption.exists(_.exists(_.contains(path))), s"$k = '$v' -> $r")
+      val removed = AdjudicationConfig.fromConfig(c.withoutPath(path), policy)
+      assert(removed.left.toOption.exists(_.exists(_.contains(path))), s"$k removed -> $removed")
+    }
+  }
+
   test("the default fake abstains on every pair") {
     val client = FakeLlmClient.abstainAll()
     val r = run((1 to 3).toVector.map(bandItem), client)
     assert(r.decisions.forall(_.decision == MatchOutcome.Unresolved))
     assert(r.decisions.forall(_.reasonCodes.contains("LLM_ABSTAIN")))
     assert(client.modelVersion == "fake:er-adjudicator-fake-v1")
+  }
+
+  // ---- one run only (review finding N8)
+
+  private val otherStamp = scholarchain.er.policy.RunStamp(
+    scholarchain.core.RunId
+      .of(
+        "test.er",
+        "v1",
+        scholarchain.core.Sha256.contentHash("in3"),
+        scholarchain.core.Sha256.contentHash("cfg3"),
+        "2" * 32
+      )
+      .fold(e => fail(e), identity),
+    "2026-11-08T00:00:00Z"
+  )
+
+  test("base decisions of another run are refused before any model call; no decision is emitted") {
+    assert(otherStamp.runId != TestData.stamp.runId)
+    val items = (1 to 3).toVector.map(bandItem)
+    assert(items.forall(_.decided.decision.runId == TestData.stamp.runId))
+    val client = script(FakeReply.Verdict(LlmOutcome.Accept, 0.99))
+    val cache = new InMemoryAdjudicationCache
+    val r =
+      Adjudicator.run(items, EntityContext.empty, policy, config, prompt, client, cache, otherStamp)
+    val errors = r.left.toOption.getOrElse(fail(s"expected a refusal, got $r"))
+    assert(errors.size == 3, errors)
+    assert(errors.forall(_.startsWith(Adjudicator.BaseRunIdMismatch + ":")), errors)
+    items.foreach { i =>
+      val d = i.decided.decision
+      assert(
+        errors.exists(e =>
+          e.contains(d.decisionId) && e.contains(i.candidate.candidateKey) &&
+            e.contains(d.runId) && e.contains(otherStamp.runId)
+        ),
+        errors
+      )
+    }
+    assert(client.calls == 0)
+  }
+
+  test("one base decision of another run refuses the whole run") {
+    val items = (1 to 3).toVector.map(bandItem)
+    val foreign = items(1).decided.decision.copy(runId = otherStamp.runId)
+    val mixed = items.updated(1, items(1).copy(decided = items(1).decided.copy(decision = foreign)))
+    val client = script(FakeReply.Verdict(LlmOutcome.Accept, 0.99))
+    val r = Adjudicator.run(
+      mixed,
+      EntityContext.empty,
+      policy,
+      config,
+      prompt,
+      client,
+      new InMemoryAdjudicationCache,
+      TestData.stamp
+    )
+    assert(
+      r.left.toOption.exists(e =>
+        e.size == 1 && e.head.startsWith(Adjudicator.BaseRunIdMismatch) &&
+          e.head.contains(items(1).candidate.candidateKey)
+      ),
+      r
+    )
+    assert(client.calls == 0)
+    assert(Adjudicator.sameRun(items, TestData.stamp) == Right(()))
   }
 }

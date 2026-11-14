@@ -49,10 +49,13 @@ final class NeptuneGraphExploration private (
     )
 
   /** The node, read with its template (no deadline of its own: callers run it under theirs). */
+  private def nodeTemplate(t: NodeType): String =
+    if (t == NodeType.Researcher) CollaborationTemplates.ResearcherNode
+    else CollaborationTemplates.WorkNode
+
   private def readNode(id: String, t: NodeType, step: String => Unit): R[Option[GraphNodeView]] = {
-    val (template, param) =
-      if (t == NodeType.Researcher) (CollaborationTemplates.ResearcherNode, "researcherId")
-      else (CollaborationTemplates.WorkNode, "workId")
+    val template = nodeTemplate(t)
+    val param = if (t == NodeType.Researcher) "researcherId" else "workId"
     step(template)
     NeptuneRowDecoder.read(graph, template, Map(param -> QueryParam.Text(id))).flatMap {
       case Vector() => Right(None)
@@ -93,30 +96,32 @@ final class NeptuneGraphExploration private (
     for {
       t <- GraphExplorationRules.nodeTypeOf(nodeId)
       ms <- GraphExplorationRules.timeout(timeoutMillis, limits)
-      out <- deadline.runWithin("node", ms)(step => readNode(nodeId, t, step))
+      out <- deadline.runWithin("node", ms, nodeTemplate(t))(step => readNode(nodeId, t, step))
     } yield out
 
   def neighbors(request: NeighborRequest): R[Option[NeighborPage]] =
     for {
       c <- GraphExplorationRules.check(request, limits, servingRunId)
       w <- windowLoaded(c.window)
-      out <- deadline.runWithin("neighbors", c.timeoutMillis) { step =>
-        readNode(c.start, NodeType.Researcher, step).flatMap {
-          case None => Right(None)
-          case Some(_) =>
-            GraphExplorationRules
-              .page(
-                c,
-                limits,
-                (r, after, fetch) =>
-                  NeptuneRowDecoder.coauthorPage(graph, decoder, r, c.window, w, fetch, after, step)
-              )
-              .flatMap { case (items, more) =>
-                GraphExplorationRules
-                  .pageOf(c, servingRunId, limits.maxCursorBytes, items, more)
-                  .map(Some(_))
-              }
-        }
+      out <- deadline.runWithin("neighbors", c.timeoutMillis, nodeTemplate(NodeType.Researcher)) {
+        step =>
+          readNode(c.start, NodeType.Researcher, step).flatMap {
+            case None => Right(None)
+            case Some(_) =>
+              GraphExplorationRules
+                .page(
+                  c,
+                  limits,
+                  (r, after, fetch) =>
+                    NeptuneRowDecoder
+                      .coauthorPage(graph, decoder, r, c.window, w, fetch, after, step)
+                )
+                .flatMap { case (items, more) =>
+                  GraphExplorationRules
+                    .pageOf(c, servingRunId, limits.maxCursorBytes, items, more)
+                    .map(Some(_))
+                }
+          }
       }
     } yield out
 

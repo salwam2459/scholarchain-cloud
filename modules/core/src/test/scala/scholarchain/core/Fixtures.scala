@@ -195,6 +195,26 @@ object Fixtures {
     provenance.copy(producer = "entity-resolution.resolve", policyVersion = Some(ErPolicy))
   )
 
+  /**
+   * Phase 11 (repair 01): the LLM adjudication that supersedes [[matchDecision]] in the same run.
+   */
+  val adjudicatedDecision: MatchDecision = matchDecision.copy(
+    decisionId = ok(
+      MatchDecisionId.adjudicated(
+        mention1.mentionId,
+        researcherA,
+        ErPolicy,
+        runId,
+        "synthetic-model-1",
+        "er-adjudication-prompt-1"
+      )
+    ),
+    rulesFired = Vector("EXACT_ORCID", "llm-adjudication"),
+    reasonCodes = Vector("ORCID_MATCH", "LLM_ADJUDICATED"),
+    modelVersion = Some("synthetic-model-1"),
+    promptVersion = Some("er-adjudication-prompt-1")
+  )
+
   val authorship: AuthorshipRecord = AuthorshipRecord(
     SchemaVersions.AuthorshipRecord.current,
     workId,

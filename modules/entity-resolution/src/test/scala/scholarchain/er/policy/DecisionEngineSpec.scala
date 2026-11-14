@@ -270,6 +270,138 @@ class DecisionEngineSpec extends AnyFunSuite {
     assert(decide(TestData.mentionCandidate(wa, 1, wb, 1, weak)).path == MatchPath.Probabilistic)
   }
 
+  // ---- given-name conflict (er-rules-v2; adversarial findings D1 and D2, synthetic records)
+
+  private val twinsTitle = "Twins of the Collaboration Graph"
+  private val twinsDblp = TestData.work(
+    SourceType.Dblp,
+    "conf/adv/Twins21",
+    twinsTitle,
+    Some(2021),
+    Vector(Author("Wei Wang"), Author("Wen Wang"), Author("Li Chen"))
+  )
+  private val twinsOpenAlexReordered = TestData.work(
+    SourceType.OpenAlex,
+    "W7000000003",
+    twinsTitle,
+    Some(2021),
+    Vector(Author("Wen Wang"), Author("Wei Wang"), Author("Li Chen"))
+  )
+  private val twinsOpenAlexSameOrder = TestData.work(
+    SourceType.OpenAlex,
+    "W7000000004",
+    twinsTitle,
+    Some(2021),
+    Vector(Author("Wei Wang"), Author("Wen Wang"), Author("Li Chen"))
+  )
+
+  /** J06 features of Wei Wang vs Wen Wang on one paper, as the review finding reports them. */
+  private val weiWenJ06 = TestData.nameOnlyJ06 ++ Map(
+    "sameSource" -> 0.0,
+    "nameExact" -> 0.0,
+    "firstTokenEqual" -> 0.0,
+    "nameTokenJaccard" -> (1.0 / 3.0),
+    "nameJaroWinkler" -> 0.933,
+    "coauthorOverlap" -> 2.0,
+    "coauthorJaccard" -> 1.0,
+    "titleTokenJaccard" -> 1.0,
+    "yearKnown" -> 1.0,
+    "yearGap" -> 0.0,
+    "venueKnown" -> 1.0,
+    "sameVenue" -> 1.0
+  )
+
+  test("given-name conflict: full first given names that differ conflict; initials never do") {
+    import scholarchain.er.normalization.ErNormalization.parseName
+    def conflict(a: String, b: String) =
+      DecisionEngine.givenNamesConflict(parseName(a), parseName(b))
+    assert(conflict("Wei Wang", "Wen Wang"))
+    assert(conflict("Shuya Wang", "Sheng Wang"))
+    assert(!conflict("Wei Wang", "Wei Wang"))
+    assert(!conflict("W. Wang", "Wen Wang"), "an initial is compatible")
+    assert(!conflict("Jon Smith", "Jonathan Smith"), "a prefix is compatible")
+    assert(!conflict("Wang", "Wei Wang"), "no given name is not a conflict")
+    assert(!conflict("Wei-Ming Wang", "Wei Wang"))
+  }
+
+  test("D1: a reordered author list never gives a deterministic accept across given names") {
+    // DBLP slot 1 is Wei Wang; OpenAlex slot 1 is Wen Wang (same title, year, team size).
+    val c = TestData.mentionCandidate(twinsDblp, 1, twinsOpenAlexReordered, 1, weiWenJ06)
+    val d = decide(c, TestData.context(Vector(twinsDblp, twinsOpenAlexReordered)))
+    assert(d.path != MatchPath.DeterministicBibliographic)
+    assert(d.decision.decision != MatchOutcome.Accepted, d.decision.reasonCodes)
+    assert(d.decision.reasonCodes.contains(DecisionEngine.GivenNamesDiffer))
+    assert(!d.llmBandEligible)
+    // Control: the same person in the same slot of the same paper is still a deterministic accept.
+    val same = TestData.mentionCandidate(
+      twinsDblp,
+      1,
+      twinsOpenAlexSameOrder,
+      1,
+      weiWenJ06 ++ Map("firstTokenEqual" -> 1.0, "nameExact" -> 1.0, "nameJaroWinkler" -> 1.0)
+    )
+    val ds = decide(same, TestData.context(Vector(twinsDblp, twinsOpenAlexSameOrder)))
+    assert(ds.path == MatchPath.DeterministicBibliographic)
+    assert(ds.decision.decision == MatchOutcome.Accepted)
+  }
+
+  test("D1: without context the deterministic rule needs J06 firstTokenEqual, and never accepts") {
+    // DBLP Wei Wang (slot 1) vs OpenAlex Wen Wang (slot 2), J06 features only.
+    val c = TestData.mentionCandidate(twinsDblp, 1, twinsOpenAlexSameOrder, 2, weiWenJ06)
+    val d = decide(c)
+    assert(d.path != MatchPath.DeterministicBibliographic)
+    assert(d.decision.decision != MatchOutcome.Accepted, d.decision.reasonCodes)
+    assert(d.decision.reasonCodes.contains(DecisionEngine.GivenNamesDiffer))
+    // The score alone would accept: the guard holds it, it is not a low score.
+    assert(d.decision.features("er.score") >= policy.settings.acceptThreshold)
+    assert(d.decision.reasonCodes.contains(DecisionEngine.GivenNameBlocksAccept))
+    assert(d.decision.rulesFired.contains("given-name.conflict.blocks-accept"))
+    // Control: with firstTokenEqual the same J06 evidence is a deterministic accept.
+    val ok = decide(
+      TestData.mentionCandidate(
+        twinsDblp,
+        1,
+        twinsOpenAlexSameOrder,
+        1,
+        weiWenJ06 ++ Map("firstTokenEqual" -> 1.0)
+      )
+    )
+    assert(ok.path == MatchPath.DeterministicBibliographic)
+  }
+
+  test("D2: different-slot coauthors with conflicting given names are not accepted by score") {
+    // DBLP Wei Wang (slot 1) vs OpenAlex Wen Wang (slot 2), same paper, same order, with context.
+    val c = TestData.mentionCandidate(twinsDblp, 1, twinsOpenAlexSameOrder, 2, weiWenJ06)
+    val d = decide(c, TestData.context(Vector(twinsDblp, twinsOpenAlexSameOrder)))
+    assert(d.path == MatchPath.Probabilistic)
+    assert(d.decision.features("er.score") >= policy.settings.acceptThreshold, "score accepts")
+    assert(d.decision.decision == MatchOutcome.Unresolved)
+    assert(d.decision.reasonCodes.contains(DecisionEngine.GivenNameBlocksAccept))
+    assert(d.decision.reasonCodes.contains(DecisionEngine.GivenNamesDiffer))
+    assert(d.decision.rulesFired.contains("given-name.conflict.blocks-accept"))
+    assert(!d.llmBandEligible)
+    assert(!d.decision.reasonCodes.contains("LLM_BAND_ELIGIBLE"))
+  }
+
+  test(
+    "a given-name conflict with a score below accept keeps its outcome and is not band-eligible"
+  ) {
+    val wa = dblp("conf/a/A1", "T1", Author("Wei Wang"))
+    val wb = dblp("conf/b/B1", "T2", Author("Wen Wang"))
+    val j06 = TestData.nameOnlyJ06 ++ Map(
+      "nameExact" -> 0.0,
+      "firstTokenEqual" -> 0.0,
+      "nameJaroWinkler" -> 0.933,
+      "coauthorOverlap" -> 1.0
+    )
+    val d = decide(TestData.mentionCandidate(wa, 1, wb, 1, j06), TestData.context(Vector(wa, wb)))
+    assert(d.path == MatchPath.Probabilistic)
+    assert(d.decision.features("er.score") < policy.settings.acceptThreshold)
+    assert(!d.decision.reasonCodes.contains(DecisionEngine.GivenNameBlocksAccept))
+    assert(d.decision.reasonCodes.contains(DecisionEngine.GivenNamesDiffer))
+    assert(!d.llmBandEligible)
+  }
+
   // ---- probabilistic path and thresholds
 
   test(
@@ -403,9 +535,9 @@ class DecisionEngineSpec extends AnyFunSuite {
     assert(Wire.validate(d).isRight)
     assert(d.sourceId == c.entityA && d.targetId == c.entityB)
     assert(
-      Right(d.decisionId) == MatchDecisionId.of(c.entityA, c.entityB, "er-v1", TestData.erRunId)
+      Right(d.decisionId) == MatchDecisionId.of(c.entityA, c.entityB, "er-v2", TestData.erRunId)
     )
-    assert(d.policyVersion == "er-v1")
+    assert(d.policyVersion == "er-v2")
     assert(d.modelVersion.isEmpty && d.promptVersion.isEmpty, "no LLM in this policy")
     assert(d.runId == TestData.erRunId && d.decidedAt == TestData.stamp.decidedAt)
     assert(d.provenance.sourceRecordId == c.candidateKey)

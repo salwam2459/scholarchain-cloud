@@ -31,11 +31,31 @@ output "query_audit_table_arn" {
 }
 
 output "encryption_key_type" {
-  description = "Server-side encryption key of all six tables: AWS_OWNED (DynamoDB AWS-owned key, human decision 8). Not configurable."
+  description = "Server-side encryption key of all seven tables: AWS_OWNED (DynamoDB AWS-owned key, human decision 8). Not configurable."
   value       = "AWS_OWNED"
 }
 
 output "query_audit_runtime_policy_arn" {
   description = "ARN of the runtime audit policy (PutItem, GetItem, Query on QueryAudit only)."
   value       = aws_iam_policy.query_audit_runtime.arn
+}
+
+output "job_registry_table_name" {
+  description = "Deployed name of the job registry table (scholarchain.storage-loader.job-registry.table with the prefix)."
+  value       = aws_dynamodb_table.job_registry.name
+}
+
+output "job_registry_table_arn" {
+  description = "ARN of the job registry table."
+  value       = aws_dynamodb_table.job_registry.arn
+}
+
+output "job_registry_policy_arn" {
+  description = "ARN of the query-service job registry policy (GetItem, PutItem, UpdateItem; explicit Deny of delete, batch, scan, query, PartiQL). Phase 12 attaches it to the query-service ECS task role when job_registry_role_name is not set."
+  value       = aws_iam_policy.job_registry.arn
+}
+
+output "job_registry_policy_json" {
+  description = "The job registry policy document (JSON), for review and for Phase 12 to attach. Contains only actions and the table ARN; no secret."
+  value       = data.aws_iam_policy_document.job_registry.json
 }

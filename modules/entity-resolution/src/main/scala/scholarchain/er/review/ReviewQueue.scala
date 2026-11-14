@@ -13,6 +13,7 @@ import scholarchain.core.{
   WorkIdNamespace,
   WorkRecord
 }
+import scholarchain.core.config.ConfigLoader
 import scholarchain.core.resolution.MatchCandidate
 import scholarchain.er.policy.MatchPath
 
@@ -102,14 +103,27 @@ object ReviewQueueConfig {
   def fromConfig(c: Config): Either[Vector[String], ReviewQueueConfig] = {
     val errors = Vector.newBuilder[String]
     def at(k: String) = s"$Root.$k"
+    // A quota key holds a `/`, so its HOCON path is quoted (`review-queue.quotas."exact-id/accepted"`);
+    // errors name that path exactly.
+    def quota(k: String) = s"""${at("quotas")}."$k""""
     def int(k: String, lo: Int): Int =
       Try(c.getInt(at(k))).fold(
         e => { errors += s"${at(k)}: ${e.getMessage}"; 0 },
         n => { if (n < lo) errors += s"${at(k)}: must be >= $lo, got $n"; n }
       )
+    // Fail closed: the sampler version is written into every review row, so a blank, whitespace,
+    // or placeholder value is refused naming the key.
     val version = Try(c.getString(at("sampler-version"))).fold(
       e => { errors += s"${at("sampler-version")}: ${e.getMessage}"; "" },
-      identity
+      v => {
+        if (
+          v.isEmpty || v.exists(ch => ch.isWhitespace || ch.isControl) ||
+          v == ConfigLoader.Placeholder
+        )
+          errors += s"${at("sampler-version")}: must be non-empty without whitespace and not " +
+            ConfigLoader.Placeholder
+        v
+      }
     )
     val target = int("target-pairs", 1)
     val maxConflict = int("max-conflict-pairs", 0)
@@ -120,17 +134,17 @@ object ReviewQueueConfig {
       q.root().keySet().asScala.toVector.sorted.map { k =>
         val path = "\"" + k + "\""
         k -> Try(q.getInt(path)).fold(
-          e => { errors += s"${at("quotas")}.$k: ${e.getMessage}"; 0 },
-          n => { if (n < 0) errors += s"${at("quotas")}.$k: must be >= 0, got $n"; n }
+          e => { errors += s"${quota(k)}: ${e.getMessage}"; 0 },
+          n => { if (n < 0) errors += s"${quota(k)}: must be >= 0, got $n"; n }
         )
       }
     }.toMap
     quoted.keys.toVector.sorted.foreach { k =>
-      if (!Stratum.sampled.exists(_.id == k)) errors += s"${at("quotas")}.$k: unknown stratum"
+      if (!Stratum.sampled.exists(_.id == k)) errors += s"${quota(k)}: unknown stratum"
     }
     Stratum.sampled.foreach { s =>
       if (quotaObj.isDefined && !quoted.contains(s.id))
-        errors += s"${at("quotas")}.${s.id}: missing"
+        errors += s"${quota(s.id)}: missing"
     }
     val quotas = Stratum.sampled.map(s => s -> quoted.getOrElse(s.id, 0))
     val sum = quotas.map(_._2).sum

@@ -8,7 +8,11 @@ import scala.jdk.CollectionConverters._
 import software.amazon.awssdk.awscore.exception.AwsServiceException
 import software.amazon.awssdk.awscore.retry.AwsRetryStrategy
 import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration
-import software.amazon.awssdk.core.exception.{SdkClientException, SdkException}
+import software.amazon.awssdk.core.exception.{
+  ApiCallTimeoutException,
+  SdkClientException,
+  SdkException
+}
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient
 import software.amazon.awssdk.regions.Region
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient
@@ -213,6 +217,12 @@ object DynamoDbItemStore {
       else if (TransientCodes.contains(code) || e.statusCode() >= 500 || e.isThrottlingException)
         StorageError.Transient(operation, message(e))
       else StorageError.Permanent(operation, message(e))
+    case e: ApiCallTimeoutException =>
+      // Classified as any client exception is; the message names the timeout so a caller with a
+      // typed Timeout (the job registry) can recognize it.
+      val m = s"client: ApiCallTimeoutException: ${e.getMessage}"
+      if (hasIoCause(e) || e.retryable()) StorageError.Transient(operation, m)
+      else StorageError.Permanent(operation, m)
     case e: SdkClientException =>
       if (hasIoCause(e) || e.retryable())
         StorageError.Transient(operation, s"client: ${e.getMessage}")

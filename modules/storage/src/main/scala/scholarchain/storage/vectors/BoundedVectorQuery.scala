@@ -53,8 +53,9 @@ object VectorChecks {
  * The bounded [[VectorQueryPort]]: validates the logical index, the query vector (dimension,
  * finite, non-zero for cosine), topK (1 to `max-top-k`), and the filter (rendered only by
  * [[VectorFilters]]), runs one search, and decodes every result's metadata against
- * [[VectorMetadataSchema]]. A result list longer than topK, or a result whose metadata fails the
- * schema or names a document type the index does not hold, is refused as a whole.
+ * [[VectorMetadataSchema]]. A result list longer than topK, one that names the same vector key
+ * twice (one stored vector must never become two context items), or a result whose metadata fails
+ * the schema or names a document type the index does not hold, is refused as a whole.
  *
  * @param textBucket
  *   the ordinary S3 bucket of the semantic-context zone (the curated bucket); results resolve their
@@ -103,8 +104,23 @@ final class BoundedVectorQuery(
       _ <-
         if (raw.size <= topK) Right(())
         else Left(VectorQueryError.MalformedResult(s"${raw.size} results for topK $topK"))
+      _ <- duplicateKeys(raw) match {
+        case Vector() => Right(())
+        case dups =>
+          Left(
+            VectorQueryError.MalformedResult(
+              s"the result names vector key(s) more than once: ${dups.mkString(", ")}"
+            )
+          )
+      }
       hits <- decode(idx, raw)
     } yield hits
+
+  /** Keys that occur more than once, in first-occurrence order. */
+  private def duplicateKeys(raw: Vector[RawVectorHit]): Vector[String] = {
+    val keys = raw.map(_.key)
+    keys.distinct.filter(k => keys.count(_ == k) > 1)
+  }
 
   private def decode(
       idx: VectorIndexSettings,

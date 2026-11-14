@@ -8,16 +8,16 @@ import scholarchain.spark.identity.IdentityResolution
 import scholarchain.spark.io.{DecisionRow, MentionRow}
 
 /**
- * Identity rule `spark-identity-cluster-v1` on small fixtures: only ACCEPTED links merge, also
- * after transitive closure; ORCID handling; adjudication precedence; unknown mentions. Needs the
- * Spark runtime.
+ * Identity rule `spark-identity-cluster-v2` on small fixtures: only ACCEPTED links merge, also
+ * after transitive closure; two slots of one source work never merge; ORCID handling; adjudication
+ * precedence; unknown mentions. Needs the Spark runtime.
  */
 class IdentityResolutionSpec extends AnyFunSuite with BeforeAndAfterAll {
 
   override def afterAll(): Unit = SparkTestSupport.releaseCaches()
 
   private val policy = "test-er-policy"
-  private val idPolicy = s"$policy+spark-identity-cluster-v1"
+  private val idPolicy = s"$policy+spark-identity-cluster-v2"
   private val settings = IdentityResolution.Settings(policy, idPolicy, 20, 2)
   private val orcidX = SparkTestSupport.orcid("000000021825009")
   private val orcidY = SparkTestSupport.orcid("000000015109370")
@@ -26,14 +26,16 @@ class IdentityResolutionSpec extends AnyFunSuite with BeforeAndAfterAll {
       id: String,
       orcid: Option[String] = None,
       source: String = "DBLP",
-      key: Option[String] = None
+      key: Option[String] = None,
+      work: Option[String] = None,
+      slot: Int = 1
   ) =
     MentionRow(
       s"mention:$id",
-      s"work:$id",
+      s"work:${work.getOrElse(id)}",
       source,
       s"key/$id",
-      1,
+      slot,
       s"Name $id",
       orcid,
       key,
@@ -167,6 +169,47 @@ class IdentityResolutionSpec extends AnyFunSuite with BeforeAndAfterAll {
       byMention(o)("a").getAs[Seq[String]]("reasonCodes") == Seq(
         "HAS_REJECTED_DECISION",
         "NO_ACCEPTED_DECISION"
+      )
+    )
+  }
+
+  test("two slots of one source work joined through a third mention are not merged") {
+    // dblp work w: p1 (slot 1), p2 (slot 2); OpenAlex q1. p1~q1 and p2~q1 ACCEPTED, no p1~p2.
+    val o = resolve(
+      Seq(
+        m("p1", work = Some("w"), slot = 1),
+        m("p2", work = Some("w"), slot = 2),
+        m("q1", source = "OPENALEX", work = Some("w")),
+        m("s1", work = Some("v"), slot = 1),
+        m("s2", source = "OPENALEX", work = Some("v"))
+      ),
+      Seq(d("p1", "q1", "ACCEPTED"), d("p2", "q1", "ACCEPTED"), d("s1", "s2", "ACCEPTED"))
+    )
+    val x = byMention(o)
+    Seq("p1", "p2", "q1").foreach { k =>
+      assert(x(k).getAs[String]("resolutionStatus") == "SINGLETON", k)
+      assert(
+        x(k).getAs[Seq[String]]("reasonCodes") == Seq(IdentityResolution.SameSourceWorkCode),
+        k
+      )
+    }
+    assert(Set("p1", "p2", "q1").map(k => x(k).getAs[String]("researcherId")).size == 3)
+    // Control: one dblp slot and one OpenAlex mention of the same work ID still merge (two sources).
+    assert(x("s1").getAs[String]("researcherId") == x("s2").getAs[String]("researcherId"))
+    assert(x("s1").getAs[String]("resolutionStatus") == "MERGED")
+    assert(o.stats("clustersWithSameSourceWorkMentions") == 1L)
+    assert(o.stats("contradictedClusters") == 1L && o.stats("researchers") == 4L)
+  }
+
+  test("a same-work conflict and a REJECTED pair in one cluster report both reason codes") {
+    val o = resolve(
+      Seq(m("p1", work = Some("w"), slot = 1), m("p2", work = Some("w"), slot = 2), m("q1")),
+      Seq(d("p1", "q1", "ACCEPTED"), d("p2", "q1", "ACCEPTED"), d("p1", "p2", "REJECTED"))
+    )
+    assert(
+      byMention(o)("q1").getAs[Seq[String]]("reasonCodes") == Seq(
+        "CLUSTER_CONTRADICTED_BY_REJECTED",
+        IdentityResolution.SameSourceWorkCode
       )
     )
   }

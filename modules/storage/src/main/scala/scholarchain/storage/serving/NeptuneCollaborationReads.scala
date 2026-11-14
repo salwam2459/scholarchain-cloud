@@ -49,7 +49,7 @@ final class NeptuneCollaborationReads private (
       r <- researcher(researcherId)
       n <- CollaborationRules.limit(limit, limits)
       w <- windowLoaded(window)
-      out <- deadline.run("coauthorsOf") { step =>
+      out <- deadline.run("coauthorsOf", CollaborationTemplates.CoauthorsOf) { step =>
         NeptuneRowDecoder
           .coauthorPage(graph, decoder, r, window, w, n + 1, None, step)
           .map(bounded(_, n))
@@ -60,7 +60,7 @@ final class NeptuneCollaborationReads private (
     val t = CollaborationTemplates.CoauthorEdge
     for {
       id <- CollaborationRules.graphEdgeId(graphEdgeId)
-      out <- deadline.run("coauthorEdge") { step =>
+      out <- deadline.run("coauthorEdge", t) { step =>
         step(t)
         read(t, Map("edgeId" -> QueryParam.Text(id))).flatMap {
           case Vector() => Right(None)
@@ -101,7 +101,7 @@ final class NeptuneCollaborationReads private (
       d <- CollaborationRules.depth(maxDepth, limits)
       n <- CollaborationRules.limit(limit, limits)
       w <- windowLoaded(window)
-      out <- deadline.run("shortestPaths") { step =>
+      out <- deadline.run("shortestPaths", CollaborationTemplates.shortestPaths(1)) { step =>
         def at(depth: Int): R[ShortestPaths] =
           if (depth > d)
             Right(

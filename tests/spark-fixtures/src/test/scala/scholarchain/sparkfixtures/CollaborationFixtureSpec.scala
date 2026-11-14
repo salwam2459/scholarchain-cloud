@@ -20,7 +20,7 @@ import scholarchain.sparkfixtures.FixtureCollab.{Decision, Work}
  * {{{
  *   w1 2001: m:a1 A, m:b1 B, m:c1 C          team {A,B,C}       k = 3
  *   w2 2002: m:b2 B, m:a2 A                  team {A,B}         k = 2  (pair B,A: reversed)
- *   w3 2003: m:a3 A, m:a4 A, m:b3 B, m:d1 D  team {A,B,D}       k = 3  (a3,a4 merge: self pair)
+ *   w3 2003: m:a3 A, m:b3 B, m:d1 D          team {A,B,D}       k = 3
  *   w4 2004: m:c2 C, m:d2 D, m:e1 E          team {C,D,E}       k = 3
  *   w5 2000: m:a5 A, m:c3 C                  outside every window (one year before W1 and WA)
  *   w6 2005: m:d3 D, m:e2 E                  outside every window (one year after W2 and WA)
@@ -29,16 +29,22 @@ import scholarchain.sparkfixtures.FixtureCollab.{Decision, Work}
  *   w9 2004: m:u2 U2, m:k2 K2                team {U2,K2}       k = 2
  * }}}
  *
- * Decisions. ACCEPTED: a1-a2, a2-a3, a3-a4, a4-a5 (A = {a1..a5}); b1-b2, b2-b3, b3-b4 (B); c1-c2,
+ * Decisions. ACCEPTED: a1-a2, a2-a3, a3-a5 (A = {a1, a2, a3, a5}); b1-b2, b2-b3, b3-b4 (B); c1-c2,
  * c2-c3 (C); d1-d2, d2-d3 (D); e1-e2, e2-e3 (E). Not merging: g1-h1 REJECTED, u1-u2 UNRESOLVED,
  * k1-k2 CONFLICT. So 11 researchers: A, B, C, D, E (merged) and G, H, U1, U2, K1, K2 (singletons).
  * A researcher's ID is the core identity ID of its smallest mention (A -> m:a1, ...).
  *
- * Pair candidates (Hadoop expands every slot pair of a work): w1 3, w2 1, w3 6, w4 3, w5 1, w6 1,
- * w7 3, w8 3, w9 1 = 22. On w3 the slot pair (a3,a4) maps to (A,A): a self pair, dropped once per
- * window that contains 2003 (W2 and WA) = 2 dropped rows. The other five w3 pairs map to A-B
- * (a3-b3, a4-b3), A-D (a3-d1, a4-d1), B-D: 5 rows, 3 distinct, so 2 collapse per window = 4
- * collapsed rows.
+ * Phase 11 repair R1 (rule spark-identity-cluster-v2): until then w3 also carried a second A slot
+ * (m:a4, ACCEPTED a3-a4 and a4-a5) and this spec expected the two slots to merge and the a3-a4 pair
+ * to be dropped as a self pair. Two slots of one author list are two coauthors, so v2 refuses that
+ * merge (CLUSTER_SAME_SOURCE_WORK_MENTIONS). The fixture no longer encodes it; the R1 split itself
+ * is checked on the original data by the "R1" cases at the end of this spec.
+ *
+ * Pair candidates (Hadoop expands every slot pair of a work): w1 3, w2 1, w3 3, w4 3, w5 1, w6 1,
+ * w7 3, w8 3, w9 1 = 19. Every pair maps to two distinct researchers, so no self pair is dropped,
+ * and no work holds one researcher twice, so no duplicate collapses within a work. Windowed pair
+ * rows: W1 4 (w1 3, w2 1), W2 13 (w3 3, w4 3, w7 3, w8 3, w9 1), WA 17 (W1's 4 plus W2's 13) = 34,
+ * all mapped.
  *
  * Edges (jointPublicationCount = distinct joint works in the window, first year, last year):
  * {{{
@@ -78,7 +84,7 @@ class CollaborationFixtureSpec extends SparkFixtureSuite {
   private val works = Seq(
     Work("w1", 2001, Seq("m:a1" -> "Ada", "m:b1" -> "Bo", "m:c1" -> "Cy")),
     Work("w2", 2002, Seq("m:b2" -> "Bo", "m:a2" -> "Ada")),
-    Work("w3", 2003, Seq("m:a3" -> "Ada", "m:a4" -> "A. Ada", "m:b3" -> "Bo", "m:d1" -> "Di")),
+    Work("w3", 2003, Seq("m:a3" -> "Ada", "m:b3" -> "Bo", "m:d1" -> "Di")),
     Work("w4", 2004, Seq("m:c2" -> "Cy", "m:d2" -> "Di", "m:e1" -> "Eve")),
     Work("w5", 2000, Seq("m:a5" -> "Ada", "m:c3" -> "Cy")),
     Work("w6", 2005, Seq("m:d3" -> "Di", "m:e2" -> "Eve")),
@@ -91,8 +97,7 @@ class CollaborationFixtureSpec extends SparkFixtureSuite {
   private val decisions = Seq(
     Decision("m:a1", "m:a2", acc),
     Decision("m:a2", "m:a3", acc),
-    Decision("m:a3", "m:a4", acc),
-    Decision("m:a4", "m:a5", acc),
+    Decision("m:a3", "m:a5", acc),
     Decision("m:b1", "m:b2", acc),
     Decision("m:b2", "m:b3", acc),
     Decision("m:b3", "m:b4", acc),
@@ -165,7 +170,7 @@ class CollaborationFixtureSpec extends SparkFixtureSuite {
     val byId = rows.map(x => x.getAs[String]("researcherId") -> x).toMap
     assert(byId.keySet == r.values.toSet, "researcher IDs are the identity IDs of the anchors")
     def members(p: String) = byId(r(p)).getAs[Seq[String]]("mentionIds").toSet
-    assert(members("A") == Set("m:a1", "m:a2", "m:a3", "m:a4", "m:a5"))
+    assert(members("A") == Set("m:a1", "m:a2", "m:a3", "m:a5"))
     assert(members("B") == Set("m:b1", "m:b2", "m:b3", "m:b4"))
     assert(members("G") == Set("m:g1") && members("H") == Set("m:h1"))
     assert(members("U1") == Set("m:u1") && members("U2") == Set("m:u2"))
@@ -240,23 +245,14 @@ class CollaborationFixtureSpec extends SparkFixtureSuite {
     assert(abEdge.getAs[Seq[String]]("representativeWorkIds") == Seq("w1", "w2"))
   }
 
-  fixtureTest(
-    "job 2: the self pair from the a3-a4 merge is dropped; duplicates within w3 collapse"
-  ) {
-    val self = chain.j2.selfPairs.collect()
-    assert(self.length == 2)
-    assert(self.map(_.getAs[String]("window")).toSet == Set(W2, WA))
-    self.foreach { x =>
-      assert(x.getAs[String]("researcherId") == r("A"))
-      assert(x.getAs[String]("workId") == "w3")
-      assert(Set(x.getAs[String]("mentionA"), x.getAs[String]("mentionB")) == Set("m:a3", "m:a4"))
-    }
+  fixtureTest("job 2: pair counters by hand; no self pair, no within-work duplicate") {
+    assert(chain.j2.selfPairs.count() == 0L)
     val st = chain.j2.stats
-    assert(st("pairCandidatesRead") == 22L)
-    assert(st("windowedPairRows") == 40L, "W1 4 + W2 16 + WA 20")
-    assert(st("selfPairsDropped") == 2L)
-    assert(st("mappedResearcherPairRows") == 38L)
-    assert(st("duplicateWithinWorkCollapsed") == 4L)
+    assert(st("pairCandidatesRead") == 19L)
+    assert(st("windowedPairRows") == 34L, "W1 4 + W2 13 + WA 17")
+    assert(st("selfPairsDropped") == 0L)
+    assert(st("mappedResearcherPairRows") == 34L)
+    assert(st("duplicateWithinWorkCollapsed") == 0L)
     assert(chain.j2.violations.count() == 0L)
   }
 
@@ -383,6 +379,104 @@ class CollaborationFixtureSpec extends SparkFixtureSuite {
     assert(d.isNullAt(d.fieldIndex("publicationCountFrom")))
     assert(d.isNullAt(d.fieldIndex("publicationCountDelta")), "a missing side is null, not zero")
     assert(d.isNullAt(d.fieldIndex("componentOverlapJaccard")))
+  }
+
+  // ------------------------------------------------------------------ Phase 11 repair R1
+
+  /**
+   * The pre-R1 data: w3 carries two A slots (m:a3 "Ada", m:a4 "A. Ada") and ER ACCEPTED a3-a4 and
+   * a4-a5, so the candidate cluster is {a1, a2, a3, a4, a5} and holds two slots of one DBLP work.
+   * Rule spark-identity-cluster-v2 refuses the merge: the whole cluster is contradicted, so each of
+   * its five mentions is its own researcher (A1..A5) with CLUSTER_SAME_SOURCE_WORK_MENTIONS, and
+   * the a3-a4 pair is a real coauthor edge A3-A4, never a dropped self pair.
+   *
+   * By hand. Researchers: A1..A5 (singletons) and B, C, D, E (merged), G, H, U1, U2, K1, K2
+   * (singletons) = 15; MERGED 4, SINGLETON 11. Edges: W1 A1-B, A1-C, B-C (w1, 2001), A2-B (w2,
+   * 2002) = 4. W2: w3 gives A3-A4, A3-B, A3-D, A4-B, A4-D, B-D (2003), plus the ten edges of w4,
+   * w7, w8, w9 = 16. WA: W1's 4 plus W2's 16 = 20. Pair counters: 22 candidates read; windowed rows
+   * W1 4 + W2 16 + WA 20 = 40, all mapped; no self pair; no within-work duplicate.
+   */
+  private val r1Works = works.map {
+    case w if w.id == "w3" =>
+      w.copy(authors = Seq("m:a3" -> "Ada", "m:a4" -> "A. Ada", "m:b3" -> "Bo", "m:d1" -> "Di"))
+    case w => w
+  }
+  private val r1Decisions =
+    decisions.filterNot(_ == Decision("m:a3", "m:a5", acc)) ++
+      Seq(Decision("m:a3", "m:a4", acc), Decision("m:a4", "m:a5", acc))
+
+  private val r1: Map[String, String] =
+    (r - "A") ++ (1 to 5).map(i => s"A$i" -> FixtureCollab.researcherOf(s"m:a$i"))
+  private val r1Person: Map[String, String] = r1.map(_.swap)
+
+  private lazy val r1Chain =
+    FixtureCollab.run(FixtureSpark.spark, r1Works, r1Decisions, windows, 2, 2)
+
+  fixtureTest("R1: two slots of one work never merge; the whole cluster is 5 singletons") {
+    val rows = r1Chain.identity.researchers.collect()
+    val byPerson = rows.map(x => r1Person(x.getAs[String]("researcherId")) -> x).toMap
+    assert(byPerson.keySet == r1.keySet, "15 researchers")
+    (1 to 5).map(i => s"A$i").foreach { p =>
+      val x = byPerson(p)
+      assert(x.getAs[Seq[String]]("mentionIds") == Seq(s"m:a${p.drop(1)}"), p)
+      assert(x.getAs[String]("resolutionStatus") == "SINGLETON", p)
+      assert(x.getAs[Seq[String]]("reasonCodes").contains("CLUSTER_SAME_SOURCE_WORK_MENTIONS"), p)
+    }
+    assert(
+      byPerson("B").getAs[Seq[String]]("mentionIds").toSet == Set("m:b1", "m:b2", "m:b3", "m:b4")
+    )
+    assert(
+      !byPerson("B").getAs[Seq[String]]("reasonCodes").contains("CLUSTER_SAME_SOURCE_WORK_MENTIONS")
+    )
+    val status = rows.groupBy(_.getAs[String]("resolutionStatus")).map { case (k, v) =>
+      k -> v.length
+    }
+    assert(status == Map("MERGED" -> 4, "SINGLETON" -> 11))
+    assert(r1Chain.identity.stats("clustersWithSameSourceWorkMentions") == 1L)
+  }
+
+  fixtureTest("R1: the a3-a4 pair is a real A3-A4 edge, never a dropped self pair") {
+    def edges(window: String): Map[Set[String], (Long, Int, Int)] =
+      r1Chain.j2.edges
+        .where(s"window = '$window'")
+        .collect()
+        .map { x =>
+          Set(r1Person(x.getAs[String]("researcherA")), r1Person(x.getAs[String]("researcherB"))) ->
+            (
+              (
+                x.getAs[Long]("jointPublicationCount"),
+                x.getAs[Int]("firstCollaborationYear"),
+                x.getAs[Int]("lastCollaborationYear")
+              )
+            )
+        }
+        .toMap
+    val w1 = Map(
+      e("A1", "B", 1, 2001, 2001),
+      e("A1", "C", 1, 2001, 2001),
+      e("B", "C", 1, 2001, 2001),
+      e("A2", "B", 1, 2002, 2002)
+    )
+    val w2 = (w2Edges - Set("A", "B") - Set("A", "D")) ++ Map(
+      e("A3", "A4", 1, 2003, 2003),
+      e("A3", "B", 1, 2003, 2003),
+      e("A3", "D", 1, 2003, 2003),
+      e("A4", "B", 1, 2003, 2003),
+      e("A4", "D", 1, 2003, 2003)
+    )
+    assert(w2.size == 16)
+    assert(edges(W1) == w1)
+    assert(edges(W2) == w2)
+    assert(edges(WA) == w1 ++ w2)
+    assert(r1Chain.j2.edges.count() == 4L + 16L + 20L)
+    assert(r1Chain.j2.selfPairs.count() == 0L, "no merge of two slots, so no self pair")
+    val st = r1Chain.j2.stats
+    assert(st("pairCandidatesRead") == 22L)
+    assert(st("windowedPairRows") == 40L, "W1 4 + W2 16 + WA 20")
+    assert(st("selfPairsDropped") == 0L)
+    assert(st("mappedResearcherPairRows") == 40L)
+    assert(st("duplicateWithinWorkCollapsed") == 0L)
+    assert(r1Chain.j2.violations.count() == 0L)
   }
 }
 

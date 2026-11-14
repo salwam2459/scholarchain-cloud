@@ -1,6 +1,5 @@
 package scholarchain.services.api
 
-import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 
 import scala.jdk.CollectionConverters.*
@@ -10,6 +9,7 @@ import com.typesafe.config.Config
 
 import scholarchain.core.{EdgeType, TimeWindow}
 import scholarchain.core.config.ConfigLoader
+import scholarchain.storage.config.JobRegistrySettings
 import scholarchain.storage.ports.GraphExplorationLimits
 
 /** Listener settings of the HTTP transport. */
@@ -64,26 +64,52 @@ final case class QuerySettings(
 }
 
 /**
- * The bounded job executor and the job registry.
+ * The bounded job executor of one service task.
  *
  * @param workerThreads
  *   Graph-RAG workflow runs executing at once
  * @param queueCapacity
- *   accepted runs waiting for a worker; a full queue refuses new queries (429)
- * @param maxRetained
- *   the most job records held; at least `workerThreads + queueCapacity`, so active jobs always fit
- * @param retentionSeconds
- *   how long a finished job stays readable
+ *   accepted runs waiting for a worker; when every worker is busy and the queue is full, new
+ *   queries are refused (429) before anything is written
+ * @param pollIntervalMillis
+ *   how often a synchronous request waiting for a job run by another task (an Idempotency-Key
+ *   replay that landed elsewhere) reads the job registry, 1 to 10000
+ * @param registryMode
+ *   which job registry the deployment runs on (`jobs.registry-mode`, required, no default):
+ *   [[JobRegistryMode.Durable]] requires the shared durable registry to be passed to
+ *   [[ApiApplication.build]]; [[JobRegistryMode.InProcessLocal]] is the explicit opt-in to the
+ *   single-process in-memory registry (local runs and tests only)
  */
 final case class JobSettings(
     workerThreads: Int,
     queueCapacity: Int,
-    maxRetained: Int,
-    retentionSeconds: Long
+    pollIntervalMillis: Long,
+    registryMode: JobRegistryMode
 )
 
-/** The Idempotency-Key registry: at most `maxRecords`, each kept `retentionSeconds`. */
-final case class IdempotencySettings(maxRecords: Int, retentionSeconds: Long)
+/**
+ * Where Idempotency-Key bindings and job records live (`scholarchain.api.jobs.registry-mode`).
+ * There is no default: a deployment that names neither mode does not start.
+ */
+sealed trait JobRegistryMode {
+  def wire: String
+}
+
+object JobRegistryMode {
+
+  /** The shared durable registry (DynamoDB), passed as `ApiPorts.registry`; any task count. */
+  case object Durable extends JobRegistryMode { val wire = "durable" }
+
+  /** Storage's in-process registry: one process only, never shared between service tasks. */
+  case object InProcessLocal extends JobRegistryMode { val wire = "in-process-local" }
+
+  val values: Vector[JobRegistryMode] = Vector(Durable, InProcessLocal)
+
+  def fromWire(s: String): Option[JobRegistryMode] = values.find(_.wire == s)
+
+  /** The configuration key of the mode. */
+  val Key = "scholarchain.api.jobs.registry-mode"
+}
 
 /**
  * The expected API key, held only as its SHA-256 digest. `toString` never shows it, and nothing in
@@ -95,7 +121,7 @@ final class ApiKey private (private[api] val digest: Array[Byte]) {
 
 object ApiKey {
   def sha256(s: String): Array[Byte] =
-    MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8))
+    MessageDigest.getInstance("SHA-256").digest(Utf16.losslessBytes(s))
 
   def of(value: String): ApiKey = new ApiKey(sha256(value))
 }
@@ -176,25 +202,32 @@ final case class OpsSettings(readinessTimeoutMillis: Long)
  */
 final case class MetricsSettings(enabled: Boolean, requireApiKey: Boolean)
 
-/** Every setting of the HTTP API (`scholarchain.api`). */
+/**
+ * Every setting of the HTTP API (`scholarchain.api`), plus the job registry the API keeps its
+ * Idempotency-Key bindings and job records in (storage's `scholarchain.storage-loader.job-registry`
+ * section of the same file; see [[ApiSettings.fromConfig]]).
+ */
 final case class ApiSettings(
     server: ServerSettings,
     auth: AuthSettings,
     ids: IdSettings,
     query: QuerySettings,
     jobs: JobSettings,
-    idempotency: IdempotencySettings,
     graph: GraphApiSettings,
     evidence: EvidenceApiSettings,
     ops: OpsSettings,
     metrics: MetricsSettings,
-    resilience: Map[String, scholarchain.services.api.resilience.DependencyPolicy]
+    resilience: Map[String, scholarchain.services.api.resilience.DependencyPolicy],
+    registry: JobRegistrySettings
 )
 
 /**
- * Reads the services-owned section `scholarchain.api` of the versioned HOCON file, and the API key
- * from the environment variable it names. Every key is required, `__UNSET__` is refused, and
- * loading fails closed with every problem listed. No problem message contains the key value.
+ * Reads the services-owned section `scholarchain.api` of the versioned HOCON file, the job-registry
+ * section `scholarchain.storage-loader.job-registry` of the same file (storage's
+ * `JobRegistrySettings`, which owns its keys and checks), and the API key from the environment
+ * variable it names. Every key is required, `__UNSET__` is refused, and loading fails closed with
+ * every problem listed. No problem message contains a configured value: a refusal names the key and
+ * the rule it breaks, so a secret pasted into the wrong key never reaches the startup log.
  *
  * {{{
  * scholarchain.api {
@@ -204,8 +237,8 @@ final case class ApiSettings(
  *   ids { max-request-id-chars, max-idempotency-key-chars, max-session-id-chars, max-job-id-chars }
  *   query { max-question-chars, default-mode, sync-timeout-millis, async-timeout-millis,
  *           capacity-retry-after-seconds }
- *   jobs { worker-threads, queue-capacity, max-retained, retention-seconds }
- *   idempotency { max-records, retention-seconds }
+ *   jobs { worker-threads, queue-capacity, poll-interval-millis,
+ *          registry-mode }                # durable or in-process-local; no default
  *   graph { edge-types = [...], default-window, default-depth, max-depth, default-limit, max-limit,
  *           max-timeout-millis, max-cursor-chars }
  *   evidence { max-content-chars }
@@ -213,7 +246,13 @@ final case class ApiSettings(
  *   metrics { enabled, require-api-key }
  *   resilience { <dependency> { ... } }   # see ResilienceSettings
  * }
+ * scholarchain.storage-loader.job-registry { ... }   # see storage JobRegistrySettings
  * }}}
+ *
+ * Checks the API adds to the registry section: both retentions are at most [[MaxRetentionSeconds]]
+ * (a retention long enough to overflow a timestamp, or to outlive any client retry, is refused at
+ * startup), and the longest Idempotency-Key and job ID the API accepts fit the registry's
+ * `max-id-bytes` (the API's identifiers are ASCII, one byte per character).
  */
 object ApiSettings {
   val Root = "scholarchain.api"
@@ -222,12 +261,28 @@ object ApiSettings {
   /** The shortest key length any deployment may configure as `min-key-chars`. */
   val MinimumKeyChars = 16
 
+  /**
+   * The longest job and Idempotency-Key retention the API runs with: 30 days. A key is a retry
+   * token, and a job record is runtime state (the durable record of a query is its audit), so a
+   * longer retention has no use; the bound also keeps every expiry timestamp far inside `Instant`.
+   */
+  val MaxRetentionSeconds: Long = 30L * 24L * 3600L
+
+  /** The longest `jobs.poll-interval-millis`. */
+  val MaxPollIntervalMillis: Long = 10000L
+
   private val HeaderName = "[A-Za-z][A-Za-z0-9-]{0,63}".r
   private val EnvVarName = "[A-Z][A-Z0-9_]{0,127}".r
 
+  /**
+   * @param otherTables
+   *   the other configured DynamoDB table names (unprefixed), which the job-registry table must
+   *   differ from (storage's check); the production composition passes core's table names
+   */
   def fromConfig(
       c: Config,
-      env: Map[String, String]
+      env: Map[String, String],
+      otherTables: Vector[String] = Vector.empty
   ): Either[Vector[String], (ApiSettings, ApiKey)] = {
     val errors = Vector.newBuilder[String]
     def at(k: String) = s"$Root.$k"
@@ -243,7 +298,7 @@ object ApiSettings {
       raw(k)
         .flatMap(v =>
           v.toLongOption match {
-            case None => errors += s"${at(k)}: not an integer: $v"; None
+            case None => errors += s"${at(k)}: not an integer"; None
             case Some(n) if n < lo || n > hi =>
               errors += s"${at(k)}: must be in [$lo, $hi], got $n"; None
             case Some(n) => Some(n)
@@ -267,10 +322,10 @@ object ApiSettings {
 
     val header = raw("auth.header").getOrElse("")
     if (header.nonEmpty && !HeaderName.matches(header))
-      errors += s"${at("auth.header")}: '$header' is not an HTTP header name"
+      errors += s"${at("auth.header")}: not an HTTP header name ([A-Za-z][A-Za-z0-9-], at most 64 characters)"
     val keyEnvVar = raw("auth.key-env-var").getOrElse("")
     if (keyEnvVar.nonEmpty && !EnvVarName.matches(keyEnvVar))
-      errors += s"${at("auth.key-env-var")}: '$keyEnvVar' is not an environment variable name"
+      errors += s"${at("auth.key-env-var")}: not an environment variable name ([A-Z][A-Z0-9_], at most 128 characters); the value is not shown"
     val minKeyChars = int("auth.min-key-chars", MinimumKeyChars)
     val key: Option[ApiKey] =
       if (keyEnvVar.isEmpty || !EnvVarName.matches(keyEnvVar)) None
@@ -281,6 +336,9 @@ object ApiSettings {
             None
           case Some(v) if v.codePointCount(0, v.length) < minKeyChars =>
             errors += s"$keyEnvVar: the API key is shorter than ${at("auth.min-key-chars")}"
+            None
+          case Some(v) if !Utf16.isWellFormed(v) =>
+            errors += s"$keyEnvVar: the API key is not well-formed Unicode (an unpaired UTF-16 surrogate); the value is not shown"
             None
           case Some(v) => Some(ApiKey.of(v))
         }
@@ -295,7 +353,7 @@ object ApiSettings {
     val mode = raw("query.default-mode").flatMap { m =>
       val found = QueryMode.fromWire(m)
       if (found.isEmpty)
-        errors += s"${at("query.default-mode")}: '$m' is not one of ${QueryMode.values.map(_.wire).mkString(", ")}"
+        errors += s"${at("query.default-mode")}: not one of ${QueryMode.values.map(_.wire).mkString(", ")}"
       found
     }
     val query = QuerySettings(
@@ -306,21 +364,41 @@ object ApiSettings {
       capacityRetryAfterSeconds = long("query.capacity-retry-after-seconds", 1L, 3600L)
     )
 
+    val registryMode = raw("jobs.registry-mode").flatMap { m =>
+      val found = JobRegistryMode.fromWire(m)
+      if (found.isEmpty)
+        errors += s"${at("jobs.registry-mode")}: not one of ${JobRegistryMode.values.map(_.wire).mkString(", ")}"
+      found
+    }
     val jobs = JobSettings(
       workerThreads = int("jobs.worker-threads", 1),
       queueCapacity = int("jobs.queue-capacity", 1),
-      maxRetained = int("jobs.max-retained", 1),
-      retentionSeconds = long("jobs.retention-seconds", 1L, Long.MaxValue)
+      pollIntervalMillis = long("jobs.poll-interval-millis", 1L, MaxPollIntervalMillis),
+      registryMode = registryMode.getOrElse(JobRegistryMode.Durable)
     )
-    if (jobs.maxRetained.toLong < jobs.workerThreads.toLong + jobs.queueCapacity)
-      errors += s"${at("jobs.max-retained")}: ${jobs.maxRetained} is below worker-threads + queue-capacity (${jobs.workerThreads + jobs.queueCapacity})"
+    if (jobs.workerThreads.toLong + jobs.queueCapacity > Int.MaxValue)
+      errors += s"${at("jobs.queue-capacity")}: worker-threads + queue-capacity must be <= ${Int.MaxValue}"
 
-    val idempotency = IdempotencySettings(
-      maxRecords = int("idempotency.max-records", 1),
-      retentionSeconds = long("idempotency.retention-seconds", 1L, Long.MaxValue)
-    )
-    if (idempotency.retentionSeconds > jobs.retentionSeconds)
-      errors += s"${at("idempotency.retention-seconds")}: ${idempotency.retentionSeconds} is above jobs.retention-seconds ${jobs.retentionSeconds} (a replay must find its job)"
+    val registry = JobRegistrySettings.fromConfig(c, otherTables) match {
+      case Left(es) => errors ++= es; None
+      case Right(r) =>
+        val rr = JobRegistrySettings.Root
+        Vector(
+          "idempotency-retention-seconds" -> r.idempotencyRetentionSeconds,
+          "job-retention-seconds" -> r.jobRetentionSeconds
+        ).foreach { case (k, v) =>
+          if (v > MaxRetentionSeconds)
+            errors += s"$rr.$k: must be <= $MaxRetentionSeconds (30 days) for the query API"
+        }
+        Vector(
+          "ids.max-idempotency-key-chars" -> ids.maxIdempotencyKeyChars,
+          "ids.max-job-id-chars" -> ids.maxJobIdChars
+        ).foreach { case (k, v) =>
+          if (v > r.maxIdBytes)
+            errors += s"${at(k)}: $v is above $rr.max-id-bytes ${r.maxIdBytes}"
+        }
+        Some(r)
+    }
 
     val edgeTypes: Vector[EdgeType] =
       Try(c.getStringList(at("graph.edge-types")).asScala.toVector.map(_.trim)).toEither match {
@@ -330,7 +408,8 @@ object ApiSettings {
           if (vs.distinct.size != vs.size) errors += s"${at("graph.edge-types")}: repeated entries"
           vs.flatMap { v =>
             val t = EdgeType.fromWire(v)
-            if (t.isEmpty) errors += s"${at("graph.edge-types")}: '$v' is not an edge type"
+            if (t.isEmpty)
+              errors += s"${at("graph.edge-types")}: an entry is not an edge type (${EdgeType.values.map(_.wire).mkString(", ")})"
             t
           }.distinct
       }
@@ -341,7 +420,7 @@ object ApiSettings {
         .parse(window)
         .toOption
         .exists(w => w.isValid && s"${w.startYear}-${w.endYear}" == window)
-    ) errors += s"${at("graph.default-window")}: '$window' is not a canonical YYYY-YYYY window"
+    ) errors += s"${at("graph.default-window")}: not a canonical YYYY-YYYY window"
     val graph = GraphApiSettings(
       edgeTypes = edgeTypes,
       defaultWindow = window,
@@ -362,7 +441,7 @@ object ApiSettings {
       raw(k) match {
         case Some("true")  => true
         case Some("false") => false
-        case Some(v)       => errors += s"${at(k)}: not a boolean: $v"; false
+        case Some(_)       => errors += s"${at(k)}: not a boolean (true or false)"; false
         case None          => false
       }
     val ops = OpsSettings(long("ops.readiness-timeout-millis", 1L, Long.MaxValue))
@@ -381,12 +460,12 @@ object ApiSettings {
             ids,
             query,
             jobs,
-            idempotency,
             graph,
             evidence,
             ops,
             metrics,
-            resilience.getOrElse(Map.empty)
+            resilience.getOrElse(Map.empty),
+            registry.get
           ),
           key.get
         )

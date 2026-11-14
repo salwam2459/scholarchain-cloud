@@ -1,6 +1,7 @@
 package scholarchain.rag
 
 import java.nio.charset.StandardCharsets
+import java.util.concurrent.atomic.AtomicInteger
 
 import scala.collection.mutable
 
@@ -250,7 +251,10 @@ object RagTestSupport {
       with TextReader {
     private val entries = mutable.LinkedHashMap.empty[String, Vector[Entry]]
     private val texts = mutable.Map.empty[(String, String), Array[Byte]]
-    var queries: Int = 0
+    private val queryCount = new AtomicInteger(0)
+
+    /** Query calls on this instance; atomic, since parallel suites share the fixture index. */
+    def queries: Int = queryCount.get()
 
     def putText(key: String, bytes: Array[Byte]): Unit = texts((bucket, key)) = bytes
 
@@ -271,7 +275,7 @@ object RagTestSupport {
         topK: Int,
         filter: Option[MetadataCondition]
     ): Either[VectorQueryError, Vector[VectorHit]] = {
-      queries += 1
+      queryCount.incrementAndGet()
       if (!S3VectorsSettings.RequiredIndexes.contains(index))
         Left(VectorQueryError.UnknownIndex(s"unknown index $index"))
       else if (topK < 1 || topK > 10) Left(VectorQueryError.InvalidQuery(s"topK $topK"))

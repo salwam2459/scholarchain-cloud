@@ -240,6 +240,96 @@ object StableId {
     else Right(value)
 }
 
+/**
+ * Identifier text hygiene (Phase 11, repair 01), shared by the normalizers of external, typed or
+ * copied identifiers in core: DOIs, OpenAlex work IDs, and arXiv IDs (through
+ * [[WorkId.normalize]]), ORCID iDs ([[Orcid.normalize]]), and OpenAlex author IDs
+ * ([[ResearcherId.normalizeExternal]]). The `Identifiers` join-key normalizers (Hadoop) and the ER
+ * DOI normalizer inherit it. Two spellings of one identifier that differ only by invisible
+ * characters or edge spaces normalize to one value, so they meet in one reducer.
+ *
+ * dblp record keys and dblp person keys are excluded: they are exact source keys (also used as the
+ * source record ID in provenance and mention IDs), so they are only trimmed, and two dblp keys that
+ * differ by an invisible character stay two different works (the Phase 4 adversarial contract
+ * R-UNI-2). The rule:
+ *
+ *   - [[clean]] removes every default-ignorable code point anywhere in the text ([[isIgnorable]]:
+ *     Unicode category Cf, such as U+200B ZERO WIDTH SPACE, U+00AD SOFT HYPHEN, U+FEFF BYTE ORDER
+ *     MARK, U+200C, U+200D, and the bidi marks, plus the non-Cf default-ignorables U+115F, U+1160,
+ *     U+3164, U+FFA0, U+034F, U+17B4, U+17B5, U+180B-U+180F, U+FE00-U+FE0F, and U+E0000-U+E0FFF),
+ *     then strips leading and trailing [[isSpace]] characters (every code point up to U+0020, as
+ *     `String.trim` does, plus all Unicode whitespace and space separators such as U+00A0, U+2009,
+ *     U+202F, and U+3000).
+ *   - [[nonAsciiSpaceError]] rejects a space other than U+0020 that remains inside the value (for
+ *     example a no-break space between two DOI characters): it looks like an ASCII space but would
+ *     be a second, distinct spelling. An interior U+0020 is unchanged (it was accepted before and
+ *     stays accepted).
+ *
+ * Identifiers that were already free of these characters normalize exactly as before, so no
+ * existing well-formed ID changes. Unpaired surrogates pass through [[clean]] unchanged and are
+ * rejected later by [[IdEncoding]].
+ */
+object IdentifierText {
+
+  def isIgnorable(cp: Int): Boolean =
+    Character.getType(cp) == Character.FORMAT ||
+      cp == 0x115f || cp == 0x1160 || cp == 0x3164 || cp == 0xffa0 || cp == 0x034f ||
+      cp == 0x17b4 || cp == 0x17b5 || (cp >= 0x180b && cp <= 0x180f) ||
+      (cp >= 0xfe00 && cp <= 0xfe0f) || (cp >= 0xe0000 && cp <= 0xe0fff)
+
+  def isSpace(cp: Int): Boolean =
+    cp <= 0x20 || Character.isWhitespace(cp) || Character.isSpaceChar(cp)
+
+  /** Removes default-ignorable code points, then strips leading and trailing spaces. */
+  def clean(value: String): String =
+    if (value == null) null
+    else {
+      val sb = new java.lang.StringBuilder(value.length)
+      var i = 0
+      while (i < value.length) {
+        val cp = value.codePointAt(i)
+        if (!isIgnorable(cp)) sb.appendCodePoint(cp)
+        i += Character.charCount(cp)
+      }
+      val kept = sb.toString
+      var start = 0
+      while (start < kept.length && isSpace(kept.codePointAt(start)))
+        start += Character.charCount(kept.codePointAt(start))
+      var end = kept.length
+      while (end > start && isSpace(kept.codePointBefore(end)))
+        end -= Character.charCount(kept.codePointBefore(end))
+      kept.substring(start, end)
+    }
+
+  /** An error when a space character other than U+0020 occurs in the value. */
+  def nonAsciiSpaceError(label: String, value: String): Option[String] = {
+    var i = 0
+    var found: Option[String] = None
+    while (found.isEmpty && value != null && i < value.length) {
+      val cp = value.codePointAt(i)
+      if (cp > 0x20 && isSpace(cp))
+        found = Some(s"$label contains the non-ASCII space U+${"%04X".format(cp)} at offset $i")
+      i += Character.charCount(cp)
+    }
+    found
+  }
+
+  /** True when [[clean]] leaves the value unchanged and no non-ASCII space is inside it. */
+  def isClean(value: String): Boolean =
+    value != null && clean(value) == value && nonAsciiSpaceError("value", value).isEmpty
+
+  /** [[clean]] followed by the [[nonAsciiSpaceError]] check. */
+  def normalize(label: String, value: String): Either[String, String] =
+    if (value == null) Left(s"$label is null")
+    else {
+      val c = clean(value)
+      nonAsciiSpaceError(label, c) match {
+        case Some(e) => Left(e)
+        case None    => Right(c)
+      }
+    }
+}
+
 /** Lowercase source-namespace tokens such as `dblp-venue` or `openalex-institution`. */
 object SourceNamespaceToken {
   private val Pattern = "[a-z0-9][a-z0-9-]*".r.pattern
@@ -255,13 +345,18 @@ object SourceNamespaceToken {
  * for a given work (for example DOI before dblp key) is decided upstream; the namespace and source
  * ID are kept on the WorkRecord so the ID can be recomputed.
  *
- * Normalization: known prefixes are stripped first, then the value is trimmed, repeatedly, until
- * neither changes the value (so `arXiv: arXiv:0000.00001`, the OpenAlex prefix followed by a space,
- * and `doi:` followed by a resolver prefix all normalize). The prefixes, matched in any case, are:
- * DOI `https://doi.org/`, `http://doi.org/`, `https://dx.doi.org/`, `http://dx.doi.org/`, `doi:`;
- * OpenAlex `https://openalex.org/`; arXiv `arXiv:`. dblp keys have no prefix and are only trimmed.
- * A DOI is then lowercased (DOI names are ASCII case-insensitive) and must start with `10.` and
- * contain `/`. Control characters and malformed UTF-16 are rejected.
+ * Normalization (DOI, OpenAlex, arXiv): the value is cleaned by [[IdentifierText.clean]]
+ * (default-ignorable code points such as U+200B, U+00AD, and U+FEFF removed; leading and trailing
+ * ASCII and Unicode spaces such as U+00A0 and U+3000 stripped), then known prefixes are stripped
+ * and the value cleaned again, repeatedly, until neither changes the value (so
+ * `arXiv: arXiv:0000.00001`, the OpenAlex prefix followed by a space, and `doi:` followed by a
+ * resolver prefix all normalize). The prefixes, matched in any case, are: DOI `https://doi.org/`,
+ * `http://doi.org/`, `https://dx.doi.org/`, `http://dx.doi.org/`, `doi:`; OpenAlex
+ * `https://openalex.org/`; arXiv `arXiv:`. dblp keys have no prefix and are only trimmed
+ * (`String.trim`, no [[IdentifierText]] cleaning: they are exact source keys, see
+ * [[IdentifierText]]). A DOI is then lowercased (DOI names are ASCII case-insensitive) and must
+ * start with `10.` and contain `/`. Control characters, a non-ASCII space left inside the value
+ * (see [[IdentifierText]]), and malformed UTF-16 are rejected.
  *
  * A work ID is well-formed only when its value decodes canonically and is already in normalized
  * form for its source, so each work has exactly one ID spelling. [[of]] never returns an ID that
@@ -291,12 +386,15 @@ object WorkId {
       case WorkIdNamespace.DblpKey      => Vector.empty
     }
 
-  /** Trims and strips known prefixes until neither changes the value (a fixed point). */
+  /**
+   * Cleans ([[IdentifierText.clean]]) and strips known prefixes until neither changes the value (a
+   * fixed point).
+   */
   private def stripAll(value: String, prefixes: Vector[String]): String = {
-    var current = value.trim
+    var current = IdentifierText.clean(value)
     var stripped = stripPrefixIgnoreCase(current, prefixes)
     while (stripped != current) {
-      current = stripped.trim
+      current = IdentifierText.clean(stripped)
       stripped = stripPrefixIgnoreCase(current, prefixes)
     }
     current
@@ -306,11 +404,16 @@ object WorkId {
     if (namespace == null) Left("work ID namespace is missing")
     else
       StableId.requireText("work source ID", sourceId).flatMap { raw =>
-        val stripped = stripAll(raw, prefixesFor(namespace))
+        val exactKey = namespace == WorkIdNamespace.DblpKey
+        val stripped = if (exactKey) raw.trim else stripAll(raw, prefixesFor(namespace))
         val normalized =
           if (namespace == WorkIdNamespace.Doi) stripped.toLowerCase(Locale.ROOT) else stripped
         if (normalized.isEmpty)
           Left(s"${namespace.wire} work source ID is empty after normalization: '$raw'")
+        else if (
+          !exactKey && IdentifierText.nonAsciiSpaceError("work source ID", normalized).isDefined
+        )
+          Left(IdentifierText.nonAsciiSpaceError("work source ID", normalized).get)
         else if (namespace == WorkIdNamespace.Doi && !Doi.isNormalized(normalized))
           Left(s"not a DOI (must start with 10. and contain /): '$raw'")
         else StableId.noControlChars("work source ID", normalized)
@@ -364,7 +467,7 @@ object WorkId {
 object Doi {
   def isNormalized(doi: String): Boolean =
     doi != null && doi.startsWith("10.") && doi.indexOf('/') > 3 &&
-      doi == doi.toLowerCase(Locale.ROOT) && doi == doi.trim
+      doi == doi.toLowerCase(Locale.ROOT) && IdentifierText.isClean(doi)
 
   def normalize(doi: String): Either[String, String] =
     WorkId.normalize(WorkIdNamespace.Doi, doi)
@@ -389,11 +492,19 @@ object Orcid {
       checkCharacter(digits.substring(0, 15)) == digits.charAt(15)
     }
 
-  /** Trims, drops a leading `https://orcid.org/` or `http://orcid.org/`, uppercases `x`. */
+  /**
+   * Cleans ([[IdentifierText.clean]]), drops a leading `https://orcid.org/` or `http://orcid.org/`,
+   * cleans again, and uppercases `x`.
+   */
   def normalize(raw: String): Either[String, String] =
     StableId.requireText("ORCID iD", raw).flatMap { r =>
-      val n = WorkId
-        .stripPrefixIgnoreCase(r.trim, Vector("https://orcid.org/", "http://orcid.org/"))
+      val n = IdentifierText
+        .clean(
+          WorkId.stripPrefixIgnoreCase(
+            IdentifierText.clean(r),
+            Vector("https://orcid.org/", "http://orcid.org/")
+          )
+        )
         .toUpperCase(Locale.ROOT)
       if (isValid(n)) Right(n) else Left(s"not a valid ORCID iD: $raw")
     }
@@ -429,8 +540,14 @@ object ResearcherId {
         case ExternalIdScheme.OpenAlexAuthor =>
           StableId
             .requireText("OpenAlex author ID", value)
-            .map(v => WorkId.stripPrefixIgnoreCase(v.trim, Vector("https://openalex.org/")))
+            .map(v =>
+              IdentifierText.clean(
+                WorkId
+                  .stripPrefixIgnoreCase(IdentifierText.clean(v), Vector("https://openalex.org/"))
+              )
+            )
             .flatMap(v => StableId.requireText("OpenAlex author ID", v))
+            .flatMap(v => IdentifierText.normalize("OpenAlex author ID", v))
             .flatMap(v => StableId.noControlChars("OpenAlex author ID", v))
         case ExternalIdScheme.DblpPerson =>
           StableId
@@ -1018,23 +1135,86 @@ object DatasetSnapshotId {
 }
 
 /**
- * Match decision IDs: `match-decision:v1:` + sha256(`match-decision`, `v1`, source ID, target ID,
- * policy version, run ID). The decision time is not part of the ID; the run ID makes each attempt's
- * decisions distinct.
+ * Match decision IDs (`match-decision-v2` part lists; the `v1` in the prefix is the stable-ID
+ * format version shared by every namespace). A decision is made at one of two stages, and the stage
+ * is part of the ID, so a policy decision and the LLM adjudication that supersedes it never share
+ * an ID or an EntityLinkCache key:
+ *
+ * {{{
+ * policy stage      (modelVersion and promptVersion absent), [[of]]:
+ *   "match-decision", "v1", source ID, target ID, policy version, run ID
+ * adjudicated stage (modelVersion and promptVersion present), [[adjudicated]]:
+ *   "match-decision", "v1", source ID, target ID, policy version, run ID,
+ *   "llm-adjudication", model version, prompt version
+ * }}}
+ *
+ * The policy-stage list is the `match-decision-v1` formula unchanged, so every existing policy
+ * decision keeps its ID. The two lists have different part counts and parts cannot contain U+001F,
+ * so no policy ID equals an adjudicated ID. Uniqueness rests on this contract: within one run, a
+ * (source, target) pair under one policy version gets at most one policy decision and at most one
+ * adjudication per (model version, prompt version). The outcome, confidence, features, and decision
+ * time are the decision's content, not its identity: they are deliberately not parts, so two
+ * contradictory decisions for one pair, stage, and run collide on one ID (a detectable defect)
+ * instead of coexisting under two keys. [[ofDecision]] picks the formula from a record.
  */
 object MatchDecisionId {
+
+  /** The stage marker part of an adjudicated decision ID. */
+  val AdjudicationStage = "llm-adjudication"
+
+  /** The policy-stage (deterministic, no LLM) decision ID. */
   def of(
       sourceId: String,
       targetId: String,
       policyVersion: String,
       runId: String
   ): Either[String, String] =
+    baseParts(sourceId, targetId, policyVersion, runId)
+      .flatMap(parts => StableId.derive(IdNamespace.MatchDecision, parts))
+
+  /** The ID of an LLM-adjudicated decision, made by `modelVersion` with `promptVersion`. */
+  def adjudicated(
+      sourceId: String,
+      targetId: String,
+      policyVersion: String,
+      runId: String,
+      modelVersion: String,
+      promptVersion: String
+  ): Either[String, String] =
+    for {
+      base <- baseParts(sourceId, targetId, policyVersion, runId)
+      m <- StableId.requireText("model version", modelVersion)
+      p <- StableId.requireText("prompt version", promptVersion)
+      id <- StableId.derive(IdNamespace.MatchDecision, base ++ Vector(AdjudicationStage, m, p))
+    } yield id
+
+  /**
+   * The decision ID a record must carry: [[adjudicated]] when both `modelVersion` and
+   * `promptVersion` are set, [[of]] when neither is, and `Left` when only one is.
+   */
+  def ofDecision(d: MatchDecision): Either[String, String] =
+    if (d == null) Left("match decision is null")
+    else if (d.modelVersion == null || d.promptVersion == null)
+      Left("modelVersion or promptVersion is null")
+    else
+      (d.modelVersion, d.promptVersion) match {
+        case (None, None) => of(d.sourceId, d.targetId, d.policyVersion, d.runId)
+        case (Some(m), Some(p)) =>
+          adjudicated(d.sourceId, d.targetId, d.policyVersion, d.runId, m, p)
+        case _ => Left("modelVersion and promptVersion must be set together")
+      }
+
+  private def baseParts(
+      sourceId: String,
+      targetId: String,
+      policyVersion: String,
+      runId: String
+  ): Either[String, Vector[String]] =
     if (!RunId.isWellFormed(runId)) Left(s"malformed run ID: $runId")
     else
       for {
         s <- StableId.requireText("source ID", sourceId)
         t <- StableId.requireText("target ID", targetId)
         p <- StableId.requireText("policy version", policyVersion)
-        id <- StableId.derive(IdNamespace.MatchDecision, Vector(s, t, p, runId))
-      } yield id
+      } yield Vector(s, t, p, runId)
 }

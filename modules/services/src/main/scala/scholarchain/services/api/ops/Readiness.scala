@@ -17,13 +17,15 @@ import upickle.default.{macroRW, ReadWriter}
 
 import scholarchain.core.{IdNamespace, ResearcherId, StableId}
 import scholarchain.services.api.{DownstreamFailure, DownstreamGuard}
-import scholarchain.services.api.jobs.{JobRunner, StoredAnswers}
+import scholarchain.services.api.jobs.{JobRunner, RegistryJobs, StoredAnswers}
 import scholarchain.services.api.query.QueryWorkflow
 import scholarchain.storage.ports.{
   AuditLookupError,
   EvidenceLookupPort,
   GraphExplorationPort,
-  QueryAuditLookupPort
+  JobRegistry,
+  QueryAuditLookupPort,
+  RegistryError
 }
 
 /**
@@ -56,8 +58,8 @@ object ReadinessCheck {
  * miss is a successful, cheap read): the workflow's own check, `evidence-bundle-store` (GetItem of
  * a sentinel bundle), `evidence-lookup` (a sentinel evidence ID), and `graph-exploration` (a
  * sentinel researcher node, under the probe deadline), and `query-audit-lookup` (a sentinel query
- * ID). A store failure, timeout, or malformed answer is DOWN; a refusal of the sentinel's
- * parameters is a contract break and DOWN too.
+ * ID), and `job-registry` (a GetItem of a sentinel job ID). A store failure, timeout, or malformed
+ * answer is DOWN; a refusal of the sentinel's parameters is a contract break and DOWN too.
  */
 object ReadinessChecks {
   private def id(ns: String): String =
@@ -74,7 +76,9 @@ object ReadinessChecks {
       answers: StoredAnswers,
       evidence: EvidenceLookupPort,
       graph: GraphExplorationPort,
-      audits: QueryAuditLookupPort
+      audits: QueryAuditLookupPort,
+      registry: JobRegistry,
+      clock: java.time.Clock
   ): Vector[ReadinessCheck] = {
     def read[A](dep: String, r: => Either[scholarchain.storage.ports.CollaborationReadError, A]) =
       DownstreamFailure.ofRead(dep, r) match {
@@ -107,6 +111,15 @@ object ReadinessChecks {
             Left(ReadinessCheck.reason(DownstreamFailure.ofStorage("query-audit-lookup", e)))
           case Left(_) => Left("REFUSED")
         }
+      ),
+      ReadinessCheck(RegistryJobs.Dependency)(_ =>
+        registry.getJob(SentinelQueryId, clock.instant()) match {
+          case Right(_)                            => Right(())
+          case Left(_: RegistryError.Timeout)      => Left("TIMEOUT")
+          case Left(_: RegistryError.Throttled)    => Left("UNAVAILABLE")
+          case Left(_: RegistryError.StoreFailure) => Left("FAILED")
+          case Left(_)                             => Left("REFUSED")
+        }
       )
     )
   }
@@ -125,14 +138,18 @@ object ExecutorView {
 }
 
 /**
- * The `/readyz` body (`readiness-v1`): READY only when every probe is UP, no circuit is open, and
- * the query executor is not saturated. It holds names, closed codes, and counts only.
+ * The `/readyz` body (`readiness-v2`, which added `jobRegistry` to the retired `readiness-v1`):
+ * READY only when every probe is UP, no circuit is open, and the query executor is not saturated.
+ * It holds names, closed codes, and counts only. `jobRegistry` is the configured registry mode
+ * (`durable` or `in-process-local`, a closed token from `scholarchain.api.jobs.registry-mode`), so
+ * an operator sees a single-process registry.
  */
 final case class ReadinessView(
     schemaVersion: String,
     status: String,
     checks: Vector[CheckView],
-    executor: ExecutorView
+    executor: ExecutorView,
+    jobRegistry: String
 )
 
 object ReadinessView {
@@ -156,7 +173,8 @@ final class ReadinessService(
     checks: Vector[ReadinessCheck],
     guard: DownstreamGuard,
     runner: JobRunner,
-    timeoutMillis: Long
+    timeoutMillis: Long,
+    registryMode: String
 ) extends AutoCloseable {
   private val n = new AtomicInteger()
   private val threads = math.max(1, checks.size)
@@ -210,7 +228,8 @@ final class ReadinessService(
       ReadinessService.Schema,
       if (ready) "READY" else "NOT_READY",
       withCircuits,
-      executor
+      executor,
+      registryMode
     )
   }
 
@@ -218,6 +237,14 @@ final class ReadinessService(
 }
 
 object ReadinessService {
-  val Schema = "readiness-v1"
+
+  /**
+   * The only `/readyz` schema this server emits. `readiness-v1` (no `jobRegistry` field) is
+   * retired: the server never emits it, and no component in `services` decodes `/readyz` bodies.
+   * The `ReadinessView` codec does not check `schemaVersion`, so a reader must compare it to
+   * `Schema`.
+   */
+  val Schema = "readiness-v2"
+  val RetiredSchemas: Vector[String] = Vector("readiness-v1")
   val HealthSchema = "health-v1"
 }

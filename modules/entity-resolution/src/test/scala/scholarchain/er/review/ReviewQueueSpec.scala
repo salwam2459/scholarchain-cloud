@@ -123,7 +123,7 @@ class ReviewQueueSpec extends AnyFunSuite with BeforeAndAfterAll {
       score: Double
   ): MatchDecision = {
     val id = MatchDecisionId
-      .of(c.entityA, c.entityB, "er-v1", TestData.erRunId)
+      .of(c.entityA, c.entityB, "er-v2", TestData.erRunId)
       .fold(e => throw new IllegalArgumentException(e), identity)
     MatchDecision(
       SchemaVersions.MatchDecision.current,
@@ -135,7 +135,7 @@ class ReviewQueueSpec extends AnyFunSuite with BeforeAndAfterAll {
       outcome,
       score,
       reasons,
-      "er-v1",
+      "er-v2",
       None,
       None,
       "2026-11-07T00:00:00Z",
@@ -147,7 +147,7 @@ class ReviewQueueSpec extends AnyFunSuite with BeforeAndAfterAll {
         "test-snapshot",
         TestData.erRunId,
         DecisionEngine.Producer,
-        Some("er-v1"),
+        Some("er-v2"),
         Vector(c.entityA, c.entityB, c.workA, c.workB).distinct
       )
     )
@@ -273,6 +273,31 @@ class ReviewQueueSpec extends AnyFunSuite with BeforeAndAfterAll {
     assert(conflicts <= 20)
     assert(c.quotas.map(_._1) == Stratum.sampled)
     assert(c.quotas.forall(_._2 > 0), "every match path and the unresolved band are sampled")
+  }
+
+  test("a blank sampler version or a bad quota fails closed naming the exact HOCON path") {
+    val c = ConfigFactory.parseResources(ReviewQueueConfig.Resource).resolve()
+    assert(ReviewQueueConfig.fromConfig(c).isRight)
+    Vector("", "   ", "__UNSET__").foreach { v =>
+      val r = ReviewQueueConfig.fromConfig(
+        c.withValue(
+          "review-queue.sampler-version",
+          com.typesafe.config.ConfigValueFactory.fromAnyRef(v)
+        )
+      )
+      assert(
+        r.left.toOption.exists(_.exists(_.contains("review-queue.sampler-version"))),
+        s"'$v' -> $r"
+      )
+    }
+    val path = "review-queue.quotas.\"exact-id/accepted\""
+    val blank =
+      ReviewQueueConfig.fromConfig(
+        c.withValue(path, com.typesafe.config.ConfigValueFactory.fromAnyRef(""))
+      )
+    assert(blank.left.toOption.exists(_.exists(_.contains(path))), blank)
+    val removed = ReviewQueueConfig.fromConfig(c.withoutPath(path))
+    assert(removed.left.toOption.exists(_.exists(_.contains(path))), removed)
   }
 
   test("the CONFLICT cap: a config whose CONFLICT quotas exceed max-conflict-pairs is refused") {

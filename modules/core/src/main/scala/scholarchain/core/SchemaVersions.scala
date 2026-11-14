@@ -26,7 +26,16 @@ object SchemaVersions {
   val Venue: Schema = only("Venue", "venue-v1")
   val Institution: Schema = only("Institution", "institution-v1")
   val Topic: Schema = only("Topic", "topic-v1")
-  val MatchDecision: Schema = only("MatchDecision", "match-decision-v1")
+  // Phase 11 (repair 01): match decision v2 binds the decision stage into the decision ID (see
+  // scholarchain.core.MatchDecisionId), so an LLM adjudication no longer shares its ID with the
+  // policy decision it supersedes. The JSON shape is unchanged. v1 stays accepted for policy-stage
+  // decisions only: their ID formula is unchanged, so a v1 policy decision is still unambiguous. A
+  // v1 adjudicated decision (modelVersion and promptVersion set) is rejected, because its stored ID
+  // is the ID of its base decision.
+  val MatchDecisionV1: String = "match-decision-v1"
+  val MatchDecisionV2: String = "match-decision-v2"
+  val MatchDecision: Schema =
+    Schema("MatchDecision", MatchDecisionV2, Set(MatchDecisionV1, MatchDecisionV2))
   val GraphNode: Schema = only("GraphNode", "graph-node-v1")
   val GraphEdge: Schema = only("GraphEdge", "graph-edge-v1")
   // Phase 9: evidence item v2 adds the typed exact `value` (required on METRIC) and

@@ -155,6 +155,42 @@ class ResearcherResolverSpec extends AnyFunSuite {
     }
   }
 
+  test(
+    "spark-identity-cluster-v2 split singletons (CLUSTER_SAME_SOURCE_WORK_MENTIONS) never resolve"
+  ) {
+    val Split = "CLUSTER_SAME_SOURCE_WORK_MENTIONS"
+    assert(!s.nonBlockingReasonCodes.contains(Split))
+    // a sole split singleton: confidence 1.0, but its cluster was refused, so the resolver abstains
+    val sole = researcher("m-s1", "Wei Zhang", codes = Vector(Split))
+    val one = agent(graph(sole)).resolveName("Wei Zhang")
+    assert(one.status == ResolutionStatus.Abstained && one.researcherId.isEmpty)
+    assert(one.reasons == Vector(Blocked))
+    assert(one.candidates.head.blockers == Vector(s"IDENTITY_REASON_CODE_BLOCKS:$Split"))
+    // the two author slots of one work, kept apart: both are returned, none is chosen
+    val other = researcher("m-s2", "Wei Zhang", codes = Vector(Split))
+    val two = agent(graph(sole, other)).resolveName("Wei Zhang")
+    assert(two.status == ResolutionStatus.Ambiguous && two.researcherId.isEmpty)
+    assert(two.reasons == Vector(Multiple))
+    assert(two.candidates.map(_.researcherId).toSet == Set(sole.researcherId, other.researcherId))
+    assert(two.candidates.forall(_.blockers == Vector(s"IDENTITY_REASON_CODE_BLOCKS:$Split")))
+  }
+
+  test("identity rows of policy er-v1+spark-identity-cluster-v1 and er-v2+...-v2 both resolve") {
+    Vector("er-v1+spark-identity-cluster-v1", "er-v2+spark-identity-cluster-v2").foreach { p =>
+      val base = researcher("m-p", "Frances Allen")
+      val id = scholarchain.core.ResearcherId.identity(p, "m-p").toOption.get
+      val row = base.copy(
+        researcherId = id,
+        identityPolicyVersion = p,
+        provenance = base.provenance.copy(policyVersion = Some(p))
+      )
+      val r = agent(graph(row)).resolveName("Frances Allen")
+      assert(r.status == ResolutionStatus.Resolved, p)
+      assert(r.researcherId.contains(id), p)
+      assert(r.candidates.head.identity.identityPolicyVersion == p)
+    }
+  }
+
   test("a merged identity below the confidence threshold abstains; above it resolves") {
     def merged(c: Double) =
       researcher("m-m", "Barbara Liskov", c, IdentityResolutionStatus.Merged, Vector.empty)

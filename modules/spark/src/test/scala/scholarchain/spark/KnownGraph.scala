@@ -10,21 +10,25 @@ import scholarchain.spark.io._
  * {{{
  *   w1 2001: a1 (Alice), b1 (Bob), c1 (Carol)
  *   w2 2002: a2 (Alice), b2 (Bob)
- *   w3 2003: a3 (Alice), a3x (Alice again, a duplicate slot), b3 (Bob)
+ *   w3 2003: a3 (Alice), a3x (A. Alice, a second slot of the same author list), b3 (Bob)
  *   w4 2003: d1 (Dan)
  *   w5 2004: c2 (Carol?), e1 (Eve)
  *   w6 2004: d2 (Dan)
  * }}}
- * ER decisions: a1~a2, a2~a3, a3~a3x, b1~b2, b2~b3, d1~d2 ACCEPTED; c1~c2 UNRESOLVED.
+ * ER decisions: a1~a2, a2~a3, b1~b2, b2~b3, d1~d2 ACCEPTED; c1~c2 UNRESOLVED. a3x has no decision:
+ * two slots of one author list are two coauthors (rule spark-identity-cluster-v2 would not merge
+ * them even if ER accepted them, see IdentityResolutionSpec and the same-work test).
  *
- * Researchers: A {a1, a2, a3, a3x}, B {b1, b2, b3}, C {c1}, C2 {c2}, D {d1, d2}, E {e1}.
+ * Researchers: A {a1, a2, a3}, AX {a3x}, B {b1, b2, b3}, C {c1}, C2 {c2}, D {d1, d2}, E {e1}.
  *
  * Integrity violations planted: an author-paper row for an unknown mention on w1, and one for d1 on
  * a work w9 that does not exist; a pair candidate on w1 whose first mention is unknown.
  *
- * Expected edges, window 2001-2004: A-B joint 3 (w1, w2, w3; 2001..2003), A-C 1, B-C 1, C2-E 1.
- * Window 2001-2002: A-B 2, A-C 1, B-C 1. Window 2003-2004: A-B 1 (w3), C2-E 1. On w3 the pair (a3,
- * a3x) is a self pair (dropped) and (a3, b3), (a3x, b3) collapse to one A-B joint work.
+ * Expected edges, window 2001-2004: A-B joint 3 (w1, w2, w3; 2001..2003), A-C 1, B-C 1, A-AX 1,
+ * AX-B 1, C2-E 1. Window 2001-2002: A-B 2, A-C 1, B-C 1. Window 2003-2004: A-B 1 (w3), A-AX 1, AX-B
+ * 1, C2-E 1. The self-pair drop and the within-work duplicate collapse are exercised by mapping a3x
+ * to A directly in the mention identity (a defensive path that identity resolution can no longer
+ * produce, see KnownGraphSpec).
  */
 object KnownGraph {
 
@@ -146,7 +150,6 @@ object KnownGraph {
   val decisions: Seq[DecisionRow] = Seq(
     decision("a1", "a2", "ACCEPTED", confidence = 0.97),
     decision("a2", "a3", "ACCEPTED", confidence = 0.94),
-    decision("a3", "a3x", "ACCEPTED", confidence = 0.99),
     decision("b1", "b2", "ACCEPTED"),
     decision("b2", "b3", "ACCEPTED"),
     decision("d1", "d2", "ACCEPTED"),

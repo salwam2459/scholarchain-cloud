@@ -473,8 +473,10 @@ class QueryApiSpec extends AnyFunSuite {
       val gate = api.workflow.block()
       assert(api.post("""{"question": "q?", "mode": "ASYNC"}""").status == 202)
       assert(api.workflow.started.tryAcquire(5, java.util.concurrent.TimeUnit.SECONDS))
+      // a deadline far above scheduling delays under full-build load: the QUEUED reads below
+      // must happen before it (a 100 ms deadline could pass first and made this case flaky)
       val queued = api.post(
-        """{"question": "q?", "mode": "ASYNC", "constraints": {"timeoutMillis": 100}}"""
+        """{"question": "q?", "mode": "ASYNC", "constraints": {"timeoutMillis": 2000}}"""
       )
       assert(json(queued)("state").str == "QUEUED")
       val s = upickle.default.read[JobStatusView](api.get("/v1/jobs/q-2").body)

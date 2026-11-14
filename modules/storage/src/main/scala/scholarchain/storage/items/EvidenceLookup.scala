@@ -87,7 +87,7 @@ final class EvidenceLookup(
     if (evidenceId == null || !StableId.isWellFormed(evidenceId, Vector(IdNamespace.Evidence)))
       Left(InvalidParameters("not a core evidence ID"))
     else
-      deadline.run("evidence") { step =>
+      deadline.run("evidence", "Query") { step =>
         val max = settings.maxCitations
         pointers(evidenceId, max + 1, step).flatMap { items =>
           val refs = items.zipWithIndex.map { case (i, n) =>

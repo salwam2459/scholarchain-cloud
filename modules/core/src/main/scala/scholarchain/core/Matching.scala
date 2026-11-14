@@ -7,13 +7,20 @@ import SortedKeyCodecs._
 /**
  * One auditable entity-resolution decision (docs/course/spec.md, "Entity linkage policy").
  *
- * `decisionId` must equal [[MatchDecisionId.of]](sourceId, targetId, policyVersion, runId).
+ * `decisionId` must equal [[MatchDecisionId.ofDecision]] of the record: the policy-stage formula
+ * [[MatchDecisionId.of]](sourceId, targetId, policyVersion, runId) when `modelVersion` and
+ * `promptVersion` are absent, and the adjudicated formula [[MatchDecisionId.adjudicated]](sourceId,
+ * targetId, policyVersion, runId, modelVersion, promptVersion) when an LLM adjudicated (both set).
+ * Exactly one of the two holds: setting only one of `modelVersion` and `promptVersion` is invalid.
  * `confidence` is in [0, 1]; `features` values are finite and their keys are written in ascending
  * order on the wire. `runId` identifies the run attempt, so two attempts with identical inputs give
  * different decision IDs. `decidedAt` is an ISO-8601 UTC instant (it is recorded, but it is not
- * part of any ID). `modelVersion` and `promptVersion` are set when an LLM adjudicated. `runId` must
- * equal `provenance.runId`. The thresholds that map confidence to an outcome are entity-resolution
- * policy and live in configuration, not here.
+ * part of any ID). `runId` must equal `provenance.runId`. The thresholds that map confidence to an
+ * outcome are entity-resolution policy and live in configuration, not here.
+ *
+ * Versions: `match-decision-v2` is current. `match-decision-v1` (same JSON shape) is accepted only
+ * for policy-stage decisions, whose ID formula did not change; a v1 record with `modelVersion` or
+ * `promptVersion` set is rejected, because under v1 an adjudication carried its base decision's ID.
  */
 final case class MatchDecision(
     schemaVersion: String,
@@ -54,14 +61,33 @@ object MatchDecision {
         instant(s"$path.decidedAt", d.decidedAt) ++
         stableId(s"$path.runId", d.runId, Vector(IdNamespace.Run)) ++
         when(
-          StableId.isWellFormed(d.decisionId) && (d.sourceId ne null) && (d.targetId ne null) &&
-            (d.policyVersion ne null)
+          (d.modelVersion ne null) && (d.promptVersion ne null) &&
+            d.modelVersion.isDefined != d.promptVersion.isDefined
         )(
-          recomputedId(
-            s"$path.decisionId",
-            d.decisionId,
-            MatchDecisionId.of(d.sourceId, d.targetId, d.policyVersion, d.runId)
+          error(
+            s"$path.promptVersion",
+            ValidationCode.InvalidValue,
+            "modelVersion and promptVersion must be set together (an LLM adjudication)"
           )
+        ) ++
+        when(
+          d.schemaVersion == SchemaVersions.MatchDecisionV1 &&
+            ((d.modelVersion ne null) && d.modelVersion.isDefined ||
+              (d.promptVersion ne null) && d.promptVersion.isDefined)
+        )(
+          error(
+            s"$path.schemaVersion",
+            ValidationCode.UnsupportedSchemaVersion,
+            s"an adjudicated MatchDecision must be ${SchemaVersions.MatchDecisionV2}; " +
+              s"${SchemaVersions.MatchDecisionV1} is accepted only for policy-stage decisions"
+          )
+        ) ++
+        when(
+          StableId.isWellFormed(d.decisionId) && (d.sourceId ne null) && (d.targetId ne null) &&
+            (d.policyVersion ne null) && (d.modelVersion ne null) && (d.promptVersion ne null) &&
+            d.modelVersion.isDefined == d.promptVersion.isDefined
+        )(
+          recomputedId(s"$path.decisionId", d.decisionId, MatchDecisionId.ofDecision(d))
         ) ++
         when((d.provenance ne null) && d.provenance.runId != d.runId)(
           error(s"$path.runId", ValidationCode.InvalidValue, "runId differs from provenance.runId")

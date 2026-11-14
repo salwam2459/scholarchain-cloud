@@ -15,10 +15,14 @@ import scholarchain.services.api.query.QueryViews
  *     RUNNING jobs are 409 JOB_NOT_FINISHED; FAILED jobs are 409 JOB_FAILED with the job's error
  *     code in `details`.
  *
- * A job ID that is malformed, unknown, or no longer retained is 404 JOB_NOT_FOUND.
+ * Jobs are read from the shared job registry, so every task answers for every job. A job that is
+ * overdue (not terminal at its deadline, for example because the task running it stopped) is
+ * expired to FAILED with TIMEOUT on read. A job ID that is malformed, unknown, or no longer
+ * retained is 404 JOB_NOT_FOUND; a registry failure is the registry's typed error (504, 503, or
+ * 502).
  */
 final class JobService(
-    jobs: JobStore,
+    jobs: RegistryJobs,
     answers: StoredAnswers,
     guard: DownstreamGuard,
     maxJobIdChars: Int
@@ -26,8 +30,13 @@ final class JobService(
   import JobService.*
 
   private def find(jobId: String): Either[ApiError, JobRecord] =
-    (if (jobId.length <= maxJobIdChars && JobId.matches(jobId)) jobs.get(jobId) else None)
-      .toRight(ApiError(ErrorCode.JobNotFound, "no job has this ID"))
+    if (jobId.length > maxJobIdChars || !JobId.matches(jobId)) Left(NotFound)
+    else
+      jobs.current(jobId) match {
+        case Left(f)        => Left(jobs.apiError(f))
+        case Right(None)    => Left(NotFound)
+        case Right(Some(j)) => Right(j)
+      }
 
   def status(jobId: String): Either[ApiError, JobStatusView] = find(jobId).map(QueryViews.status)
 
@@ -76,4 +85,5 @@ final class JobService(
 object JobService {
   val AnswerDependency = "evidence-bundle-store"
   private val JobId = "[A-Za-z0-9][A-Za-z0-9._:-]*".r
+  private val NotFound = ApiError(ErrorCode.JobNotFound, "no job has this ID")
 }

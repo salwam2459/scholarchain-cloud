@@ -17,9 +17,9 @@ class ErPolicySpec extends AnyFunSuite {
       ErPolicy.fromLayers(TestData.env, ConfigFactory.parseString(hocon).withFallback(r))
     )
 
-  test("the versioned policy file loads through core's config with the er-v1 values") {
+  test("the versioned policy file loads through core's config with the er-v2 values") {
     val p = TestData.policy
-    assert(p.policyVersion == "er-v1")
+    assert(p.policyVersion == "er-v2")
     assert(p.settings.acceptThreshold == 0.93)
     assert(p.settings.rejectThreshold == 0.35)
     assert(p.settings.llmBandMin == 0.65)
@@ -30,7 +30,7 @@ class ErPolicySpec extends AnyFunSuite {
     assert(ErPolicy.RequiredSources.forall(p.features.sourceReliability.contains))
     assert(
       p.provenanceVersion ==
-        "er-v1+er-rules-v1+er-features-v1+er-exact-id-rules-v1+er-normalization-v1"
+        "er-v2+er-rules-v2+er-features-v1+er-exact-id-rules-v1+er-normalization-v2"
     )
   }
 
@@ -52,10 +52,25 @@ class ErPolicySpec extends AnyFunSuite {
 
   test("the weights belong to the policy version: a version mismatch fails") {
     val e =
-      ErPolicy.load(TestData.env + ("SCHOLARCHAIN_ER_POLICY_VERSION" -> "er-v2")).left.toOption.get
+      ErPolicy.load(TestData.env + ("SCHOLARCHAIN_ER_POLICY_VERSION" -> "er-v9")).left.toOption.get
     assert(e.exists(_.contains("er-policy.policy-version")), e)
     assert(withOverride("er-policy.rules-version = \"er-rules-v0\"").isLeft)
     assert(withOverride("er-policy.feature-version = \"er-features-v0\"").isLeft)
+  }
+
+  test("a blank, whitespace, or placeholder version key fails closed naming the key") {
+    for {
+      k <- Vector("policy-version", "rules-version", "feature-version")
+      v <- Vector("\"\"", "\"   \"", "\"__UNSET__\"")
+    } {
+      val e = withOverride(s"er-policy.$k = $v").left.toOption
+      assert(e.exists(_.exists(_.contains(s"er-policy.$k"))), s"$k = $v -> $e")
+    }
+    // Removing the key fails too (it is never a silent default).
+    val removed = ErPolicy.policyResource.flatMap(r =>
+      ErPolicy.fromLayers(TestData.env, r.withoutPath("er-policy.rules-version"))
+    )
+    assert(removed.left.toOption.exists(_.exists(_.contains("er-policy.rules-version"))), removed)
   }
 
   test("reject must be strictly below accept") {

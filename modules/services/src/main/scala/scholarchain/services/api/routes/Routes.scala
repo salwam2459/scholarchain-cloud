@@ -117,8 +117,8 @@ final class JobRoutes(service: JobService) {
  *
  *   - `GET /healthz`: liveness, no auth, no downstream call; always 200 `health-v1` while the
  *     process can answer.
- *   - `GET /readyz`: readiness, no auth; 200 READY or 503 NOT_READY with `readiness-v1` (probe
- *     names, closed reason codes, executor counts).
+ *   - `GET /readyz`: readiness, no auth; 200 READY or 503 NOT_READY with `readiness-v2` (probe
+ *     names, closed reason codes, executor counts, registry mode; v1 is retired and never emitted).
  *   - `GET /metrics`: only when `metrics.enabled` (otherwise not routed, so 404 exactly like an
  *     unknown path); API key per `metrics.require-api-key`; Prometheus text.
  *

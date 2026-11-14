@@ -3,7 +3,7 @@ package scholarchain.er.normalization
 import java.util.Locale
 import java.util.regex.{Matcher, Pattern}
 
-import scholarchain.core.Doi
+import scholarchain.core.{Doi, IdentifierText}
 import scholarchain.core.normalization.{Identifiers, TextNormalization}
 
 /**
@@ -17,20 +17,23 @@ import scholarchain.core.normalization.{Identifiers, TextNormalization}
  *     backslash of other TeX commands. [[titleKey]] then applies core
  *     `TextNormalization.normalizeTitle` (Unicode NFKC, default-ignorable removal, accent
  *     stripping, lowercase, punctuation to space, whitespace collapse).
- *   - Name order and initials: [[parseName]] turns `Family, Given` into `Given Family`, drops a
- *     trailing generational suffix (`Jr`, `Sr`, `II`, `III`, `IV`), expands an all-capital given
- *     token of two or three letters (`JR Smith`) into initials, and then applies core
+ *   - Name order and initials: [[parseName]] (on NFKC text without default-ignorables since
+ *     `er-normalization-v2`) turns `Family, Given` into `Given Family`, drops a trailing
+ *     generational suffix (`Jr`, `Sr`, `II`, `III`, `IV`), expands an all-capital given token of
+ *     two or three letters (`JR Smith`) into initials, and then applies core
  *     `TextNormalization.normalizeName` (which also drops a dblp homonym number). The family name
  *     is the last token; initials are the first letters of the given-name tokens.
- *   - DOI prefixes: [[doi]] also strips `doi ` and `DOI: ` with a space, and `https://www.doi.org/`
- *     style hosts, then delegates to core `Doi.normalize`.
- *   - Semantic Scholar IDs (core has none): [[semanticScholarPaper]] and [[semanticScholarAuthor]].
+ *   - DOI prefixes: [[doi]] cleans the text with core `IdentifierText.clean` (invisible characters
+ *     removed, edge spaces stripped, since `er-normalization-v2`), also strips `doi ` and `DOI: `
+ *     with a space, and `https://www.doi.org/` style hosts, then delegates to core `Doi.normalize`.
+ *   - Semantic Scholar IDs (core has none): [[semanticScholarPaper]] and [[semanticScholarAuthor]],
+ *     on text cleaned by core `IdentifierText.clean` (since `er-normalization-v2`).
  *   - Repository URLs (core has none): [[repositoryUrl]].
  *
  * Every function is pure and deterministic (`Locale.ROOT`, no clock, no shared mutable state).
  */
 object ErNormalization {
-  val Version = "er-normalization-v1"
+  val Version = "er-normalization-v2"
 
   /** The core normalization versions this version builds on (recorded in provenance). */
   val BuildsOn: Vector[String] = Vector(TextNormalization.Version, Identifiers.Version)
@@ -175,14 +178,19 @@ object ErNormalization {
       .mkString(" ")
 
   /**
-   * Parses a raw author name. Rules, in order: core `clean`; a trailing homonym number is kept for
-   * core to drop; one comma means `Family, Given` unless the part after the comma is a suffix, and
-   * `Family, Given, Suffix` is accepted too; suffix tokens at the end are dropped; capital-initial
-   * tokens of the given part are expanded; core `normalizeName` gives the tokens. A name with no
-   * letters or digits gives an empty result.
+   * Parses a raw author name. Rules, in order: core `removeDefaultIgnorables` then core `collapse`
+   * (NFKC, since `er-normalization-v2`, so that fullwidth or mathematical letters such as `ＪＲ` and
+   * `𝐉𝐑` reach the capital-initial rule as `JR`, and a fullwidth comma is a comma); a trailing
+   * homonym number is kept for core to drop; one comma means `Family, Given` unless the part after
+   * the comma is a suffix, and `Family, Given, Suffix` is accepted too; suffix tokens at the end
+   * are dropped; capital-initial tokens of the given part are expanded; core `normalizeName` gives
+   * the tokens. A name with no letters or digits gives an empty result.
    */
   def parseName(raw: String): ParsedName = {
-    val cleaned = TextNormalization.clean(raw)
+    val cleaned =
+      TextNormalization.collapse(
+        TextNormalization.removeDefaultIgnorables(Option(raw).getOrElse(""))
+      )
     val homonym = TextNormalization.homonymNumber(cleaned)
     val withoutHomonym = homonym.fold(cleaned)(h => cleaned.dropRight(h.length).trim)
     val commaParts = withoutHomonym.split(',').map(_.trim).filter(_.nonEmpty).toVector
@@ -227,7 +235,10 @@ object ErNormalization {
   /** A DOI with the extra prefixes above removed, then core `Doi.normalize`. */
   def doi(raw: String): Either[String, String] =
     if (raw == null) Left("DOI is empty")
-    else Doi.normalize(Identifiers.stripPrefix(raw.trim, ExtraDoiPrefixes).trim)
+    else
+      Doi.normalize(
+        IdentifierText.clean(Identifiers.stripPrefix(IdentifierText.clean(raw), ExtraDoiPrefixes))
+      )
 
   // ---- Semantic Scholar
 
@@ -252,9 +263,9 @@ object ErNormalization {
    * `corpusid:<digits>` without leading zeros. The two forms are different keys.
    */
   def semanticScholarPaper(raw: String): Either[String, String] =
-    if (raw == null || raw.trim.isEmpty) Left("Semantic Scholar paper ID is empty")
+    if (raw == null || IdentifierText.clean(raw).isEmpty) Left("Semantic Scholar paper ID is empty")
     else {
-      val t = raw.trim
+      val t = IdentifierText.clean(raw)
       val url = S2PaperUrl.matcher(t)
       val corpus = S2CorpusId.matcher(t)
       if (url.matches()) Right(url.group(1).toLowerCase(Locale.ROOT))
@@ -268,9 +279,10 @@ object ErNormalization {
 
   /** A Semantic Scholar author ID: digits, from a bare ID or an author URL; no leading zeros. */
   def semanticScholarAuthor(raw: String): Either[String, String] =
-    if (raw == null || raw.trim.isEmpty) Left("Semantic Scholar author ID is empty")
+    if (raw == null || IdentifierText.clean(raw).isEmpty)
+      Left("Semantic Scholar author ID is empty")
     else {
-      val t = raw.trim
+      val t = IdentifierText.clean(raw)
       val url = S2AuthorUrl.matcher(t)
       val digits =
         if (url.matches()) Some(url.group(1)) else Some(t).filter(Digits.matcher(_).matches())

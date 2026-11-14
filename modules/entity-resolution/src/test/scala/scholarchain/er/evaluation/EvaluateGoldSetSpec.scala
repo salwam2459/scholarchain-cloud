@@ -60,7 +60,7 @@ class EvaluateGoldSetSpec extends AnyFunSuite with BeforeAndAfterAll {
     MatchDecision(
       SchemaVersions.MatchDecision.current,
       MatchDecisionId
-        .of(c.entityA, c.entityB, "er-v1", runId)
+        .of(c.entityA, c.entityB, "er-v2", runId)
         .fold(e => throw new IllegalArgumentException(e), identity),
       c.entityA,
       c.entityB,
@@ -69,7 +69,7 @@ class EvaluateGoldSetSpec extends AnyFunSuite with BeforeAndAfterAll {
       o,
       score,
       reasons,
-      "er-v1",
+      "er-v2",
       None,
       None,
       "2026-11-07T00:00:00Z",
@@ -81,7 +81,7 @@ class EvaluateGoldSetSpec extends AnyFunSuite with BeforeAndAfterAll {
         "test-snapshot",
         runId,
         DecisionEngine.Producer,
-        Some("er-v1"),
+        Some("er-v2"),
         Vector(c.entityA, c.entityB, c.workA, c.workB).distinct
       )
     )
@@ -226,7 +226,7 @@ class EvaluateGoldSetSpec extends AnyFunSuite with BeforeAndAfterAll {
     ujson.write(
       ujson.Obj(
         "runId" -> TestData.erRunId,
-        "policyVersion" -> "er-v1",
+        "policyVersion" -> "er-v2",
         "thresholds" -> ujson
           .Obj("accept" -> 0.93, "reject" -> 0.35, "llmBandMin" -> 0.65, "llmBandMax" -> 0.93),
         "inputs" -> ujson.Obj("candidatesRead" -> d.size, "worksRead" -> fixture.works.size),
@@ -278,7 +278,7 @@ class EvaluateGoldSetSpec extends AnyFunSuite with BeforeAndAfterAll {
       rebased.map(Wire.encode(_))
     )
     val band = fixture.candidates(5)
-    val adjudicated = decision(
+    val adjudicatedBase = decision(
       band,
       MatchOutcome.Unresolved,
       shapes(5)._3 ++ Vector("llm-adjudication.adjudicated", "llm-adjudication.response.abstain"),
@@ -286,6 +286,9 @@ class EvaluateGoldSetSpec extends AnyFunSuite with BeforeAndAfterAll {
       0.8,
       adjRunId
     ).copy(modelVersion = Some("fake:m"), promptVersion = Some("p"))
+    val adjudicated = adjudicatedBase.copy(decisionId =
+      MatchDecisionId.ofDecision(adjudicatedBase).fold(e => fail(e), identity)
+    )
     writeGz(
       adj.resolve("adjudicated-decisions/kind=mention/outcome=UNRESOLVED/part-00000.jsonl.gz"),
       Vector(Wire.encode(adjudicated))
@@ -380,6 +383,44 @@ class EvaluateGoldSetSpec extends AnyFunSuite with BeforeAndAfterAll {
     assert(j("errors")("counts")("false-negative-unresolved").num == 1)
     val md = new String(Files.readAllBytes(out(args).resolve(EvaluateGoldSet.ReportFile)), "UTF-8")
     assert(md.contains("not yet measured") && md.contains("Fewer than ten exist"))
+  }
+
+  /** The section of a Markdown report from `## Treatment of outcomes` to the next heading. */
+  private def treatmentOf(md: String): Vector[String] = {
+    val lines = md.split("\n", -1).toVector
+    val from = lines.indexOf("## Treatment of outcomes")
+    assert(from >= 0, "no treatment section")
+    val to = lines.indexWhere(_.startsWith("## "), from + 1)
+    assert(to > from, "no heading after the treatment section")
+    lines.slice(from, to)
+  }
+
+  test("the generator emits the pairwise limitation and claims no bound on cluster precision") {
+    val args = inputs("limitation")
+    assert(EvaluateGoldSet.run(args, TestData.env).isRight)
+    val md = new String(Files.readAllBytes(out(args).resolve(EvaluateGoldSet.ReportFile)), "UTF-8")
+    // one unsure pair in the fixture
+    assert(treatmentOf(md) == EvaluationReport.treatmentSection(1))
+    assert(md.contains("\n- " + EvaluationReport.PairwiseLimitationText + "\n"))
+    assert(
+      EvaluationReport.PairwiseLimitationText.contains("do not bound them in either direction")
+    )
+    assert(!md.contains("upper bound on cluster-level precision"))
+    assert(!md.contains("Downstream stages merge only ACCEPTED pairs"))
+  }
+
+  test("the committed er-v1 report carries the generator's treatment section, unedited") {
+    val rel = "modules/entity-resolution/docs/er-v1-evaluation.md"
+    val p0 = java.nio.file.Paths.get(rel)
+    val p = if (Files.isRegularFile(p0)) p0 else java.nio.file.Paths.get("docs/er-v1-evaluation.md")
+    assert(Files.isRegularFile(p), s"missing $rel")
+    // a checkout may convert line endings; the text itself must be the generator's
+    val doc = new String(Files.readAllBytes(p), "UTF-8").replace("\r\n", "\n")
+    val generated = doc.split("\n---\n", 2).head
+    // the gold set holds 8 unsure pairs
+    assert(treatmentOf(generated) == EvaluationReport.treatmentSection(8))
+    assert(!generated.contains("upper bound on cluster-level precision"))
+    assert(!generated.contains("Correction ("))
   }
 
   test("the evaluation is deterministic: a rerun writes the same bytes") {

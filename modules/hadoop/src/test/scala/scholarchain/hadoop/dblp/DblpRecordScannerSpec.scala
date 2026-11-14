@@ -186,6 +186,42 @@ class DblpRecordScannerSpec extends AnyFunSuite {
     assert(new String(rs(1).bytes, StandardCharsets.US_ASCII).endsWith("</dblp>\n"))
   }
 
+  test("repair D5: an end tag with whitespace before '>' closes the record, for every split") {
+    val ends = Vector("</article >", "</article\n>", "</article \t\r\n >", "</article>")
+    ends.foreach { end =>
+      val first = "<article key=\"a/b/1\"><title>T</title>" + end
+      val second = "<article key=\"a/b/2\"><title>U</title></article>"
+      val text = "<dblp>\n" + first + second + "\n</dblp>\n"
+      val bytes = text.getBytes(StandardCharsets.US_ASCII)
+      val whole = scan(bytes, 0, Long.MaxValue)
+      assert(
+        whole.map(_.status) == Vector(RecordStatus.Complete, RecordStatus.Complete),
+        s"end tag ${end.replace("\n", "\\n")}"
+      )
+      assert(new String(whole(0).bytes, StandardCharsets.US_ASCII) == first)
+      assert(new String(whole(1).bytes, StandardCharsets.US_ASCII) == second)
+      (0 to bytes.length).foreach { k =>
+        val parts = scan(bytes, 0, k.toLong) ++ scan(bytes, k, bytes.length.toLong)
+        assert(summary(parts) == summary(whole), s"split at $k")
+      }
+    }
+  }
+
+  test("repair D5: '</articlex>', '</article x>', and '</ article>' do not close an article") {
+    val notEnds = Vector("</articlex>", "</article x>", "</ article>", "</articl>", "</article/>")
+    notEnds.foreach { notEnd =>
+      val text = "<dblp><article key=\"a/b/1\"><title>T</title>" + notEnd +
+        "<article key=\"a/b/2\"><title>U</title></article></dblp>"
+      val bytes = text.getBytes(StandardCharsets.US_ASCII)
+      val whole = scan(bytes, 0, Long.MaxValue)
+      assert(
+        whole.map(_.status) == Vector(RecordStatus.Unclosed, RecordStatus.Complete),
+        s"non-end tag $notEnd"
+      )
+      assert(whole(1).offset == text.indexOf("<article key=\"a/b/2\"").toLong)
+    }
+  }
+
   test("UTF-8 multibyte characters pass through unchanged and never look like markup") {
     val text = "<dblp><article key=\"a/b/1\"><author>Jürgen Müller</author>" +
       "<title>漢字 and Ωmega ≤ 𝔘</title></article></dblp>"

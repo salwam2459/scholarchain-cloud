@@ -138,7 +138,7 @@ class EvaluationMetricsSpec extends AnyFunSuite {
         s,
         Vector.empty,
         Vector.empty,
-        "er-v1",
+        "er-v2",
         None,
         None,
         "run",
@@ -215,12 +215,12 @@ class EvaluationMetricsSpec extends AnyFunSuite {
 
   test("exact-ID, deterministic, and conflict decisions never move with the thresholds") {
     val fixed = Vector(
-      Scored(Some(MatchPath.ExactId), Some(0.10), sourceIdDisagrees = false, Accepted),
-      Scored(Some(MatchPath.ExactId), Some(0.99), sourceIdDisagrees = false, Conflict),
+      Scored(Some(MatchPath.ExactId), Some(0.10), acceptBlocked = false, Accepted),
+      Scored(Some(MatchPath.ExactId), Some(0.99), acceptBlocked = false, Conflict),
       Scored(
         Some(MatchPath.DeterministicBibliographic),
         Some(0.20),
-        sourceIdDisagrees = false,
+        acceptBlocked = false,
         Accepted
       )
     )
@@ -238,7 +238,7 @@ class EvaluationMetricsSpec extends AnyFunSuite {
       Some(0.5),
       Unresolved
     )
-    assert(x.moves && x.sourceIdDisagrees)
+    assert(x.moves && x.acceptBlocked)
     val e = Scored.of(
       Vector("features.context", "exact-id.orcid.conflict"),
       Vector(),
@@ -246,6 +246,38 @@ class EvaluationMetricsSpec extends AnyFunSuite {
       Conflict
     )
     assert(!e.moves)
+  }
+
+  test("the sweep reapplies the er-rules-v2 given-name guard from GIVEN_NAMES_DIFFER") {
+    val blocked = Scored.of(
+      Vector("features.context", "probabilistic.score", "threshold.accept"),
+      Vector(
+        "SCORE_AT_OR_ABOVE_ACCEPT",
+        "GIVEN_NAME_CONFLICT_BLOCKS_ACCEPT",
+        scholarchain.er.policy.DecisionEngine.GivenNamesDiffer
+      ),
+      Some(0.97),
+      Unresolved
+    )
+    assert(blocked.moves && blocked.acceptBlocked)
+    assert(Sweep.reproduces(Vector("x" -> blocked), settings).isEmpty)
+    // Below the accept threshold the conflict is recorded too, so a lower accept threshold in the
+    // sweep never turns it into a merge.
+    val low = Scored.of(
+      Vector("features.context", "probabilistic.score", "threshold.unresolved"),
+      Vector("SCORE_BETWEEN_THRESHOLDS", scholarchain.er.policy.DecisionEngine.GivenNamesDiffer),
+      Some(0.80),
+      Unresolved
+    )
+    assert(low.acceptBlocked)
+    assert(Sweep.outcome(low, settings, ThresholdPoint(0.75, 0.35)) == Unresolved)
+    val plain = Scored.of(
+      Vector("features.context", "probabilistic.score", "threshold.unresolved"),
+      Vector("SCORE_BETWEEN_THRESHOLDS"),
+      Some(0.80),
+      Unresolved
+    )
+    assert(Sweep.outcome(plain, settings, ThresholdPoint(0.75, 0.35)) == Accepted)
   }
 
   test("sweep self-check flags an outcome it cannot reproduce at the recorded thresholds") {
@@ -270,7 +302,7 @@ class EvaluationMetricsSpec extends AnyFunSuite {
       prob(0.80, Unresolved),
       prob(0.20, Rejected),
       prob(0.96, Unresolved, blocked = true),
-      Scored(Some(MatchPath.ExactId), Some(0.1), sourceIdDisagrees = false, Conflict)
+      Scored(Some(MatchPath.ExactId), Some(0.1), acceptBlocked = false, Conflict)
     ).foreach(r.add)
     assert(r.total == 5L && r.movingCount == 4L)
     val at = r.counts(settings, ThresholdPoint(0.93, 0.35))
@@ -303,5 +335,23 @@ class EvaluationMetricsSpec extends AnyFunSuite {
       ).isLeft
     )
     assert(parse("""evaluation { accept-grid = [0.9], reject-grid = [0.3] }""").isLeft)
+  }
+
+  test("a blank, whitespace, or placeholder evaluation version fails closed naming the key") {
+    def parse(h: String) = EvaluationConfig.fromConfig(ConfigFactory.parseString(h))
+    Vector("\"\"", "\"   \"", "\"__UNSET__\"", "\"er evaluation\"").foreach { v =>
+      val r = parse(
+        s"""evaluation { evaluation-version = $v, accept-grid = [0.9], reject-grid = [0.3] }"""
+      )
+      assert(
+        r.left.toOption.exists(_.exists(_.contains("evaluation.evaluation-version"))),
+        s"$v -> $r"
+      )
+    }
+    assert(
+      parse(
+        """evaluation { evaluation-version = "x", accept-grid = [0.9], reject-grid = [0.3] }"""
+      ).isRight
+    )
   }
 }

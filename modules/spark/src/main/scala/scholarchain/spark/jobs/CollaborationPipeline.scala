@@ -279,6 +279,41 @@ object CollaborationPipeline {
     sys.exit(2)
   }
 
+  /**
+   * Upstream run identity (pure; unit-tested without Spark). `hadoopRunIds` and `erRunIds` are the
+   * distinct run IDs carried by the decoded (valid) export records and ER decisions.
+   *
+   *   - A Hadoop export with no valid record in any table fails closed: there is nothing to build a
+   *     graph from, and nothing ties the export to its manifest run ID.
+   *   - A zero-row ER decision table is valid input (an ER run in which no block held two
+   *     mentions): the run proceeds and every mention becomes its own researcher, exactly as for an
+   *     empty pair table. The ER summary run ID is still recorded as the upstream ER run.
+   *   - Non-empty tables must carry exactly one run ID, equal to the manifest (Hadoop) or summary
+   *     (ER) run ID.
+   */
+  def checkUpstreamRunIds(
+      hadoopExport: String,
+      hadoopRunIds: Vector[String],
+      manifestRunId: String,
+      erRunIds: Vector[String],
+      erSummaryRunId: String
+  ): Unit = {
+    if (hadoopRunIds.isEmpty)
+      throw new IllegalStateException(
+        s"Hadoop export $hadoopExport holds no valid record in any table (works, author-mentions, " +
+          "author-paper, pair-candidates, venues, topics, institutions, author-affiliations): an " +
+          "empty Hadoop export fails closed"
+      )
+    if (hadoopRunIds != Vector(manifestRunId))
+      throw new IllegalStateException(
+        s"export records carry run IDs ${hadoopRunIds.mkString(",")}, manifest says $manifestRunId"
+      )
+    if (erRunIds.nonEmpty && erRunIds != Vector(erSummaryRunId))
+      throw new IllegalStateException(
+        s"decisions carry run IDs ${erRunIds.mkString(",")}, ER summary says $erSummaryRunId"
+      )
+  }
+
   final case class DecodedInputs(
       mentions: Decoded[MentionRow],
       works: Decoded[WorkRow],
@@ -447,14 +482,7 @@ object CollaborationPipeline {
     val erRunIds = allDecisions.select("runId").distinct().as[String].collect().toVector.sorted
     val manifestRunId = exportManifest("runId").str
     val erSummaryRunId = erSummary("runId").str
-    if (hadoopRunIds != Vector(manifestRunId))
-      throw new IllegalStateException(
-        s"export records carry run IDs ${hadoopRunIds.mkString(",")}, manifest says $manifestRunId"
-      )
-    if (erRunIds != Vector(erSummaryRunId))
-      throw new IllegalStateException(
-        s"decisions carry run IDs ${erRunIds.mkString(",")}, ER summary says $erSummaryRunId"
-      )
+    checkUpstreamRunIds(a.hadoopExport, hadoopRunIds, manifestRunId, erRunIds, erSummaryRunId)
     val ctx = RunContext(runId, a.snapshot, manifestRunId, erSummaryRunId)
     val windows = Windows.frame(spark, settings.windows)
 

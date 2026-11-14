@@ -69,7 +69,7 @@ final case class DependencyPolicy(
  * <dependency> {
  *   max-attempts, base-backoff-millis, max-backoff-millis, call-budget-millis,
  *   failure-threshold, open-millis, half-open-max-calls, half-open-retry-after-millis,
- *   attempt-timeout-millis, max-concurrent-calls     # not for graph-rag-workflow (inline)
+ *   attempt-timeout-millis, max-concurrent-calls  # not for the inline ones (workflow, registry)
  * }
  * }}}
  *
@@ -87,7 +87,8 @@ object ResilienceSettings {
     "evidence-bundle-store" -> true,
     "evidence-lookup" -> true,
     "graph-exploration" -> true,
-    "query-audit-lookup" -> true
+    "query-audit-lookup" -> true,
+    "job-registry" -> false
   )
 
   def fromConfig(c: Config): Either[Vector[String], Map[String, DependencyPolicy]] = {
@@ -100,7 +101,7 @@ object ResilienceSettings {
           errors += s"$key: still ${ConfigLoader.Placeholder}"; lo
         case Right(v) =>
           v.toLongOption match {
-            case None              => errors += s"$key: not an integer: $v"; lo
+            case None              => errors += s"$key: not an integer"; lo
             case Some(n) if n < lo => errors += s"$key: must be >= $lo, got $n"; lo
             case Some(n)           => n
           }

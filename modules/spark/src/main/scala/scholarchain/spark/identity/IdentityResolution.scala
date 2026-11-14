@@ -11,7 +11,7 @@ final case class ExternalIdCol(scheme: String, value: String)
 
 /**
  * Turns entity-resolution decisions into canonical researcher identities (rule
- * `spark-identity-cluster-v1`). Window-independent: one identity per researcher for every window,
+ * `spark-identity-cluster-v2`). Window-independent: one identity per researcher for every window,
  * so windows can be compared on the same IDs.
  *
  * Rule, in order:
@@ -22,10 +22,13 @@ final case class ExternalIdCol(scheme: String, value: String)
  *      an identity violation: it is emitted and takes no part in merging.
  *   2. Candidate clusters: connected components over ACCEPTED final decisions only.
  *   3. A candidate cluster is contradicted when any two of its mentions have a final decision that
- *      is not ACCEPTED (REJECTED, UNRESOLVED, or CONFLICT), or when its mentions carry more than
- *      one distinct ORCID iD. A contradicted cluster is not merged: each of its mentions becomes
- *      its own researcher, with reason codes. This keeps "only ACCEPTED pairs merge" true after
- *      transitive closure.
+ *      is not ACCEPTED (REJECTED, UNRESOLVED, or CONFLICT), when its mentions carry more than one
+ *      distinct ORCID iD, or (since v2) when two of its mentions are author slots of the same work
+ *      in the same source (equal `source` and `workId`): two slots of one author list are two
+ *      coauthors, never one person, and merging them would turn a real coauthor edge into a dropped
+ *      self pair (reason code `CLUSTER_SAME_SOURCE_WORK_MENTIONS`). A contradicted cluster is not
+ *      merged: each of its mentions becomes its own researcher, with reason codes. This keeps "only
+ *      ACCEPTED pairs merge" true after transitive closure.
  *   4. Every other mention (no ACCEPTED link) becomes its own researcher, with reason codes, so
  *      unresolved mentions are preserved and never force-merged.
  *   5. Researcher ID: `researcher:v1:orcid:<iD>` when the researcher's mentions carry exactly one
@@ -33,10 +36,11 @@ final case class ExternalIdCol(scheme: String, value: String)
  *      (identity policy version, anchor), where the anchor is the smallest member mention ID.
  *
  * Shuffles: the decision ranking (window by pair), the mention-existence semi joins, the
- * connected-labels loop, the contradiction joins (by mention, then by label), the per-cluster and
- * per-mention aggregations, and the ORCID uniqueness aggregation. Intermediate results that are
- * read more than once are checkpointed (eager reliable checkpoint), which also cuts the lineage so
- * query plans stay small; jobs 1 and 2 read the checkpointed mention identity.
+ * connected-labels loop, the same-source-work aggregation (by label, source, work), the
+ * contradiction joins (by mention, then by label), the per-cluster and per-mention aggregations,
+ * and the ORCID uniqueness aggregation. Intermediate results that are read more than once are
+ * checkpointed (eager reliable checkpoint), which also cuts the lineage so query plans stay small;
+ * jobs 1 and 2 read the checkpointed mention identity.
  */
 object IdentityResolution {
 
@@ -44,6 +48,9 @@ object IdentityResolution {
   val Singleton = "SINGLETON"
   val OrcidKind = "ORCID"
   val IdentityKind = "IDENTITY"
+
+  /** Reason code: the candidate cluster holds two author slots of one work in one source. */
+  val SameSourceWorkCode = "CLUSTER_SAME_SOURCE_WORK_MENTIONS"
 
   final case class Settings(
       acceptedPolicyVersion: String,
@@ -78,6 +85,7 @@ object IdentityResolution {
       contradicted: Boolean,
       contradictingOutcomes: Seq[String],
       orcidConflict: Boolean,
+      sameWorkConflict: Boolean,
       singleton: Boolean,
       decisionCounts: Map[String, Long],
       invalidOrcid: Boolean
@@ -85,7 +93,8 @@ object IdentityResolution {
     val base =
       if (contradicted)
         contradictingOutcomes.distinct.sorted.map(o => s"CLUSTER_CONTRADICTED_BY_$o") ++
-          (if (orcidConflict) Seq("CLUSTER_ORCID_CONFLICT") else Seq.empty)
+          (if (orcidConflict) Seq("CLUSTER_ORCID_CONFLICT") else Seq.empty) ++
+          (if (sameWorkConflict) Seq(SameSourceWorkCode) else Seq.empty)
       else if (!singleton) Seq.empty
       else if (decisionCounts.values.sum == 0L) Seq("NO_MATCH_CANDIDATE")
       else
@@ -233,6 +242,15 @@ object IdentityResolution {
       .agg(F.countDistinct($"normOrcid").as("orcidCount"))
       .where($"orcidCount" > 1)
       .select($"label", F.lit(true).as("orcidConflict"))
+    // Two mentions of one (source, workId) are two slots of one author list: coauthors, not one
+    // person. A cluster holding such a pair is contradicted.
+    val sameWorkConflicts = labelled
+      .groupBy("label", "source", "workId")
+      .agg(F.count(F.lit(1)).as("slots"))
+      .where($"slots" > 1)
+      .select($"label")
+      .distinct()
+      .withColumn("sameWorkConflict", F.lit(true))
     val candidateSize = labelled.groupBy("label").agg(F.count(F.lit(1)).as("candidateSize"))
 
     // Decision counts per mention, by final outcome.
@@ -252,6 +270,7 @@ object IdentityResolution {
           contradicted: Boolean,
           contradicting: Seq[String],
           orcidConflict: Boolean,
+          sameWorkConflict: Boolean,
           singleton: Boolean,
           acc: Long,
           rej: Long,
@@ -263,6 +282,7 @@ object IdentityResolution {
           contradicted,
           Option(contradicting).getOrElse(Seq.empty),
           orcidConflict,
+          sameWorkConflict,
           singleton,
           outcomes.zip(Seq(acc, rej, unr, con)).toMap,
           invalidOrcid
@@ -272,14 +292,17 @@ object IdentityResolution {
     val clustered = labelled
       .join(contradictions, Seq("label"), "left")
       .join(orcidConflicts, Seq("label"), "left")
+      .join(sameWorkConflicts, Seq("label"), "left")
       .join(candidateSize, Seq("label"))
       .join(counts, Seq("mentionId"), "left")
       .na
       .fill(0L, countCols)
       .withColumn("orcidConflict", F.coalesce($"orcidConflict", F.lit(false)))
+      .withColumn("sameWorkConflict", F.coalesce($"sameWorkConflict", F.lit(false)))
       .withColumn(
         "contradicted",
-        $"candidateSize" > 1 && ($"contradictingOutcomes".isNotNull || $"orcidConflict")
+        $"candidateSize" > 1 &&
+          ($"contradictingOutcomes".isNotNull || $"orcidConflict" || $"sameWorkConflict")
       )
       .withColumn(
         "clusterKey",
@@ -298,6 +321,7 @@ object IdentityResolution {
           $"contradicted",
           $"contradictingOutcomes",
           $"orcidConflict",
+          $"sameWorkConflict",
           $"clusterSize" === 1,
           F.col(countCols(0)),
           F.col(countCols(1)),
@@ -431,6 +455,11 @@ object IdentityResolution {
       "candidateClustersMultiMention" -> candidateSize.where($"candidateSize" > 1).count(),
       "contradictedClusters" -> clustered.where($"contradicted").select("label").distinct().count(),
       "mentionsInContradictedClusters" -> clustered.where($"contradicted").count(),
+      "clustersWithSameSourceWorkMentions" -> clustered
+        .where($"contradicted" && $"sameWorkConflict")
+        .select("label")
+        .distinct()
+        .count(),
       "researchers" -> researcherCount,
       "researchersMerged" -> researchers.where($"resolutionStatus" === Merged).count(),
       "researchersSingleton" -> researchers.where($"resolutionStatus" === Singleton).count(),

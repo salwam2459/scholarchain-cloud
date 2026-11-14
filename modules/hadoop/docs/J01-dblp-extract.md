@@ -37,6 +37,10 @@ rejects.
   records read are the same for a whole-file scan, an unsplit gzip file, and any split points. An
   unclosed **last** record (no later start tag) still runs to the end of the input and is
   `TRUNCATED_RECORD`.
+- **End tags (Phase 11 repair D5).** A record closes at a well-formed XML end tag
+  (`ETag ::= '</' Name S? '>'`): `</name`, then optional XML whitespace (space, tab, CR, LF), then
+  `>`. So `</article >` and `</article\n>` close an `article`; `</articlex>` and `</article x>` do
+  not. The split rule is unchanged, because ownership depends only on the opening `<`.
 - Known limit: the scanner does not understand XML comments or CDATA between records. The dump has
   none, and a test pins this behavior.
 

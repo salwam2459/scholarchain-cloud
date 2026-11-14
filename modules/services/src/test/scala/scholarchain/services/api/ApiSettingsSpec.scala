@@ -19,8 +19,9 @@ class ApiSettingsSpec extends AnyFunSuite {
     assert(
       s.query.timeoutFor(QueryMode.Sync) == 5000L && s.query.timeoutFor(QueryMode.Async) == 10000L
     )
-    assert(s.jobs == JobSettings(4, 32, 1000, 3600L))
-    assert(s.idempotency == IdempotencySettings(1000, 3600L))
+    assert(s.jobs == JobSettings(4, 32, 100L, JobRegistryMode.InProcessLocal))
+    assert(s.registry.table == "JobRegistry" && s.registry.jobRetentionSeconds == 3600L)
+    assert(s.registry.idempotencyRetentionSeconds == 3600L && s.registry.maxIdBytes == 512)
     assert(s.ids.maxJobIdChars == 128)
     assert(
       s.graph == GraphApiSettings(
@@ -60,20 +61,14 @@ class ApiSettingsSpec extends AnyFunSuite {
 
   test("bounds that cannot hold are refused") {
     val e = load(
-      """scholarchain.api.jobs.max-retained = 10
-        |scholarchain.api.idempotency.retention-seconds = 7200
+      """scholarchain.api.jobs.poll-interval-millis = 10001
         |scholarchain.api.query.default-mode = "LATER"
         |scholarchain.api.auth.min-key-chars = 8
         |scholarchain.api.query.sync-timeout-millis = 0
         |""".stripMargin
     ).swap.toOption.get
-    assert(
-      e.exists(_.contains("jobs.max-retained: 10 is below worker-threads + queue-capacity (36)"))
-    )
-    assert(
-      e.exists(_.contains("idempotency.retention-seconds: 7200 is above jobs.retention-seconds"))
-    )
-    assert(e.exists(_.contains("query.default-mode: 'LATER'")))
+    assert(e.exists(_.contains("jobs.poll-interval-millis: must be in [1, 10000]")))
+    assert(e.exists(_.contains("query.default-mode: not one of SYNC, ASYNC")))
     assert(e.exists(_.contains("auth.min-key-chars: must be in [16,")))
     assert(e.exists(_.contains("query.sync-timeout-millis: must be in [1,")))
   }
@@ -87,7 +82,86 @@ class ApiSettingsSpec extends AnyFunSuite {
     ).swap.toOption.get
     assert(e.exists(_.contains("graph.default-depth: 3 is above max-depth 2")))
     assert(e.exists(_.contains("graph.default-limit: 51 is above max-limit 50")))
-    assert(e.exists(_.contains("graph.default-window: '2026-2020x' is not a canonical")))
+    assert(e.exists(_.contains("graph.default-window: not a canonical")))
+  }
+
+  // ---- Phase 11 repair D-D1: retentions the registry would overflow are refused at startup
+
+  private val Registry = "scholarchain.storage-loader.job-registry"
+
+  test("a job or key retention above 30 days (up to Long.MaxValue) is refused, naming the key") {
+    val huge = Long.MaxValue
+    val cases = Vector(
+      s"$Registry.idempotency-retention-seconds = $huge\n$Registry.job-retention-seconds = $huge" ->
+        Vector("idempotency-retention-seconds", "job-retention-seconds"),
+      s"$Registry.job-retention-seconds = $huge" -> Vector("job-retention-seconds"),
+      s"$Registry.job-retention-seconds = 2592001" -> Vector("job-retention-seconds")
+    )
+    cases.foreach { case (o, keys) =>
+      val e = load(o).swap.toOption.getOrElse(fail(s"accepted: $o"))
+      keys.foreach(k =>
+        assert(e.exists(_.startsWith(s"$Registry.$k: must be <= 2592000 (30 days)")), e)
+      )
+    }
+    // the bound itself is accepted, and it is what the registry runs with
+    val (s, _) = load(
+      s"$Registry.idempotency-retention-seconds = 2592000\n$Registry.job-retention-seconds = 2592000"
+    ).fold(e => fail(e.mkString("; ")), identity)
+    assert(s.registry.jobRetentionSeconds == ApiSettings.MaxRetentionSeconds)
+    assert(s.registry.idempotencyRetentionSeconds == ApiSettings.MaxRetentionSeconds)
+  }
+
+  test("the job-registry section is required and its identifiers must hold the API's") {
+    val missing = ApiSettings
+      .fromConfig(
+        ConfigFactory
+          .parseString(configText(""))
+          .resolve()
+          .withoutPath(s"$Registry.table"),
+        Map(KeyEnvVar -> TestKey)
+      )
+      .swap
+      .toOption
+      .get
+    assert(missing.exists(_.startsWith(s"$Registry.table")), missing)
+    val e = load(s"$Registry.max-id-bytes = 100").swap.toOption.get
+    assert(e.exists(_.contains("ids.max-idempotency-key-chars: 128 is above")), e)
+    assert(e.exists(_.contains("ids.max-job-id-chars: 128 is above")), e)
+    val other = ApiSettings
+      .fromConfig(
+        ConfigFactory.parseString(configText("")).resolve(),
+        Map(KeyEnvVar -> TestKey),
+        Vector("JobRegistry")
+      )
+      .swap
+      .toOption
+      .get
+    assert(other.exists(_.contains("already another table's name")), other)
+  }
+
+  // ---- Phase 11 repair D-D2: refusals name the key, never the configured value
+
+  test("a secret pasted into any text setting is refused without being echoed") {
+    val canary = "sk_live_dummy_canary_0123456789abcdef" // no name pattern accepts it
+    val fields = Vector(
+      "auth.key-env-var",
+      "auth.header",
+      "query.default-mode",
+      "graph.default-window",
+      "metrics.enabled",
+      "server.port",
+      "jobs.worker-threads",
+      "resilience.graph-exploration.max-attempts"
+    )
+    fields.foreach { f =>
+      val e = load(s"""scholarchain.api.$f = "$canary"""").swap.toOption
+      assert(e.isDefined, s"$f accepted the canary")
+      assert(e.get.exists(_.startsWith(s"scholarchain.api.$f")), s"$f is not named: ${e.get}")
+      assert(!e.get.mkString("\n").contains(canary), s"$f echoes its value: ${e.get}")
+    }
+    val edges = load(s"""scholarchain.api.graph.edge-types = ["$canary"]""").swap.toOption.get
+    assert(edges.exists(_.startsWith("scholarchain.api.graph.edge-types")))
+    assert(!edges.mkString("\n").contains(canary))
   }
 
   test("every error code has one status in the typed model") {

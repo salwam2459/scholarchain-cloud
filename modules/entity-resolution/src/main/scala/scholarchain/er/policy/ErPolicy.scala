@@ -84,7 +84,7 @@ final case class ErPolicy(
 object ErPolicy {
 
   /** The version of the decision rules in code (exact-ID, deterministic, threshold mapping). */
-  val RulesVersion = "er-rules-v1"
+  val RulesVersion = "er-rules-v2"
 
   /** The versioned policy file on the classpath. */
   val PolicyResource = "scholarchain/er/er-policy-v1.conf"
@@ -136,9 +136,6 @@ object ErPolicy {
   private def scoring(settings: EntityResolutionSettings, c: Config): Result[ErPolicy] = {
     val errors = Vector.newBuilder[String]
     def at(key: String) = s"$PolicyRoot.$key"
-    def str(key: String): String =
-      Try(c.getString(at(key)))
-        .fold(e => { errors += s"${at(key)}: ${e.getMessage}"; "" }, identity)
     def num(key: String, lo: Double, hi: Double): Double =
       Try(c.getDouble(at(key))).fold(
         e => { errors += s"${at(key)}: ${e.getMessage}"; Double.NaN },
@@ -153,10 +150,13 @@ object ErPolicy {
         e => { errors += s"${at(key)}: ${e.getMessage}"; 0 },
         n => { if (n < lo) errors += s"${at(key)}: must be >= $lo, got $n"; n }
       )
-    def expect(key: String, expected: String): Unit = {
-      val v = str(key)
-      if (v.nonEmpty && v != expected) errors += s"${at(key)}: expected '$expected', got '$v'"
-    }
+    // Fail closed: a present value must equal the code's version exactly, so a blank, whitespace,
+    // or placeholder value is refused naming the key (it never switches the version guard off).
+    def expect(key: String, expected: String): Unit =
+      Try(c.getString(at(key))).fold(
+        e => errors += s"${at(key)}: ${e.getMessage}",
+        v => if (v != expected) errors += s"${at(key)}: expected '$expected', got '$v'"
+      )
     expect("policy-version", settings.policyVersion)
     expect("rules-version", RulesVersion)
     expect("feature-version", ResearcherFeatures.Version)

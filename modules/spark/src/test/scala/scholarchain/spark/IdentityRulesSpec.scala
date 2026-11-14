@@ -12,7 +12,7 @@ class IdentityRulesSpec extends AnyFunSuite {
 
   test("a mention without any decision is preserved with NO_MATCH_CANDIDATE") {
     assert(
-      IdentityResolution.reasonCodes(false, Nil, false, singleton = true, none, false) ==
+      IdentityResolution.reasonCodes(false, Nil, false, false, singleton = true, none, false) ==
         Seq("NO_MATCH_CANDIDATE")
     )
   }
@@ -21,6 +21,7 @@ class IdentityRulesSpec extends AnyFunSuite {
     val codes = IdentityResolution.reasonCodes(
       false,
       Nil,
+      false,
       false,
       singleton = true,
       Map("UNRESOLVED" -> 2L, "CONFLICT" -> 1L, "REJECTED" -> 0L),
@@ -34,6 +35,7 @@ class IdentityRulesSpec extends AnyFunSuite {
       true,
       Seq("REJECTED", "UNRESOLVED", "REJECTED"),
       true,
+      false,
       singleton = true,
       Map("ACCEPTED" -> 1L),
       true
@@ -48,10 +50,23 @@ class IdentityRulesSpec extends AnyFunSuite {
     )
   }
 
+  test("a contradicted cluster with two slots of one source work names that conflict") {
+    val codes = IdentityResolution.reasonCodes(
+      true,
+      Nil,
+      false,
+      true,
+      singleton = true,
+      Map("ACCEPTED" -> 1L),
+      false
+    )
+    assert(codes == Seq("CLUSTER_SAME_SOURCE_WORK_MENTIONS"))
+  }
+
   test("a cleanly merged mention has no reason code") {
     assert(
       IdentityResolution
-        .reasonCodes(false, Nil, false, singleton = false, Map("ACCEPTED" -> 3L), false)
+        .reasonCodes(false, Nil, false, false, singleton = false, Map("ACCEPTED" -> 3L), false)
         .isEmpty
     )
   }

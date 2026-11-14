@@ -129,13 +129,26 @@ class ResilienceSpec extends AnyFunSuite {
       release.countDown()
       assert(r == Left(DownstreamFailure.TimedOut("dep", "AttemptTimeout")))
       assert(ms < 2000L, s"waited $ms ms")
-      // an exception inside an isolated attempt is Failed with its class, not its message
+    } finally g.close()
+    assert(clock.now() > 0)
+  }
+
+  test(
+    "timeout and downstream failure: an exception inside an isolated attempt is Failed with its class, not its message"
+  ) {
+    // Its own guard with an attempt timeout far above any scheduling delay: under full-build load
+    // a 100 ms attempt timeout could expire before the throwing attempt is even scheduled, which
+    // made the combined case above flaky (a TimedOut instead of a Failed, both correct outcomes).
+    val g = new ResilientGuard(
+      Map("dep" -> policy(isolation = Some(Isolation(10000L, 2)))),
+      () => System.nanoTime()
+    )
+    try
       assert(
         g.call("dep")(throw new IllegalStateException("secret endpoint")) ==
           Left(DownstreamFailure.Failed("dep", "java.lang.IllegalStateException"))
       )
-    } finally g.close()
-    assert(clock.now() > 0)
+    finally g.close()
   }
 
   test(

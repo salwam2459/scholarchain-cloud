@@ -265,9 +265,11 @@ final class DblpRecordScanner(
       }
     }
 
-    // 2. Find the closing tag. '<' occurs only once in the pattern, so a mismatch restarts cleanly.
+    // 2. Find the closing tag, XML 1.0 `ETag ::= '</' Name S? '>'`: the prefix `</name`, then any
+    //    XML whitespace, then '>'. Any other byte after the full name (`</articlex>`) is not a
+    //    close. '<' occurs only once in the prefix, so a mismatch restarts cleanly.
     if (!eof && !interrupted && !selfClosing) {
-      val closing = ("</" + name + ">").getBytes(StandardCharsets.US_ASCII)
+      val prefix = ("</" + name).getBytes(StandardCharsets.US_ASCII)
       var matched = 0
       var done = false
       while (!done) {
@@ -276,10 +278,11 @@ final class DblpRecordScanner(
         else if (c == EndOfInput) { eof = true; done = true }
         else {
           keep(c)
-          if (c == closing(matched)) {
-            matched += 1
-            if (matched == closing.length) done = true
-          } else matched = if (c == '<') 1 else 0
+          if (matched == prefix.length) {
+            if (c == '>') done = true
+            else if (!isXmlSpace(c)) matched = if (c == '<') 1 else 0
+          } else if (c == prefix(matched)) matched += 1
+          else matched = if (c == '<') 1 else 0
         }
       }
     }

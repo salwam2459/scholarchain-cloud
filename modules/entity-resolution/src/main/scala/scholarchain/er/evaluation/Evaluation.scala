@@ -5,7 +5,7 @@ import scala.util.Try
 
 import com.typesafe.config.{Config, ConfigFactory, ConfigParseOptions}
 import scholarchain.core.MatchOutcome
-import scholarchain.core.config.EntityResolutionSettings
+import scholarchain.core.config.{ConfigLoader, EntityResolutionSettings}
 import scholarchain.er.policy.MatchPath
 import scholarchain.er.review.Stratum
 
@@ -35,8 +35,21 @@ object EvaluationConfig {
             Left(s"evaluation.$k: values must be in (0, 1)")
           else Right(v.distinct.sorted)
         }
+    // Fail closed: the version is recorded in every report, so a blank, whitespace, or placeholder
+    // value is refused naming the key.
     val version = Try(c.getString("evaluation.evaluation-version")).toEither.left
       .map(e => s"evaluation.evaluation-version: ${e.getMessage}")
+      .flatMap { v =>
+        if (
+          v.isEmpty || v.exists(ch => ch.isWhitespace || ch.isControl) ||
+          v == ConfigLoader.Placeholder
+        )
+          Left(
+            "evaluation.evaluation-version: must be non-empty without whitespace and not " +
+              ConfigLoader.Placeholder
+          )
+        else Right(v)
+      }
     (version, grid("accept-grid"), grid("reject-grid")) match {
       case (Right(v), Right(a), Right(r)) => Right(EvaluationConfig(v, a, r))
       case (v, a, r)                      => Left(Vector(v, a, r).collect { case Left(e) => e })

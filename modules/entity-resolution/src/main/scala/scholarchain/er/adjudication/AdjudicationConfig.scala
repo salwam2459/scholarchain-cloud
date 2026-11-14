@@ -7,6 +7,7 @@ import scala.util.Try
 
 import com.typesafe.config.{Config, ConfigFactory, ConfigParseOptions}
 import scholarchain.core.Sha256
+import scholarchain.core.config.ConfigLoader
 import scholarchain.er.policy.ErPolicy
 
 /**
@@ -57,17 +58,30 @@ object AdjudicationConfig {
         e => { errors += s"${at(k)}: ${e.getMessage}"; 0 },
         n => { if (n < lo) errors += s"${at(k)}: must be >= $lo, got $n"; n }
       )
-    def expect(k: String, expected: String): String = {
+    // Fail closed: a present version must equal the code's constant exactly. A blank, whitespace,
+    // or placeholder value is refused naming the key; it is never kept as an empty version in
+    // adjudication provenance.
+    def expect(k: String, expected: String): String =
+      Try(c.getString(at(k))).fold(
+        e => { errors += s"${at(k)}: ${e.getMessage}"; "" },
+        v => {
+          if (v != expected) errors += s"${at(k)}: expected '$expected', got '$v'"
+          v
+        }
+      )
+    def token(k: String): String = {
       val v = str(k)
-      if (v.nonEmpty && v != expected) errors += s"${at(k)}: expected '$expected', got '$v'"
+      if (
+        v.isEmpty || v.exists(ch => ch.isWhitespace || ch.isControl) ||
+        v == ConfigLoader.Placeholder
+      )
+        errors += s"${at(k)}: must be non-empty without whitespace and not ${ConfigLoader.Placeholder}"
       v
     }
     val version = expect("adjudication-version", AdjudicationVersion)
     val policyVersion = expect("policy-version", policy.policyVersion)
-    val promptVersion = str("prompt-version")
-    if (promptVersion.isEmpty || promptVersion.exists(ch => ch.isWhitespace || ch.isControl))
-      errors += s"${at("prompt-version")}: must be non-empty without whitespace"
-    val promptResource = str("prompt-resource")
+    val promptVersion = token("prompt-version")
+    val promptResource = token("prompt-resource")
     expect("request-schema-version", RequestSchemaVersion)
     expect("response-schema-version", ResponseSchemaVersion)
     expect("selection-version", SelectionVersion)

@@ -100,9 +100,10 @@ class SemanticContextAgentSpec extends AnyFunSuite {
       indexes(Vector(QueryIntent.TopicFilter, QueryIntent.SemanticExplanation)) ==
         Vector("researcher-profile-v1", "paper-abstract-v1", "collaboration-community-v1")
     )
-    val before = index.queries
+    // a private index: the shared SemanticFixtures.index is queried by suites running in parallel
+    val own = indexOf()
     val none = completed(
-      agent().run(
+      agent(port = own, reader = own).run(
         plan(
           "who has most coauthors",
           Vector(QueryIntent.ResearcherRanking),
@@ -110,8 +111,11 @@ class SemanticContextAgentSpec extends AnyFunSuite {
         )
       )
     )
-    assert(index.queries == before, "a plan with no vector step queries nothing")
+    assert(own.queries == 0, "a plan with no vector step queries nothing")
     assert(none.queries.isEmpty && none.evidence.isEmpty && none.missing.isEmpty)
+    // the private counter does count: a vector plan on the same index makes exactly its calls
+    val one = completed(agent(port = own, reader = own).run(plan("Wanli Chang", explain)))
+    assert(one.queries.size == 3 && own.queries == 3)
   }
 
   test("queries are bounded by semantic.max-vector-queries; the rest is missing evidence") {

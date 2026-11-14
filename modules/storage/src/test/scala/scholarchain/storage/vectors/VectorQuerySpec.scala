@@ -162,4 +162,32 @@ class BoundedVectorQuerySpec extends AnyFunSuite {
         .exists(_.message.contains("3 results for topK 2"))
     )
   }
+
+  test("a result that names the same vector key twice is refused, even with valid metadata") {
+    val env = seeded()
+    val valid = env.vectors.vectors("test-researcher-profile-v1").toVector.sortBy(_._1)
+    val (k0, v0) = valid(0)
+    val (k1, v1) = valid(1)
+    def executor(hits: Vector[RawVectorHit]) = new VectorSearchExecutor {
+      def search(i: String, vec: Vector[Float], topK: Int, f: Option[ujson.Obj]) = Right(hits)
+    }
+    val dup = Vector(
+      RawVectorHit(k0, Some(0.1), v0.metadata),
+      RawVectorHit(k0, Some(0.1), v0.metadata),
+      RawVectorHit(k1, Some(0.2), v1.metadata)
+    )
+    val r = new BoundedVectorQuery(executor(dup), env.limits, "b")
+      .query("researcher-profile-v1", embed("x"), 5, None)
+    assert(
+      r.left.exists(e =>
+        e.isInstanceOf[VectorQueryError.MalformedResult] && e.message.contains(k0) &&
+          !e.message.contains(k1)
+      ),
+      r
+    )
+    // The control: the same hits without the repeat decode to one hit per key.
+    val distinct = new BoundedVectorQuery(executor(dup.distinctBy(_.key)), env.limits, "b")
+      .query("researcher-profile-v1", embed("x"), 5, None)
+    assert(distinct.map(_.map(_.key)) == Right(Vector(k0, k1)), distinct)
+  }
 }

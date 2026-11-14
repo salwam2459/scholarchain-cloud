@@ -15,6 +15,7 @@ import scholarchain.core.resolution.{MatchCandidate, MatchCandidateKind}
 import scholarchain.er.context.EntityContext
 import scholarchain.er.features.{FeatureVector, PairView, ResearcherFeatures}
 import scholarchain.er.identifiers.{ExactIds, IdComparison, IdFamily, IdScheme}
+import scholarchain.er.normalization.ErNormalization.ParsedName
 
 /** The evidence path that produced a decision (metrics are reported per path). */
 sealed abstract class MatchPath(val token: String)
@@ -65,8 +66,19 @@ final case class Decided(
 )
 
 /**
- * Decision rules, version [[ErPolicy.RulesVersion]] (`er-rules-v1`), applied in the order of the
- * evidence hierarchy. The first rule that applies decides.
+ * Decision rules, version [[ErPolicy.RulesVersion]] (`er-rules-v2`, policy `er-v2`), applied in the
+ * order of the evidence hierarchy. The first rule that applies decides.
+ *
+ * Given-name conflict (added in `er-rules-v2`, Phase 11 repair 01, from the adversarial review
+ * findings D1 and D2 on synthetic records only): with context, the two first given-name tokens are
+ * both full names (two or more letters, not initials) and neither is a prefix of the other (`wei` /
+ * `wen`; not `jon` / `jonathan`, not `w` / `wei`). Two such mentions are never accepted by rule 4
+ * or by score: rule 4 does not apply, and a score accept becomes UNRESOLVED
+ * (`GIVEN_NAME_CONFLICT_BLOCKS_ACCEPT`). Every probabilistic decision with the conflict records
+ * `GIVEN_NAMES_DIFFER`, so the threshold sweep can reapply the guard. Without context the given
+ * names are not visible and an initial cannot be told from a full name, so the rule fails closed:
+ * the conflict holds when the J06 `firstTokenEqual` flag is 0, and rule 4 needs the flag to be 1. A
+ * given-name conflict is never LLM-band eligible.
  *
  * Researcher (mention) candidates:
  *
@@ -78,11 +90,13 @@ final case class Decided(
  *      source ID disagreement and no first-initial contradiction: ACCEPTED.
  *   1. Deterministic bibliographic: two sources, the same work (equal title key and equal year),
  *      equal family name, compatible initials, and a compatible author sequence (with context:
- *      equal position and team size; without: J06 `coauthorJaccard` at least the configured
- *      minimum): ACCEPTED.
+ *      equal position and team size and no given-name conflict; without: J06 `coauthorJaccard` at
+ *      least the configured minimum and J06 `firstTokenEqual`): ACCEPTED.
  *   1. Probabilistic: [[Scoring]] then [[Thresholds]]. A score at or above the accept threshold is
  *      UNRESOLVED instead of ACCEPTED when any source ID disagrees
- *      (`SOURCE_ID_DISAGREEMENT_BLOCKS_ACCEPT`): a score never overrules a source's split.
+ *      (`SOURCE_ID_DISAGREEMENT_BLOCKS_ACCEPT`): a score never overrules a source's split. It is
+ *      also UNRESOLVED when the given names conflict (`GIVEN_NAME_CONFLICT_BLOCKS_ACCEPT`). No
+ *      blocked decision and no given-name conflict is LLM-band eligible.
  *
  * Work candidates (scope decision 1: work resolution stays exact-ID matching): authoritative ID
  * (DOI, arXiv) conflict gives CONFLICT, any ID agreement gives ACCEPTED, anything else gives
@@ -129,6 +143,34 @@ object DecisionEngine {
     conflictSafe(context.merge(fromFlags(c, "doiBothKnown", "doiEqual", IdScheme.Doi)))
   }
 
+  /** Reason code of a probabilistic decision whose two first given names conflict. */
+  val GivenNamesDiffer = "GIVEN_NAMES_DIFFER"
+
+  /** Reason code of the guard: a score accept held because the given names conflict. */
+  val GivenNameBlocksAccept = "GIVEN_NAME_CONFLICT_BLOCKS_ACCEPT"
+
+  /**
+   * True when both first given-name tokens are full names (two or more characters, not initials)
+   * and neither is a prefix of the other. False when either side has no given name or an initial.
+   */
+  def givenNamesConflict(a: ParsedName, b: ParsedName): Boolean =
+    (a.givenNames.headOption, b.givenNames.headOption) match {
+      case (Some(x), Some(y)) =>
+        x.length > 1 && y.length > 1 && !x.startsWith(y) && !y.startsWith(x)
+      case _ => false
+    }
+
+  /**
+   * The given-name conflict of a candidate. With context: [[givenNamesConflict]] of the two parsed
+   * names. Without context the given names are not visible and an initial cannot be told from a
+   * full name, so it fails closed: the conflict holds when J06 `firstTokenEqual` is 0.
+   */
+  def givenNamesConflict(c: MatchCandidate, ctx: EntityContext): Boolean =
+    PairView.of(c, ctx) match {
+      case Some(p) => givenNamesConflict(p.a.name, p.b.name)
+      case None    => j06(c, "firstTokenEqual").contains(0.0)
+    }
+
   /** Rule 4 (deterministic bibliographic) for a mention candidate. */
   def sameWorkSameAuthor(
       c: MatchCandidate,
@@ -145,9 +187,11 @@ object DecisionEngine {
         p.a.name.family.nonEmpty && p.a.name.family == p.b.name.family &&
         p.workA.titleKey.nonEmpty && p.workA.titleKey == p.workB.titleKey &&
         p.workA.year.isDefined && p.workA.year == p.workB.year &&
-        p.a.position == p.b.position && p.workA.teamSize == p.workB.teamSize
+        p.a.position == p.b.position && p.workA.teamSize == p.workB.teamSize &&
+        !givenNamesConflict(p.a.name, p.b.name)
       case None =>
-        j06Flag(c, "lastNameEqual") && j06(c, "titleTokenJaccard").contains(1.0) &&
+        j06Flag(c, "lastNameEqual") && j06Flag(c, "firstTokenEqual") &&
+        j06(c, "titleTokenJaccard").contains(1.0) &&
         j06Flag(c, "yearKnown") && j06(c, "yearGap").contains(0.0) &&
         j06(c, "coauthorJaccard").exists(_ >= policy.deterministicMinCoauthorJaccard)
     }
@@ -275,15 +319,27 @@ object DecisionEngine {
       // the first real run, before any human review existed; no human-reviewed data was used.
       // Reason and evidence: docs/er-v1-policy.md, rule 5 guard.
       val blocked = byScore == MatchOutcome.Accepted && ids.sourceDisagreements.nonEmpty
-      val outcome = if (blocked) MatchOutcome.Unresolved else byScore
-      val band = outcome == MatchOutcome.Unresolved && Thresholds.inLlmBand(sb.score, s)
+      // GIVEN_NAME_CONFLICT_BLOCKS_ACCEPT (er-rules-v2): two full, conflicting first given names
+      // (`wei` / `wen`) are never merged by score, however much coauthor evidence they share.
+      val namesConflict = givenNamesConflict(c, ctx)
+      val nameBlocked = byScore == MatchOutcome.Accepted && namesConflict
+      val outcome = if (blocked || nameBlocked) MatchOutcome.Unresolved else byScore
+      // A blocked accept is never offered to the LLM band (it can only reach it when the band's
+      // upper bound equals the accept threshold), and neither is any pair whose given names
+      // conflict: a model answer never overrules the guard (BandSelection excludes it too).
+      val band = outcome == MatchOutcome.Unresolved && !blocked && !namesConflict &&
+        Thresholds.inLlmBand(sb.score, s)
       val (rule, reason) = byScore match {
         case MatchOutcome.Accepted => ("threshold.accept", "SCORE_AT_OR_ABOVE_ACCEPT")
         case MatchOutcome.Rejected => ("threshold.reject", "SCORE_AT_OR_BELOW_REJECT")
         case _                     => ("threshold.unresolved", "SCORE_BETWEEN_THRESHOLDS")
       }
-      val blockRule = if (blocked) Vector("source-id.disagreement.blocks-accept") else Vector()
-      val blockReason = if (blocked) Vector("SOURCE_ID_DISAGREEMENT_BLOCKS_ACCEPT") else Vector()
+      val blockRule = (if (blocked) Vector("source-id.disagreement.blocks-accept") else Vector()) ++
+        (if (nameBlocked) Vector("given-name.conflict.blocks-accept") else Vector())
+      val blockReason =
+        (if (blocked) Vector("SOURCE_ID_DISAGREEMENT_BLOCKS_ACCEPT") else Vector()) ++
+          (if (nameBlocked) Vector(GivenNameBlocksAccept) else Vector()) ++
+          (if (namesConflict) Vector(GivenNamesDiffer) else Vector())
       Outcome(
         outcome,
         MatchPath.Probabilistic,

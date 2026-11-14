@@ -35,6 +35,11 @@ class WireContractSpec extends AnyFunSuite {
     "graph-edge:v1:b38fc5863171abee4fcf6835f19f509db56c9ab6cf8ad10d74e24ef676ed635f"
   private val Md =
     "match-decision:v1:adb44b0713f0e94aafead90469520d32aae1c6dad88bd7595ea2f5e163ed318f"
+  // match-decision-v2 adjudicated-stage ID (Phase 11, repair 01):
+  // printf 'match-decision\x1fv1\x1f<M1>\x1f<A>\x1fer-policy-1\x1f<Run>\x1fllm-adjudication\x1f
+  //   synthetic-model-1\x1fer-adjudication-prompt-1' | sha256sum   (one line, no break)
+  private val MdAdj =
+    "match-decision:v1:9d0a0a1d9c553597475c686431b2e62dc554970f738698bf5dd7d9e378f83bf0"
   private val Chunk = "chunk:v1:088ab55f86ba338f6cc7c17242471703f938bc60bd59944665f238d5317b3b51"
   // evidence-item-v2 IDs (Phase 9; the part list gained value and relatedCommunityId).
   private val EvText =
@@ -161,7 +166,10 @@ class WireContractSpec extends AnyFunSuite {
       """"sourceKey":"topic-1","label":"distributed systems",""" +
       s""""provenance":${prov("hadoop.parse-dblp")}}"""
 
-  /** Five feature entries: a hash map on both builds, written in ascending key order. */
+  /**
+   * match-decision-v1 (frozen, Phase 3): a policy-stage decision, still accepted. Five feature
+   * entries: a hash map on both builds, written in ascending key order.
+   */
   val frozenMatchDecision: String =
     s"""{"schemaVersion":"match-decision-v1","decisionId":"$Md","sourceId":"$M1",""" +
       s""""targetId":"$A","features":{"affiliationMatch":0,"coauthorOverlap":0.25,""" +
@@ -170,6 +178,21 @@ class WireContractSpec extends AnyFunSuite {
       """"reasonCodes":["ORCID_MATCH"],"policyVersion":"er-policy-1","modelVersion":null,""" +
       s""""promptVersion":null,"decidedAt":"2026-10-31T12:00:00Z","runId":"$Run",""" +
       s""""provenance":${prov("entity-resolution.resolve", ErPolicyJson)}}"""
+
+  /** match-decision-v2 (Phase 11, repair 01), policy stage: the v1 shape and ID, new version. */
+  val frozenMatchDecisionV2: String =
+    frozenMatchDecision.replace("\"match-decision-v1\"", "\"match-decision-v2\"")
+
+  /** match-decision-v2, adjudicated stage: the ID binds the stage, model, and prompt version. */
+  val frozenAdjudicatedDecisionV2: String =
+    s"""{"schemaVersion":"match-decision-v2","decisionId":"$MdAdj","sourceId":"$M1",""" +
+      s""""targetId":"$A","features":{"affiliationMatch":0,"coauthorOverlap":0.25,""" +
+      """"nameSimilarity":0.92,"orcidExact":1,"venueOverlap":0.5},""" +
+      """"rulesFired":["EXACT_ORCID","llm-adjudication"],"decision":"ACCEPTED",""" +
+      """"confidence":0.97,"reasonCodes":["ORCID_MATCH","LLM_ADJUDICATED"],""" +
+      """"policyVersion":"er-policy-1","modelVersion":"synthetic-model-1",""" +
+      """"promptVersion":"er-adjudication-prompt-1","decidedAt":"2026-10-31T12:00:00Z",""" +
+      s""""runId":"$Run","provenance":${prov("entity-resolution.resolve", ErPolicyJson)}}"""
 
   val frozenGraphNode: String =
     s"""{"schemaVersion":"graph-node-v1","nodeId":"$A","nodeType":"RESEARCHER",""" +
@@ -504,7 +527,19 @@ class WireContractSpec extends AnyFunSuite {
   frozen("Venue", "dblp venue", Fixtures.venue, frozenVenue)
   frozen("Institution", "with country", Fixtures.institution, frozenInstitution)
   frozen("Topic", "label", Fixtures.topic, frozenTopic)
-  frozen("MatchDecision", "five features", Fixtures.matchDecision, frozenMatchDecision)
+  frozen(
+    "MatchDecision",
+    "v1 policy stage, five features",
+    Fixtures.matchDecision.copy(schemaVersion = SchemaVersions.MatchDecisionV1),
+    frozenMatchDecision
+  )
+  frozen("MatchDecision", "v2 policy stage", Fixtures.matchDecision, frozenMatchDecisionV2)
+  frozen(
+    "MatchDecision",
+    "v2 adjudicated stage",
+    Fixtures.adjudicatedDecision,
+    frozenAdjudicatedDecisionV2
+  )
   frozen("GraphNode", "researcher", Fixtures.graphNode, frozenGraphNode)
   frozen("GraphEdge", "COAUTHORED_WITH", Fixtures.graphEdge, frozenGraphEdge)
   frozen("EvidenceItem", "TEXT_CHUNK", Fixtures.textEvidence, frozenTextEvidence)
@@ -673,16 +708,16 @@ class WireContractSpec extends AnyFunSuite {
   }
 
   test("map keys read in any order and re-encode in ascending order") {
-    val unsorted = frozenMatchDecision.replace(
+    val unsorted = frozenMatchDecisionV2.replace(
       "{\"affiliationMatch\":0,\"coauthorOverlap\":0.25,\"nameSimilarity\":0.92," +
         "\"orcidExact\":1,\"venueOverlap\":0.5}",
       "{\"venueOverlap\":0.5,\"orcidExact\":1,\"nameSimilarity\":0.92," +
         "\"coauthorOverlap\":0.25,\"affiliationMatch\":0}"
     )
-    assert(unsorted != frozenMatchDecision)
+    assert(unsorted != frozenMatchDecisionV2)
     val decoded = Wire.decode[MatchDecision](unsorted)
     assert(decoded == Right(Fixtures.matchDecision))
-    assert(decoded.map(Wire.encode(_)) == Right(frozenMatchDecision))
+    assert(decoded.map(Wire.encode(_)) == Right(frozenMatchDecisionV2))
   }
 
   test("unknown JSON keys are ignored on read (forward-compatible readers)") {
@@ -701,7 +736,7 @@ class WireContractSpec extends AnyFunSuite {
   }
 
   test("an unknown vocabulary token is a decode failure") {
-    val bad = frozenMatchDecision.replace("\"ACCEPTED\"", "\"MAYBE\"")
+    val bad = frozenMatchDecisionV2.replace("\"ACCEPTED\"", "\"MAYBE\"")
     val result = Wire.decode[MatchDecision](bad)
     assert(result.left.toOption.exists(_.exists(_.code == ValidationCode.DecodeFailure)))
   }

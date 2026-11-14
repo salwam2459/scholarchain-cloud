@@ -2,11 +2,18 @@ package scholarchain.er.adjudication
 
 import scala.util.Try
 
-import scholarchain.core.{MatchDecision, MatchDecisionId, MatchOutcome, Sha256, Wire}
+import scholarchain.core.{
+  MatchDecision,
+  MatchDecisionId,
+  MatchOutcome,
+  SchemaVersions,
+  Sha256,
+  Wire
+}
 import scholarchain.core.config.EntityResolutionSettings
 import scholarchain.core.resolution.{MatchCandidate, MatchCandidateKind}
 import scholarchain.er.context.EntityContext
-import scholarchain.er.policy.{Decided, ErPolicy, MatchPath, RunStamp, Thresholds}
+import scholarchain.er.policy.{Decided, DecisionEngine, ErPolicy, MatchPath, RunStamp, Thresholds}
 
 /** A decided candidate offered to the adjudication stage. */
 final case class AdjudicationItem(candidate: MatchCandidate, decided: Decided)
@@ -29,7 +36,8 @@ final case class Selection(
 }
 
 /**
- * Band selection `er-adjudication-selection-v1`.
+ * Band selection `er-adjudication-selection-v2` (v2 adds the given-name rule,
+ * `GIVEN_NAME_BLOCKED`).
  *
  * An item is eligible only when all hold (otherwise it is excluded with the first failing reason):
  *
@@ -44,22 +52,29 @@ final case class Selection(
  *      rule also applies to the LLM path: a source that separated the two people is never overruled
  *      by a model answer, so such a pair is never sent and stays UNRESOLVED with its base reason
  *      codes;
+ *   1. the given names do not conflict (`GIVEN_NAME_BLOCKED`): the decision carries neither
+ *      `GIVEN_NAME_CONFLICT_BLOCKS_ACCEPT` nor `GIVEN_NAMES_DIFFER` (er-rules-v2). A model answer
+ *      never overrules the given-name guard either;
  *   1. its `er.score` exists and lies in [llmBandMin, llmBandMax], both inclusive (`NO_SCORE`,
  *      `OUTSIDE_BAND`).
  *
- * Eligible pairs are ordered by rank = hex SHA-256 of `er-adjudication-selection-v1|<candidate
+ * Eligible pairs are ordered by rank = hex SHA-256 of `er-adjudication-selection-v2|<candidate
  * key>`, then by candidate key; the first `maxAdjudicationsPerRun` are selected and the rest are
  * recorded as over the cap. The order depends only on the candidate keys, not on input order or
  * scores. A candidate key offered twice fails the run.
  */
 object BandSelection {
-  val Version = "er-adjudication-selection-v1"
+  val Version = "er-adjudication-selection-v2"
 
   /** Reason code of the base guard: a score accept held because a source ID disagrees. */
   val SourceIdBlocksAccept = "SOURCE_ID_DISAGREEMENT_BLOCKS_ACCEPT"
 
   /** Prefix of the reason codes that record a disagreeing source ID (dblp person, OpenAlex). */
   val SourceIdDisagreesPrefix = "SOURCE_ID_DISAGREES_"
+
+  /** Reason codes of the given-name guard of the base decision (er-rules-v2). */
+  val GivenNameCodes: Set[String] =
+    Set(DecisionEngine.GivenNameBlocksAccept, DecisionEngine.GivenNamesDiffer)
 
   def rank(candidateKey: String): String = Sha256.hexOfUtf8(Version + "|" + candidateKey)
 
@@ -77,6 +92,7 @@ object BandSelection {
       d.reasonCodes.exists(r => r == SourceIdBlocksAccept || r.startsWith(SourceIdDisagreesPrefix))
     )
       Left("SOURCE_ID_BLOCKED")
+    else if (d.reasonCodes.exists(GivenNameCodes.contains)) Left("GIVEN_NAME_BLOCKED")
     else
       d.features.get("er.score") match {
         case None                                   => Left("NO_SCORE")
@@ -141,8 +157,13 @@ final case class AdjudicationRun(selection: Selection, records: Vector[Adjudicat
  * For each pair chosen by [[BandSelection]], in selection order: build the request, render the
  * prompt, look up the cache, call the client on a miss, validate the response strictly, and map it
  * to a new core MatchDecision on the `llm-adjudicated` path. Source records (candidates, works,
- * mentions, profiles) are only read. The base decision is not changed; the result is a new record
- * with the same decision ID (same pair, policy version, and run ID) that supersedes it.
+ * mentions, profiles) are only read. The base decision is not changed; the result is a new
+ * `match-decision-v2` record that supersedes it. Its ID is core's `MatchDecisionId.adjudicated`
+ * (pair, policy version, run ID, model version, prompt version), so it never shares an ID with its
+ * base decision; the base is found by `(sourceId, targetId)` or by recomputing `MatchDecisionId.of`
+ * from the same fields. Every base decision must come from the adjudication run itself (`base.runId ==
+ * stamp.runId`); otherwise the run is refused with [[Adjudicator.BaseRunIdMismatch]] before any
+ * model call.
  *
  * Outcome rule (no threshold beyond core's accept and reject thresholds):
  *
@@ -159,6 +180,26 @@ object Adjudicator {
 
   val ModelVersionMismatch = "LLM_MODEL_VERSION_MISMATCH"
   val CallFailed = "LLM_CALL_FAILED"
+
+  /**
+   * Error code of a refused run: a base decision was made in another run than the adjudication run.
+   * The adjudicated decision takes the run ID of the stamp, and core's decision IDs and the storage
+   * supersedes rule hold only within one run, so mixing runs is refused before any selection or
+   * model call, and no decision is emitted.
+   */
+  val BaseRunIdMismatch = "BASE_DECISION_RUN_ID_MISMATCH"
+
+  /** Every base decision must carry the run ID of the adjudication stamp. */
+  def sameRun(items: Vector[AdjudicationItem], stamp: RunStamp): Either[Vector[String], Unit] = {
+    val foreign = items.filter(_.decided.decision.runId != stamp.runId)
+    if (foreign.isEmpty) Right(())
+    else
+      Left(foreign.map { i =>
+        val d = i.decided.decision
+        s"$BaseRunIdMismatch: base decision ${d.decisionId} of candidate " +
+          s"${i.candidate.candidateKey} is from run ${d.runId}, the adjudication run is ${stamp.runId}"
+      })
+  }
 
   def run(
       items: Vector[AdjudicationItem],
@@ -177,6 +218,7 @@ object Adjudicator {
         else if (prompt.promptVersion != config.promptVersion)
           Left(Vector("prompt template version differs from the configured prompt version"))
         else Right(())
+      _ <- sameRun(items, stamp)
       selection <- BandSelection.select(items, policy.settings)
       byKey = items.map(i => i.candidate.candidateKey -> i).toMap
       builder = new AdjudicationRequestBuilder(ctx, config)
@@ -339,10 +381,18 @@ object Adjudicator {
     }
     for {
       id <- MatchDecisionId
-        .of(base.sourceId, base.targetId, policy.policyVersion, stamp.runId)
+        .adjudicated(
+          base.sourceId,
+          base.targetId,
+          policy.policyVersion,
+          stamp.runId,
+          modelVersion,
+          config.promptVersion
+        )
         .left
         .map(Vector(_))
       d = base.copy(
+        schemaVersion = SchemaVersions.MatchDecision.current,
         decisionId = id,
         features = base.features ++ extra,
         rulesFired = (base.rulesFired :+ MatchPath.LlmAdjudicatedRule) ++ rules,

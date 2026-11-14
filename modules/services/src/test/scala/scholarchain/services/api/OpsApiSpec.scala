@@ -40,7 +40,8 @@ class OpsApiSpec extends AnyFunSuite {
       "evidence-bundle-store",
       "evidence-lookup",
       "graph-exploration",
-      "query-audit-lookup"
+      "query-audit-lookup",
+      "job-registry"
     )
 
   test("healthz is 200 UP without the API key and makes no downstream call") {
@@ -58,7 +59,7 @@ class OpsApiSpec extends AnyFunSuite {
     withApi() { api =>
       val (status, v) = readiness(api)
       assert(status == 200)
-      assert(v.schemaVersion == "readiness-v1" && v.status == "READY")
+      assert(v.schemaVersion == "readiness-v2" && v.status == "READY")
       assert(v.checks.map(_.name) == AllChecks)
       assert(v.checks.forall(c => c.status == "UP" && c.reason.isEmpty))
       assert(!v.executor.saturated)
@@ -251,6 +252,6 @@ class OpsApiSpec extends AnyFunSuite {
       .swap
       .toOption
       .get
-    assert(e == Vector("scholarchain.api.metrics.enabled: not a boolean: maybe"))
+    assert(e == Vector("scholarchain.api.metrics.enabled: not a boolean (true or false)"))
   }
 }

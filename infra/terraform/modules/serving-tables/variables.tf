@@ -53,10 +53,44 @@ variable "query_audit_table_name" {
   }
 }
 
-# Encryption has no input (Phase 9 human decision 8): all six tables use the DynamoDB AWS-owned
-# key, hard-wired in main.tf and query-audit.tf. Moving any table to a customer-managed key needs
-# a reviewed change to this module (table encryption plus the matching KMS IAM statements), not
-# an environment input.
+variable "job_registry_table_name" {
+  description = "Configured (unprefixed) job registry table name; must equal scholarchain.storage-loader.job-registry.table. Deployed name = table_prefix + this name. It must also differ from every other configured DynamoDB table name (RunLedger, QuerySession, and so on), which this module cannot see."
+  type        = string
+  default     = "JobRegistry"
+
+  validation {
+    condition     = can(regex("^[A-Za-z0-9_.-]+$", var.job_registry_table_name))
+    error_message = "job_registry_table_name must match [A-Za-z0-9_.-]+."
+  }
+}
+
+variable "job_registry_deletion_protection_enabled" {
+  description = "Deletion protection on the job registry table. Persistent environments keep true; cleanup turns it off as a reviewed human step."
+  type        = bool
+  default     = true
+}
+
+variable "job_registry_point_in_time_recovery_enabled" {
+  description = "Point-in-time recovery on the job registry table. Default false: the items are disposable runtime state that expires by TTL (see job-registry.tf)."
+  type        = bool
+  default     = false
+}
+
+variable "job_registry_role_name" {
+  description = "Name of the existing query-service ECS task role that gets the job registry policy. null (default) creates the policy without attaching it; Phase 12 attaches it through this input or the job_registry_policy_arn output."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.job_registry_role_name == null || can(regex("^[A-Za-z0-9+=,.@_-]{1,64}$", var.job_registry_role_name))
+    error_message = "job_registry_role_name must be null or an IAM role name (1-64 of A-Z a-z 0-9 + = , . @ _ -)."
+  }
+}
+
+# Encryption has no input (Phase 9 human decision 8): all seven tables use the DynamoDB AWS-owned
+# key, hard-wired in main.tf, query-audit.tf, and job-registry.tf. Moving any table to a
+# customer-managed key needs a reviewed change to this module (table encryption plus the matching
+# KMS IAM statements), not an environment input.
 
 variable "point_in_time_recovery_enabled" {
   description = "Point-in-time recovery on the five tables (recommended by storage-engineer for audit data)."
@@ -91,7 +125,7 @@ variable "runtime_role_name" {
 }
 
 variable "policy_name_prefix" {
-  description = "Prefix of the two IAM policy names this module creates (for example scholarchain-dev-)."
+  description = "Prefix of the four IAM policy names this module creates (for example scholarchain-dev-)."
   type        = string
 
   validation {

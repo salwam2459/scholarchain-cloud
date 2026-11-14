@@ -71,7 +71,7 @@ object IngestionSettings {
       raw(k)
         .flatMap(v =>
           v.toIntOption match {
-            case None              => errors += s"${at(k)}: not an integer: $v"; None
+            case None              => errors += s"${at(k)}: not an integer"; None
             case Some(n) if n < lo => errors += s"${at(k)}: must be >= $lo, got $n"; None
             case Some(n)           => Some(n)
           }
@@ -80,7 +80,7 @@ object IngestionSettings {
     def table(k: String): String = {
       val v = raw(k).getOrElse("")
       if (v.nonEmpty && !TableName.matches(v))
-        errors += s"${at(k)}: '$v' is not an export table name"
+        errors += s"${at(k)}: not an export table name"
       v
     }
 

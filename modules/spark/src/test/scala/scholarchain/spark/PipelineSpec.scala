@@ -110,10 +110,25 @@ class PipelineSpec extends AnyFunSuite with BeforeAndAfterAll {
     )
   }
 
-  private def decision(s: String, t: String, outcome: MatchOutcome, adjudicated: Boolean) =
+  /**
+   * A decision as the ER run writes it. Policy-stage decisions may be `match-decision-v1` (their ID
+   * formula is unchanged in v2); an adjudicated decision is v2 and carries the adjudicated-stage ID
+   * (core MatchDecisionId.adjudicated), so it never shares its base decision's ID.
+   */
+  private def decision(
+      s: String,
+      t: String,
+      outcome: MatchOutcome,
+      adjudicated: Boolean,
+      schemaVersion: String = SchemaVersions.MatchDecision.current
+  ) =
     MatchDecision(
-      SchemaVersions.MatchDecision.current,
-      get(MatchDecisionId.of(s, t, policy, erRun)),
+      schemaVersion,
+      get(
+        if (adjudicated)
+          MatchDecisionId.adjudicated(s, t, policy, erRun, "fake-model", "fake-prompt")
+        else MatchDecisionId.of(s, t, policy, erRun)
+      ),
       s,
       t,
       Map("er.score" -> 0.9),
@@ -159,8 +174,54 @@ class PipelineSpec extends AnyFunSuite with BeforeAndAfterAll {
     Files.createDirectories(dir)
     Files.write(
       dir.resolve("part-00000.jsonl"),
-      (lines.mkString("\n") + "\n").getBytes(StandardCharsets.UTF_8)
+      (if (lines.isEmpty) "" else lines.mkString("\n") + "\n").getBytes(StandardCharsets.UTF_8)
     )
+  }
+
+  private def writeErSummary(er: Path): Unit = {
+    Files.createDirectories(er.resolve("_reports"))
+    Files.write(
+      er.resolve("_reports/summary.json"),
+      s"""{"runId": "$erRun", "policyVersion": "$policy"}""".getBytes(StandardCharsets.UTF_8)
+    )
+  }
+
+  /** An ER run that wrote zero decisions: an empty part file and a valid summary. */
+  private lazy val zeroDecisionEr: Path = {
+    inputs
+    val er = root.resolve("er-zero")
+    write(er.resolve("decisions/kind=mention/outcome=ACCEPTED"), Seq.empty)
+    writeErSummary(er)
+    er
+  }
+
+  /** A Hadoop export whose every table is an empty part file, with a valid manifest. */
+  private lazy val emptyExport: Path = {
+    inputs
+    val ex = root.resolve("j09-empty")
+    Seq(
+      "works/source=dblp",
+      "author-mentions/source=dblp",
+      "author-paper/year=all",
+      "pair-candidates/year=all",
+      "venues/namespace=dblp-venue",
+      "topics/namespace=openalex-topic",
+      "institutions/namespace=ror",
+      "author-affiliations/source=dblp"
+    ).foreach(t => write(ex.resolve(s"export/$t"), Seq.empty))
+    Files.createDirectories(ex.resolve("_reports"))
+    val manifest = ujson.read(
+      new String(
+        Files.readAllBytes(inputs._1.resolve("_reports/export-manifest.json")),
+        StandardCharsets.UTF_8
+      )
+    )
+    manifest("tables")(0)("records") = 0
+    Files.write(
+      ex.resolve("_reports/export-manifest.json"),
+      ujson.write(manifest).getBytes(StandardCharsets.UTF_8)
+    )
+    ex
   }
 
   private lazy val inputs: (Path, Path, Path) = {
@@ -296,7 +357,11 @@ class PipelineSpec extends AnyFunSuite with BeforeAndAfterAll {
     val boC = mentionId("journals/t/C04", 1)
     write(
       er.resolve("decisions/kind=mention/outcome=ACCEPTED"),
-      Seq(Wire.encode(decision(annA, annB, MatchOutcome.Accepted, false)))
+      Seq(
+        Wire.encode(
+          decision(annA, annB, MatchOutcome.Accepted, false, SchemaVersions.MatchDecisionV1)
+        )
+      )
     )
     write(
       er.resolve("decisions/kind=mention/outcome=UNRESOLVED"),
@@ -306,11 +371,7 @@ class PipelineSpec extends AnyFunSuite with BeforeAndAfterAll {
       er.resolve("adjudicated-decisions/kind=mention/outcome=UNRESOLVED"),
       Seq(Wire.encode(decision(boA, boC, MatchOutcome.Unresolved, true)))
     )
-    Files.createDirectories(er.resolve("_reports"))
-    Files.write(
-      er.resolve("_reports/summary.json"),
-      s"""{"runId": "$erRun", "policyVersion": "$policy"}""".getBytes(StandardCharsets.UTF_8)
-    )
+    writeErSummary(er)
     val bench = root.resolve("benchmarks.jsonl")
     Files.write(bench, benchmarkLines.mkString("\n").getBytes(StandardCharsets.UTF_8))
     (export, er, bench)
@@ -393,6 +454,12 @@ class PipelineSpec extends AnyFunSuite with BeforeAndAfterAll {
     assert(s("upstream")("erRunId").str == erRun)
     assert(s("identity")("researchers").num == 4)
     assert(s("identity")("decisionsSupersededByAdjudication").num == 1)
+    // A match-decision-v1 policy decision, a v2 policy decision, and a v2 adjudication (its own
+    // adjudicated-stage ID) all decode; none is rejected.
+    assert(s("inputs")("tables")("decisions")("rows").num == 2)
+    assert(s("inputs")("tables")("decisions")("rejects").num == 0)
+    assert(s("inputs")("tables")("adjudicated-decisions")("rows").num == 1)
+    assert(s("inputs")("tables")("adjudicated-decisions")("rejects").num == 0)
     s("contractChecks").obj.foreach { case (t, r) =>
       assert(r("invalid").num == 0, t)
       assert(r("checked").num > 0, t)
@@ -1456,6 +1523,46 @@ class PipelineSpec extends AnyFunSuite with BeforeAndAfterAll {
       )
     )
     assert(e.getMessage.contains("fields must be exactly"))
+    assert(runDirs() == before)
+  }
+
+  test("a zero-row ER decision table is valid input: every mention is its own researcher") {
+    SparkTestSupport.requireSparkRuntime(this)
+    firstRun
+    val out = CollaborationPipeline.run(
+      SparkTestSupport.spark,
+      args('e').copy(erDecisions = zeroDecisionEr.toString),
+      settings,
+      "2026-11-08T00:00:00Z"
+    )
+    val s = summary(out)
+    // Five dblp mentions (Ann twice, Bo twice, Cy once) and no ACCEPTED link: five researchers.
+    assert(s("identity")("researchers").num == 5)
+    assert(s("identity")("researchersMerged").num == 0)
+    assert(s("inputs")("tables")("decisions")("rows").num == 0)
+    assert(s("upstream")("erRunId").str == erRun)
+    s("postWriteDangling").obj.foreach { case (k, v) => assert(v.num == 0, k) }
+    val reasons = SparkTestSupport.spark.read
+      .parquet(s"$out/preserved-mentions")
+      .where("window = '2001-2004'")
+      .count()
+    assert(reasons == 5L)
+  }
+
+  test("a completely empty Hadoop export fails closed, naming the condition") {
+    SparkTestSupport.requireSparkRuntime(this)
+    firstRun
+    val before = runDirs()
+    val e = intercept[IllegalStateException](
+      CollaborationPipeline.run(
+        SparkTestSupport.spark,
+        args('f').copy(hadoopExport = emptyExport.toString),
+        settings,
+        "2026-11-08T00:00:00Z"
+      )
+    )
+    assert(e.getMessage.contains("holds no valid record in any table"), e.getMessage)
+    assert(e.getMessage.contains("empty Hadoop export fails closed"), e.getMessage)
     assert(runDirs() == before)
   }
 }

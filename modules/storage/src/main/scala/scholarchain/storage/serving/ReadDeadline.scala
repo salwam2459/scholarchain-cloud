@@ -21,6 +21,12 @@ import scholarchain.storage.ports.{CollaborationReadError, StorageError}
  * dropped. The adapters also give their SDK clients the same API-call timeout, so an abandoned call
  * ends on its own. A full queue is refused at once as a transient store error.
  *
+ * The Timeout label is deterministic: a caller that knows its first step before submitting passes
+ * it as `firstStep`, so a read that timed out while still queued (or before its thread was
+ * scheduled) names the same step as one that timed out inside that step. A timed-out task is
+ * cancelled and removed from the queue at once, so abandoned reads never hold queue capacity: once
+ * a hung read ends, the next read runs.
+ *
  * Threads are daemon threads, so an unclosed deadline never keeps the JVM alive; [[close]] stops
  * them.
  */
@@ -47,29 +53,39 @@ final class ReadDeadline(val timeoutMillis: Long, maxConcurrent: Int, maxQueued:
 
   /**
    * Runs `body` under the deadline. `body` receives a setter for the step in flight, reported in a
-   * Timeout.
+   * Timeout; `firstStep` (empty for none) is reported until `body` sets another step.
    */
-  def run[A](operation: String)(
+  def run[A](operation: String, firstStep: String = "")(
       body: (String => Unit) => Either[CollaborationReadError, A]
-  ): Either[CollaborationReadError, A] = runWithin(operation, timeoutMillis)(body)
+  ): Either[CollaborationReadError, A] = runWithin(operation, timeoutMillis, firstStep)(body)
 
   /**
    * As [[run]], with a per-call deadline `millis` (the caller has checked that it is 1 to the
    * configured `timeoutMillis`).
    */
-  def runWithin[A](operation: String, millis: Long)(
+  def runWithin[A](operation: String, millis: Long, firstStep: String = "")(
       body: (String => Unit) => Either[CollaborationReadError, A]
   ): Either[CollaborationReadError, A] = {
-    val step = new AtomicReference[String]("")
+    val step = new AtomicReference[String](Option(firstStep).getOrElse(""))
     val task: java.util.concurrent.Callable[Either[CollaborationReadError, A]] = () =>
       body(s => step.set(s))
     def name = Option(step.get()).filter(_.nonEmpty).fold(operation)(s => s"$operation/$s")
     try {
       val f = pool.submit(task)
+      // submit queues the returned FutureTask itself, so a cancelled one can be removed; left in
+      // place it would hold a queue slot until a thread drains it.
+      def abandon(): Unit = {
+        f.cancel(true)
+        f match {
+          case r: Runnable => pool.remove(r)
+          case _           => pool.purge()
+        }
+        ()
+      }
       try f.get(millis, TimeUnit.MILLISECONDS)
       catch {
         case _: TimeoutException =>
-          f.cancel(true)
+          abandon()
           Left(CollaborationReadError.Timeout(name, millis))
         case e: ExecutionException =>
           val c = Option(e.getCause).getOrElse(e)
@@ -79,7 +95,7 @@ final class ReadDeadline(val timeoutMillis: Long, maxConcurrent: Int, maxQueued:
             )
           )
         case _: InterruptedException =>
-          f.cancel(true)
+          abandon()
           Thread.currentThread().interrupt()
           Left(CollaborationReadError.Timeout(name, millis))
       }

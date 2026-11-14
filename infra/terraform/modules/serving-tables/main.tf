@@ -11,7 +11,7 @@
 #     reviewed change
 # Items are run-scoped and written create-only by the loader; this module never writes items.
 # The QueryAudit table (different key schema, always-on PITR and deletion protection) is in
-# query-audit.tf.
+# query-audit.tf. The job registry table (TTL, PITR off by default) is in job-registry.tf.
 #
 # The tables are stateful. Renaming a table (prefix or configured name) REPLACES it and loses
 # its data; deletion protection makes such an apply fail instead of deleting data, and the plan

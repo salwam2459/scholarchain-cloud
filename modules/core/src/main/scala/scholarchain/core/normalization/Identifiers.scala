@@ -3,7 +3,7 @@ package scholarchain.core.normalization
 import java.util.Locale
 import java.util.regex.Pattern
 
-import scholarchain.core.{Doi, Orcid, WorkId, WorkIdNamespace}
+import scholarchain.core.{Doi, IdentifierText, Orcid, WorkId, WorkIdNamespace}
 
 /**
  * Exact-identifier schemes and their join-key normalization (version [[Identifiers.Version]]),
@@ -20,6 +20,15 @@ import scholarchain.core.{Doi, Orcid, WorkId, WorkIdNamespace}
  *     stripped and the ID is uppercased (`W123`, `A123`); it must be one letter followed by digits.
  *   - `orcid`: core's [[Orcid.normalize]] (check digit verified).
  *   - `dblp-key`: core's work-ID normalization of the dblp key (trimmed).
+ *
+ * Every scheme except `dblp-key` first applies core's identifier hygiene
+ * ([[scholarchain.core.IdentifierText]], Phase 11 repair 01) where the list above says "trimmed" or
+ * "stripped": default-ignorable code points (U+200B, U+00AD, U+FEFF, ...) are removed and leading
+ * and trailing ASCII and Unicode spaces are stripped; a non-ASCII space left inside the value is
+ * refused. dblp keys are exact source keys and are only trimmed, so keys that differ by an
+ * invisible character stay different works (R-UNI-2). The version string is unchanged because every
+ * identifier free of those characters normalizes exactly as before; only noisy spellings that used
+ * to give a second, distinct key now give the clean key or `Left`.
  *
  * Semantic Scholar, PubMed, and MAG IDs are not selected sources in Phase 4; PubMed and MAG IDs are
  * kept in the source extras but not indexed.
@@ -64,10 +73,10 @@ object Identifiers {
   def arxiv(raw: String): Either[String, String] =
     if (raw == null || raw.trim.isEmpty) Left("arXiv ID is empty")
     else {
-      val t = raw.trim
+      val t = IdentifierText.clean(raw)
       val m = ArxivUrl.matcher(t)
       val bare = if (m.matches()) m.group(1) else stripPrefix(t, Vector("arxiv:"))
-      val lower = bare.trim.toLowerCase(Locale.ROOT)
+      val lower = IdentifierText.clean(bare).toLowerCase(Locale.ROOT)
       val noVersion = ArxivVersion.matcher(lower).replaceAll("")
       if (ArxivShape.matcher(noVersion).matches()) Right(noVersion)
       else Left(s"not an arXiv identifier: '$raw'")
@@ -76,8 +85,11 @@ object Identifiers {
   private def openAlex(raw: String, letter: Char): Either[String, String] =
     if (raw == null || raw.trim.isEmpty) Left("OpenAlex ID is empty")
     else {
-      val t = stripPrefix(raw.trim, Vector("https://openalex.org/", "http://openalex.org/"))
-      val u = t.trim.toUpperCase(Locale.ROOT)
+      val t = stripPrefix(
+        IdentifierText.clean(raw),
+        Vector("https://openalex.org/", "http://openalex.org/")
+      )
+      val u = IdentifierText.clean(t).toUpperCase(Locale.ROOT)
       if (OpenAlexShape.matcher(u).matches() && u.charAt(0) == letter) Right(u)
       else Left(s"not an OpenAlex ${if (letter == 'W') "work" else "author"} ID: '$raw'")
     }

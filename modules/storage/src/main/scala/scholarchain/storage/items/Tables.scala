@@ -46,6 +46,11 @@ final case class TableDefinition(
  *   - L2: every candidate decision of one source record under one policy version and run:
  *     Query(sourceId, linkKey prefix `<policyVersion>#<runId>#`).
  *   - keys: pk `sourceId`, sk `linkKey` = `<policyVersion>#<runId>#<targetId>`.
+ *   - One authoritative decision per key: an LLM adjudication (match-decision-v2, its own decision
+ *     ID) replaces the pair's policy-stage decision with a hash-conditioned PutItem; see
+ *     [[EntityLinkCacheTable]] for the supersedes rule. IAM is unchanged (PutItem and GetItem).
+ *   - Item schema: `entity-link-cache-item-v2` is written (it added `supersedesDecisionId` and the
+ *     replace semantics); `entity-link-cache-item-v1` items are read-only policy-stage records.
  *   - TTL: none. The cache is the runtime's only copy of linkage decisions (entity resolution is a
  *     batch stage, so a miss cannot be recomputed at request time); entries are superseded by
  *     policy version and run, not by time. Old versions are removed by the human cleanup procedure.
@@ -109,7 +114,7 @@ object Tables {
       "EntityLinkCache",
       KeySchema("sourceId", "linkKey"),
       None,
-      "entity-link-cache-item-v1"
+      "entity-link-cache-item-v2"
     )
   val QuerySession: TableDefinition =
     TableDefinition(

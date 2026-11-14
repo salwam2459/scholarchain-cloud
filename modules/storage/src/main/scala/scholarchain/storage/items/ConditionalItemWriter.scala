@@ -192,6 +192,56 @@ final class ConditionalItemWriter(store: ItemStore, retrier: Retrier, limits: Dy
       }
   }
 
+  /**
+   * Replaces the item under `item`'s key only while the stored item still carries `expectedSha256`
+   * (its `contentSha256`): `PutItem` conditioned on that hash, so a concurrent writer can never be
+   * overwritten blind. Used only by a table rule that names which stored record a new one
+   * supersedes (see [[EntityLinkCacheTable]]). On a failed condition the stored item is read:
+   * identical content to the new item is Unchanged (another writer applied the same replacement),
+   * anything else is Conflict, and nothing is overwritten.
+   */
+  def replace(
+      table: String,
+      definition: TableDefinition,
+      item: Item,
+      contentNames: Set[String],
+      expectedSha256: String,
+      onRetry: RetryAttempt => Unit
+  ): ItemWriteOutcome = {
+    val sha = ItemContent.hash(item, contentNames)
+    val full = item ++ Map(Attr.ContentSha256 -> AttributeValue.S(sha))
+    check(table, definition, full) match {
+      case Left(rejected) => rejected
+      case Right(key) =>
+        val bytes = ItemContent.estimatedBytes(full)
+        val condition = Condition.Equals(Attr.ContentSha256, AttributeValue.S(expectedSha256))
+        retrier.run("PutItem", onRetry)(store.putIf(table, full, condition)) match {
+          case Right(()) => ItemWriteOutcome.Updated(table, key, sha)
+          case Left(_: StorageError.PreconditionFailed) =>
+            retrier.run("GetItem", onRetry)(store.get(table, key)) match {
+              case Right(Some(existing)) => compare(table, key, existing, contentNames, sha, bytes)
+              case Right(None) =>
+                ItemWriteOutcome.Rejected(
+                  table,
+                  key,
+                  RejectReason.ItemMissing,
+                  "the item to be replaced no longer exists"
+                )
+              case Left(e) =>
+                ItemWriteOutcome.Rejected(table, key, RejectReason.StoreFailure, e.describe)
+            }
+          case Left(e) =>
+            ItemWriteOutcome.Rejected(table, key, RejectReason.StoreFailure, e.describe)
+        }
+    }
+  }
+
+  /**
+   * The configured retry `max-attempts`. A table rule that reads, decides, and writes conditionally
+   * bounds its re-read rounds by it.
+   */
+  def maxAttempts: Int = retrier.policy.maxAttempts
+
   /** A strongly consistent read under the shared retry policy. */
   def read(
       table: String,

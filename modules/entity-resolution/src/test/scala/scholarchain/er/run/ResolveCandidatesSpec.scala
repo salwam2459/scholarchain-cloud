@@ -106,7 +106,7 @@ class ResolveCandidatesSpec extends AnyFunSuite with BeforeAndAfterAll {
     val work = summary("byKind")("work")
     assert(work("total").num == 1 && work("byOutcome")("UNRESOLVED").num == 1)
     assert(work("unresolvedRate").num == 1.0)
-    assert(summary("policyVersion").str == "er-v1")
+    assert(summary("policyVersion").str == "er-v2")
     assert(summary("modelVersion").isNull)
     val decisions = ResolveCandidates.readDecisions(root.resolve("out1"))
     assert(decisions.size == 4)

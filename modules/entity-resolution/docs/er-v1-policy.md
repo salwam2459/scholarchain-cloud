@@ -18,7 +18,8 @@ Code: `src/main/scala/scholarchain/er/`. Policy values: `src/main/resources/scho
 | Normalization additions | `er-normalization-v1` | `ErNormalization.Version`, built on core `hadoop-normalization-v2` and `hadoop-identifiers-v1` |
 | LLM adjudication | `er-adjudication-v1`, prompt `er-adjudication-prompt-v1`, response schema `er-adjudication-response-v1`, request `er-adjudication-request-v1`, selection `er-adjudication-selection-v1`, cache key `er-adjudication-cache-v1` | `src/main/resources/scholarchain/er/adjudication-v1.conf`, checked against code constants. The `ResolveCandidates` decisions have no model or prompt version; only adjudicated decisions do (see "LLM adjudication"). Phase 5 uses only the fake client `fake:er-adjudicator-fake-v1`. |
 
-Decision provenance records `er-v1+er-rules-v1+er-features-v1+er-exact-id-rules-v1+er-normalization-v1`.
+Decision provenance records `er-v1+er-rules-v1+er-features-v1+er-exact-id-rules-v1+er-normalization-v1`
+under er-v1. The current policy is er-v2 (see the section "er-v2" at the end).
 
 ## Inputs (core contracts only)
 
@@ -410,9 +411,13 @@ is never REJECTED.
 ### Adjudicated decision
 
 Each adjudicated decision is a new core `MatchDecision` on the `llm-adjudicated` match path. It has
-the same `sourceId` and `targetId` as the candidate, and it supersedes the base decision. Its
-decision ID is `MatchDecisionId.of(entityA, entityB, policy-version, runId)`. Compared with the base
-decision, it differs as follows:
+the same `sourceId` and `targetId` as the candidate, and it supersedes the base decision. Since
+Phase 11 repair 01 it is a `match-decision-v2` record whose decision ID is
+`MatchDecisionId.adjudicated(entityA, entityB, policy-version, runId, modelVersion, promptVersion)`,
+so it never shares an ID (or an EntityLinkCache key) with its base decision, which keeps
+`MatchDecisionId.of(entityA, entityB, policy-version, runId)`. The base of an adjudicated decision
+is found by `(sourceId, targetId)` or by recomputing `MatchDecisionId.of`, never by equal IDs.
+Compared with the base decision, it differs as follows:
 
 | Part | Content |
 |---|---|
@@ -504,3 +509,27 @@ refuses empty parts and parts that contain a line break.
   no LLM evidence. The `llm-adjudicated` path is reported as not yet measured. It is to be filled
   in later by one small real-model run on the labeled gold pairs in the LLM band, after the human
   enables a live client.
+
+## er-v2 (Phase 11 repair 01)
+
+Policy `er-v2` keeps every value of `er-policy-v1.conf` (weights, thresholds, confidences). It
+changes rules and normalization, so the policy version, the rules version, the normalization
+version, and the band-selection version are bumped. Provenance:
+`er-v2+er-rules-v2+er-features-v1+er-exact-id-rules-v1+er-normalization-v2`.
+
+| Change | Version | Source of the change |
+|---|---|---|
+| Given-name conflict rule: with context, both first given names full (not initials) and neither a prefix of the other (`wei` / `wen`) means rule 4 (deterministic) does not apply, a score accept becomes UNRESOLVED (`GIVEN_NAME_CONFLICT_BLOCKS_ACCEPT`, rule `given-name.conflict.blocks-accept`), every probabilistic decision with the conflict records `GIVEN_NAMES_DIFFER`, and none of them is LLM-band eligible. Without context it fails closed: the conflict holds when J06 `firstTokenEqual` is 0, and rule 4 needs `firstTokenEqual` 1. | `er-rules-v2` | Phase 11 adversarial review findings D1 and D2, on synthetic records (DBLP `conf/adv/Twins21` against OpenAlex `W7000000003`). |
+| Source-ID-blocked accepts are not LLM-band eligible either (before, a blocked score equal to `llm-band-max` was also marked `LLM_BAND_ELIGIBLE`). | `er-rules-v2` | Consistency with the guard. |
+| Band selection excludes `GIVEN_NAME_CONFLICT_BLOCKS_ACCEPT` and `GIVEN_NAMES_DIFFER` (`GIVEN_NAME_BLOCKED`): no model answer overrules the given-name rule. | `er-adjudication-selection-v2` | Same findings. |
+| The threshold sweep reapplies the given-name guard (`GIVEN_NAMES_DIFFER`) as it reapplies the source-ID guard. | evaluation code | Same findings. |
+| Names: default-ignorables removed and NFKC applied before the capital-initial rule (`ＪＲ Smith` and `𝐉𝐑 Smith` parse as `JR Smith`). DOI and Semantic Scholar IDs: core `IdentifierText.clean` before ER-only prefixes are stripped. | `er-normalization-v2` | Findings D3 and R2 (core `IdentifierText`). |
+| Adjudicated decisions are `match-decision-v2` with `MatchDecisionId.adjudicated` IDs. | core `match-decision-v2` | Finding R2 (core contract change by `domain-engineer`). |
+| Blank, whitespace, or `__UNSET__` version keys fail closed naming the key (`er-policy.*-version`, every `er-adjudication` version key and the prompt resource, `evaluation.evaluation-version`). | loaders | Findings D-D3, D-D4, D-D5. |
+
+Evaluation status: **er-v2 is not evaluated.** The Phase 5 human gate recorded that a given-name
+guard (recommendation R1 of `er-v1-evaluation.md`) came from the er-v1 gold labels, so adopting it
+needs a new policy version and a fresh gold sample. This change satisfies the first condition only.
+The er-v1 gold labels cannot give an unbiased estimate for er-v2, and `EvaluateGoldSet` refuses
+gold pairs decided under another policy version. A fresh er-v2 run, review queue, and
+human-labeled sample (lifecycle stage L08) are required before any er-v2 metric is reported.

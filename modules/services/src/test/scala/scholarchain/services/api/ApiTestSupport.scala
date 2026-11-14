@@ -289,7 +289,10 @@ object FakeWorkflow {
 final class TestApi(
     overrides: String = "",
     guard: Option[DownstreamGuard] = None,
-    realPipeline: Boolean = false
+    realPipeline: Boolean = false,
+    registry: Option[JobRegistry] = None,
+    val ids: IdGenerator = new SequentialIds,
+    val clock: Clock = Clock.systemUTC()
 ) extends AutoCloseable {
   import ApiTestSupport.*
 
@@ -319,8 +322,13 @@ final class TestApi(
   /** The workflow the API runs: the scripted fake, or the real rag pipeline over fixtures. */
   val activeWorkflow: QueryWorkflow =
     if (realPipeline) LifecycleFixtures.pipeline(sessions, bundles, audits) else workflow
-  val (settings, key) = loadSettings(overrides)
-  val ids = new SequentialIds
+
+  /** A given (shared) registry stands for the durable one; none opts in to the in-process one. */
+  val (settings, key) =
+    loadSettings(
+      (if (registry.isDefined) s"${JobRegistryMode.Key} = \"durable\"\n" else "") + overrides
+    )
+
   val evidenceLookup = EvidenceLookup.fromSettings(
     store,
     "EvidenceBundle",
@@ -345,10 +353,11 @@ final class TestApi(
         storedBundles,
         evidenceLookup,
         graph,
-        auditLookup
+        auditLookup,
+        registry
       ),
       ids,
-      Clock.systemUTC(),
+      clock,
       () => System.nanoTime(),
       guard
     )
@@ -417,9 +426,13 @@ object ApiTestSupport {
       }
       .mkString("\n")
 
-  /** The example file with the deployment values a test sets. */
+  /**
+   * The example file with the deployment values a test sets, including the explicit opt-in to the
+   * single-process registry (a test that passes a registry sets `durable` in its overrides).
+   */
   def configText(overrides: String): String =
     s"""include classpath("scholarchain/services/api-example.conf")
+       |scholarchain.api.jobs.registry-mode = "in-process-local"
        |scholarchain.api.server.host = "127.0.0.1"
        |scholarchain.api.server.port = 0
        |scholarchain.api.query.sync-timeout-millis = 5000

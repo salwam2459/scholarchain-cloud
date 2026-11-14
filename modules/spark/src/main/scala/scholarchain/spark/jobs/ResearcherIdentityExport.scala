@@ -62,9 +62,10 @@ final case class EncodedInstitutions(
  *     confidence of the ACCEPTED decisions inside it; 1.0 for a SINGLETON (no merge was made).
  *   - `resolutionStatus` (string): `MERGED` or `SINGLETON`.
  *   - `reasonCodes` (string): JSON array of strings, distinct, sorted, at most
- *     `identity-export.max-reason-codes` entries (rule `spark-identity-cluster-v1` codes, for
+ *     `identity-export.max-reason-codes` entries (rule `spark-identity-cluster-v2` codes, for
  *     example `NO_ACCEPTED_DECISION`, `HAS_UNRESOLVED_DECISION`,
- *     `CLUSTER_CONTRADICTED_BY_REJECTED`). `[]` when there is none.
+ *     `CLUSTER_CONTRADICTED_BY_REJECTED`, `CLUSTER_SAME_SOURCE_WORK_MENTIONS`). `[]` when there is
+ *     none.
  *   - `reasonCodeCount` (int), `reasonCodesTruncated` (boolean): as for external IDs.
  *   - `mentionCount` (bigint): the number of source author mentions of the researcher.
  *   - `affiliationInstitutions` (string): JSON array of objects
@@ -90,7 +91,7 @@ final case class EncodedInstitutions(
  *     external IDs.
  *   - `affiliationMentionCount` (bigint): the number of the researcher's mentions that have an
  *     affiliation record (0 when none).
- *   - `identityPolicyVersion` (string): `<ER policy>+spark-identity-cluster-v1`.
+ *   - `identityPolicyVersion` (string): `<ER policy>+spark-identity-cluster-v2`.
  *   - `identitySchemaVersion` (string): [[SchemaVersion]].
  *   - `provenanceSchemaVersion`, `provenanceSourceDataset`, `provenanceSourceRecordId` (the
  *     identity anchor: the smallest member mention ID), `provenanceSnapshot`, `provenanceRunId`

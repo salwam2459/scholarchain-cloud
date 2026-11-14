@@ -184,7 +184,7 @@ object RankingSettings {
 object SparkJobSettings {
 
   /** Version of the rule that turns ACCEPTED mention links into researcher identities. */
-  val IdentityClusterVersion = "spark-identity-cluster-v1"
+  val IdentityClusterVersion = "spark-identity-cluster-v2"
 
   val Prefix = "scholarchain.spark."
   val ShufflePartitions: String = Prefix + "shuffle-partitions"
