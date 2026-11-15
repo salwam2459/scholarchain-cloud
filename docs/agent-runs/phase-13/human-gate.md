@@ -182,4 +182,4 @@ Manual actions before any deployment, in order (from the WO-13-03 report).
 8. Teardown: cleanup_mode through plan and deploy, then cleanup.sh --terraform-env course --execute … --preserved-evidence-archive <archive>.
 9. Before the first real experiment, approve its manifest in a phase gate with an EXPERIMENT-APPROVED line (experiments/README.md section 4).
 
-Accepted commit hash. (human to fill in after commit)
+Accepted commit hash. bbb187d
