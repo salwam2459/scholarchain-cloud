@@ -53,7 +53,7 @@ variable "container_insights" {
 }
 
 variable "workloads" {
-  description = "Task sizing, command, and extra environment per workload (api, ingestion, loader)."
+  description = "Task sizing, command ([\"-main\", \"<main class>\"]), and extra environment per workload (api, ingestion, loader)."
   type = map(object({
     cpu         = number
     memory      = number
@@ -95,12 +95,28 @@ variable "api_key_env_var" {
 }
 
 variable "api_container_port" {
-  description = "scholarchain.api.server.port."
+  description = "scholarchain.api.server.port; passed to the api container as SCHOLARCHAIN_API_PORT."
   type        = number
+
+  validation {
+    condition     = var.api_container_port >= 1024 && var.api_container_port <= 65535 && floor(var.api_container_port) == var.api_container_port
+    error_message = "api_container_port must be an unprivileged port 1024..65535 (the container runs as uid 10001)."
+  }
+}
+
+variable "api_stop_timeout_seconds" {
+  description = "ECS stopTimeout of the api container: SIGTERM to SIGKILL. Must exceed the 20 s graceful drain (scholarchain.api.runtime.shutdown.drain-seconds)."
+  type        = number
+  default     = 30
+
+  validation {
+    condition     = var.api_stop_timeout_seconds >= 25 && var.api_stop_timeout_seconds <= 120
+    error_message = "api_stop_timeout_seconds must be 25..120 (Fargate maximum 120; the drain is 20 s)."
+  }
 }
 
 variable "api_service_enabled" {
-  description = "Create the ALB, target group, and api service. Needs workloads.api.command."
+  description = "Create the ALB, target group, and api service. Needs api_key_secret_arn."
   type        = bool
 }
 

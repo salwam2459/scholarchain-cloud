@@ -116,7 +116,7 @@
 #        [--execute --approved-config-sha256 <hex> --account <12 digits> --region <code>]
 #    or: bash scripts/cleanup.sh --terraform-env <env> --backend-config <file>
 #        [--execute --plan-dir <dry-run evidence dir> --approved-destroy-plan-sha256 <hex>
-#         --account <12 digits> --region <code>]
+#         --account <12 digits> --region <code> --preserved-evidence-archive <archive.tar.gz>]
 #        (Phase 12 Terraform mode, human-only, ephemeral environments only; documented in
 #        scripts/lib/terraform-cleanup.sh. Once the Phase 8 resources are imported into Terraform
 #        they carry the managed-by marker tag and this Phase 8 mode refuses them.)

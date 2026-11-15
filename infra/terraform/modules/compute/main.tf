@@ -11,12 +11,15 @@
 #              they run as one service that scales horizontally (the durable job registry makes
 #              that safe, Phase 11 R3). Independent scaling of a stage is not possible today and is
 #              recorded as a limitation, not invented here.
-#   ingestion  EmbeddingIngestion main (plan | ingest --execute | smoke --execute): an on-demand
+#   ingestion  EmbeddingIngestionMain (plan | ingest --execute | smoke --execute): an on-demand
 #              task (RunTask from Step Functions), never a service.
-#   loader     task definition for the storage loaders (Neptune bulk load, DynamoDB serving rows);
-#              an on-demand task. The loader entry point is not in the code yet (see README).
-# The api service is created only when api_service_enabled = true: the code has no HTTP server
-# main class yet (Phase 10 human gate, "no real startup wiring"), so the command is an input.
+#   loader     LoaderMain (dynamodb | serving-rows | neptune --manifest <uri> --run-id <id>): an
+#              on-demand task (RunTask from Step Functions), never a service.
+# Phase 13 (WO-13-01): the image ENTRYPOINT is /opt/docker/bin/services, which has no default main
+# class any more (three mains), so every workload's command starts with "-main <class>" (checked
+# by the precondition below). The per-run arguments (manifest URI, run ID, run directory) are never
+# in a task definition: Step Functions appends them through container overrides (modules/workflow).
+# The api service is created only when api_service_enabled = true (cost: see course.tfvars).
 
 data "aws_region" "current" {}
 
@@ -27,6 +30,18 @@ locals {
   log_names = { for w in ["api", "ingestion", "loader"] : w => "${var.log_group_prefix}/ecs/${w}" }
 
   base_environment = [for k, v in var.core_environment : { name = k, value = v }]
+
+  # The main class each workload must run (modules/services, WO-13-01). bin/services without
+  # -main exits 1, and a wrong class would run another entry point under this workload's role.
+  workload_main_class = {
+    api       = "scholarchain.services.runtime.ApiServerMain"
+    loader    = "scholarchain.services.runtime.LoaderMain"
+    ingestion = "scholarchain.services.ingestion.EmbeddingIngestionMain"
+  }
+
+  # The api listens on api_container_port; SCHOLARCHAIN_API_PORT makes the server agree with the
+  # port mapping and the target group (scholarchain.conf: port = ${?SCHOLARCHAIN_API_PORT}).
+  api_environment = { SCHOLARCHAIN_API_PORT = tostring(var.api_container_port) }
 
   linux_params = {
     readonlyRootFilesystem = true
@@ -127,12 +142,13 @@ resource "aws_ecs_task_definition" "workload" {
     name = "tmp"
   }
 
-  container_definitions = jsonencode([merge(local.linux_params, length(each.value.command) == 0 ? {} : { command = each.value.command }, {
+  container_definitions = jsonencode([merge(local.linux_params, {
     name      = each.key
     image     = local.image
     essential = true
+    command   = each.value.command
     environment = concat(local.base_environment, [
-      for k, v in each.value.environment : { name = k, value = v }
+      for k, v in merge(each.value.environment, each.key == "api" ? local.api_environment : {}) : { name = k, value = v }
     ])
     secrets = each.key == "api" && var.api_key_secret_arn != null ? [
       { name = var.api_key_env_var, valueFrom = var.api_key_secret_arn }
@@ -146,7 +162,9 @@ resource "aws_ecs_task_definition" "workload" {
         awslogs-stream-prefix = each.key
       }
     }
-    stopTimeout = 30
+    # SIGTERM -> graceful drain (scholarchain.api.runtime.shutdown.drain-seconds = 20) -> SIGKILL
+    # at stopTimeout, so the api value must exceed the drain (variable validation: >= 25).
+    stopTimeout = each.key == "api" ? var.api_stop_timeout_seconds : 30
   })])
 
   tags = { component = "compute", workload = each.key, git_sha = var.image_tag }
@@ -155,6 +173,12 @@ resource "aws_ecs_task_definition" "workload" {
     precondition {
       condition     = contains(["api", "ingestion", "loader"], each.key)
       error_message = "workloads keys must be api, ingestion, loader."
+    }
+    precondition {
+      # Exactly the main class: per-run values (manifest, run ID, run directory) are appended by
+      # Step Functions container overrides (modules/workflow), never stored in a task definition.
+      condition     = length(each.value.command) == 2 && try(each.value.command[0] == "-main" && each.value.command[1] == local.workload_main_class[each.key], false)
+      error_message = "workloads.${each.key}.command must be exactly [\"-main\", \"${lookup(local.workload_main_class, each.key, "?")}\"]: the image entrypoint bin/services has no default main class (WO-13-01)."
     }
   }
 }
@@ -316,9 +340,11 @@ resource "aws_ecs_service" "api" {
     # Autoscaling owns the running count between min and max.
     ignore_changes = [desired_count]
 
+    # The server refuses to start without its key (ApiKeyAuth, min-key-chars 32), so a service
+    # without the secret reference would only crash-loop behind the ALB.
     precondition {
-      condition     = length(var.workloads["api"].command) > 0
-      error_message = "api_service_enabled needs workloads.api.command: the code has no HTTP server main yet (BLOCKED-ON service-engineer)."
+      condition     = var.api_key_secret_arn != null
+      error_message = "api_service_enabled needs api_key_secret_arn (TF_VAR_api_key_secret_arn): the api container reads its key from Secrets Manager."
     }
   }
 

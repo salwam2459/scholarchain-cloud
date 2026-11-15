@@ -13,6 +13,11 @@
 #   Both run on an EXISTING, Terraform-managed EMR 7.x cluster, on bounded local inputs that the
 #   script stages to S3 under content-addressed keys. It waits with a hard deadline, then collects
 #   the step records, the run's reports, and the step logs as evidence.
+#   --pipeline load (Phase 13): runs the loader tasks (LoaderMain dynamodb, serving-rows, neptune)
+#   for a finished Spark run through the Terraform state machine scholarchain-<env>-serving-load;
+#   documented in scripts/lib/serving-load.sh, configuration infra/runs/serving-load.example.conf.
+#   A Spark run's evidence directory gets serving-load.input.json and the values for that
+#   configuration (SPARK_RUN_DIR, RUN_ID, SNAPSHOT).
 #
 # WHAT IT NEVER DOES
 #   Create, modify, or terminate a cluster, bucket, role, or any other resource (Terraform owns
@@ -51,7 +56,7 @@
 #           ID computed by the job from a fresh nonce (the job refuses an existing directory)
 #   Evidence: <EVIDENCE_ROOT>/<run token or spark-<nonce>>/attempt-<UTC time>/ (never reused)
 #
-# USAGE: bash scripts/run-bounded-pipeline.sh --config <file> [--pipeline hadoop|spark]
+# USAGE: bash scripts/run-bounded-pipeline.sh --config <file> [--pipeline hadoop|spark|load]
 #        [--execute --approved-config-sha256 <hex>] [--run-id run:v1:<hex> (hadoop only)]
 #        [--cluster-id j-...] [--evidence-root <dir>]
 # Configuration: infra/runs/hadoop-smoke.example.conf and infra/runs/spark-collaboration.example.conf
@@ -112,11 +117,22 @@ while [ "$#" -gt 0 ]; do
     *) sc_die "unknown argument: $1 (see --help)" ;;
   esac
 done
-case "$pipeline" in hadoop | spark) ;; *) sc_die "--pipeline must be 'hadoop' or 'spark', got '$pipeline'" ;; esac
-[ -n "$config" ] || sc_die "--config <file> is required (see infra/runs/hadoop-smoke.example.conf or spark-collaboration.example.conf)"
+case "$pipeline" in hadoop | spark | load) ;; *) sc_die "--pipeline must be 'hadoop', 'spark', or 'load', got '$pipeline'" ;; esac
+[ -n "$config" ] || sc_die "--config <file> is required (see infra/runs/hadoop-smoke.example.conf, spark-collaboration.example.conf, or serving-load.example.conf)"
 [ "$pipeline" = hadoop ] || [ -z "$run_id_arg" ] ||
-  sc_die "--run-id applies to --pipeline hadoop only; a Spark run always uses a fresh nonce and the job never overwrites"
+  sc_die "--run-id applies to --pipeline hadoop only; a Spark run always uses a fresh nonce and the job never overwrites (load: RUN_ID in the configuration)"
 mode=$([ "$execute" = 1 ] && echo execute || echo dry-run)
+
+# Phase 13: the load mode has its own configuration keys and AWS calls (no EMR cluster), so it is
+# dispatched before the EMR configuration below; every Hadoop and Spark behaviour is unchanged.
+if [ "$pipeline" = load ]; then
+  [ -z "$cluster_id_arg" ] || sc_die "--cluster-id does not apply to --pipeline load"
+  for tool in sha256sum jq git timeout; do command -v "$tool" >/dev/null 2>&1 || sc_die "'$tool' is not installed"; done
+  # shellcheck source=lib/serving-load.sh
+  . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/serving-load.sh"
+  sl_main "$config" "$execute" "$approved_sha" "$evidence_root_arg"
+  exit 2 # sl_main always exits itself; reaching this line is an internal error
+fi
 
 for tool in sha256sum awk sed git timeout; do
   command -v "$tool" >/dev/null 2>&1 || sc_die "'$tool' is not installed"
@@ -540,6 +556,8 @@ else
     sc_note "emr cancel-steps for unfinished steps at the deadline or on interrupt (write)"
     sc_note "s3 ls $snap_prefix/ (read; the one new run_id directory is this run)"
     sc_note "s3 cp the new run's _reports/ and the step logs into the evidence directory (read)"
+    sc_note "then (no AWS call) serving-load.input.json for --pipeline load: dynamodb, serving-rows, neptune"
+    sc_note "    with manifests <run dir>/_reports/load-manifests/{dynamodb,neptune}.json and the job's run ID"
     sc_step "DRY-RUN steps.json"
     sed 's/^/    /' "$work/steps.json"
     sc_step "DONE mode=dry-run pipeline=spark aws_calls=0"
@@ -716,6 +734,20 @@ else
     sc_note "run directory $spark_run_dir"
     awsc s3 cp --only-show-errors --recursive "$spark_run_dir/_reports/" "$evidence/reports/" ||
       sc_warn "report copy failed"
+    # Phase 13: the loader input of this run for '--pipeline load' (scripts/lib/serving-load.sh).
+    # serving-rows reads the same dynamodb.json manifest as dynamodb (LoaderMain, WO-13-01).
+    {
+      printf '{"loaderRuns":['
+      for lt in dynamodb serving-rows neptune; do
+        [ "$lt" = dynamodb ] || printf ','
+        printf '{"target":"%s","manifest":%s,"runId":%s}' "$lt" \
+          "$(json_str "$spark_run_dir/_reports/load-manifests/$([ "$lt" = neptune ] && echo neptune || echo dynamodb).json")" \
+          "$(json_str "$spark_run_id")"
+      done
+      printf ']}\n'
+    } > "$evidence/serving-load.input.json"
+    sc_note "loader input: $evidence/serving-load.input.json"
+    sc_note "next (load): --pipeline load with SPARK_RUN_DIR=$spark_run_dir RUN_ID=$spark_run_id SNAPSHOT=$snapshot"
   else
     sc_warn "found $new_count new run directories under $snap_prefix/ (expected 1; see runs-new.txt); reports not copied"
   fi
@@ -762,6 +794,7 @@ else
     printf 'stepIds=%s\npipelineStepState=%s\ntimedOut=%s\ninterrupted=%s\ncostEstimateUsd=%s\n' \
       "${step_ids[*]:-}" "$final_state" "$timed_out" "$interrupted" "$estimate"
     printf 'outputRoot=%s\nrunDir=%s\nreportsCollected=%s\n' "$output_uri" "${spark_run_dir:-unknown}" "$report_count"
+    printf 'loaderInput=%s\n' "$([ -f "$evidence/serving-load.input.json" ] && echo serving-load.input.json || echo none)"
   } > "$evidence/run-summary.txt"
 fi
 sc_step "SUMMARY"

@@ -1,0 +1,101 @@
+# expected-exit	options (- for none; @ = fixtures dir)	fixture	expected message substring (- for none)
+0	-	ok-pending.json	OK manifest=
+0	-	ok-approved.json	OK manifest=
+0	-	ok-retrieval-comparison.json	kind=retrieval-comparison
+0	-	ok-evaluation.json	kind=evaluation
+0	--gate-file @gate-ok.md	ok-approved.json	stages=10,11,14,12,13,20,21,22,23
+10	-	f10-not-canonical.json	not in canonical form
+10	-	f10-float-literal.json	ERROR [10]
+10	-	f10-two-documents.json	holds 2 JSON documents
+11	-	f11-bad-schema-version.json	is not a known schema version
+11	-	f11-missing-schema-version.json	'<missing>' is not a known schema version
+14	-	f14-account-id.json	hardcoded AWS account ID
+14	-	f14-arn.json	contains an ARN
+14	-	f14-access-key-id.json	looks like an AWS access key ID
+14	-	f14-credential-assignment.json	looks like a credential assignment
+14	-	f14-high-entropy-token.json	high-entropy token
+14	-	f14-region.json	hardcoded AWS Region
+14	-	f14-literal-bucket.json	S3 URI with a literal bucket
+14	-	f14-endpoint-url.json	hardcoded endpoint URL
+14	-	f14-model-id.json	hardcoded model ID
+14	-	f14-email.json	email address
+14	-	f14-non-ascii.json	non-ASCII
+12	-	f12-unknown-field.json	$.notes: unknown field
+12	-	f12-bad-kind.json	$.kind: must be one of
+12	-	f12-wrong-type.json	$.limits.maxConcurrency: expected integer, got string
+12	-	f12-missing-limit.json	$.limits: missing required field costBoundUsd
+12	-	f12-bad-usd.json	$.limits.costBoundUsd: value "2" does not match pattern
+12	-	f12-workload-mismatch.json	$.workload: missing required field concurrencyLevels
+12	-	f12-path-without-run-id.json	$.outputs.rawResults.localPathTemplate: value
+12	-	f12-short-commit-sha.json	$.code.commitSha: value
+12	-	f12-env-var-not-allowed.json	$.target.regionFrom: value "HOME"
+12	-	f12-too-few-levels.json	$.workload.concurrencyLevels: fewer than 4 items
+13	-	f13-over-concurrency.json	exceeds limits.maxConcurrency 50
+13	-	f13-estimate-above-bound.json	exceeds costBoundUsd 2.00
+13	-	f13-over-duration.json	exceeds limits.durationCapMinutes
+13	-	f13-over-request-budget.json	exceeds limits.requestBudget 1000
+13	-	f13-over-model-calls.json	exceed limits.modelCallBudget 0
+13	-	f13-levels-not-increasing.json	strictly increasing
+13	-	f13-s3-without-run-id.json	$.outputs.metrics.s3PrefixTemplate: must contain ${RUN_ID}
+13	-	f13-raw-path-other-experiment.json	must start with experiments/example-query-load/runs/${RUN_ID}/raw/
+13	-	f13-pending-with-fields.json	a pending approval block holds only status
+13	-	f13-evaluation-same-prompt.json	the judge prompt must differ from answerPromptRef
+13	-	f13-retrieval-missing-fused.json	missing fused
+0	-	f20-missing-approval.json	OK manifest=
+20	--require-approval	f20-missing-approval.json	is "pending", not "approved"
+20	--require-approval	f20-incomplete-approval.json	status approved but missing manifestSha256
+21	--require-approval	f21-checksum-mismatch.json	is not the canonical sha256
+22	--gate-file @gate-missing.md	ok-approved.json	no EXPERIMENT-APPROVED record
+22	--gate-file @gate-revoked.md	ok-approved.json	the human revoked
+22	--gate-file @gate-wrong-approver.md	ok-approved.json	approver=someone-else is not
+22	--gate-file @gate-wrong-date.md	ok-approved.json	approved_on=2026-11-13 is not
+22	--gate-file @gate-stale.md	ok-approved.json	the manifest changed after approval
+22	--gate-file @gate-ambiguous.md	ok-approved.json	(ambiguous)
+22	--gate-file @gate-prefixed.md	ok-approved.json	no EXPERIMENT-APPROVED record
+22	--gate-file @does-not-exist.md	ok-approved.json	human gate file not found
+23	--gate-file @gate-low-bound.md	ok-approved.json	exceeds the human-approved cost_bound_usd=1.00
+2	--phase 1	ok-approved.json	--phase must be two digits
+2	--frobnicate	ok-approved.json	unknown option
+2	--run-record --require-approval	ok-run-record.json	apply only to manifest mode
+0	--run-record	ok-run-start.json	recordType=start
+0	--run-record	ok-run-record.json	recordType=final
+0	--run-record	ok-run-record-failed.json	recordType=final
+11	--run-record	f11-record-version.json	is not a known schema version
+11	--run-record	ok-approved.json	is not a known schema version
+11	-	ok-run-record.json	is not a known schema version
+12	--run-record	f12-record-clock-unsynchronized.json	$.clock.synchronized: must equal true
+12	--run-record	f12-record-dirty-tree.json	$.code.treeClean: must equal true
+13	--run-record	f13-record-duration-mismatch.json	is not endedAt - startedAt
+13	--run-record	f13-record-runid-hash.json	hash segment 000000000000
+13	--run-record	f13-record-failed-without-failures.json	must list at least one failure
+13	--run-record	f13-record-outcome-code.json	outcome timed-out requires code 3
+13	--run-record	f13-record-final-without-end.json	$.endedAt: a final record needs this field
+14	--run-record	f14-record-secret.json	looks like a credential assignment
+# WO-13-14 (a): approval lines are anchored to the whole line (revocation: see WO-13-14b below)
+22	--gate-file @gate-not-record-rejected.md	ok-approved.json	no EXPERIMENT-APPROVED record
+22	--gate-file @gate-not-record-negated.md	ok-approved.json	no EXPERIMENT-APPROVED record
+22	--gate-file @gate-not-record-blockquote.md	ok-approved.json	no EXPERIMENT-APPROVED record
+22	--gate-file @gate-not-record-trailing.md	ok-approved.json	no EXPERIMENT-APPROVED record
+22	--gate-file @gate-not-record-unbalanced.md	ok-approved.json	no EXPERIMENT-APPROVED record
+22	--gate-file @gate-not-record-double-backtick.md	ok-approved.json	no EXPERIMENT-APPROVED record
+22	--gate-file @gate-not-record-double-marker.md	ok-approved.json	no EXPERIMENT-APPROVED record
+22	--gate-file @gate-not-record-plus-marker.md	ok-approved.json	no EXPERIMENT-APPROVED record
+0	--gate-file @gate-ok-bare.md	ok-approved.json	stages=10,11,14,12,13,20,21,22,23
+0	--gate-file @gate-ok-indented.md	ok-approved.json	stages=10,11,14,12,13,20,21,22,23
+0	--gate-file @gate-ok-beside-rejected.md	ok-approved.json	stages=10,11,14,12,13,20,21,22,23
+22	--gate-file @gate-revoked-first.md	ok-approved.json	the human revoked
+22	--gate-file @gate-revoked-quoted.md	ok-approved.json	the human revoked
+# WO-13-14 (d): environment-variable name fields refuse secret-bearing names
+12	-	f12-env-var-secret-key.json	$.target.awsProfileFrom: value "SCHOLARCHAIN_API_KEY" does not match pattern
+12	-	f12-env-var-secret-session.json	$.workload.endpointFrom: value "SCHOLARCHAIN_SESSION_ENDPOINT" does not match pattern
+12	-	f12-env-var-secret-password.json	$.target.accountIdFrom: value "SCHOLARCHAIN_DB_PASSWORD" does not match pattern
+12	-	f12-env-var-secret-mixed-case.json	$.target.regionFrom: value "SCHOLARCHAIN_Api_Token" does not match pattern
+# WO-13-14b: revocation fails closed (token and manifest_sha256=<sha> anywhere on one line)
+22	--gate-file @gate-revoked-reason.md	ok-approved.json	the human revoked
+22	--gate-file @gate-revoked-prose.md	ok-approved.json	the human revoked
+22	--gate-file @gate-revoked-sha-first.md	ok-approved.json	the human revoked
+0	--gate-file @gate-revoked-other-sha.md	ok-approved.json	stages=10,11,14,12,13,20,21,22,23
+0	--gate-file @gate-revoked-longer-hex.md	ok-approved.json	stages=10,11,14,12,13,20,21,22,23
+0	--gate-file @gate-revoked-prefixed-token.md	ok-approved.json	stages=10,11,14,12,13,20,21,22,23
+0	--gate-file @gate-revoked-prefixed-key.md	ok-approved.json	stages=10,11,14,12,13,20,21,22,23
+0	--gate-file @gate-revoked-token-only.md	ok-approved.json	stages=10,11,14,12,13,20,21,22,23

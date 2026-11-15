@@ -33,7 +33,9 @@ locals {
 
   # Core configuration (modules/core/src/main/resources/scholarchain-defaults.conf); the variable
   # names are the ones ConfigLoader reads. Bounds, thresholds, and the storage-loader, rag, and api
-  # sections come from the versioned HOCON file at SCHOLARCHAIN_CONFIG_FILE (service-engineer).
+  # sections come from the versioned HOCON file at SCHOLARCHAIN_CONFIG_FILE, packaged in the image
+  # (modules/services/src/universal/conf/scholarchain.conf, WO-13-01). Its deployment-specific
+  # keys resolve from the SCHOLARCHAIN_* variables below; an unset one fails the start closed.
   core_environment = merge(
     {
       SCHOLARCHAIN_ENVIRONMENT           = var.environment
@@ -45,11 +47,36 @@ locals {
       SCHOLARCHAIN_DYNAMODB_TABLE_PREFIX = var.dynamodb_table_prefix
       SCHOLARCHAIN_VECTOR_BUCKET         = module.vectors.vector_bucket_name
       SCHOLARCHAIN_EMBEDDING_MODEL_ID    = var.embedding_model_id
+      # Every workload (WO-13-01): the config file, the storage root prefix, and the one graph
+      # window the storage-loader and rag sections read.
+      SCHOLARCHAIN_CONFIG_FILE    = var.config_file_path
+      SCHOLARCHAIN_S3_ROOT_PREFIX = local.root
+      SCHOLARCHAIN_GRAPH_WINDOW   = var.graph_window
     },
     { for k, v in module.vectors.index_names : "SCHOLARCHAIN_VECTOR_INDEX_${upper(replace(k, "-", "_"))}" => v },
     length(var.llm_model_ids) == 0 ? {} : { SCHOLARCHAIN_LLM_MODEL_ID = var.llm_model_ids[0] },
-    var.config_file_path == null ? {} : { SCHOLARCHAIN_CONFIG_FILE = var.config_file_path },
+    # storage-loader.neptune.load-role-arn. Without a Neptune cluster there is no bulk-load role,
+    # and the variable is left unset on purpose: the packaged file then keeps "__UNSET__" and every
+    # workload refuses to start (exit 3, config refused) instead of running against a fake ARN.
+    # So in the course environment loaders, ingestion, and the api run only inside a Neptune
+    # window (README "Neptune window"); see the residual in infra/terraform/README.md.
+    var.neptune.enabled ? { SCHOLARCHAIN_NEPTUNE_LOAD_ROLE_ARN = module.neptune[0].bulk_load_role_arn } : {},
   )
+
+  # api-only variables: which loaded Spark run the API serves. They change with each data release
+  # and are reviewed tfvars inputs, never per-request values. SCHOLARCHAIN_API_PORT is set by
+  # modules/compute from api_container_port; SCHOLARCHAIN_API_JOB_REGISTRY_MODE is left unset so
+  # the file default "durable" applies.
+  api_environment = merge(
+    var.serving.run_id == null ? {} : { SCHOLARCHAIN_SERVING_RUN_ID = var.serving.run_id },
+    var.serving.snapshot == null ? {} : { SCHOLARCHAIN_SERVING_SNAPSHOT = var.serving.snapshot },
+  )
+
+  workloads = {
+    for k, w in var.workloads : k => merge(w, {
+      environment = merge(w.environment, k == "api" ? local.api_environment : {})
+    })
+  }
 }
 
 # Plan-time guards: refused combinations fail the plan with a reason.
@@ -74,6 +101,18 @@ resource "terraform_data" "guards" {
     precondition {
       condition     = !var.api_service_enabled || length(var.alb_ingress_cidrs) > 0
       error_message = "api_service_enabled needs at least one approved CIDR in alb_ingress_cidrs."
+    }
+    # ApiServerMain needs a real Neptune endpoint (a placeholder fails the start with exit 1), the
+    # served run, and the API key; without them the service only crash-loops behind the ALB.
+    precondition {
+      condition     = !var.api_service_enabled || (var.neptune.enabled && var.serving.run_id != null && var.serving.snapshot != null && var.api_key_secret_arn != null)
+      error_message = "api_service_enabled needs neptune.enabled = true, serving.run_id and serving.snapshot (the loaded Spark run), and api_key_secret_arn."
+    }
+    # Without NAT or interface endpoints, tasks in the private app subnets cannot pull from ECR or
+    # read Secrets Manager, so the service would never become healthy.
+    precondition {
+      condition     = !var.api_service_enabled || var.nat_mode != "none" || length(setintersection(toset(var.interface_endpoint_services), toset(["ecr.api", "ecr.dkr", "secretsmanager", "logs"]))) == 4
+      error_message = "api_service_enabled needs nat_mode single or per-az, or the ecr.api, ecr.dkr, secretsmanager, and logs interface endpoints."
     }
     precondition {
       # Any wide range counts, not only the literal 0.0.0.0/0 (0.0.0.0/1 + 128.0.0.0/1 is the same);
@@ -187,7 +226,7 @@ module "compute" {
   log_retention_days       = var.log_retention_days
   logs_kms_key_arn         = module.foundation.logs_kms_key_arn
   container_insights       = var.container_insights
-  workloads                = var.workloads
+  workloads                = local.workloads
   core_environment         = local.core_environment
   task_execution_role_arn  = module.identity.task_execution_role_arn
   task_role_arns           = module.identity.role_arns
@@ -293,6 +332,8 @@ module "workflow" {
   task_definition_arns      = module.compute.task_definition_arns
   task_execution_role_arn   = module.identity.task_execution_role_arn
   task_role_arns            = { loader = module.identity.role_arns["loader"], ingestion = module.identity.role_arns["ingestion"] }
+  loader_command_prefix     = var.workloads["loader"].command
+  ingestion_command_prefix  = var.workloads["ingestion"].command
   app_subnet_ids            = module.network.app_subnet_ids
   worker_security_group_id  = module.network.security_group_ids["worker"]
   kms_key_arn               = module.foundation.data_kms_key_arn

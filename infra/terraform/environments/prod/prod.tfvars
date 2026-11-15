@@ -34,16 +34,21 @@ settings = {
   interface_endpoint_services = ["ecr.api", "ecr.dkr", "logs", "secretsmanager", "sts", "bedrock-runtime"]
   vpc_flow_logs_enabled       = true
 
-  api_service_enabled = false # until the HTTP entry point exists (BLOCKED-ON service-engineer)
-  certificate_arn     = null  # an ACM certificate ARN is REQUIRED before api_service_enabled = true (HTTPS only)
-  api_container_port  = 8080
+  # The HTTP entry point exists (Phase 13). The api stays off here because a persistent API must be
+  # HTTPS only (modules/stack precondition) and no ACM certificate exists yet, and because no Spark
+  # run has been loaded into prod (serving.run_id and serving.snapshot are required).
+  api_service_enabled = false
+  certificate_arn     = null # an ACM certificate ARN is REQUIRED before api_service_enabled = true (HTTPS only)
+  api_container_port  = 8080 # SCHOLARCHAIN_API_PORT is set from this value (modules/compute)
   api_autoscaling     = { min = 2, max = 6, cpu_target_percent = 60, requests_per_target = 200 }
   container_insights  = true
-  config_file_path    = null
+  config_file_path    = "/opt/docker/conf/scholarchain.conf"
+  graph_window        = "1964-2026" # HUMAN DECISION: must be a window of the loaded Spark run
+  serving             = { run_id = null, snapshot = null }
   workloads = {
-    api       = { cpu = 1024, memory = 2048, command = [], environment = {} }
-    ingestion = { cpu = 2048, memory = 8192, command = [], environment = {} }
-    loader    = { cpu = 1024, memory = 4096, command = [], environment = {} }
+    api       = { cpu = 1024, memory = 2048, command = ["-main", "scholarchain.services.runtime.ApiServerMain"], environment = {} }
+    ingestion = { cpu = 2048, memory = 8192, command = ["-main", "scholarchain.services.ingestion.EmbeddingIngestionMain"], environment = {} }
+    loader    = { cpu = 1024, memory = 4096, command = ["-main", "scholarchain.services.runtime.LoaderMain"], environment = {} }
   }
   embedding_model_id = "amazon.titan-embed-text-v2:0"
   llm_model_ids      = []

@@ -109,7 +109,8 @@ be reloaded from `<root>/graph/`. Persistent environments: a precondition requir
 A Neptune window never touches another stateful resource.
 
 1. Open: set `neptune.enabled = true`, commit, run `scripts/plan.sh course`, get human approval,
-   run `scripts/deploy.sh`. Then load the graph through the loader task.
+   run `scripts/deploy.sh`. Then load the graph through the loader task
+   (`scripts/run-bounded-pipeline.sh --pipeline load`, the `serving-load` state machine).
 2. Close: set `neptune.enabled = false`, commit, run plan.sh. The summary shows the cluster and
    its instance as STATEFUL deletes. With human approval of that exact count, run deploy.sh with
    `--accept-stateful-changes <count>`.
@@ -131,6 +132,10 @@ The NAT window works the same way through `nat_mode`, without a stateful change.
 | core `storage.dynamodb-table-prefix` | `dynamodb_table_prefix` |
 | core `models.embedding-model-id`, `models.llm-model-id` | `embedding_model_id`, `llm_model_ids` |
 | api `auth.key-env-var` = `SCHOLARCHAIN_API_KEY` | task definition `secrets` (by ARN) |
+| `SCHOLARCHAIN_CONFIG_FILE` (services DeploymentConfig, image `/opt/docker/conf/scholarchain.conf`) | `config_file_path` |
+| services conf `${?SCHOLARCHAIN_GRAPH_WINDOW}`, `${?SCHOLARCHAIN_S3_ROOT_PREFIX}`, `${?SCHOLARCHAIN_NEPTUNE_LOAD_ROLE_ARN}` | `graph_window`, `s3_root_prefix`, `module.neptune` bulk-load role |
+| api `server.port` (`${?SCHOLARCHAIN_API_PORT}`), serving `run-id` and snapshot | `api_container_port`, `serving.run_id`, `serving.snapshot` |
+| entry points `ApiServerMain`, `LoaderMain`, `EmbeddingIngestionMain` | `workloads.<w>.command` = `["-main", "<class>"]` |
 | build.sbt `Docker / packageName` = `scholarchain-services` | ECR `scholarchain-<env>/services` |
 
 ResearcherMetricCache: Phase 7 decision 2 ("not implemented") was reversed by Phase 9 human
@@ -205,10 +210,40 @@ DynamoDB. There is no OpenSearch module. Adding one needs an implemented and eva
   service that scales horizontally, and the durable job registry makes multi-task operation safe.
   Separate per-stage services would need network APIs that the code does not have.
 - The api service, the ALB, and the related alarms are created only when
-  `api_service_enabled = true`. The code has no HTTP server `main` yet (BLOCKED-ON
-  `service-engineer`), and `workloads.api.command` must name it.
-- `ingestion` (EmbeddingIngestion `plan | ingest | smoke`) and `loader` are on-demand tasks run
-  by Step Functions.
+  `api_service_enabled = true`. Since Phase 13 the entry points exist (WO-13-01) and the flag is
+  usable; it stays `false` in course.tfvars for cost (ALB, task, Neptune, and NAT together exceed
+  the 25 USD bound if left on; open a bounded API window as course.tfvars describes) and in
+  prod.tfvars until an ACM certificate and a loaded run exist. A plan-time precondition requires,
+  for an enabled API: Neptune enabled, `serving.run_id` and `serving.snapshot`,
+  `api_key_secret_arn`, and NAT or the ECR, Secrets Manager, and Logs interface endpoints.
+- Commands (Phase 13). The image entrypoint `/opt/docker/bin/services` has no default main class,
+  so every task definition's command is exactly `["-main", "<class>"]` (a precondition checks the
+  class per workload): api `scholarchain.services.runtime.ApiServerMain`, loader
+  `scholarchain.services.runtime.LoaderMain`, ingestion
+  `scholarchain.services.ingestion.EmbeddingIngestionMain`. Every task gets
+  `SCHOLARCHAIN_CONFIG_FILE=/opt/docker/conf/scholarchain.conf` (packaged in the image),
+  `SCHOLARCHAIN_S3_ROOT_PREFIX`, `SCHOLARCHAIN_GRAPH_WINDOW` (`graph_window`), and, when Neptune is
+  enabled, `SCHOLARCHAIN_NEPTUNE_LOAD_ROLE_ARN`. The api also gets `SCHOLARCHAIN_API_PORT` (=
+  `api_container_port`), `SCHOLARCHAIN_SERVING_RUN_ID`, `SCHOLARCHAIN_SERVING_SNAPSHOT`, and the key
+  `SCHOLARCHAIN_API_KEY` through the task definition's `secrets` (by ARN). The ALB health check is
+  `/healthz`; `/readyz` is for smoke tests; the api `stopTimeout` is 30 s (validated >= 25, above
+  the 20 s graceful drain).
+- `ingestion` and `loader` are on-demand tasks run by Step Functions. The state machines never
+  take a command from their input: they build it with `States.Array` from the task's fixed
+  `["-main", "<class>"]` prefix plus validated values. Loader input items are
+  `{"target": "dynamodb" | "serving-rows" | "neptune", "manifest": "s3://.../_reports/load-manifests/<dynamodb|neptune>.json", "runId": "run:v1:..."}`
+  (`serving-rows` reads `dynamodb.json`); ingestion input is `{"runDir": "s3://..."}` (ingest
+  `--execute --run-dir`, then `smoke --execute`).
+- `serving-load` state machine (Phase 13): the loader tasks alone, for a Spark run that already
+  finished (the Spark run of `scripts/run-bounded-pipeline.sh --pipeline spark` runs on an
+  existing cluster and has no loader stage). `scripts/run-bounded-pipeline.sh --pipeline load`
+  starts it. Its timeout is `max_loader_tasks x task_timeout_seconds + 300`. Course
+  `max_loader_tasks = 2`, so a full load (three targets) is two executions.
+- Residual (Phase 13): `storage-loader.neptune.load-role-arn` is required by every entry point,
+  and the bulk-load role exists only with the Neptune cluster. With `neptune.enabled = false` the
+  variable is left unset on purpose and every workload refuses to start (exit 3) instead of using
+  a fake ARN. In course, loaders, ingestion, and the api therefore run only inside a Neptune
+  window. Making the key optional when no Neptune target is used is a `service-engineer` change.
 - The application uses no SQS queue (Phase 8 human decision 2). The `pipeline-events` queue and
   its DLQ carry EventBridge workflow events only.
 - Transient EMR clusters are terminated by the state machine on success and on every caught

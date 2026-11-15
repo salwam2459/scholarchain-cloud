@@ -70,6 +70,20 @@ output "api_url" {
   value       = module.compute.api_url
 }
 
+output "api_key_secret_arn" {
+  description = "ARN (a reference, not the value) of the API key secret; scripts/smoke-test.sh reads the value at run time without printing it. Null when unset."
+  value       = var.api_key_secret_arn
+}
+
+output "serving" {
+  description = "Graph window and served run the workloads are configured with."
+  value = {
+    graph_window = var.graph_window
+    run_id       = var.serving.run_id
+    snapshot     = var.serving.snapshot
+  }
+}
+
 output "task_definition_families" {
   description = "Task definition families by workload."
   value       = module.compute.task_definition_families

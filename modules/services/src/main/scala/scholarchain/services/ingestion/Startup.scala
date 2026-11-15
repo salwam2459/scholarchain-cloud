@@ -1,9 +1,10 @@
 package scholarchain.services.ingestion
 
-import com.typesafe.config.{Config, ConfigException, ConfigResolveOptions}
+import com.typesafe.config.Config
 
 import scholarchain.core.config.{ConfigGroup, ConfigLoader, ModelSettings, StorageSettings}
 import scholarchain.rag.RagSettings
+import scholarchain.services.runtime.DeploymentConfig
 import scholarchain.storage.bedrock.TitanModelBinding
 import scholarchain.storage.config._
 
@@ -29,8 +30,10 @@ final case class LoadedSettings(
  *
  *   1. core's [[ConfigLoader]] (environment over `SCHOLARCHAIN_CONFIG_FILE` over defaults), groups
  *      storage and models: buckets, vector bucket, index names, table prefix, Region, model ID;
- *   2. from the same file: `scholarchain.storage-loader` (with `jsonl`, `embedding-queue`,
- *      `bedrock`), `scholarchain.rag`, and `scholarchain.ingestion`;
+ *   2. from the same file, resolved by `DeploymentConfig` (optional `${?SCHOLARCHAIN_...}`
+ *      substitutions against the non-secret SCHOLARCHAIN_ variables only, never the system
+ *      environment): `scholarchain.storage-loader` (with `jsonl`, `embedding-queue`, `bedrock`),
+ *      `scholarchain.rag`, and `scholarchain.ingestion`;
  *   3. `RagSettings.crossCheck`, `RagSettings.crossCheckEmbedding`, and
  *      `TitanModelBinding.problems`.
  *
@@ -47,19 +50,10 @@ object Startup {
           case (_, _, None) =>
             Left(Vector(s"${ConfigLoader.ConfigFileEnvVar}: required (the versioned HOCON file)"))
           case (Some(core), Some(models), Some(path)) =>
-            parse(path).flatMap(file => fromFile(cfg.aws.region, core, models, file, env))
+            DeploymentConfig
+              .load(path, env)
+              .flatMap(file => fromFile(cfg.aws.region, core, models, file, env))
           case _ => Left(Vector("core configuration: storage or models group missing"))
-        }
-    }
-
-  private def parse(path: String): Either[Vector[String], Config] =
-    ConfigLoader.parseFile(path) match {
-      case Left(errors) => Left(errors.map(e => s"${e.key}: ${e.message}"))
-      case Right(c) =>
-        try Right(c.resolve(ConfigResolveOptions.noSystem()))
-        catch {
-          case e: ConfigException =>
-            Left(Vector(s"${ConfigLoader.ConfigFileEnvVar}: ${e.getMessage}"))
         }
     }
 

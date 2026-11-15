@@ -117,6 +117,15 @@ object EmbeddingQueueSettings {
   def fromConfig(
       c: Config,
       storage: StorageLoaderSettings
+  ): Either[Vector[String], EmbeddingIngestionSettings] = parse(c, Some(storage))
+
+  /**
+   * The reads and checks of [[fromConfig]]; the cross-checks with the storage settings run only
+   * when they are given (`None` only for the key discovery of [[StorageLoaderKeys]]).
+   */
+  private[config] def parse(
+      c: Config,
+      storageOpt: Option[StorageLoaderSettings]
   ): Either[Vector[String], EmbeddingIngestionSettings] = {
     val errors = Vector.newBuilder[String]
     def at(k: String) = s"$Root.$k"
@@ -202,8 +211,10 @@ object EmbeddingQueueSettings {
       errors += s"${at(s"$q.max-items-per-run")}: ${queue.maxItemsPerRun} is below embed-batch-size ${queue.embedBatchSize}"
     if (caps.values.forall(_ == 0) && capKeys.nonEmpty)
       errors += s"${at(capsKey)}: every cap is 0, nothing would be selected"
-    if (storage.s3vectors.maxTextBytes.toLong > storage.s3.maxObjectBytes)
-      errors += s"${at("s3vectors.max-text-bytes")}: ${storage.s3vectors.maxTextBytes} is above s3.max-object-bytes ${storage.s3.maxObjectBytes}"
+    storageOpt.foreach { storage =>
+      if (storage.s3vectors.maxTextBytes.toLong > storage.s3.maxObjectBytes)
+        errors += s"${at("s3vectors.max-text-bytes")}: ${storage.s3vectors.maxTextBytes} is above s3.max-object-bytes ${storage.s3.maxObjectBytes}"
+    }
 
     val b = "bedrock"
     val dims = Try(c.getIntList(at(s"$b.allowed-dimensions"))).toEither match {
@@ -211,10 +222,12 @@ object EmbeddingQueueSettings {
       case Right(list) =>
         val ds = Vector.from(list.toArray(new Array[Integer](0))).map(_.intValue)
         if (ds.isEmpty) errors += s"${at(s"$b.allowed-dimensions")}: empty"
-        ds.filter(d => d < storage.s3vectors.minDimension || d > storage.s3vectors.maxDimension)
-          .foreach(d =>
-            errors += s"${at(s"$b.allowed-dimensions")}: $d is outside s3vectors [${storage.s3vectors.minDimension}, ${storage.s3vectors.maxDimension}]"
-          )
+        storageOpt.foreach { storage =>
+          ds.filter(d => d < storage.s3vectors.minDimension || d > storage.s3vectors.maxDimension)
+            .foreach(d =>
+              errors += s"${at(s"$b.allowed-dimensions")}: $d is outside s3vectors [${storage.s3vectors.minDimension}, ${storage.s3vectors.maxDimension}]"
+            )
+        }
         ds.toSet
     }
     val retry = RetryPolicy.validated(

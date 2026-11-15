@@ -6,8 +6,6 @@ import org.scalatest.funsuite.AnyFunSuite
 
 import scholarchain.core.Wire
 import scholarchain.services.api.http.ApiResponse
-import scholarchain.services.api.jobs.EvidenceBundleAnswers
-import scholarchain.services.api.query.PipelineQueryWorkflow
 import scholarchain.storage.ports.{CollaborationReadError, StorageError}
 import scholarchain.tests.adversarial.api.ApiKit.*
 import scholarchain.tests.adversarial.api.PipelineKit
@@ -182,13 +180,28 @@ class LogRedactionSpec extends AnyFunSuite {
     assert(!errs.get.mkString("\n").contains(pasted), s"the refusal echoes the value: $errs")
   }
 
+  test("R-ADV20-AUDIT: harness: a 504 TIMEOUT fails with its status and code, not a missing key") {
+    // WO-13-09: a cold-start 504 used to surface as "key not found: queryId".
+    val timeout = ApiResponse(
+      504,
+      Vector("Content-Type" -> "application/json"),
+      """{"error":{"code":"TIMEOUT","message":"the query did not finish in time"}}"""
+    )
+    val e = intercept[AssertionError](PipelineKit.answeredQueryId(timeout, "probe"))
+    assert(e.getMessage.contains("probe: expected 200 ANSWERED, got 504 TIMEOUT"), e.getMessage)
+    assert(!e.getMessage.contains("key not found"), e.getMessage)
+    val abstained = ApiResponse(200, Vector.empty, """{"queryId":"q-1","status":"ABSTAINED"}""")
+    val a = intercept[AssertionError](PipelineKit.answeredQueryId(abstained, "probe"))
+    assert(a.getMessage.contains("got 200"), a.getMessage)
+    val answered = ApiResponse(200, Vector.empty, """{"queryId":"q-7","status":"ANSWERED"}""")
+    assert(PipelineKit.answeredQueryId(answered, "probe") == "q-7")
+  }
+
   test("R-ADV20-AUDIT: durable audits, bundles, and sessions hold no headers, keys, or prompts") {
     val s = new PipelineKit.Stores()
-    val api = new Api(
-      workflowOverride = Some(new PipelineQueryWorkflow(PipelineKit.pipeline(s))),
-      storedOverride = Some(new EvidenceBundleAnswers(s.bundles)),
-      auditsOverride = Some(s.audits)
-    )
+    // the real pipeline under ApiKit's 5000 ms SYNC deadline, after the shared one-time warm-up
+    val api = PipelineKit.pipelineApi(s)
+    info(s"shared pipeline warm-up (once per JVM): ${PipelineKit.warmedUpMillis} ms")
     val (r, explain) =
       try {
         val q = ujson.write(ujson.Str(PipelineKit.Question))
@@ -201,7 +214,9 @@ class LogRedactionSpec extends AnyFunSuite {
             "Idempotency-Key" -> IdemKey
           )
         )
-        (r, api.get(s"/v1/explain/${json(r)("queryId").str}"))
+        // a 504 or any other non-answer fails here with its status and body
+        val queryId = PipelineKit.answeredQueryId(r, "R-ADV20-AUDIT query")
+        (r, api.get(s"/v1/explain/$queryId"))
       } finally api.close()
     assert(r.status == 200 && json(r)("status").str == "ANSWERED", r.body)
     assert(explain.status == 200, explain.body)

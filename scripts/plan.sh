@@ -12,12 +12,20 @@
 #     plan.txt        the FULL 'terraform show' text (also printed in full to stdout; never truncated)
 #     plan.json       'terraform show -json' (input of the summary)
 #     summary.txt     add, change, destroy, replace, import counts; stateful replacements and
-#                     deletions; IAM and security changes; high-cost creates
-#     (summary.txt and metadata.txt are for human review only: deploy.sh recomputes every gate
+#                     deletions; every action on a stateful resource; IAM changes (aws_iam_*);
+#                     all security-relevant changes (IAM, KMS, policies, security groups);
+#                     high-cost creates. One 'key=value' line per count, then itemised lines.
+#     summary.json    the same counts as JSON
+#     (summary.* and metadata.txt are for human review only: deploy.sh recomputes every gate
 #      from 'terraform show -json plan.tfplan' after the checksum matches, because these side
 #      files are not covered by the checksum)
-#     metadata.txt    schema, environment, git SHA, image tag, dirty flag, account, Region,
-#                     Terraform version, lock-file sha256
+#     metadata.txt    schema, environment, git SHA, image tag, dirty flag, expected account, the
+#                     account the credentials resolve to (sts get-caller-identity, read-only),
+#                     Region, plan file, Terraform version, lock-file sha256, plan sha256
+#     approval.txt    the PLAN-APPROVED line the human copies into docs/agent-runs/phase-NN/
+#                     human-gate.md after review (deploy.sh --human-gate requires it at HEAD).
+#                     It must be a line of its own: bare, or after '- ' or '* ', optionally in
+#                     one pair of backticks, nothing else on the line (scripts/README.md)
 # WHAT IT NEVER DOES
 #   apply, destroy, import outside a reviewed import block, state surgery, prompt, or print a
 #   secret (Terraform holds none: secrets are ARNs). It refuses static AWS keys in the environment.
@@ -68,7 +76,7 @@ sc_uint --timeout-minutes "$timeout_minutes" 5 120
 tf_secs=$((timeout_minutes * 60))
 
 dc_step PRECHECK
-dc_require_tools terraform git jq sha256sum timeout tee
+dc_require_tools terraform git jq sha256sum timeout tee aws
 env_dir="$(dc_env_dir "$env_name")"
 [ -n "$backend_config" ] || sc_die "--backend-config <file> is required (copy $env_dir/backend.hcl.example outside the repository)"
 [ -f "$backend_config" ] || sc_die "backend config file not found: $backend_config"
@@ -98,6 +106,17 @@ exec > >(tee -a "$evidence/run.log") 2>&1
 sc_note "environment=$env_name account=$account profile=$AWS_PROFILE git=$SC_GIT_SHA dirty=$SC_GIT_DIRTY image_tag=$image_tag"
 sc_note "evidence=$evidence"
 dc_ok PRECHECK
+
+dc_step IDENTITY
+# Read-only. The provider's allowed_account_ids also refuses another account; this records which
+# account the plan was made against before Terraform runs.
+plan_region="$(sed -n 's/^aws_region *= *"\([a-z0-9-]*\)".*/\1/p' "$env_dir/$env_name.tfvars" | head -n 1)"
+[[ "$plan_region" =~ ^[a-z]{2}(-[a-z]+)+-[0-9]$ ]] || sc_die "$env_name.tfvars has no aws_region"
+caller_account="$(timeout --kill-after=10s 60 aws --profile "$AWS_PROFILE" --region "$plan_region" --output json \
+  --cli-connect-timeout 15 --cli-read-timeout 30 sts get-caller-identity | jq -r '.Account | strings')" ||
+  sc_die "sts get-caller-identity failed for profile $AWS_PROFILE"
+[ "$caller_account" = "$account" ] || sc_die "credentials resolve to account $caller_account, not SCHOLARCHAIN_EXPECTED_ACCOUNT_ID $account"
+dc_ok "IDENTITY account=$caller_account region=$plan_region"
 
 dc_step INIT
 dc_tf "$env_dir" "$tf_secs" init -input=false -no-color -reconfigure -lockfile=readonly \
@@ -134,25 +153,35 @@ dc_ok "CHECKSUM plan_sha256=$plan_sha"
 
 dc_step SUMMARY
 dc_plan_summary "$evidence/plan.json" > "$evidence/summary.txt"
+grep -E '^[a-z_]+=[0-9]+$' "$evidence/summary.txt" |
+  jq -R -s 'split("\n") | map(select(length > 0) | split("=") | {(.[0]): (.[1] | tonumber)}) | add' > "$evidence/summary.json"
 region="$(jq -r '.configuration.provider_config.aws.expressions.region.constant_value // .variables.aws_region.value // "unknown"' "$evidence/plan.json")"
+[ "$region" = "$plan_region" ] || sc_warn "plan Region $region differs from $env_name.tfvars aws_region $plan_region"
 {
-  printf 'schema=%s\nenvironment=%s\ngit_sha=%s\ndirty=%s\nimage_tag=%s\naccount=%s\nregion=%s\n' \
-    "$DC_PLAN_SCHEMA" "$env_name" "$SC_GIT_SHA" "$SC_GIT_DIRTY" "$image_tag" "$account" "$region"
-  printf 'terraform_version=%s\nlock_sha256=%s\nplan_sha256=%s\nhas_changes=%s\n' \
-    "$(terraform version -json | jq -r .terraform_version)" "$(sc_sha256 "$lock")" "$plan_sha" "$has_changes"
+  printf 'schema=%s\nenvironment=%s\ngit_sha=%s\ndirty=%s\nimage_tag=%s\naccount=%s\ncaller_account=%s\nregion=%s\n' \
+    "$DC_PLAN_SCHEMA" "$env_name" "$SC_GIT_SHA" "$SC_GIT_DIRTY" "$image_tag" "$account" "$caller_account" "$region"
+  printf 'plan_file=%s\nterraform_version=%s\nlock_sha256=%s\nplan_sha256=%s\nhas_changes=%s\n' \
+    "$evidence/plan.tfplan" "$(terraform version -json | jq -r .terraform_version)" "$(sc_sha256 "$lock")" "$plan_sha" "$has_changes"
 } > "$evidence/metadata.txt"
+printf 'PLAN-APPROVED environment=%s plan_sha256=%s git_sha=%s approver=<role-handle> approved_on=<YYYY-MM-DD>\n' \
+  "$env_name" "$plan_sha" "$SC_GIT_SHA" > "$evidence/approval.txt"
 cat "$evidence/summary.txt"
 grep -E '^Plan: |^No changes\.' "$evidence/plan.txt" || true
+sc_note "after review, the human records this line (role handle, date) in docs/agent-runs/phase-NN/human-gate.md and commits it:"
+sc_note "  $(cat "$evidence/approval.txt")"
+sc_note "as a line of its own (bare, '- ' or '* ' first, optionally in one pair of backticks; nothing else on the line, or it is not a record)"
+[ "$SC_GIT_DIRTY" = 0 ] || sc_warn "this plan was made from a dirty tree (--allow-dirty): review only, deploy.sh refuses it"
 stateful="$(dc_summary_value "$evidence/summary.txt" stateful_replace_or_delete)"
 if [ "${stateful:-0}" != 0 ]; then
   sc_warn "the plan replaces or deletes $stateful stateful resources (STATEFUL lines above); deploy.sh refuses it unless the human approves that exact count"
 fi
 dc_ok SUMMARY
 
-printf 'DONE status=PLANNED environment=%s add=%s change=%s destroy=%s replace=%s import=%s stateful=%s security=%s highCost=%s plan_sha256=%s git_sha=%s dirty=%s evidence=%s\n' \
-  "$env_name" \
+printf 'DONE status=PLANNED environment=%s account=%s region=%s add=%s change=%s destroy=%s replace=%s import=%s stateful=%s statefulActions=%s iam=%s security=%s highCost=%s plan_sha256=%s git_sha=%s dirty=%s applied=no evidence=%s\n' \
+  "$env_name" "$caller_account" "$region" \
   "$(dc_summary_value "$evidence/summary.txt" add)" "$(dc_summary_value "$evidence/summary.txt" change)" \
   "$(dc_summary_value "$evidence/summary.txt" destroy)" "$(dc_summary_value "$evidence/summary.txt" replace)" \
   "$(dc_summary_value "$evidence/summary.txt" import)" "$stateful" \
+  "$(dc_summary_value "$evidence/summary.txt" stateful_changes)" "$(dc_summary_value "$evidence/summary.txt" iam_changes)" \
   "$(dc_summary_value "$evidence/summary.txt" security_changes)" "$(dc_summary_value "$evidence/summary.txt" high_cost_creates)" \
   "$plan_sha" "$SC_GIT_SHA" "$SC_GIT_DIRTY" "$evidence"

@@ -1,6 +1,7 @@
 # Course environment (ephemeral). Owner: infra-engineer.
-# Cost posture: single NAT, no interface endpoints, Neptune 1..2.5 NCU, transient EMR through Step
-# Functions (no long-running cluster), api service off until the HTTP entry point exists, budget on.
+# Cost posture: no NAT and no Neptune by default (bounded windows only), no interface endpoints,
+# transient EMR through Step Functions (no long-running cluster), api service off by default for
+# cost (it is usable since Phase 13; see course.tfvars), budget on.
 # Cleanup mode is an explicit, reviewed tfvars change (settings.cleanup_mode = true) followed by a
 # human-approved plan; see infra/terraform/README.md "Cleanup mode".
 
@@ -61,7 +62,9 @@ module "stack" {
 
   image_tag                  = var.image_tag
   workloads                  = local.s.workloads
-  config_file_path           = lookup(local.s, "config_file_path", null)
+  config_file_path           = lookup(local.s, "config_file_path", "/opt/docker/conf/scholarchain.conf")
+  graph_window               = local.s.graph_window
+  serving                    = lookup(local.s, "serving", {})
   api_service_enabled        = local.s.api_service_enabled
   api_container_port         = local.s.api_container_port
   api_autoscaling            = local.s.api_autoscaling

@@ -164,3 +164,23 @@ variable "max_loader_tasks" {
     error_message = "max_loader_tasks must be 0..10."
   }
 }
+
+variable "loader_command_prefix" {
+  description = "The loader task's fixed command prefix [\"-main\", \"<LoaderMain class>\"] (the task definition's command); Step Functions appends the target, --manifest, and --run-id."
+  type        = list(string)
+
+  validation {
+    condition     = length(var.loader_command_prefix) == 2 && alltrue([for a in var.loader_command_prefix : can(regex("^[A-Za-z0-9._-]+$", a))])
+    error_message = "loader_command_prefix must be two tokens of [A-Za-z0-9._-] (they are quoted into a States.Array intrinsic)."
+  }
+}
+
+variable "ingestion_command_prefix" {
+  description = "The ingestion task's fixed command prefix [\"-main\", \"<EmbeddingIngestionMain class>\"]; Step Functions appends ingest --execute --run-dir <dir>, or smoke --execute."
+  type        = list(string)
+
+  validation {
+    condition     = length(var.ingestion_command_prefix) == 2 && alltrue([for a in var.ingestion_command_prefix : can(regex("^[A-Za-z0-9._-]+$", a))])
+    error_message = "ingestion_command_prefix must be two tokens of [A-Za-z0-9._-] (they are quoted into a States.Array intrinsic)."
+  }
+}

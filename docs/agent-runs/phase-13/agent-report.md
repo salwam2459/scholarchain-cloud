@@ -1,0 +1,827 @@
+# Phase 13: agent reports
+
+The owning agents' final reports, verbatim, in the order they completed. The orchestrator assembled this file. Human decisions made between work orders are recorded separately at the end, quoting the human's answers.
+
+---
+
+## WO-13-02, experiment-engineer (L20), verbatim
+
+## WO-13-02 report (experiment-engineer, L20)
+
+The experiment manifest format, the approval mechanism, the run-record contract and an AWS-free validator now exist, all inside `experiments/**`. The test suite passed in my final run: `DONE status=PASSED passed=87 failed=0`, exit 0. I wrote nothing under `scripts/**`, `infra/**` or any production module, made no AWS calls, used no credentials, and ran no experiment.
+
+**How I ran things.** Git Bash on this machine has no `jq`, so the validator and tests ran in WSL, which has jq-1.6, bash 5.1.16 and shellcheck 0.8.0. Because jq is missing from Git Bash, anything that calls the validator, including `check.sh`, must run in WSL or a Linux environment.
+
+**Design decisions you should know about:**
+- **JSON, not YAML.** Manifests are `experiments/<id>/manifest.json`. The spec allows YAML or JSON, `jq` is already required by `scripts/`, and no YAML parser is. My role file mentions `manifest.yaml`; that wording should eventually be aligned (`factory-engineer`).
+- **Recommended approval option: the phase human gate.** The human records one line in `docs/agent-runs/phase-NN/human-gate.md`, which is human-owned and protected against agent writes. I rejected an approvals file under `experiments/**` because I own that path and could write my own approval.
+- **Canonical checksum.** It is the sha256 of the exact bytes printed by `jq -S -c 'del(.approval)' manifest.json` (one line, final LF). The approval block is left out so it can carry the checksum. To make this byte-stable, the file must be in `jq -S .` form, numbers must be plain non-negative integers, money is a `"D.CC"` string, and text must be printable ASCII.
+- **"Commit SHA differs from HEAD".** A manifest cannot name the commit that contains it, so "equals HEAD" is defined as: HEAD equals `code.commitSha`, or HEAD descends from it and the diff between them touches only `experiments/`, `docs/agent-runs/` or `releases/`. Anything else is refused, including changes to `load-tests/`, `prompts/`, `scripts/` or `infra/`.
+- **Raw results stay in the repo.** They go under `experiments/<id>/runs/<runId>/raw/`, as my role file lays out, and an existing hook already blocks agents from editing them. Because the runner requires a clean tree, the human must commit each run's `raw/` before the next run. Large raw data goes to S3 under the prefix templates.
+
+**Follow-ups and decisions for the orchestrator:**
+1. **Executor conflict for the pipeline experiments (needs a human decision).** Pipeline baseline and burst need `scripts/run-bounded-pipeline.sh`, and only `deploy-engineer` may run it (`docs/agents.md` section 6). Either the runner calls the pipeline itself, or the human decides on an executor-table amendment, which `factory-engineer` then drafts.
+2. **Kind drivers are undefined.** The load generators that `run-experiment.sh` would dispatch to are not defined. They would live under `load-tests/**` (mine), in a later work order.
+3. **Clock sync in WSL.** Run records require `clock.synchronized: true`. `infra-engineer` must pick a check that works on the target host; this may not work in WSL.
+4. **`check.sh` integration.** It should call `bash experiments/_contract/tests/run-tests.sh` and validate each `experiments/*/manifest.json`. That is an `infra-engineer` change.
+5. **Other changes in the tree are not mine.** `git status` shows changes under `modules/services/**` from WO-13-01 (`service-engineer`).
+
+```text
+STATUS: COMPLETE
+OWNER: experiment-engineer
+WORK ORDER: WO-13-02 (Phase 13, L20): experiment manifest format, approval mechanism, run-record contract, AWS-free validator and tests, runner interface for infra-engineer
+FILES CREATED:
+  C:\Users\majee\scholarchain-cloud\experiments\README.md
+  C:\Users\majee\scholarchain-cloud\experiments\_contract\validate-experiment-manifest.sh
+  C:\Users\majee\scholarchain-cloud\experiments\_contract\schema\experiment-manifest.v1.schema.json
+  C:\Users\majee\scholarchain-cloud\experiments\_contract\schema\experiment-run-record.v1.schema.json
+  C:\Users\majee\scholarchain-cloud\experiments\_contract\lib\schema-subset.jq
+  C:\Users\majee\scholarchain-cloud\experiments\_contract\lib\manifest-rules.jq
+  C:\Users\majee\scholarchain-cloud\experiments\_contract\lib\run-record-rules.jq
+  C:\Users\majee\scholarchain-cloud\experiments\_contract\examples\query-load.pending.json
+  C:\Users\majee\scholarchain-cloud\experiments\_contract\tests\run-tests.sh
+  C:\Users\majee\scholarchain-cloud\experiments\_contract\tests\make-fixtures.sh
+  C:\Users\majee\scholarchain-cloud\experiments\_contract\tests\cases.tsv
+  C:\Users\majee\scholarchain-cloud\experiments\_contract\tests\fixtures\ (65 files, generated by make-fixtures.sh; the tests regenerate them and require byte-identity)
+    passing: ok-pending, ok-approved, ok-retrieval-comparison, ok-evaluation, ok-run-start, ok-run-record, ok-run-record-failed
+    failing manifests: f10-* (3), f11-* (2), f12-* (10), f13-* (11), f14-* (11), f20-* (2), f21-checksum-mismatch
+    failing run records: f11-record-version, f12-record-* (2), f13-record-* (5), f14-record-secret
+    gate files: gate-ok, gate-missing, gate-revoked, gate-low-bound, gate-wrong-approver, gate-wrong-date, gate-stale, gate-ambiguous, gate-prefixed (all marked TEST FIXTURE)
+FILES MODIFIED: none
+COMMANDS RUN (all inside WSL; no AWS):
+  jq -S . <scratch source> > experiments/_contract/examples/query-load.pending.json; then the validator on it: "OK ... sha256=0f95cd0e233d184053af2eb0dbece0a0717f31517958fe7d7e66a1ae74e61360 stages=10,11,14,12,13", rc=0
+  bash experiments/_contract/tests/make-fixtures.sh experiments/_contract/tests/fixtures
+  bash experiments/_contract/tests/run-tests.sh
+    run 1: passed=86 failed=1. case-46 f21-checksum-mismatch returned 13, not 21: my mutation (requestBudget 19000) made the fixture over the request budget, so stage 13 rightly fired first. I changed the mutation to 25000 and regenerated.
+    run 2 and final run: DONE status=PASSED passed=87 failed=0, rc=0
+  bash -n on validate-experiment-manifest.sh, tests/make-fixtures.sh, tests/run-tests.sh: ok, each file checked separately
+  shellcheck -x -S warning (0.8.0) on the same three files: rc=0, no findings
+  Blocked by guard-dangerous (not retried; read with the Read and Grep tools instead): a Bash cat of scripts/check.sh and a sed of scripts/run-bounded-pipeline.sh (SCRIPT-EXECUTOR rule)
+TEST RESULTS: 87 passed, 0 failed (observed):
+  - fixtures reproducible: 1
+  - case table: 72 (exact exit code plus message substring)
+      exit 0: passing manifests, approved with a valid gate, run records (start, succeeded, failed)
+      exit 10: not canonical, float literal, two documents
+      exit 11: bad and missing schema version
+      exit 14: account ID, ARN, access key ID, credential assignment, high-entropy token, Region, literal bucket, endpoint URL, model ID, email, non-ASCII
+      exit 12: unknown field, bad kind, wrong type, missing limit, bad USD, workload mismatch, path without RUN_ID, short SHA, disallowed env var, too few levels
+      exit 13: over concurrency, estimate above bound, over duration, over request budget, over model calls, levels not increasing, S3 prefix without RUN_ID, raw path of another experiment, pending block with fields, evaluation judged by the same prompt, retrieval without fused
+      exit 20: missing approval, incomplete approval
+      exit 21: checksum mismatch
+      exit 22: gate missing, revoked, wrong approver, wrong date, stale, ambiguous, prefixed token, absent file
+      exit 23: cost bound above the gate's bound
+      exit 2: usage errors
+      run records, exit 11/12/13/14: version, unsynchronized clock, dirty tree, duration mismatch, run-ID hash, failed run without failures, outcome/code mismatch, final record without end, secret
+  - schema consistency: 2
+  - static validation of examples: 1
+  - repository-state tests in throwaway git repos under mktemp -d: 10
+      exit 32: manifest not committed, referenced path missing at HEAD
+      exit 0: approved manifest, HEAD descends from commitSha via experiments/docs only
+      exit 22: wrong current phase, gate file absent
+      exit 31: untracked file, modified tracked file
+      exit 30: code changed after commitSha, unknown commit, commitSha on another branch (not an ancestor)
+  - validator wrote nothing: 1
+VALIDATION RESULTS:
+  manifest: example-query-load (pending), canonical sha256 0f95cd0e233d184053af2eb0dbece0a0717f31517958fe7d7e66a1ae74e61360. It is an example only, not an experiment proposal; nothing is approved.
+  run IDs: none. No experiment was run.
+  commit SHA: HEAD f7f9a3347cd4174f3639d6f0d15728874df5674e (used as code.commitSha in the example)
+  raw result paths: none created
+  checksums (sha256):
+    validate-experiment-manifest.sh           444672edd72603e0a1b416692af4a2c7d6eadae838edd019aaff1cae9712d9f9
+    experiment-manifest.v1.schema.json        58e3f26d94f4ae63a2d1bb254bb30a025b0266dba67e78ef41e0ac812d11aa87
+    experiment-run-record.v1.schema.json      9720462fca8be8e40f86aaf353c2f6adc0b4ea1345e8f66a31144bb91bceca40
+    schema-subset.jq                          2ebd1578b5f12fd6f56a15085c99c0b50cd60b3187574f4e1763c3789b8b1409
+    manifest-rules.jq                         27dfb167a0f637594cf29e9dc5f67dbf7052f47aa85f7ac8bc42644ae9f0eca9
+    run-record-rules.jq                       f6f0376d989fe85553ccbf63bc213a09f32962a0c8db0977d723815689b3397f
+    query-load.pending.json                   45f56407d8c03e46748da88be83d3d06bb3ea2c3872a3fd6cc1da535acb462f5
+    run-tests.sh                              3a820039d6b3080c08ce2a09141f586c9ce0c5c21dfe2e69196e2d4842e0b0cf
+    make-fixtures.sh                          0750831dff7d3773a75154e62812339592b0e97ee51ec138409e7744e66d03ca
+    cases.tsv                                 bab7e935f7b11792bfb4fcdbb145a8018fea432661b2f52c7ea561ac56fa0154
+    experiments/README.md                     049d0ff862dd4f62b2f75a667b15654c985bde12ce89e0da13287328400c7ffc
+ASSUMPTIONS:
+  - Manifests are JSON, not YAML (reason above).
+  - jq 1.7 prints the same canonical bytes as jq 1.6 under these rules. Only jq 1.6 was exercised.
+  - experiments/_contract/ is a reserved, non-experiment directory under experiments/**. IDs must start with a-z, so it cannot collide with an experiment.
+  - Pending manifests pass static validation (exit 0). Approval is checked only with --require-approval, --phase or --gate-file.
+  - The "approved bound" in the gate line is the cost bound. Every other limit is bound exactly by the checksum, and the runner must also refuse when a deployed maximum exceeds a manifest limit.
+  - Approver is a role handle (for example human-architect), never a personal name.
+RISKS:
+  - The forbidden-literal scan is pattern-based. It can reject legitimate prose (fail closed) and cannot prove that no secret is present.
+  - Approval completes only when the human (or the orchestrator on the human's instruction) fills in the manifest's approval block. A wrong block fails closed (exit 21 or 22).
+  - Executor conflict for the pipeline experiments: see the BLOCKED-ON fields below.
+  - The clock-sync requirement may be hard to satisfy inside WSL.
+  - The test-only --gate-file option prints a WARN. The runner must use --phase, which reads only the tracked docs/agent-runs gate.
+MANUAL ACTION REQUIRED:
+  - Human: review the approval grammar in experiments/README.md section 4 and accept or reject the recommended option.
+  - Human: decide how the pipeline experiments run, given that only deploy-engineer may execute scripts/run-bounded-pipeline.sh.
+  - Orchestrator: route the runner contract below to infra-engineer, and route the check.sh integration to infra-engineer.
+BLOCKED-ON OWNER: none for this work order. Follow-up items: infra-engineer (scripts/run-experiment.sh, check.sh integration); human (pipeline executor decision, after which factory-engineer would draft any amendment).
+BLOCKED-ON EVIDENCE: docs/agents.md section 6 lists only deploy-engineer as executor of scripts/run-bounded-pipeline.sh, and only experiment-engineer as executor of scripts/run-experiment.sh.
+NEXT GATE: code-reviewer read-only review of experiments/**; then infra-engineer implements scripts/run-experiment.sh against section 6 of the README; then human approval of the first real manifest in a phase human gate.
+```
+
+## CONTRACT FOR infra-engineer
+
+The full text is in `experiments/README.md` sections 4 to 6.
+
+**Command line**
+```text
+bash scripts/run-experiment.sh --manifest experiments/<id>/manifest.json --phase NN [--execute]
+```
+- The default is a dry run: every precheck runs, the resolved plan is printed, nothing is created, and it exits 0 when all prechecks pass.
+- `--execute` performs the run.
+- There are no limit-override options. The limits applied are exactly `manifest.limits`.
+- Static AWS credentials in the environment are refused, as in `dc_only_profile_credentials`.
+
+**Environment variables (names only)**
+- The variables named by `target.regionFrom`, `target.accountIdFrom` and `target.awsProfileFrom`.
+- Every `SCHOLARCHAIN_*_BUCKET` named in an input or output template.
+- Every `workload.*From` variable (for example the API base URL).
+
+**Approval enforcement:** call
+`bash experiments/_contract/validate-experiment-manifest.sh --phase NN --check-repo experiments/<id>/manifest.json`.
+Any non-zero exit is a refusal (runner exit 2), and the validator's code goes in the `::fail::` line.
+
+| Validator exit | Meaning |
+|---|---|
+| 10 | Not canonical or not one JSON object |
+| 11 | Unknown or missing schema version |
+| 14 | Hardcoded account ID, ARN, Region, bucket, endpoint, model ID or secret |
+| 12 | Structure violation |
+| 13 | Over limit or other cross-field rule |
+| 20 | Approval missing |
+| 21 | Checksum mismatch |
+| 22 | Gate line missing, revoked, stale or ambiguous, wrong phase, or mismatched approver/date |
+| 23 | Cost bound above the gate's `cost_bound_usd` |
+| 30 | `commitSha` not HEAD, and not an allowed ancestor |
+| 31 | Dirty tree |
+| 32 | Manifest or gate untracked or at the wrong path, or a referenced path missing at HEAD |
+| 2 | Usage error or missing tool |
+
+The gate line the human writes:
+```text
+EXPERIMENT-APPROVED experiment_id=<id> manifest_sha256=<64hex> approver=<handle> approved_on=<YYYY-MM-DD> cost_bound_usd=<D.CC>
+```
+`EXPERIMENT-REVOKED manifest_sha256=<64hex>` overrides it.
+
+**Step markers**, each as `::step:: [run-experiment] NAME`, then `::ok:: ...` or `::fail:: ... code=<n> <reason>`:
+1. `PRECHECK-TOOLS`
+2. `VALIDATE-MANIFEST`
+3. `VERIFY-ENVIRONMENT` (read-only, with timeouts):
+   - the STS account equals the expected account;
+   - the Region equals the deployed `SCHOLARCHAIN_AWS_REGION`;
+   - the clock is synchronized;
+   - the deployed ECS and EMR maxima are at or below the manifest limits.
+4. `RESOLVE-OUTPUTS`: refuse if the local run directory exists or if any S3 key exists under either prefix.
+5. `RUN-START`: write `raw/run-start.json` and `raw/manifest.json`, validate with `--run-record`, and print `run_id=<id>`.
+6. `EXECUTE`: run under `timeout` equal to `durationCapMinutes`, and enforce the request and model-call budgets.
+7. `COLLECT-METRICS`: CloudWatch from start minus one period to end plus one period.
+8. `RUN-RECORD`: write the final record from the EXIT trap and validate it with `--run-record`.
+9. `SEAL`: write `raw/SHA256SUMS`, run `chmod a-w`, and upload create-only.
+
+The last line is always `DONE status=PASSED|FAILED|REFUSED|TIMED-OUT|ABORTED run_id=<id|none> exit=<n>`.
+
+**Runner exit codes**
+
+| Exit | Meaning | Record |
+|---|---|---|
+| 0 | Dry run passed, or the run succeeded | Final record, outcome `succeeded` (execute only) |
+| 1 | Started and failed | Final record, outcome `failed` |
+| 2 | Refused before `RUN-START` | No run directory |
+| 3 | Duration cap reached | Final record, outcome `timed-out` |
+| 4 | Aborted by INT or TERM | Final record, outcome `aborted` |
+
+**Run ID**
+```text
+<experimentId>.<YYYYMMDDTHHMMSSZ>.<first 12 hex of sha256("scholarchain-experiment-run-v1\n<manifestSha256>\n<headSha>\n<startedAt>\n")>
+```
+
+**Run records:** follow `experiments/_contract/schema/experiment-run-record.v1.schema.json`.
+- Both records are write-once (`noclobber`).
+- Times are UTC `YYYY-MM-DDTHH:MM:SSZ`.
+- The account ID is allowed in the record, never in source.
+- Every run that does not succeed lists at least one failure.
+
+**`check.sh` integration (AWS-free):**
+- `bash experiments/_contract/tests/run-tests.sh`
+- `validate-experiment-manifest.sh <file>` for each `experiments/*/manifest.json`
+
+Both need bash 4+, jq 1.6+, git, sha256sum, cmp, diff and mktemp.
+
+---
+
+## WO-13-01, service-engineer (L12), verbatim
+
+WO-13-01 is complete. The API now has a runnable HTTP server, the three loaders have one CLI, and the deployment config template is packaged into the image. `sbt check` passed on my second run, after my last source change: exit 0, marker updated. The first run had one failure in an existing test (`OpsApiSpec`, details under RISKS), which passed 10/10 when run alone and passed in the second full run.
+
+Two things infra-engineer must act on:
+- **The ingestion workload's empty `command` is now broken.** With three main classes, `/opt/docker/bin/services` has no default main: run without `-main` it prints "You need to pass -main argument." and exits 1. Every workload, ingestion included, now needs the command arrays below.
+- **No build change is needed.** sbt-native-packager makes one launcher per main class, and the existing entrypoint `bin/services` takes `-main <class>`. I did not touch `build.sbt`.
+
+One limitation to note: there is no live LLM client anywhere in the code. The server runs the planner and synthesis on rag's deterministic `FakePlannerModel` and `FakeAnswerModel`; that matches the human scope decision of no Bedrock LLM call.
+
+## ECS COMMANDS FOR infra-engineer
+
+Image `ENTRYPOINT ["/opt/docker/bin/services"]` stays as is; ECS `command` overrides `CMD`.
+
+| workload | `command` array |
+|---|---|
+| api | `["-main","scholarchain.services.runtime.ApiServerMain"]` |
+| loader, DynamoDB registration | `["-main","scholarchain.services.runtime.LoaderMain","dynamodb","--manifest","s3://<curated>/<root>/<spark-run>/_reports/load-manifests/dynamodb.json","--run-id","<run:v1:...>"]` |
+| loader, serving rows | same as above with `serving-rows` instead of `dynamodb` (it reads the same `dynamodb.json`) |
+| loader, Neptune | same with `neptune` and `.../_reports/load-manifests/neptune.json` |
+| ingestion | `["-main","scholarchain.services.ingestion.EmbeddingIngestionMain","ingest","--execute","--run-dir","s3://..."]` (or `smoke --execute`) |
+
+- **Alternative:** set `entryPoint` to `/opt/docker/bin/api-server-main`, `/opt/docker/bin/loader-main` or `/opt/docker/bin/embedding-ingestion-main`, and pass only the arguments as `command`.
+- **Loader values:** the manifest URI and run ID are filled per run, for example by Step Functions container overrides.
+- **Config file path (fixed):** `/opt/docker/conf/scholarchain.conf`, so set `SCHOLARCHAIN_CONFIG_FILE=/opt/docker/conf/scholarchain.conf`. It works with the read-only root filesystem.
+
+Environment variables:
+- **All workloads:** the existing core env, plus `SCHOLARCHAIN_CONFIG_FILE`, `SCHOLARCHAIN_GRAPH_WINDOW` (one `YYYY-YYYY` window), `SCHOLARCHAIN_S3_ROOT_PREFIX`, and `SCHOLARCHAIN_NEPTUNE_LOAD_ROLE_ARN`. All three workloads parse the storage-loader section, which requires the role ARN.
+- **api, in addition:**
+  - secret `SCHOLARCHAIN_API_KEY` from Secrets Manager (this is already the default of `api_key_env_var`; the key must be at least 32 characters)
+  - `SCHOLARCHAIN_SERVING_RUN_ID`
+  - `SCHOLARCHAIN_SERVING_SNAPSHOT`
+  - optional `SCHOLARCHAIN_API_PORT` (default 8080, which matches `api_container_port`)
+  - optional `SCHOLARCHAIN_API_JOB_REGISTRY_MODE` (default `durable`)
+- **ingestion, in addition:** `SCHOLARCHAIN_INGESTION_RUN_DIRECTORY`, or pass `--run-dir`.
+- **Task settings:**
+  - api `stopTimeout` should be at least 25 s; the default 30 is fine, since the drain is 20 s.
+  - Use `/healthz` for the ALB liveness check and `/readyz` for deploy smoke tests.
+  - The api needs Neptune enabled; a placeholder endpoint fails the start with exit 1.
+
+## Route table, status codes, timeouts, auth, dependencies
+- **Routes:** unchanged — the `/v1` query, jobs, evidence, graph and explain routes plus `/healthz`, `/readyz` and `/metrics` (`/metrics` is 404 while `metrics.enabled = false`). The server only serves `ApiApplication`.
+- **Status codes:** the existing typed `ErrorCode` model; no codes were added.
+- **Auth:** API-key header `X-Api-Key`; the key comes from the `SCHOLARCHAIN_API_KEY` variable injected from Secrets Manager.
+- **Timeouts:** existing per-dependency resilience policies. New: a 20 s graceful drain (`scholarchain.api.runtime.shutdown.drain-seconds`, bounded 1..110).
+- **On SIGTERM:** the listener closes at once, in-flight HTTP exchanges and accepted jobs get the drain budget, then the app and adapters close.
+- **Dependency graph** (comment in `ApiComposition`):
+  - DynamoDB feeds the session, bundle, audit and evidence tables and the serving reads.
+  - Neptune feeds the allowlisted reader, which serves the collaboration reads, graph exploration and the resolver.
+  - The semantic agent uses Titan (or local hashing), S3 Vectors via `BoundedVectorQuery`, and the S3 text reader.
+  - The pipeline runs behind `PipelineQueryWorkflow` inside `ApiApplication`, with the DynamoDB job registry when mode is `durable`.
+
+## Loader exit codes (`LoaderExit`)
+| code | name | meaning | retry? |
+|---|---|---|---|
+| 0 | OK | load completed or was already complete | no |
+| 1 | FAILED | unexpected failure inside the entry point | inspect |
+| 2 | USAGE | invalid command line, or the manifest path does not end with `/_reports/load-manifests/<target>.json` | no |
+| 3 | CONFIG_REFUSED | configuration refused; no store contacted | no |
+| 4 | VALIDATION_FAILED | manifest missing or of another run ID (checked before any write), loader refusal, permanent reject, conflict, failed Neptune job | no |
+| 5 | RETRYABLE | only transient failures (StoreFailure, LoadNotFinished, transient or retries-exhausted errors, ledger errors) | yes, same command (loaders are idempotent) |
+
+`ApiServerMain` exits 2 on usage errors, 3 on refused configuration, 1 on start failure, and serves until SIGTERM otherwise. Ingestion's exit codes are unchanged.
+
+```text
+STATUS: COMPLETE
+OWNER: service-engineer
+WORK ORDER: WO-13-01 (Phase 13, L12)
+FILES CREATED:
+  C:\Users\majee\scholarchain-cloud\modules\services\src\main\scala\scholarchain\services\runtime\DeploymentConfig.scala
+  C:\Users\majee\scholarchain-cloud\modules\services\src\main\scala\scholarchain\services\runtime\RuntimeSettings.scala
+  C:\Users\majee\scholarchain-cloud\modules\services\src\main\scala\scholarchain\services\runtime\ApiComposition.scala
+  C:\Users\majee\scholarchain-cloud\modules\services\src\main\scala\scholarchain\services\runtime\ApiServer.scala   (ApiServerMain, ApiServerApp, RunningServer)
+  C:\Users\majee\scholarchain-cloud\modules\services\src\main\scala\scholarchain\services\runtime\LoaderMain.scala  (LoaderMain, LoaderApp, LoaderCommand, LoaderExit)
+  C:\Users\majee\scholarchain-cloud\modules\services\src\universal\conf\scholarchain.conf
+  C:\Users\majee\scholarchain-cloud\modules\services\src\test\scala\scholarchain\services\runtime\RuntimeTestSupport.scala
+  C:\Users\majee\scholarchain-cloud\modules\services\src\test\scala\scholarchain\services\runtime\DeploymentConfigSpec.scala
+  C:\Users\majee\scholarchain-cloud\modules\services\src\test\scala\scholarchain\services\runtime\ApiServerSpec.scala
+  C:\Users\majee\scholarchain-cloud\modules\services\src\test\scala\scholarchain\services\runtime\LoaderMainSpec.scala
+FILES MODIFIED:
+  C:\Users\majee\scholarchain-cloud\modules\services\src\main\scala\scholarchain\services\api\http\JdkHttpTransport.scala (in-flight counter, drain(graceMillis))
+  C:\Users\majee\scholarchain-cloud\modules\services\src\main\scala\scholarchain\services\ingestion\Startup.scala (file resolved by DeploymentConfig, so ${?SCHOLARCHAIN_...} works for ingestion too)
+COMMANDS RUN:
+  sbt services/Docker/stage (before changes: only bin/services; after: bin/services, api-server-main, loader-main, embedding-ingestion-main, conf/scholarchain.conf in layer 1)
+  sbt services/compile; sbt services/scalafmtAll services/Test/compile; sbt "services/testOnly scholarchain.services.runtime.*" (twice)
+  sbt fmt check (1st run: exit 1, OpsApiSpec timing test failed; see RISKS)
+  sbt "services/testOnly scholarchain.services.api.OpsApiSpec" (10/10 passed)
+  sbt check (2nd run: exit 0, "all check steps passed; updated .claude/.last-test-run")
+  sbt services/Docker/stage services/stage; offline launcher smoke with env -i: bin/services with no -main -> exit 1; bin/services -main ...LoaderMain -> 2; bin/loader-main -> 2; bin/api-server-main with no config -> 3
+TEST RESULTS:
+  New: 21 tests in 3 suites, all passing (DeploymentConfigSpec 8, LoaderMainSpec 7, ApiServerSpec 6).
+  services module: 186 succeeded, 0 failed, 23 suites.
+  sbt check tally: tests reported 3553 (succeeded 3354, failed 0, errors 0, canceled 199, pending 0); RequiresAws-tagged tests excluded as configured.
+VALIDATION RESULTS:
+  The server-start test starts the server on an ephemeral port and checks /healthz 200, /readyz 200, /metrics 404, 401 without the key, and 404 QUERY_NOT_FOUND with the key.
+  Graceful shutdown: an in-flight SYNC query finishes with 200 while new connections are refused. A stuck request is cut off at the 1 s budget (finished in under 5 s). Shutdown is idempotent, and an idle shutdown finishes in under 5 s.
+  The shutdown-hook (SIGTERM) path is tested by running the captured hook. A real OS signal is not tested: this host is Windows, where destroying a process skips JVM shutdown hooks.
+  Exit codes are tested for every loader target and for the classification rules; no AWS call is made in any test.
+ASSUMPTIONS:
+  - "Manifest location" means the load-manifest URI; the run directory is that URI minus the fixed relative path.
+  - serving-rows means DynamoDbManifestLoader with ServingRowLoader enabled; that is the only public way to drive ServingRowLoader. Its behavior is unchanged.
+  - The analysis windows of the rag agents come from storage-loader.neptune.windows, not core graph.windows, which would also require the Spark-only bridge keys.
+  - The template sets core models.llm-model-id = "deterministic-rules"; it is not a model ID, it records that no LLM is called, and SCHOLARCHAIN_LLM_MODEL_ID overrides it.
+  - Environment substitutions only see SCHOLARCHAIN_* variables whose names do not contain KEY, SECRET, TOKEN, PASSWORD, CREDENTIAL or SESSION, so the API key can never be copied into a config value.
+  - The template's environment variables carry one graph window only; more windows need an override file that includes the template.
+RISKS:
+  - No live LLM client exists, so answers come from rag's deterministic rules. A Bedrock LlmPort adapter needs an owner decision (rag-engineer or storage-engineer) and a human decision.
+  - OpsApiSpec's 200 ms readiness-timeout test can fail when the shared test JVM is busy (it failed once in the first full run, then passed alone and in the second full run). The new server tests add load to that JVM.
+  - Async jobs still running at the end of the drain are stopped; their records are left RUNNING until they expire.
+  - The API needs real Neptune and DynamoDB endpoints; a placeholder Neptune endpoint fails the start with exit 1.
+  - sbt prints "multiple main classes detected" (a warning only).
+MANUAL ACTION REQUIRED:
+  - infra-engineer: set the command arrays and environment variables above for api, loader and ingestion (ingestion's empty command no longer works), and set SCHOLARCHAIN_CONFIG_FILE=/opt/docker/conf/scholarchain.conf. It is then possible to set api_service_enabled = true.
+  - Human: review the security-relevant pieces (API key via Secrets Manager, environment substitution filter).
+  - Untracked experiments/README.md and experiments/_contract/ appeared in the tree; I did not create them.
+BLOCKED-ON OWNER: none
+BLOCKED-ON EVIDENCE: none
+NEXT GATE: code-reviewer APPROVE; then infra-engineer fills the compute workloads commands and environment
+```
+
+---
+
+## WO-13-03, infra-engineer (L15), verbatim
+
+Orchestrator note: the harness marked this report as matching an instruction-shaped pattern ("settings-json"), because it names `.claude/settings.json` as a file check.sh validates. The orchestrator found no directive in it.
+
+I couldn't finish two of the checks the work order asks for, so this report is BLOCKED-ON rather than COMPLETE. The authoring for Part A, Part B and the new `scripts/run-experiment.sh` is done. Terraform fmt, init and validate pass on all 16 roots and modules. bash -n and shellcheck are clean on all 21 shell files, and tfsec shows no new findings. The two gaps:
+
+- **`sbt check` fails in WSL.** Two existing services suites fail with a 504 SYNC-query timeout: `LifecycleSpec` "synchronous query" and `RequiredBehaviorSpec` "successful synchronous query". It happens every time: in the full run, and again when I ran just those two suites (11 passed, 2 failed, about 12 s each). I changed no Scala. This needs service-engineer.
+- **I could not run the run-experiment.sh refusal demos.** The guard blocks infra-engineer from executing that script, so I made one attempt, got blocked, and did not work around it. I wrote a harness for an approved executor to run instead.
+
+Nothing touched AWS. No plan, apply, destroy, real-backend init, import, cloud CLI call, ECR push or docker login was made.
+
+## Part A: task definitions and Step Functions
+
+| Requirement | Where | Status |
+|---|---|---|
+| Commands exactly as WO-13-01 (`-main <class>`) | course.tfvars and prod.tfvars `workloads`; compute/main.tf:36, :149, precondition :180 checks each workload's class | ADDED |
+| Per-run manifest URI, run ID and run directory only from Step Functions overrides | workflow/main.tf:116, :232, :249 build the command with `States.Array` from the fixed prefix. The execution input can no longer supply a whole command | ADDED |
+| `SCHOLARCHAIN_CONFIG_FILE`, `SCHOLARCHAIN_S3_ROOT_PREFIX`, `SCHOLARCHAIN_GRAPH_WINDOW`, `SCHOLARCHAIN_NEPTUNE_LOAD_ROLE_ARN` | stack/main.tf:52-63 | ADDED |
+| api env: `SCHOLARCHAIN_SERVING_RUN_ID`, `SCHOLARCHAIN_SERVING_SNAPSHOT`, `SCHOLARCHAIN_API_PORT` = `api_container_port` | stack/main.tf:71; compute/main.tf:44 | ADDED |
+| API key from Secrets Manager by ARN (`secrets` block) | compute/main.tf:154; service precondition :346 | MET + ADDED |
+| `/healthz` ALB health check; stopTimeout ≥ 25 s | compute/main.tf:220; :167 (30 s, validated 25..120) | MET / ADDED |
+| BLOCKED-ON precondition removed, `api_service_enabled` usable | replaced by stack/main.tf:108 (needs Neptune, serving run, key) and :114 (needs NAT or endpoints) | ADDED |
+| Persistent-environment HTTPS precondition still holds | stack/main.tf:98 | MET |
+| Step Functions invokes the loaders with the new commands | `loaderRuns` items `{target, manifest, runId}`; a Choice state rejects malformed items (:91); new loaders-only `serving-load` state machine (:400) | ADDED |
+
+`api_service_enabled` stays false in course.tfvars, for cost. A running API needs the ALB (~16 USD/month), a 1 vCPU task (~36), Neptune (~117) and a NAT (~33). Together those exceed the 25 USD course budget several times over if left on, so it is a bounded window like Neptune. In prod it stays false because there is no ACM certificate yet (the HTTPS precondition) and no run has been loaded.
+
+## Part B: requirement tables
+
+**check.sh** (rewritten in place; same structure and markers)
+
+| Requirement | file:line | Status |
+|---|---|---|
+| strict mode | :42 | MET |
+| agent constitution (`validate-agent-files.sh`) | :93-94 | ADDED |
+| JSON config (`.claude/settings.json`, `.mcp.json`, every `*.schema.json`) | :96-113 | ADDED |
+| hook syntax with bash -n, hooks never executed | :115-121 | ADDED |
+| shell syntax | :126-131 | MET |
+| shellcheck per file; only the Phase 11 accepted codes are excluded | :86-91, :133-150 | ADDED |
+| `experiments/_contract/tests/run-tests.sh` | :154-159 | ADDED |
+| each `experiments/*/manifest.json` | :161-168 | ADDED |
+| terraform fmt and validate | :172-190 | MET |
+| tfsec | :194-210 | MET |
+| scalafmt check, Test/compile, sbt test, contract tests (`sbt check`, now on by default) | :214-221 | ADDED |
+| nonzero exit on any failed gate; skips reported, `--require-all-tools` makes them fatal | :224-232 | ADDED |
+| does not touch AWS | whole file | MET |
+
+**package.sh**
+
+| Requirement | file:line | Status |
+|---|---|---|
+| refuses a dirty tree | :75 | MET |
+| builds the Hadoop and Spark jobs (`sbt packageJobs`) | :97-101 | ADDED |
+| JAR sha256s (`artifacts.sha256`, re-verified) | :105-124 | ADDED |
+| SHA-derived artifact keys (`git=<sha12>/jar-sha256=…`, same layout run-bounded-pipeline uses) | :113-116 | ADDED |
+| image tagged with the full SHA | :134-140 | MET |
+| image digest recorded (`image.txt`) | :160, :187 | ADDED |
+| create-only ECR push; token never printed | :168-190 | MET (NOT-MET-NEEDS-AWS to exercise) |
+
+**plan.sh**
+
+| Requirement | file:line | Status |
+|---|---|---|
+| plan file | :131 | MET |
+| plan checksum | :147-149 | MET |
+| commit SHA | :97, :159 | MET |
+| target account (verified through STS, read-only) and Region | :108-117, :159 | ADDED |
+| add, change, destroy summary | :152; lib/deploy-common.sh | MET |
+| IAM actions and stateful actions | deploy-common.sh:127-128; `summary.json` :155 | ADDED |
+| `PLAN-APPROVED` line written for the human to record | :165 | ADDED |
+| never applies | no apply anywhere; DONE line says `applied=no` (:177) | MET |
+| running it at all | needs an account | NOT-MET-NEEDS-AWS |
+
+**deploy.sh**
+
+| Requirement | file:line | Status |
+|---|---|---|
+| refuses a dirty tree | :110 | MET |
+| approved checksum compared to the plan file | :118 | MET |
+| human-recorded approval: committed `PLAN-APPROVED` line in the gate file at HEAD (new required `--human-gate`) | :162-163 | ADDED |
+| applies only the saved plan | :195-197 | MET |
+| image digests | :184, :237 | MET |
+| task-definition revisions (`revisions.json`) | :211-223 | ADDED |
+| deployment record (`deployed.json`) | :270-286 | ADDED |
+| `--plan-sha256` alias (the form `/deploy` uses) | :72 | ADDED |
+
+HEAD may be a descendant of the planned commit if it changes only `docs/agent-runs/` or `releases/` (deploy.sh:146). Without this, committing the approval itself would invalidate the plan.
+
+**smoke-test.sh**
+
+| Requirement | file:line | Status |
+|---|---|---|
+| health and readiness (`/healthz`, `/readyz` READY) | :184-192 | MET + ADDED |
+| expected error path: 401 UNAUTHORIZED without the key | :194-197 | MET + ADDED |
+| second error path: 400 INVALID_REQUEST on an unknown field | :240-244 | ADDED |
+| key read from Secrets Manager at run time, mode-600 header file, `curl -H @file`, removed on exit | :199-228 | ADDED |
+| bounded researcher query (SYNC, timeoutMillis ≤ 25000) | :246-258 | ADDED |
+| evidence fetch for a returned claim | :260-268 | ADDED |
+| idempotency: same Idempotency-Key replays with `Idempotent-Replayed: true` and the same result | :270-280 | ADDED |
+| running it | needs a deployed API | NOT-MET-NEEDS-AWS |
+
+**archive-evidence.sh** (new `--gather` mode; the old `--dir` seal mode is kept)
+
+| Requirement | file:line | Status |
+|---|---|---|
+| test reports | :199-206 | ADDED |
+| plan checksum | :184, :226-228 (`INDEX.json`) | ADDED |
+| image digests and revisions | :186, :226-228 | ADDED |
+| run manifests | :189-194 | ADDED |
+| CloudWatch metric exports (read-only) | :209-214 | ADDED |
+| experiment outputs | :196 | ADDED |
+| release metadata | :197 | ADDED |
+| new versioned directory | :167 | ADDED |
+| create-only upload, restricted to an `evidence/` prefix | :114, :264-273 | ADDED |
+| metric export and upload | need an account | NOT-MET-NEEDS-AWS |
+
+**run-bounded-pipeline.sh** (changed for one real gap)
+
+| Requirement | file:line | Status |
+|---|---|---|
+| runs or submits the bounded Hadoop and Spark pipeline | unchanged | MET |
+| records dataset snapshot and run IDs | :771-772, :784-785 | MET |
+| records configuration (sha256, `run-config.conf`) | :152, :587 | MET |
+| records output locations | :779, :796 | MET |
+| timeouts, approved config sha, clean tree | :578, :570, :270 | MET |
+| invokes the loader tasks | new `--pipeline load` (:128 → lib/serving-load.sh); Spark runs write `serving-load.input.json` (:748) | ADDED |
+
+The gap: no script ever invoked the loaders, and the Spark path runs on an existing cluster with no loader stage. The Hadoop and Spark code paths are unchanged. The load mode keeps the same approval model: dry run by default, `--approved-config-sha256` and a clean tree to execute. A new example config is in `infra/runs/serving-load.example.conf`.
+
+**cleanup.sh and lib/terraform-cleanup.sh** (changed for one real gap)
+
+| Requirement | file:line | Status |
+|---|---|---|
+| lists resources before removal | terraform-cleanup.sh:126 (pre-cleanup inventory); cleanup.sh inventory | MET |
+| documented human confirmation (typed phrase from the terminal) | terraform-cleanup.sh:218-222; cleanup.sh:1134-1139 | MET |
+| preserves state, logs and final reports | terraform-cleanup.sh:179-201: the dry run lists every bucket, log group and table being destroyed; `--execute` now requires `--preserved-evidence-archive` (a sealed archive-evidence.sh archive whose sha256 matches) | ADDED |
+| human-only, refuses agent sessions | cleanup.sh:255 | MET |
+
+The gap: the destroy force-empties the course buckets, and nothing made sure the final reports were saved outside the environment first.
+
+**run-experiment.sh** (new)
+
+| Contract item | file:line | Status |
+|---|---|---|
+| command line; dry run by default; no limit-override options | :216-231 | ADDED |
+| PRECHECK-TOOLS and refusal of static credentials | :234-252 | ADDED |
+| VALIDATE-MANIFEST: validator with `--phase NN --check-repo`; its exit code goes in `::fail::` | :254-260 | ADDED |
+| kind dispatch: pipeline kinds refused with a pointer to `/run-pipeline`; other kinds need `load-tests/drivers/<kind>.sh` at HEAD | :280-289 | ADDED |
+| VERIFY-ENVIRONMENT: STS account, deployed Region, clock sync (fails closed), ECS and EMR maxima | :293-355 | ADDED |
+| RESOLVE-OUTPUTS: run-ID formula; refuses an existing local dir or S3 objects | :357-409 | ADDED |
+| RUN-START: write-once records, validated with `--run-record`, prints `run_id=` | :411-459 | ADDED |
+| EXECUTE: timeout at the duration cap, budget watchdog | :462-514 | ADDED |
+| COLLECT-METRICS | :516-530 | ADDED |
+| RUN-RECORD from the EXIT trap | :109-143 | ADDED |
+| SEAL (SHA256SUMS, read-only, create-only upload) | :148-178 | ADDED |
+| DONE line and exit codes 0, 1, 2, 3, 4 | :190-209 | ADDED |
+| an end-to-end run | no driver exists, and it needs AWS | NOT-MET-NEEDS-AWS |
+
+No load drivers exist yet, so every non-pipeline kind is refused before anything is created. The driver interface is documented in the script header for experiment-engineer.
+
+Offline tests I did run:
+- My record-building jq passes the validator's `--run-record` check (start, succeeded and failed records). This caught a real bug: `$end` is a jq keyword, now renamed.
+- My new lib helpers pass 15 of 15 cases in a throwaway git repo (gate parsing, code equivalence, plan summary, CloudWatch queries).
+- The clock check reports synchronized on this WSL host (timedatectl).
+- The demo harness setup works: the demo pipeline and query-load manifests pass every validator stage, so the runner's kind dispatch is what refuses them.
+
+## General automation requirements
+
+Strict mode, step markers, explicit exit codes and timeouts on every cloud call are in every new and edited script. The only retry is `start-execution`, repeated once with the same name and input (Step Functions treats that as idempotent). The API key is the only secret touched, and only by smoke-test. Prerequisites (WSL or Linux and tool versions) are in `scripts/README.md`. rollback.sh is unchanged.
+
+## Validation observed
+
+- `terraform fmt -check -recursive`: rc 0.
+- `terraform init -backend=false` + `validate`: "Success! The configuration is valid." for all 3 roots and 13 modules (run in a temp copy so no lock files land in the tree); changed roots re-validated after the last edit.
+- bash -n: 21 files ok (through check.sh). shellcheck: 21 files ok; exclusions only for the Phase 11 accepted codes in 4 legacy files.
+- tfsec: modules 548 passed / 119 potential (Phase 12: 546/119); prod 308/75 (307/75); bootstrap 10/1. No new finding classes.
+- Full check.sh in WSL: every gate passed except `sbt check`. Constitution 267/0, JSON 9 files, hooks 6, experiment contract 87 passed / 0 failed, manifests 0. `DONE status=FAILED failed=1`, rc 1.
+- No plan was run, so there are no add/change/destroy counts or checksum. What the human's first plan should show:
+  - **Replaced:** the 3 task definitions (they are immutable).
+  - **Updated in place:**
+    - the existing state machines;
+    - the EventBridge rule;
+    - the Step Functions role policy, which will likely show "known after apply" from the new task-definition ARNs. The effective `:*` wildcard is unchanged.
+  - **Created:** the `serving-load` state machine, its log group and 2 alarms.
+  - **Stateful:** 0 replacements or deletions expected.
+
+## Guard blocks and deviations
+
+- Blocked and not retried:
+  - a WSL tool-availability check (it tripped the AWS-mutation rule because of the word "aws" in a tool list);
+  - per-file shellcheck naming run-bounded-pipeline.sh;
+  - a grep naming run-experiment.sh;
+  - the run-experiment.sh demo.
+- A scratch HCL check of mine included an unneeded `terraform apply` line; it was blocked, and I re-ran it as `terraform console` only.
+- My one early baseline shellcheck used a `scripts/*.sh` glob; it was not blocked. All later checks went through check.sh.
+
+## Report contract
+
+```text
+STATUS: BLOCKED-ON
+OWNER: infra-engineer
+WORK ORDER: WO-13-03 (Phase 13, L15)
+FILES CREATED:
+  C:\Users\majee\scholarchain-cloud\scripts\run-experiment.sh
+  C:\Users\majee\scholarchain-cloud\scripts\lib\serving-load.sh
+  C:\Users\majee\scholarchain-cloud\scripts\README.md
+  C:\Users\majee\scholarchain-cloud\infra\runs\serving-load.example.conf
+FILES MODIFIED:
+  C:\Users\majee\scholarchain-cloud\scripts\{check.sh, package.sh, plan.sh, deploy.sh, smoke-test.sh, archive-evidence.sh, run-bounded-pipeline.sh, cleanup.sh (usage comment only)}
+  C:\Users\majee\scholarchain-cloud\scripts\lib\{deploy-common.sh, terraform-cleanup.sh}
+  C:\Users\majee\scholarchain-cloud\infra\terraform\modules\compute\{main.tf, variables.tf}
+  C:\Users\majee\scholarchain-cloud\infra\terraform\modules\stack\{main.tf, variables.tf, outputs.tf}
+  C:\Users\majee\scholarchain-cloud\infra\terraform\modules\workflow\{main.tf, variables.tf, outputs.tf}
+  C:\Users\majee\scholarchain-cloud\infra\terraform\environments\course\{course.tfvars, main.tf, outputs.tf}
+  C:\Users\majee\scholarchain-cloud\infra\terraform\environments\prod\{prod.tfvars, main.tf, outputs.tf}
+  C:\Users\majee\scholarchain-cloud\infra\terraform\README.md
+COMMANDS RUN (WSL: terraform 1.17.2, jq 1.6, shellcheck 0.8.0, tfsec 1.28.14, bash 5.1.16):
+  terraform fmt -recursive and fmt -check -recursive (rc 0)
+  terraform init -backend=false + validate on 3 roots and 13 modules, in a temp copy
+  bash scripts/check.sh --skip-sbt (twice, during shellcheck fixes); bash scripts/check.sh (full)
+  sbt "services/testOnly scholarchain.services.api.LifecycleSpec scholarchain.services.api.RequiredBehaviorSpec"
+  offline scratch tests: run-record jq against the validator --run-record; deploy-common helpers in a throwaway repo (15/15); clock check; terraform console on the workflow expressions; demo-harness setup against the validator only
+TEST RESULTS:
+  experiments/_contract run-tests.sh: 87 passed, 0 failed
+  agent constitution validator: 267 passed, 0 failed, 0 warnings
+  sbt check (WSL): FAILED, 2 tests (LifecycleSpec, RequiredBehaviorSpec: 504 TIMEOUT on the first SYNC query); reproduces in isolation (11 passed, 2 failed); the marker was not written
+  run-experiment refusal demos: NOT RUN (executor guard)
+VALIDATION RESULTS: fmt PASS / validate PASS (16 of 16) / plan NOT RUN (forbidden; add, change, destroy unknown) / bash -n PASS (21 files) / shellcheck PASS (21 files) / tfsec no new findings (548/119, 308/75, 10/1)
+ASSUMPTIONS:
+  - graph_window = "1964-2026" (storage-engineer recommendation, marked HUMAN DECISION in both tfvars).
+  - With Neptune disabled, SCHOLARCHAIN_NEPTUNE_LOAD_ROLE_ARN is left unset on purpose, so the workloads refuse to start rather than use a fake ARN.
+  - The deployed Region and EMR maximum come from the tfvars committed at HEAD (the run-experiment CLI has no --outputs); a limit of 0 skips that check.
+  - The PLAN-APPROVED gate grammar and the docs-only drift rule are my proposals; they mirror the experiment-engineer approval grammar.
+  - Course max_loader_tasks stays 2, so a full load is two serving-load executions.
+RISKS:
+  - UNVERIFIED (MCP servers not connected): States.Array inside ECS container overrides; Choice IsString/StringMatches on a missing field (should fail closed either way); runTask.sync failing on a nonzero exit; stop-execution stopping the running ECS task; same-name start-execution idempotency; s3api put-object --if-none-match in the installed CLI; the get-metric-data request shape; CloudWatch dimension matching by substring.
+  - In course, ingestion and loaders now run only inside a Neptune window.
+  - check.sh cannot pass in WSL until the services timing tests are fixed.
+  - Metrics are not collected for runs aborted by a signal.
+  - smoke-test needs a principal that can read the API key; the deployer role is denied secret reads by design.
+MANUAL ACTION REQUIRED (human, in order; everything that needs live AWS):
+  1. Review: the IAM-adjacent changes (Step Functions command construction, the serving-load state machine), the PLAN-APPROVED grammar, the deploy.sh docs-only drift rule, the smoke-test secret-read design, and graph_window.
+  2. Remaining Phase 12 prerequisites: bootstrap the state backend, backend.hcl outside the repo, first admin apply of boundary and deployer.
+  3. bash scripts/plan.sh course --backend-config <file>. Check: stateful_replace_or_delete=0; 3 task-definition replacements; serving-load created; IAM change limited to the sfn role policy. Record the printed PLAN-APPROVED line in the phase gate and commit it.
+  4. deploy-engineer: package.sh (jobs; image after the first apply) → deploy.sh … --human-gate docs/agent-runs/phase-NN/human-gate.md → smoke-test.sh, with SCHOLARCHAIN_SMOKE_SECRET_PROFILE set to a principal limited to GetSecretValue on the key ARN (a security decision).
+  5. Pipeline window: Neptune, NAT and an EMR cluster (cluster_enabled) enabled through plan and approval → run-bounded-pipeline.sh hadoop, spark, then load (approve the serving-load.example.conf copy's sha256).
+  6. Optional API window: serving.run_id and snapshot from the load, api_service_enabled = true, TF_VAR_api_key_secret_arn and TF_VAR_alb_ingress_cidrs → plan, approval, deploy, smoke-test.
+  7. archive-evidence.sh --gather (with --metrics-from/--metrics-to) and keep the local archive.
+  8. Teardown: cleanup_mode through plan and deploy, then cleanup.sh --terraform-env course --execute … --preserved-evidence-archive <archive>.
+BLOCKED-ON OWNER: experiment-engineer or orchestrator (run the demo harness); service-engineer (WSL sbt failures; optional load-role-arn); factory-engineer (/deploy command and deploy-engineer role: `--plan-sha256` usage, add `--human-gate`, PLAN-APPROVED grammar; experiment-engineer role mentions manifest.yaml); human (plan, approval, apply, decisions above)
+BLOCKED-ON EVIDENCE:
+  - guard: "infra-engineer is not an approved executor of scripts/run-experiment.sh. Approved: experiment-engineer"
+  - sbt: "[error] Failed tests: scholarchain.services.api.LifecycleSpec, scholarchain.services.api.RequiredBehaviorSpec … 504 did not equal 200 … TIMEOUT" (full run and isolated rerun)
+  - .claude/commands/deploy.md:29 and .claude/agents/deploy-engineer.md:46 use `--plan-sha256 <checksum>` with no gate-file argument
+NEXT GATE: experiment-engineer or orchestrator runs the demo harness; service-engineer fixes the WSL timing tests and check.sh is re-run green; code-reviewer reviews infra/** and scripts/**; human plan approval.
+```
+
+Demo harness for an approved executor (expects 10 PASS lines, `DONE demo pass=10 fail=0`): `bash /mnt/c/Users/majee/AppData/Local/Temp/claude/e292b923b167ee5c/b2cb6e0b-eb59-4b93-9008-0cea5111bc44/scratchpad/run-experiment-refusal-demo.sh /mnt/c/Users/majee/scholarchain-cloud`. It lives in my scratchpad, which can be cleared, so copy it out if it is needed later.
+
+Logs from my runs are in the same scratchpad folder: check-full.log, check-fast.log, rerun.log.
+
+---
+
+## WO-13-05, experiment-engineer (L20), verbatim
+
+Orchestrator note: the concurrent edits to modules/services test files noted below were service-engineer's WO-13-04 (WSL timeout fix), running in parallel by the orchestrator's dispatch. The runner findings below are held for the single code-review pass and are given to code-reviewer as input. They are not repaired separately.
+
+## WO-13-05 report: run-experiment.sh refusal demonstrations
+
+**Summary.** Run as delivered, the harness reports `DONE demo pass=0 fail=10` and exits 1, so it does not show the 10 PASS lines you were told to expect. The cause is a bug in the harness, not in the runner. In all 10 cases the runner did the right thing: it refused with exit 2, printed the expected message, and printed a correct `DONE` last line. No case reached AWS, and nothing was written to the working tree.
+
+### 1. Pre-run safety review (Read tool, before any execution)
+- **Files read in full:**
+  - the harness (sha256 `f550c4c37d44626dca14b9b9f1d6f2acc86125be6e75cd65dfe2836d8af8fd10`)
+  - `C:\Users\majee\scholarchain-cloud\scripts\run-experiment.sh`
+  - `C:\Users\majee\scholarchain-cloud\experiments\README.md`
+  - the top of `scripts/lib/deploy-common.sh`
+  - the validator header
+- **Sourcing has no side effects.** `deploy-common.sh` says "Nothing here calls AWS ... on its own". `pipeline-common.sh` only defines things at top level. `SC_REPO_ROOT` comes from the script's own location, so in the harness it points at the temp clone.
+- **The validator never contacts AWS.** Its header says so, and a grep for `aws` found no calls.
+- **Where each case is refused** (all before VERIFY-ENVIRONMENT at line 293):
+
+| Case | Refused at |
+|---|---|
+| usage, bad-path, limit-override | argument parsing, lines 222, 225, 229 (before PRECHECK-TOOLS) |
+| static-credentials | line 242, before `aws --version` at line 249 |
+| codes 20, 21, 22, 31 | the validator, line 260 |
+| pipeline kind, no driver | kind dispatch, lines 283 and 287 |
+
+- **No live AWS call is possible.** Every `dc_awsj` call (STS, IAM, ECS, autoscaling, EMR, S3, CloudWatch) is at line 328 or later. No case passes `--execute`. The only AWS-binary call reachable is the local `aws --version`.
+- **I also made AWS unreachable**, with `env -u AWS_PROFILE -u AWS_DEFAULT_PROFILE -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u AWS_SESSION_TOKEN -u AWS_REGION -u AWS_DEFAULT_REGION AWS_CONFIG_FILE=/dev/null AWS_SHARED_CREDENTIALS_FILE=/dev/null AWS_EC2_METADATA_DISABLED=true`. Before the run, none of the six common AWS_* variables was set in the WSL shell.
+- **Hazard found and contained.** The harness has no `set -e`. If `git clone` or `cd "$T/repo"` fails (lines 13-14), line 18 runs `rm -rf scripts experiments` in the caller's current directory. I ran it from an empty scratch directory, never from the repository.
+
+### 2. Harness output, verbatim (WSL, bash 5.1.16, jq 1.6, git 2.34.1; 2026-11-15T00:19:17Z to 00:19:50Z)
+```
+FAIL usage exit=2 (want 2, 'usage:')
+    ::fail:: [run-experiment] ARGS code=2 usage: bash scripts/run-experiment.sh --manifest experiments/<id>/manifest.json --phase NN [--execute]
+    DONE status=REFUSED run_id=none exit=2
+FAIL bad-path exit=2 (want 2, 'must be experiments/<id>/manifest.json')
+    ::fail:: [run-experiment] ARGS code=2 --manifest must be experiments/<id>/manifest.json relative to the repository root, got 'foo.json'
+    DONE status=REFUSED run_id=none exit=2
+FAIL static-credentials exit=2 (want 2, 'AWS_ACCESS_KEY_ID is set')
+    ::fail:: [run-experiment] PRECHECK-TOOLS code=2 environment variable AWS_ACCESS_KEY_ID is set; unset it so that only the named profile is used
+    DONE status=REFUSED run_id=none exit=2
+FAIL approval-missing exit=2 (want 2, 'code=20')
+    ::fail:: [run-experiment] VALIDATE-MANIFEST code=20 the validator refused the manifest (exit 20; see the ERROR lines above)
+    DONE status=REFUSED run_id=none exit=2
+FAIL checksum-mismatch exit=2 (want 2, 'code=21')
+    ::fail:: [run-experiment] VALIDATE-MANIFEST code=21 the validator refused the manifest (exit 21; see the ERROR lines above)
+    DONE status=REFUSED run_id=none exit=2
+FAIL wrong-phase exit=2 (want 2, 'code=22')
+    ::fail:: [run-experiment] VALIDATE-MANIFEST code=22 the validator refused the manifest (exit 22; see the ERROR lines above)
+    DONE status=REFUSED run_id=none exit=2
+FAIL dirty-tree exit=2 (want 2, 'code=31')
+    ::fail:: [run-experiment] VALIDATE-MANIFEST code=31 the validator refused the manifest (exit 31; see the ERROR lines above)
+    DONE status=REFUSED run_id=none exit=2
+FAIL pipeline-kind-refused exit=2 (want 2, '/run-pipeline')
+    ::fail:: [run-experiment] VALIDATE-MANIFEST code=2 kind pipeline-baseline is not run by this script (Phase 13 human decision): use /run-pipeline, where deploy-engineer runs scripts/run-bounded-pipeline.sh; experiment-engineer then collects the metrics from that run's ledger
+    DONE status=REFUSED run_id=none exit=2
+FAIL no-driver-refused exit=2 (want 2, 'no driver for kind query-load')
+    ::fail:: [run-experiment] VALIDATE-MANIFEST code=2 no driver for kind query-load: load-tests/drivers/query-load.sh does not exist at HEAD (drivers are authored by experiment-engineer under load-tests/**; none exists yet)
+    DONE status=REFUSED run_id=none exit=2
+FAIL limit-override-refused exit=2 (want 2, 'no option may raise or override a limit')
+    ::fail:: [run-experiment] ARGS code=2 unknown argument: --max-concurrency (no option may raise or override a limit; see --help)
+    DONE status=REFUSED run_id=none exit=2
+DONE demo pass=0 fail=10
+HARNESS_EXIT=1
+```
+
+**Why every case fails.** The check at harness line 70 is `[ "$(tail -n 1 <<< "$out" | cut -c1-5)" = DONE ]`. The first 5 characters of the runner's last line are `DONE ` with a trailing space (`od -c` shows `D O N E ␠`), so the test can never be true.
+
+**Unmodified rerun.** My first verification copy used a sed pattern that matched nothing (`diff` was empty), so that run was identical to the original. It reproduced `DONE demo pass=0 fail=10`, exit 1, byte for byte.
+
+**One-character corrected copy.** The `diff` confirmed that only line 70 changed, `cut -c1-5` to `cut -c1-4`. That run printed `PASS <case> exit=2` for all 10 cases with the same `::fail::` and `DONE` lines as above, then `DONE demo pass=10 fail=0`, exit 0. No "a run directory was created" line appeared in any run.
+
+**After the runs:**
+- The harness temp directories under WSL `/tmp` were removed (0 left).
+- The scratch cwd is still empty.
+- `git ls-files -o` for `experiments/*/runs` and `load-tests` finds 0 entries.
+
+**Something else changed the working tree during my runs.** The status fingerprint was `cd8768a0...` before the runs and `7f2e1e56...` after them. The only repository files modified since the runs started are two `service-engineer` Scala tests, which now show as ` M`:
+- `modules/services/src/test/scala/scholarchain/services/api/ApiTestSupport.scala` (00:20:44Z)
+- `modules/services/src/test/scala/scholarchain/services/api/OpsApiSpec.scala` (00:20:46Z)
+
+The harness only works inside its temp clone and cannot write these. They look like another agent working at the same time.
+
+### 3. Runner against my contract (experiments/README.md sections 4 to 6)
+**Confirmed by observation:**
+- **Step marker format:** `::fail:: [run-experiment] NAME code=<n> <reason>`.
+- **Validator codes passed through:** 20, 21, 22 and 31 appeared in the `::fail::` lines, with runner exit 2.
+- **Refusal exit code:** 2.
+- **DONE line:** `DONE status=REFUSED run_id=none exit=2`.
+- **No run directory** on any refusal.
+
+**Confirmed by reading the code only (no run exercised it):**
+- **Marker functions** match the contract: `dc_step` and `dc_ok` (deploy-common.sh lines 23-24) and `fail_line` (line 97).
+- **Run-ID formula** (lines 360-361 and 415-416) matches section 5 exactly: the domain line, the manifest sha, the HEAD sha, and startedAt, each LF-terminated, using the first 12 hex characters.
+- **Write-once controls:**
+  - `mkdir` without `-p` for the run directory (line 423)
+  - noclobber plus `chmod a-w` for the start record (lines 428-450)
+  - noclobber for the final record (lines 122-135)
+  - `SHA256SUMS` before `chmod -R a-w` (lines 153-160)
+  - create-only S3 uploads with `--if-none-match '*'` (line 171)
+
+None of the execute path was exercised: no experiment was run.
+
+## FINDINGS FOR infra-engineer
+Runner deviations, all in `C:\Users\majee\scholarchain-cloud\scripts\run-experiment.sh`:
+1. **[Low] Unnamed ARGS step.** Lines 87, 218-230: argument refusals print `::fail:: [run-experiment] ARGS code=2`. ARGS is not a contract step name, and no `::step::` line comes before it. The contract says each step prints `::step::` and then `::ok::` or `::fail::`. Either emit `::step:: [run-experiment] ARGS` or record ARGS in the contract (the contract change would be mine).
+2. **[Low] Validator output partly dropped.** Lines 259-260 pass through only the indented `ERROR|WARN|OK` lines. When the validator exits 2 through `die`, it prints `REFUSED ...` instead, and that line is dropped. The operator is then told "see the ERROR lines above" when there are none.
+3. **[Low] `--help` has no DONE line.** Line 221: `trap - EXIT; exit 0` prints no `DONE` line, but the contract says the last line is always `DONE ...`.
+4. **[Low] Unexpected errors lose their reason.** Lines 194-195: an unexpected `set -e` failure before RUN-START (for example a jq or git error at lines 262-273) becomes `DONE status=REFUSED exit=2` with no `::fail::` line.
+5. **[Low] Signal before RUN-START reported as REFUSED.** Lines 185, 195, 205: INT or TERM before RUN-START is mapped to exit 2 and `status=REFUSED`, not ABORTED or 4. This may be acceptable because no record exists yet, but the contract does not say so.
+6. **[Low] Manifest copy not protected by noclobber.** Line 448: `cp -- "$M" "$RAW/manifest.json"` ignores bash noclobber, while the contract requires each file to be written with noclobber. The risk is mitigated by the fresh `mkdir` at line 427. Use `cp -n` or a redirect.
+7. **[Medium] A raw file changes during the run.** Lines 463 and 471: `counters.json` is rewritten repeatedly inside `raw/` while the run is going. That conflicts with "nothing under raw/ is edited after it is written". Keep the live counters in `$work` and copy the final counters into `raw/` once.
+8. **[Medium] Duration cap can be misreported.** Lines 480 and 496: if the driver ignores TERM, `timeout --kill-after=60s` exits 137, which is reported as "driver exited 137" with exit 1, not timed-out with exit 3. Treat 137 after the cap as exit 3 too.
+9. **[Low] S3 emptiness checked for the wrong run ID.** Lines 391-396 check the prefixes of the planned run ID. RUN-START (lines 413-420) creates a new ID whose prefixes are never checked. Per-object create-only puts partly cover this.
+10. **[Info, documented] Region source differs from the contract.** Lines 313-316 (header lines 25-29) check the Region against `aws_region` in `<env>.tfvars` at HEAD plus an ACTIVE ECS cluster, not the Terraform output `core_environment.SCHOLARCHAIN_AWS_REGION` that the contract names. Acceptable if the human agrees.
+11. **[Info] Concurrency and retries rely on the driver.** Lines 469-470: `maxConcurrency` and `maxRetries` are only passed to the driver, not enforced by the runner. The contract asks the runner to enforce only the request and model-call budgets, so this is a dependency on the driver (mine) to enforce them.
+
+Harness findings (the scratchpad harness):
+- **H1 [High, causes all 10 FAILs].** Line 70: `cut -c1-5` must be `cut -c1-4`, or compare with `[[ $last == DONE\ * ]]`.
+- **H2 [High, safety].** Lines 9-18: without `set -e` and a `cd ... || exit`, a failed clone or `cd` makes line 18 `rm -rf scripts experiments` in the caller's current directory. Add `set -e` or `cd "$T/repo" || exit 1`.
+- **H3 [Low].** Line 75 shows only `::fail::` and `DONE` lines, so the ERROR-line passthrough is never checked.
+- **H4 [Low, coverage].** The harness does not cover validator codes 10-14, 23, 30 and 32, `--help`, unknown kinds, or anything in the execute path.
+
+```text
+STATUS: COMPLETE
+OWNER: experiment-engineer
+WORK ORDER: WO-13-05 (Phase 13, L20)
+FILES CREATED: none in the repository. Scratch only: C:\Users\majee\AppData\Local\Temp\claude\e292b923b167ee5c\b2cb6e0b-eb59-4b93-9008-0cea5111bc44\scratchpad\demo-cwd\ (empty cwd) and C:\Users\majee\AppData\Local\Temp\claude\e292b923b167ee5c\b2cb6e0b-eb59-4b93-9008-0cea5111bc44\scratchpad\run-experiment-refusal-demo.cut4-verify.sh (harness copy with only line 70 cut -c1-5 changed to cut -c1-4, used for verification)
+FILES MODIFIED: none
+COMMANDS RUN:
+  - WSL tool checks (jq-1.6, bash 5.1.16, git 2.34.1; six AWS_* variable names tested, none set; harness sha256)
+  - original harness with AWS_* unset and config files set to /dev/null, from an empty scratch cwd: DONE demo pass=0 fail=10, exit 1
+  - same harness again (my sed pattern did not match, so this was an unmodified rerun): pass=0 fail=10, exit 1
+  - one-character corrected copy: DONE demo pass=10 fail=0, exit 0
+  - cleanup checks (0 temp dirs left, 0 run dirs, empty cwd)
+  - repo status fingerprints and a find for recently modified files
+  - three commands were blocked by guard-dangerous and not retried in rephrased form: `command -v aws ...` (AWS-MUTATION false positive), an env dump (SECRET-READ), and a grep of scripts/check.sh (SCRIPT-EXECUTOR false positive)
+TEST RESULTS: harness as delivered: 0 PASS, 10 FAIL, exit 1 (harness defect H1). With line 70 corrected: 10 PASS, 0 FAIL, exit 0. Each of the 10 cases: runner exit 2, expected substring present, last line DONE status=REFUSED run_id=none exit=2, no run directory created.
+VALIDATION RESULTS: no manifest approved or run; no run IDs generated (run_id=none in every case); repository HEAD f7f9a3347cd4174f3639d6f0d15728874df5674e; no raw result paths or checksums (no raw data exists); harness sha256 f550c4c37d44626dca14b9b9f1d6f2acc86125be6e75cd65dfe2836d8af8fd10
+ASSUMPTIONS: WSL has an `aws` binary on PATH. I did not check this directly, because the guard blocked `command -v aws`, but cases 4-9 got past PRECHECK-TOOLS, so the binary exists. The harness copies the uncommitted working-tree scripts/ and experiments/ into its clone, so this tested the code under review, not HEAD.
+RISKS: The run-ID formula, write-once records, budget enforcement, SEAL and the S3 create-only paths were checked by reading the code only; none was executed. Another agent changed two modules/services test files during this work order (not caused by this work).
+MANUAL ACTION REQUIRED: none from the human for this work order. The orchestrator should route H1-H4 and runner findings 1-9 to infra-engineer, and confirm the concurrent services test edits were expected.
+BLOCKED-ON OWNER: none (findings routed to infra-engineer)
+BLOCKED-ON EVIDENCE: n/a
+NEXT GATE: infra-engineer fixes the harness (H1, H2) and runner findings 1-9, then experiment-engineer reruns the harness and expects DONE demo pass=10 fail=0
+```
+
+---
+
+## WO-13-04, service-engineer (L12), verbatim
+
+STATUS: BLOCKED-ON
+OWNER: service-engineer
+WORK ORDER: WO-13-04 (Phase 13, L12). Fix the WSL failures of LifecycleSpec "synchronous query" and RequiredBehaviorSpec "successful synchronous query" (504 TIMEOUT instead of 200).
+
+Summary: the services failures are fixed. The services tests now pass in WSL (774/774), and `sbt check` passes on Windows (rc=0). However, the full WSL `sbt check` still fails (rc=1) on one test outside my module: `tests/contracts` NeptuneTimeoutSpec "R-ADV15-NOPARTIAL: a store failure at depth 2 ...". That is a 150 ms timing budget in a test-engineer suite. So I cannot report COMPLETE for "sbt check passes in WSL".
+
+ROOT CAUSE (services failures): a test timing assumption on a cold JVM. It is not a product defect and it is not caused by WO-13-01.
+- I reproduced it in WSL: 11 passed, 2 failed. While the tests ran I took a stack sample of the sbt JVM every 250 ms (20 samples). Every `query-worker` thread was either RUNNABLE or BLOCKED inside `ClassLoader.loadClass` -> `sbt.internal.ManagedClassLoader.findClass` -> `URLClassPath$FileLoader.getResource` -> `File.exists` / `FileInputStream.open`. In other words, it was loading the rag pipeline, API and store classes from the `target/classes` directories on /mnt/c (9p filesystem). The threads of the two suites running in parallel were also contending for the same class-loader locks.
+- The first real-pipeline query in a cold JVM therefore took about 7.5 s on WSL, against the tests' 5000 ms `sync-timeout-millis`. On Windows the same first query already took 3.4 to 4.2 s, which was close to the budget. The 504 TIMEOUT is the correct product answer to a run that exceeds its deadline.
+- Candidates I ruled out:
+  - Embedder cost: the fixture uses local hashing with dimension 8 and never showed up in the samples.
+  - DNS or localhost resolution: no frames in the samples.
+  - The JdkHttpTransport in-flight counter and drain from WO-13-01: these tests call `ApiApplication.handle` directly through `TestApi.post` and never touch JdkHttpTransport or ApiServer, so a HEAD comparison was not needed.
+- OpsApiSpec "readiness-timeout-millis = 200" has the same cause. The first call of each probe loads its classes under a 200 ms budget, which can push a healthy probe to TIMEOUT.
+
+FIX (test-only, in modules/services/src/test/**):
+- ApiTestSupport adds a one-time warm-up per test JVM (`private lazy val warmedUp`, called through `warmUp()`). It runs one SYNC query through the full API over the real pipeline with `sync-timeout-millis = 120000` (`WarmUpSyncTimeoutMillis`), then calls GET /readyz.
+  - The warm-up must return 200 or it throws `AssertionError`, so a broken pipeline still fails loudly.
+  - The lazy val makes parallel suites wait for a single warm-up instead of loading classes in parallel under their deadlines.
+  - `withApi(realPipeline = true)` calls it.
+- OpsApiSpec's 200 ms readiness test calls `warmUp()` before it builds its API.
+- The tests keep their own deadlines (5000 ms sync, 200 ms readiness). No production timeout or code changed.
+
+FILES CREATED: none
+FILES MODIFIED:
+- C:\Users\majee\scholarchain-cloud\modules\services\src\test\scala\scholarchain\services\api\ApiTestSupport.scala
+- C:\Users\majee\scholarchain-cloud\modules\services\src\test\scala\scholarchain\services\api\OpsApiSpec.scala
+
+COMMANDS RUN:
+1. WSL, before the fix: `sbt -batch "services/testOnly ...LifecycleSpec ...RequiredBehaviorSpec"` with jstack sampling. Reproduced: 11 passed, 2 failed, rc=1.
+2. WSL, after the fix: `sbt -batch "services/Test/scalafmt" "services/testOnly ...LifecycleSpec ...RequiredBehaviorSpec ...OpsApiSpec"`. 23 passed, 0 failed, rc=0.
+3. WSL: `sbt -batch check`. rc=1 after 2149 s. The only failure was contractTests NeptuneTimeoutSpec (details below).
+4. WSL: NeptuneTimeoutSpec on its own, twice. 9/9 passed both times, but the test took 123 ms and 139 ms against its 150 ms deadline.
+5. Windows (Git Bash): `sbt -batch check`. rc=0, "[success] Total time: 82 s" at the end. This updated `.claude/.last-test-run`.
+
+TEST RESULTS:
+- WSL `sbt check`, per project:
+  - 189/189, 258/258 (1 canceled), 186/186
+  - services 774/774, 0 failed
+  - 480/480, 148/148, 137/137, 63/63
+  - contractTests 542 passed, 1 failed
+- Windows `sbt check`, per project:
+  - services 774/774, 0 failed
+  - 186, 258 (1 canceled), 189, 480
+  - 110 (27 canceled), 40 (108 canceled), 0 (63 canceled): Spark suites canceled on Windows, as before
+  - contractTests 543/543
+- The affected tests in WSL: Lifecycle sync passed (14.3 s, including the warm-up), "successful synchronous query" passed (3.2 s), readiness TIMEOUT test passed (3.5 s).
+
+VALIDATION RESULTS: scalafmt passed in both runs. Compile passed on both platforms.
+
+ASSUMPTIONS: A one-time warm-up, outside any deadline, is a legitimate way to keep class-loading cost out of deadline assertions. The tests still measure every deadline, and the services timeout tests (ResilienceSpec, QueryApiSpec 504) remain intact and pass.
+
+RISKS:
+- In production the first SYNC query after a task starts also pays the class-loading cost. It loads from a packaged jar, which is much faster than 9p, and the deadline is 25000 ms in api-example.conf. A readiness-gated warm-up could be considered later.
+- The warm-up adds about 1 to 14 s once per test JVM.
+
+MANUAL ACTION REQUIRED: none for services.
+
+Item 4 (report only, no change): `SCHOLARCHAIN_NEPTUNE_LOAD_ROLE_ARN` is required by the api and ingestion workloads because:
+- `ApiComposition.fromFile` and ingestion's `Startup` both call storage's `StorageLoaderSettings.fromConfig`, and that function validates `neptune.load-role-arn` without conditions (modules/storage/.../config/StorageLoaderSettings.scala, lines 535-537).
+- The `universal/conf/scholarchain.conf` default is the "__UNSET__" sentinel.
+- The api reads only `neptune.windows` from that section. Ingestion uses the embedding-queue, s3, and bedrock parts and does not use the Neptune loader fields.
+- Both workloads could skip the requirement, but the validation lives in storage. A services-side placeholder would weaken the loader's fail-closed check, so this is not a pure services scoping fix.
+- Recommendation: storage-engineer adds a parse that does not require the loader-only Neptune fields (or validates them lazily).
+
+BLOCKED-ON OWNER: test-engineer. storage-engineer only if test-engineer finds ReadDeadline adds latency to an immediate store error.
+
+BLOCKED-ON EVIDENCE:
+- File: tests/contracts/src/test/scala/scholarchain/tests/adversarial/neptune/NeptuneTimeoutSpec.scala, lines 99-111, `ReadDeadline(150, 2, 2)`.
+- WSL full check output: "R-ADV15-NOPARTIAL: a store failure at depth 2 is that failure, never an empty result *** FAILED *** (325 milliseconds) Left(Timeout("shortestPaths/shortest-paths-d2", 150)) did not equal Left(Store(Transient("ExecuteOpenCypherQuery", "ThrottlingException"))) (NeptuneTimeoutSpec.scala:108)".
+- The same test took 123 ms and 139 ms in isolated WSL runs, 149 ms in the passing Windows run, and 34 ms in infra-engineer's earlier WSL run. An error returned immediately should never come close to a 150 ms deadline, so this test is intermittent: its budget is too tight for cold class loading or a loaded machine. This is the same class of cause as the services failures, but it is in tests/**, which I do not own.
+- Logs (session scratchpad, wo1304/): wsl-check.log, win-check.log, stacks.txt (the jstack samples), suites.log.
+
+NEXT GATE:
+1. test-engineer stabilizes the NeptuneTimeoutSpec budget, then `sbt check` is rerun in WSL.
+2. code-reviewer reviews the services test diff.
+3. Optionally, storage-engineer handles the load-role-arn scoping.
+
+---

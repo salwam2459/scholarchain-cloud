@@ -91,12 +91,55 @@ class DownstreamTimeoutSpec extends AnyFunSuite {
     }
   }
 
+  private val SyncConfig = "scholarchain.api.query.sync-timeout-millis = 200"
+
+  /**
+   * Phase 13 (WO-13-15): runs the route sequence of R-ADV19-TO-SYNC once (POST /v1/query, GET
+   * /v1/jobs/{id}, GET /v1/jobs/{id}/result), outside any measured deadline, on its own stack. In
+   * an isolated run that case was the JVM's first query, and class loading of the parser, job
+   * runner, registry, and renderers from the WSL `/mnt/c` class directories was counted against its
+   * 1500 ms bound (1983 and 2461 ms observed in WO-13-11). Even an instant workflow missed a 200 ms
+   * SYNC deadline cold (504 after 1255 ms in WO-13-15), so the warm-up stack keeps the kit's 5000
+   * ms SYNC timeout.
+   *
+   *   1. An instant workflow: the success path (200, SUCCEEDED job, 200 result).
+   *   2. A workflow held on a gate (never asleep) past a 50 ms `constraints.timeoutMillis`: the
+   *      deadline path (504 TIMEOUT with its job ID, FAILED job, 409 result). The gate is released
+   *      at once, so the warm-up never waits for a hung workflow.
+   */
+  private lazy val syncRouteWarmedUp: Boolean =
+    withApi() { api =>
+      val ok = api.post("""{"question": "warm-up?"}""")
+      assert(ok.status == 200, s"warm-up: instant SYNC: ${ok.status}: ${ok.body}")
+      val okId = json(ok)("jobId").str
+      val okJob = api.get(s"/v1/jobs/$okId")
+      assert(json(okJob)("state").str == "SUCCEEDED", s"warm-up: job: ${okJob.body}")
+      val okResult = api.get(s"/v1/jobs/$okId/result")
+      assert(okResult.status == 200, s"warm-up: result: ${okResult.status}: ${okResult.body}")
+      val gate = api.workflow.block()
+      try {
+        val late =
+          api.post("""{"question": "warm-up late?", "constraints": {"timeoutMillis": 50}}""")
+        assertTyped(late, 504, "TIMEOUT")
+        val lateId = error(late)("jobId").str
+        val lateJob = json(api.get(s"/v1/jobs/$lateId"))
+        assert(lateJob("state").str == "FAILED", s"warm-up: job: $lateJob")
+        assertTyped(api.get(s"/v1/jobs/$lateId/result"), 409, "JOB_FAILED")
+      } finally gate.countDown()
+      true
+    }
+
   test("R-ADV19-TO-SYNC: a hung workflow makes a SYNC query 504 with its job ID; the job agrees") {
-    withApi("scholarchain.api.query.sync-timeout-millis = 200") { api =>
+    assert(syncRouteWarmedUp)
+    withApi(SyncConfig) { api =>
       api.workflow.sleepMillis = 2500
       val (r, ms) = timed(api.post("""{"question": "slow?"}"""))
+      assert(
+        ms < 1500,
+        s"a SYNC query with a 200 ms deadline over a 2500 ms workflow took $ms ms " +
+          s"(status ${r.status}, body ${r.body})"
+      )
       val e = assertTyped(r, 504, "TIMEOUT")
-      assert(ms < 1500, s"$ms ms")
       val jobId = e("jobId").str
       val job = json(api.get(s"/v1/jobs/$jobId"))
       assert(job("state").str == "FAILED" && job("error")("code").str == "TIMEOUT", job)

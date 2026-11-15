@@ -3,8 +3,6 @@ package scholarchain.tests.adversarial.api
 import org.scalatest.funsuite.AnyFunSuite
 
 import scholarchain.core.Wire
-import scholarchain.services.api.jobs.EvidenceBundleAnswers
-import scholarchain.services.api.query.PipelineQueryWorkflow
 import scholarchain.tests.adversarial.api.ApiKit.*
 import scholarchain.tests.adversarial.api.PipelineKit.*
 
@@ -68,16 +66,13 @@ class WorkflowReplaySpec extends AnyFunSuite {
 
   test("R-ADV18-API: a keyed SYNC replay over the real pipeline writes no second audit or bundle") {
     val s = new Stores()
-    val api = new Api(
-      workflowOverride = Some(new PipelineQueryWorkflow(pipeline(s))),
-      storedOverride = Some(new EvidenceBundleAnswers(s.bundles)),
-      auditsOverride = Some(s.audits)
-    )
+    // the real pipeline under ApiKit's 5000 ms SYNC deadline, after the shared one-time warm-up
+    val api = pipelineApi(s)
+    info(s"shared pipeline warm-up (once per JVM): $warmedUpMillis ms")
     try {
       val body = s"""{"question": ${ujson.write(ujson.Str(Question))}, "mode": "SYNC"}"""
       val first = api.postKeyed(body, "idem-pipe")
-      assert(first.status == 200, first.body)
-      assert(json(first)("status").str == "ANSWERED", first.body)
+      val queryId = answeredQueryId(first, "R-ADV18-API first keyed SYNC query")
       val before = snapshot(s)
       val second = api.postKeyed(body, "idem-pipe")
       assert(second.status == 200 && second.header("Idempotent-Replayed").contains("true"))
@@ -85,7 +80,7 @@ class WorkflowReplaySpec extends AnyFunSuite {
       assert(snapshot(s) == before, "a replay writes nothing durable")
       assert(s.audits.recorded.size == 1)
       // the explanation of the one query is served from the one audit
-      val explain = api.get(s"/v1/explain/${json(first)("queryId").str}")
+      val explain = api.get(s"/v1/explain/$queryId")
       assert(explain.status == 200, explain.body)
     } finally api.close()
   }

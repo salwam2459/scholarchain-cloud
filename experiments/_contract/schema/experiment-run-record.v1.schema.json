@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scholarchain-experiment-run-record-v1",
+  "title": "ScholarChain experiment run record, version 1",
+  "description": "Normative structure of experiments/<experimentId>/runs/<runId>/raw/run-start.json (recordType start) and raw/run-record.json (recordType final), written once each by scripts/run-experiment.sh. Validated with validate-experiment-manifest.sh --run-record. Cross-field rules are in experiments/_contract/lib/run-record-rules.jq. The limits definition must stay identical to the manifest schema's (checked by the contract tests).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "recordType", "runId", "experimentId", "kind", "manifest", "approval", "code", "environment", "region", "account", "limitsApplied", "datasetSnapshot", "startedAt", "outputs", "toolVersions", "clock", "failures"],
+  "properties": {
+    "schemaVersion": { "const": "scholarchain-experiment-run-record-v1" },
+    "recordType": { "enum": ["start", "final"] },
+    "runId": { "type": "string", "pattern": "^[a-z][a-z0-9-]{2,63}\\.[0-9]{8}T[0-9]{6}Z\\.[0-9a-f]{12}$" },
+    "experimentId": { "type": "string", "pattern": "^[a-z][a-z0-9-]{2,63}$" },
+    "kind": {
+      "enum": ["elasticity", "pipeline-baseline", "pipeline-burst", "embedding-backlog-drain", "query-load", "retrieval-comparison", "failure-recovery", "evaluation"]
+    },
+    "manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": { "type": "string", "pattern": "^experiments/[a-z][a-z0-9-]{2,63}/manifest\\.json$" },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["phase", "approver", "approvedOn", "gateFile", "gateFileBlobSha", "approvedCostBoundUsd"],
+      "properties": {
+        "phase": { "type": "string", "pattern": "^phase-[0-9]{2}$" },
+        "approver": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,31}$" },
+        "approvedOn": { "type": "string", "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" },
+        "gateFile": { "type": "string", "pattern": "^docs/agent-runs/phase-[0-9]{2}/human-gate\\.md$" },
+        "gateFileBlobSha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "approvedCostBoundUsd": { "$ref": "#/$defs/usd" }
+      }
+    },
+    "code": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commitSha", "headSha", "treeClean"],
+      "properties": {
+        "commitSha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "headSha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "treeClean": { "const": true }
+      }
+    },
+    "environment": { "type": "string", "pattern": "^[a-z][a-z0-9]{1,15}$" },
+    "region": { "type": "string", "pattern": "^[a-z]{2}(-gov|-iso[a-z]?)?-[a-z]+-[0-9]{1,2}$" },
+    "account": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "alias"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[0-9]{12}$" },
+        "alias": { "type": "string", "pattern": "^([a-z0-9][a-z0-9-]{1,61}[a-z0-9]|none)$" }
+      }
+    },
+    "limitsApplied": { "$ref": "#/$defs/limits" },
+    "datasetSnapshot": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$" },
+    "startedAt": { "$ref": "#/$defs/utc" },
+    "endedAt": { "$ref": "#/$defs/utc" },
+    "durationSeconds": { "type": "integer", "minimum": 0, "maximum": 172800 },
+    "exitStatus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "outcome", "reason"],
+      "properties": {
+        "code": { "enum": [0, 1, 3, 4] },
+        "outcome": { "enum": ["succeeded", "failed", "timed-out", "aborted"] },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 2000 }
+      }
+    },
+    "outputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rawResults", "metrics"],
+      "properties": {
+        "rawResults": { "$ref": "#/$defs/resolvedLocation" },
+        "metrics": { "$ref": "#/$defs/resolvedLocation" }
+      }
+    },
+    "toolVersions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bash", "jq", "git", "awsCli", "runExperimentSha256", "validatorSha256"],
+      "properties": {
+        "bash": { "$ref": "#/$defs/version" },
+        "jq": { "$ref": "#/$defs/version" },
+        "git": { "$ref": "#/$defs/version" },
+        "awsCli": { "$ref": "#/$defs/version" },
+        "terraform": { "$ref": "#/$defs/version" },
+        "loadGenerator": { "$ref": "#/$defs/version" },
+        "runExperimentSha256": { "$ref": "#/$defs/sha256" },
+        "validatorSha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "clock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method", "synchronized"],
+      "properties": {
+        "method": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,63}$" },
+        "synchronized": { "const": true },
+        "offsetMillis": { "type": "integer", "minimum": 0, "maximum": 60000 }
+      }
+    },
+    "failures": {
+      "type": "array", "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["at", "step", "message"],
+        "properties": {
+          "at": { "$ref": "#/$defs/utc" },
+          "step": { "type": "string", "pattern": "^[A-Z][A-Z0-9-]{1,63}$" },
+          "message": { "type": "string", "minLength": 1, "maxLength": 2000 }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "usd": { "type": "string", "pattern": "^(0|[1-9][0-9]{0,5})\\.[0-9]{2}$" },
+    "utc": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$" },
+    "version": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$" },
+    "resolvedLocation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["s3Prefix", "localPath"],
+      "properties": {
+        "s3Prefix": { "type": "string", "pattern": "^s3://[a-z0-9][a-z0-9.-]{1,61}[a-z0-9](/[A-Za-z0-9._=-]+)+/$" },
+        "localPath": { "type": "string", "pattern": "^experiments/[a-z][a-z0-9-]{2,63}/runs/[a-z][a-z0-9-]{2,63}\\.[0-9]{8}T[0-9]{6}Z\\.[0-9a-f]{12}/raw/([a-z0-9][a-z0-9._-]*/)*$" }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["emrMaxCapacityUnits", "ecsMaxTasks", "maxConcurrency", "durationCapMinutes", "requestBudget", "modelCallBudget", "tokenBudget", "maxRetries", "costBoundUsd", "costEstimateUsd"],
+      "properties": {
+        "emrMaxCapacityUnits": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "ecsMaxTasks": { "type": "integer", "minimum": 0, "maximum": 1000 },
+        "maxConcurrency": { "type": "integer", "minimum": 1, "maximum": 10000 },
+        "durationCapMinutes": { "type": "integer", "minimum": 1, "maximum": 1440 },
+        "requestBudget": { "type": "integer", "minimum": 0, "maximum": 10000000 },
+        "modelCallBudget": { "type": "integer", "minimum": 0, "maximum": 1000000 },
+        "tokenBudget": { "type": "integer", "minimum": 0, "maximum": 1000000000 },
+        "maxRetries": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "costBoundUsd": { "$ref": "#/$defs/usd" },
+        "costEstimateUsd": { "$ref": "#/$defs/usd" }
+      }
+    }
+  }
+}

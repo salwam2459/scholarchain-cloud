@@ -20,6 +20,9 @@ import scholarchain.rag.planner.{FakePlannerModel, QueryPlannerAgent}
 import scholarchain.rag.resolver.ResearcherResolverAgent
 import scholarchain.rag.retrieval.SemanticRetriever
 import scholarchain.rag.semantic.SemanticContextAgent
+import scholarchain.services.api.http.ApiResponse
+import scholarchain.services.api.jobs.EvidenceBundleAnswers
+import scholarchain.services.api.query.PipelineQueryWorkflow
 import scholarchain.storage.config.{DynamoDbLimits, DynamoDbTableNames}
 import scholarchain.storage.items.*
 import scholarchain.storage.ports.*
@@ -263,6 +266,85 @@ object PipelineKit {
     /** Everything persisted, as text (items of both tables and every stored audit). */
     def bundleItems: Vector[Item] = store.items(TableNames.evidenceBundle)
     def sessionItems: Vector[Item] = store.items(TableNames.querySession)
+  }
+
+  // ------------------------------------------------------------------ API over the real pipeline
+
+  /**
+   * The outer bound of the one-time warm-up query. It guards against a hang only and is never an
+   * asserted latency: the warm-up exists to pay class loading outside every asserted deadline.
+   */
+  val WarmUpSyncTimeoutMillis = 300000L
+
+  /**
+   * Phase 13 (WO-13-09). The first query over the real pipeline loads the rag, storage, and
+   * services query-path classes on the query-worker thread. In WSL with the repository on `/mnt/c`
+   * that cold start took longer than ApiKit's 5000 ms `sync-timeout-millis` (observed 504 TIMEOUT
+   * after 10587 ms), so the first SYNC query of a suite run in isolation answered 504 while the
+   * same scenario answers 200 warm. This runs the exact route sequence of the pipeline suites once
+   * (keyed SYNC POST, keyed replay, explain) under a hang-guard deadline, on throwaway stores,
+   * before any suite builds its measured API. Every suite assertion, including the 5000 ms
+   * deadline, is kept. A real defect on this path still fails here, with the status and body in the
+   * message. Returns the warm-up's duration in milliseconds.
+   */
+  lazy val warmedUpMillis: Long = {
+    val t0 = System.nanoTime()
+    val s = new Stores()
+    val api = newApi(s, s"scholarchain.api.query.sync-timeout-millis = $WarmUpSyncTimeoutMillis")
+    try {
+      val body = s"""{"question": ${ujson.write(ujson.Str(Question))}, "mode": "SYNC"}"""
+      val first = api.postKeyed(body, "adv-warm-up")
+      val queryId = answeredQueryId(first, "warm-up query")
+      val replay = api.postKeyed(body, "adv-warm-up")
+      if (replay.status != 200)
+        throw new AssertionError(s"warm-up replay: ${replay.status} ${replay.body}")
+      val explain = api.get(s"/v1/explain/$queryId")
+      if (explain.status != 200)
+        throw new AssertionError(s"warm-up explain: ${explain.status} ${explain.body}")
+    } finally api.close()
+    (System.nanoTime() - t0) / 1000000L
+  }
+
+  private def newApi(s: Stores, overrides: String): ApiKit.Api =
+    new ApiKit.Api(
+      overrides,
+      workflowOverride = Some(new PipelineQueryWorkflow(pipeline(s))),
+      storedOverride = Some(new EvidenceBundleAnswers(s.bundles)),
+      auditsOverride = Some(s.audits)
+    )
+
+  /**
+   * The ApiKit composition with the real pipeline as its workflow, the stores' bundles as stored
+   * answers, and the stores' audits as the explain source, under ApiKit's deadlines (5000 ms SYNC)
+   * unless `overrides` changes them. The shared warm-up runs first, once per JVM.
+   */
+  def pipelineApi(s: Stores, overrides: String = ""): ApiKit.Api = {
+    if (warmedUpMillis < 0L) throw new AssertionError("warm-up did not run")
+    newApi(s, overrides)
+  }
+
+  /**
+   * The `queryId` of a 200 ANSWERED query response. Any other answer (for example a 504 TIMEOUT)
+   * fails with its status, error code, and body, never with a missing-key exception.
+   */
+  def answeredQueryId(r: ApiResponse, what: String): String = {
+    val parsed = scala.util.Try(ujson.read(r.body)).toOption
+    val status = parsed.flatMap(_.objOpt).flatMap(_.get("status")).flatMap(_.strOpt)
+    val code = parsed
+      .flatMap(_.objOpt)
+      .flatMap(_.get("error"))
+      .flatMap(_.objOpt)
+      .flatMap(_.get("code"))
+      .flatMap(_.strOpt)
+    if (r.status != 200 || !status.contains("ANSWERED"))
+      throw new AssertionError(
+        s"$what: expected 200 ANSWERED, got ${r.status}" + code.fold("")(c => s" $c") +
+          status.fold("")(st => s" $st") + s": ${r.body}"
+      )
+    parsed.flatMap(_.objOpt).flatMap(_.get("queryId")).flatMap(_.strOpt) match {
+      case Some(id) => id
+      case None => throw new AssertionError(s"$what: a 200 ANSWERED body has no queryId: ${r.body}")
+    }
   }
 
   def pipeline(s: Stores): CollaborationAnswerPipeline = {

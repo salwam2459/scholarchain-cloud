@@ -17,6 +17,8 @@ output "stack" {
     ecs_cluster_name         = module.stack.ecs_cluster_name
     api_service_name         = module.stack.api_service_name
     api_url                  = module.stack.api_url
+    api_key_secret_arn       = module.stack.api_key_secret_arn
+    serving                  = module.stack.serving
     task_definition_families = module.stack.task_definition_families
     task_definition_arns     = module.stack.task_definition_arns
     state_machine_arns       = module.stack.state_machine_arns

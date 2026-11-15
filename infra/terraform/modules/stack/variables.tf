@@ -201,13 +201,49 @@ variable "workloads" {
 }
 
 variable "config_file_path" {
-  description = "SCHOLARCHAIN_CONFIG_FILE inside the container (the versioned HOCON file), or null."
+  description = "SCHOLARCHAIN_CONFIG_FILE inside the container: the versioned HOCON file packaged in the image (WO-13-01)."
   type        = string
-  default     = null
+  default     = "/opt/docker/conf/scholarchain.conf"
+
+  validation {
+    condition     = var.config_file_path != null && can(regex("^/[A-Za-z0-9._/-]+\\.conf$", var.config_file_path))
+    error_message = "config_file_path must be an absolute path to a .conf file in the image (every entry point refuses to start without it)."
+  }
+}
+
+variable "graph_window" {
+  description = "SCHOLARCHAIN_GRAPH_WINDOW: the one YYYY-YYYY graph window loaded into Neptune and served (storage-loader.neptune.windows, metrics-window, rag windows). Must be a window of the Spark run."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[0-9]{4}-[0-9]{4}$", var.graph_window)) && try(tonumber(split("-", var.graph_window)[0]) <= tonumber(split("-", var.graph_window)[1]), false)
+    error_message = "graph_window must be YYYY-YYYY with the first year not after the second."
+  }
+}
+
+variable "serving" {
+  # The job registry mode is deliberately not an input: the packaged file's default "durable" (the
+  # shared DynamoDB registry) is the only mode that keeps Idempotency-Key replay correct across
+  # several api tasks (Phase 11 R3).
+  description = "What the api serves: run_id (run:v1:<64 hex>) and snapshot of the loaded Spark run. Required when api_service_enabled."
+  type = object({
+    run_id   = optional(string)
+    snapshot = optional(string)
+  })
+  default = {}
+
+  validation {
+    condition     = var.serving.run_id == null || can(regex("^run:v1:[0-9a-f]{64}$", var.serving.run_id))
+    error_message = "serving.run_id must be a core run ID run:v1:<64 lowercase hex>."
+  }
+  validation {
+    condition     = var.serving.snapshot == null || can(regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$", var.serving.snapshot))
+    error_message = "serving.snapshot must be a snapshot label [A-Za-z0-9][A-Za-z0-9._-]*."
+  }
 }
 
 variable "api_service_enabled" {
-  description = "Create the ALB and api service (needs workloads.api.command)."
+  description = "Create the ALB and api service (needs Neptune, serving.run_id and snapshot, and api_key_secret_arn)."
   type        = bool
 }
 

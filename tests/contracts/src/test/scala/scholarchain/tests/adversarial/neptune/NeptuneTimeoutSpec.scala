@@ -1,6 +1,7 @@
 package scholarchain.tests.adversarial.neptune
 
 import java.util.concurrent.{ConcurrentLinkedQueue, CountDownLatch, TimeUnit}
+import java.util.concurrent.atomic.AtomicInteger
 
 import scala.jdk.CollectionConverters.*
 
@@ -36,10 +37,41 @@ class NeptuneTimeoutSpec extends AnyFunSuite {
   private val B = StorageKit.r(1)
   private val W = StorageKit.Window
 
+  /** The deadline of the cases whose expected answer IS a Timeout (a hang cannot race it). */
   private val Deadline = 150L
 
   /** Scheduling slack on a loaded CI machine; a hang would exceed it by far. */
   private val Slack = 3000L
+
+  /**
+   * The deadline of the cases whose expected answer is NOT a Timeout: an immediate store answer
+   * (rows, a store error, an exception). Phase 13 (WO-13-06): with the 150 ms `Deadline` these
+   * cases raced the deadline on a cold or loaded JVM (WSL `/mnt/c` class loading: 123, 139, and 325
+   * ms observed), and the adapter then rightly answered Timeout. `ReadDeadline.runWithin` returns
+   * the body's own result as soon as it completes (`Future.get(millis)`), so a deadline far above
+   * any scheduling delay cannot race an immediate answer; the cases still assert that the answer is
+   * the store's own (never Timeout, never empty) and that it came back long before the deadline,
+   * i.e. the deadline adds no latency to an immediate error.
+   */
+  private val NoRaceDeadline = 60000L
+
+  /**
+   * Loads, outside any asserted deadline, every class the immediate-answer cases touch (adapter,
+   * templates, codec, ReadDeadline pool threads, this suite's closures), so class loading never
+   * counts against a measured duration.
+   */
+  private lazy val warmedUp: Boolean = {
+    val g = new ScriptedGraph({
+      case "shortest-paths-d1" => Right(Vector.empty)
+      case _ => Left(GraphReadError.Store(StorageError.Transient("WarmUp", "warm-up")))
+    })
+    val d = new ReadDeadline(NoRaceDeadline, 2, 2)
+    try {
+      val out = reads(g, d).shortestPaths(A, B, W, 3, 5)
+      assert(out.isLeft, s"warm-up: the scripted store failure must surface, got $out")
+      true
+    } finally d.close()
+  }
 
   private val limits = CollaborationReadLimits(10, 10, 3, 100, 100, 256)
 
@@ -83,6 +115,12 @@ class NeptuneTimeoutSpec extends AnyFunSuite {
       case "shortest-paths-d1" => Right(Vector.empty)
       case _                   => hangUninterruptibly(release); Right(Vector.empty)
     })
+    // Phase 13 (WO-13-15): this is the suite's first case. Without the pre-load, class loading of
+    // the adapter, templates, and codec (cold JVM, WSL `/mnt/c`) ran inside the 150 ms deadline and
+    // the immediate depth-1 answer itself timed out (WO-13-11 observed
+    // Timeout(shortestPaths/shortest-paths-d1)). The warm-up runs once, outside any deadline; the
+    // depth-2 hang below still meets the real 150 ms deadline.
+    assert(warmedUp)
     val d = new ReadDeadline(Deadline, 2, 2)
     try {
       val (out, ms) = timed(reads(g, d).shortestPaths(A, B, W, 3, 5))
@@ -102,17 +140,26 @@ class NeptuneTimeoutSpec extends AnyFunSuite {
       case "shortest-paths-d1" => Right(Vector.empty)
       case _                   => Left(GraphReadError.Store(throttled))
     })
-    val d = new ReadDeadline(Deadline, 2, 2)
+    assert(warmedUp)
+    val d = new ReadDeadline(NoRaceDeadline, 2, 2)
     try {
-      val out = reads(g, d).shortestPaths(A, B, W, 3, 5)
+      val (out, ms) = timed(reads(g, d).shortestPaths(A, B, W, 3, 5))
       assert(out == Left(Store(throttled)), out)
+      assert(g.count("shortest-paths-d2") == 1, "the store failure is not re-sent")
       assert(g.count("shortest-paths-d3") == 0)
+      // R-ADV15-BOUND (no added latency): the immediate error is returned at once, not held until
+      // the deadline expires (that would take NoRaceDeadline ms).
+      assert(
+        ms < Slack,
+        s"an immediate store error took $ms ms under a $NoRaceDeadline ms deadline"
+      )
     } finally d.close()
   }
 
   test("R-ADV15-NOPARTIAL: the control case: all depths empty is distance None, not an error") {
     val g = new ScriptedGraph(_ => Right(Vector.empty))
-    val d = new ReadDeadline(Deadline, 2, 2)
+    assert(warmedUp)
+    val d = new ReadDeadline(NoRaceDeadline, 2, 2)
     try {
       val out = reads(g, d).shortestPaths(A, B, W, 3, 5)
       assert(out.map(_.distance) == Right(None), out)
@@ -142,16 +189,45 @@ class NeptuneTimeoutSpec extends AnyFunSuite {
 
   test("R-ADV15-BOUND: a late result after a timeout is dropped and never reaches a later caller") {
     val release = new CountDownLatch(1)
+    val started = new CountDownLatch(1)
+    val produced = new CountDownLatch(1)
+    val bodies = new AtomicInteger(0)
     val d = new ReadDeadline(Deadline, 1, 4)
     try {
-      val (first, ms) = timed(d.run[String]("graphRead") { step =>
-        step("slow-template")
-        hangUninterruptibly(release)
-        Right("late")
-      })
-      assert(first == Left(Timeout("graphRead/slow-template", Deadline)), first)
-      assert(ms < Deadline + Slack, s"took $ms ms")
+      // Phase 13 (WO-13-21): the label is passed as `firstStep`, so it is fixed before submission.
+      // Setting it in the body raced the deadline on a loaded machine (WO-13-19 observed
+      // Timeout(graphRead) when the 150 ms deadline fired before the worker thread ran the body).
+      // Phase 13 (WO-13-26, code-reviewer WO-13-24 finding 3): on a loaded machine ReadDeadline can
+      // cancel the queued read and remove it before its body starts; then no late result exists
+      // and the check on the later caller passes trivially, even against a leaking implementation.
+      // So the hung read is resubmitted (bounded) until its body has started, as
+      // R-ADV15-SATURATION does, and every attempt must be the labelled typed Timeout.
+      val attempts = Iterator
+        .continually(
+          timed(d.run[String]("graphRead", "slow-template") { _ =>
+            bodies.incrementAndGet()
+            started.countDown()
+            hangUninterruptibly(release)
+            produced.countDown()
+            Right("late")
+          })
+        )
+        .take(20)
+        .map { case (first, ms) =>
+          assert(first == Left(Timeout("graphRead/slow-template", Deadline)), first)
+          assert(ms < Deadline + Slack, s"took $ms ms")
+          started.await(1, TimeUnit.SECONDS)
+        }
+        .find(identity)
+      assert(attempts.contains(true), "the hung read never started, so no late result could exist")
+      assert(bodies.get == 1, s"exactly one hung body runs on the single thread, got ${bodies.get}")
+      assert(produced.getCount == 1, "the late result must not exist before its caller timed out")
       release.countDown()
+      // The late result is really produced, after its caller already received the Timeout.
+      assert(
+        produced.await(Slack, TimeUnit.MILLISECONDS),
+        "the hung body never produced its late result"
+      )
       // The next read on the (now free) single thread returns its own result only.
       val second = d.runWithin[String]("graphRead", Deadline + Slack)(_ => Right("fresh"))
       assert(second == Right("fresh"), second)
@@ -206,7 +282,8 @@ class NeptuneTimeoutSpec extends AnyFunSuite {
 
   test("R-ADV15-TYPED: an exception inside a read is a typed store error naming the step") {
     val g = new ScriptedGraph(_ => throw new java.net.SocketTimeoutException("Read timed out"))
-    val d = new ReadDeadline(Deadline, 1, 1)
+    assert(warmedUp)
+    val d = new ReadDeadline(NoRaceDeadline, 1, 1)
     try {
       val out = reads(g, d).shortestPaths(A, B, W, 3, 5)
       assert(

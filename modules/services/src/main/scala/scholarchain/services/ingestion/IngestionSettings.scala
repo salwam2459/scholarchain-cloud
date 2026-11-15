@@ -5,6 +5,7 @@ import scala.util.Try
 import com.typesafe.config.Config
 
 import scholarchain.core.config.ConfigLoader
+import scholarchain.services.api.UnknownKeys
 
 /**
  * Where the label rows (researcher names, work titles, venue names) of the rendered documents come
@@ -56,6 +57,22 @@ object IngestionSettings {
 
   private val TableName = "[a-z][a-z0-9-]{0,63}".r
 
+  /** Every key [[fromConfig]] reads, relative to [[Root]] (`pricing` checks its own keys). */
+  val Keys: Set[String] = Set(
+    "settings-version",
+    "run-directory",
+    "labels.max-entries",
+    "labels.max-rows-per-table",
+    "labels.tables.researchers",
+    "labels.tables.works",
+    "labels.tables.venues",
+    "smoke.max-latency-samples"
+  )
+
+  /** The keys below [[Root]] that no ingestion setting reads. */
+  def unknownKeys(c: Config): Vector[String] =
+    UnknownKeys.problems(c, Root, Keys, delegated = Set("pricing"))
+
   def fromConfig(c: Config, env: Map[String, String]): Either[Vector[String], IngestionSettings] = {
     val errors = Vector.newBuilder[String]
     def at(k: String) = s"$Root.$k"
@@ -87,6 +104,7 @@ object IngestionSettings {
     val version = int("settings-version", 1)
     if (!SupportedVersions.contains(version))
       errors += s"${at("settings-version")}: unsupported version $version"
+    errors ++= unknownKeys(c)
 
     val fromFile = Try(c.getString(at("run-directory")).trim).toOption
       .filter(v => v.nonEmpty && v != ConfigLoader.Placeholder)

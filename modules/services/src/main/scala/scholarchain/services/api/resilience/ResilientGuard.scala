@@ -91,6 +91,21 @@ object ResilienceSettings {
     "job-registry" -> false
   )
 
+  /** Every key [[fromConfig]] reads, relative to [[Root]]. */
+  val Keys: Set[String] = Dependencies.flatMap { case (d, isolated) =>
+    (Vector(
+      "max-attempts",
+      "base-backoff-millis",
+      "max-backoff-millis",
+      "call-budget-millis",
+      "failure-threshold",
+      "open-millis",
+      "half-open-max-calls",
+      "half-open-retry-after-millis"
+    ) ++ (if (isolated) Vector("attempt-timeout-millis", "max-concurrent-calls")
+          else Vector.empty)).map(k => s"$d.$k")
+  }.toSet
+
   def fromConfig(c: Config): Either[Vector[String], Map[String, DependencyPolicy]] = {
     val errors = Vector.newBuilder[String]
     def num(k: String, lo: Long): Long = {

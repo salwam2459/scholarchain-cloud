@@ -4,17 +4,28 @@
 # Owner: infra-engineer (scripts/**). Executor: deploy-engineer only (docs/agents.md section 6,
 #   lifecycle L17, permission ask), after the human recorded the plan checksum in the phase
 #   human-gate.md. The work order must quote that checksum; it is passed as
-#   --approved-plan-sha256 and compared with the plan file byte for byte.
+#   --approved-plan-sha256 (alias --plan-sha256) and compared with the plan file byte for byte.
 #
 # GATES (any failure refuses before anything changes; exit 2)
 #   - clean Git tree
 #   - plan.tfplan is copied into this run's evidence directory; sha256 of the COPY equals
 #     --approved-plan-sha256 (and plan.sha256 when present). Only that copy is read and applied.
+#   - the human approval: --human-gate docs/agent-runs/phase-NN/human-gate.md, as committed at
+#     HEAD (never the working copy), holds exactly one record
+#       PLAN-APPROVED environment=<env> plan_sha256=<64 hex> git_sha=<40 hex> approver=<handle> approved_on=<YYYY-MM-DD>
+#     for this checksum (plan.sh prints it in approval.txt), with the plan's environment and
+#     commit, and no line containing PLAN-REVOKED and plan_sha256=<hex> for it. The approval is a
+#     whole-line record (bare, or after '- ' or '* ', optionally in one pair of backticks, nothing
+#     else on the line), so a quoted or annotated copy approves nothing; a revocation counts
+#     wherever it appears on a line (scripts/README.md "Gate record lines")
 #   - every other gate is computed from 'terraform show -json' of that checksummed copy, never from
 #     metadata.txt or summary.txt (side files the checksum does not cover):
 #       variables.environment == <env>; variables.expected_account_id == SCHOLARCHAIN_EXPECTED_ACCOUNT_ID
-#       == the caller's account (sts get-caller-identity, read-only); variables.source_git_sha ==
-#       HEAD; variables.source_git_dirty == false; variables.image_tag == HEAD
+#       == the caller's account (sts get-caller-identity, read-only); variables.source_git_dirty ==
+#       false; variables.image_tag == variables.source_git_sha; and HEAD is that planned commit, or
+#       a descendant whose only changes since it are under docs/agent-runs/ or releases/ (so the
+#       commit that records the approval does not invalidate the plan; any code change does,
+#       including a rename out of a code path: git diff --no-renames lists both paths)
 #       stateful replace-or-delete count from resource_changes: in a persistent environment
 #       (settings.environment_kind) it must be 0, no override; in an ephemeral one it must be 0 or
 #       equal --accept-stateful-changes N (the count the human approved)
@@ -29,11 +40,15 @@
 #     steady state within --stable-timeout-minutes; every running task's container imageDigest
 #     equals the ECR digest of <git sha>
 #   - outputs.json (terraform output -json) is saved for smoke-test.sh
+# RECORD: deployed.json in the evidence directory: environment, planned and HEAD commits, plan
+#   sha256, approver and date, image and ECR digest, every task definition family with its
+#   deployed revision ARN and image, and the api service's primary task definition and the image
+#   digests of its running tasks. deploy-engineer copies it into releases/<release-id>/.
 # NEVER: plan, destroy, import, state surgery, prompt, or read a secret value.
 #
 # USAGE: bash scripts/deploy.sh <env> --plan-dir <evidence dir from plan.sh>
-#        --approved-plan-sha256 <hex> --backend-config <file>
-#        [--accept-stateful-changes N] [--stable-timeout-minutes N]
+#        --approved-plan-sha256 <hex> --human-gate docs/agent-runs/phase-NN/human-gate.md
+#        --backend-config <file> [--accept-stateful-changes N] [--stable-timeout-minutes N]
 # Environment: AWS_PROFILE (deployment profile), SCHOLARCHAIN_EXPECTED_ACCOUNT_ID,
 #   SCHOLARCHAIN_EVIDENCE_ROOT.
 # Step markers: '::step:: [deploy] NAME', '::ok::', '::fail::'. Final line 'DONE status=...'.
@@ -51,13 +66,15 @@ env_name=''
 plan_dir=''
 approved_sha=''
 backend_config=''
+human_gate=''
 accept_stateful=0
 stable_minutes=15
 need_value() { [ "$#" -ge 2 ] && [ -n "$2" ] || sc_die "option $1 needs a value (see --help)"; }
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --plan-dir) need_value "$@"; plan_dir="$2"; shift 2 ;;
-    --approved-plan-sha256) need_value "$@"; approved_sha="$2"; shift 2 ;;
+    --approved-plan-sha256 | --plan-sha256) need_value "$@"; approved_sha="$2"; shift 2 ;;
+    --human-gate) need_value "$@"; human_gate="$2"; shift 2 ;;
     --backend-config) need_value "$@"; backend_config="$2"; shift 2 ;;
     --accept-stateful-changes) need_value "$@"; accept_stateful="$2"; shift 2 ;;
     --stable-timeout-minutes) need_value "$@"; stable_minutes="$2"; shift 2 ;;
@@ -66,8 +83,9 @@ while [ "$#" -gt 0 ]; do
     *) [ -z "$env_name" ] || sc_die "only one environment may be given"; env_name="$1"; shift ;;
   esac
 done
-[ -n "$env_name" ] && [ -n "$plan_dir" ] && [ -n "$approved_sha" ] && [ -n "$backend_config" ] ||
-  sc_die "usage: bash scripts/deploy.sh <env> --plan-dir <dir> --approved-plan-sha256 <hex> --backend-config <file>"
+[ -n "$env_name" ] && [ -n "$plan_dir" ] && [ -n "$approved_sha" ] && [ -n "$backend_config" ] && [ -n "$human_gate" ] ||
+  sc_die "usage: bash scripts/deploy.sh <env> --plan-dir <dir> --approved-plan-sha256 <hex> --human-gate docs/agent-runs/phase-NN/human-gate.md --backend-config <file>"
+human_gate="${human_gate#./}"
 [[ "$approved_sha" =~ ^[0-9a-f]{64}$ ]] || sc_die "--approved-plan-sha256 must be 64 lowercase hex characters"
 sc_uint --accept-stateful-changes "$accept_stateful" 0 1000
 sc_uint --stable-timeout-minutes "$stable_minutes" 1 60
@@ -129,8 +147,9 @@ p_kind="$(jq -r '.variables.settings.value.environment_kind // "unknown"' "$evid
 [ "$p_env" = "$env_name" ] || sc_die "the plan is for environment '$p_env', not '$env_name'"
 [ "$p_account" = "$account" ] || sc_die "the plan's account $p_account is not SCHOLARCHAIN_EXPECTED_ACCOUNT_ID"
 [ "$p_dirty" = false ] || sc_die "the plan was made from a dirty tree (--allow-dirty); it cannot be deployed"
-[ "$p_sha" = "$SC_GIT_SHA" ] || sc_die "HEAD $SC_GIT_SHA is not the planned commit $p_sha"
-[ "$p_image" = "$SC_GIT_SHA" ] || sc_die "the planned image tag $p_image is not HEAD; deploy only images built from the deployed commit"
+dc_code_equivalent "$p_sha" ||
+  sc_die "HEAD $SC_GIT_SHA is not the planned commit $p_sha, nor a descendant that changes only docs/agent-runs/ or releases/"
+[ "$p_image" = "$p_sha" ] || sc_die "the planned image tag $p_image is not the planned commit $p_sha; deploy only images built from the deployed code"
 image_tag="$p_image"
 region="$p_region"
 [[ "$region" =~ ^[a-z]{2}(-[a-z]+)+-[0-9]$ ]] || sc_die "the plan's region '$region' is not a Region code"
@@ -138,11 +157,15 @@ dc_plan_summary "$evidence/plan.json" > "$evidence/summary.txt" || sc_die "could
 stateful="$(dc_summary_value "$evidence/summary.txt" stateful_replace_or_delete)"
 [[ "$stateful" =~ ^[0-9]+$ ]] || sc_die "stateful change count not readable from the approved plan"
 if [ "$stateful" != 0 ]; then
-  grep '^STATEFUL' "$evidence/summary.txt" >&2 || true
+  grep "^STATEFUL$(printf '\t')" "$evidence/summary.txt" >&2 || true
   [ "$p_kind" != persistent ] || sc_die "the plan replaces or deletes $stateful stateful resources in persistent environment $env_name; refused without override (this is the prevent_destroy equivalent for persistent environments)"
   [ "$stateful" = "$accept_stateful" ] || sc_die "the plan replaces or deletes $stateful stateful resources; pass --accept-stateful-changes $stateful only if the human approved exactly that"
 fi
-dc_ok "PLAN-FACTS environment=$p_env kind=$p_kind git=$p_sha dirty=$p_dirty image=$p_image stateful=$stateful"
+dc_ok "PLAN-FACTS environment=$p_env kind=$p_kind git=$p_sha head=$SC_GIT_SHA dirty=$p_dirty image=$p_image stateful=$stateful"
+
+dc_step APPROVAL
+dc_plan_approval "$human_gate" "$env_name" "$actual_sha" "$p_sha"
+dc_ok "APPROVAL $human_gate approver=$DC_APPROVER approved_on=$DC_APPROVED_ON plan_sha256=$actual_sha"
 
 awsj() {
   timeout --kill-after=10s 120 aws --profile "$AWS_PROFILE" --region "$region" --output json \
@@ -191,18 +214,24 @@ dc_ok "OUTPUTS cluster=$cluster api_service=${service:-none} image=$expected_ima
 # ------------------------------------------------------------------ verify the deployed revision
 dc_step VERIFY-TASK-DEFINITIONS
 problems=0
-while IFS= read -r family; do
+printf '[]' > "$evidence/revisions.json"
+while IFS=$'\t' read -r workload family; do
   [ -n "$family" ] || continue
   awsj ecs describe-task-definition --task-definition "$family" > "$evidence/taskdef-$family.json"
   img="$(jq -r '.taskDefinition.containerDefinitions[0].image' "$evidence/taskdef-$family.json")"
   rev="$(jq -r '.taskDefinition.taskDefinitionArn' "$evidence/taskdef-$family.json")"
+  jq --arg w "$workload" --arg f "$family" --arg a "$rev" --arg i "$img" \
+    --argjson r "$(jq '.taskDefinition.revision' "$evidence/taskdef-$family.json")" \
+    --argjson c "$(jq -c '.taskDefinition.containerDefinitions[0].command // []' "$evidence/taskdef-$family.json")" \
+    '. + [{workload: $w, family: $f, revision: $r, taskDefinitionArn: $a, image: $i, command: $c}]' \
+    "$evidence/revisions.json" > "$evidence/revisions.json.tmp" && mv -- "$evidence/revisions.json.tmp" "$evidence/revisions.json"
   if [ "$img" = "$expected_image" ]; then
     sc_note "ok   $rev image=$img"
   else
     sc_note "FAIL $rev image=$img expected=$expected_image"
     problems=$((problems + 1))
   fi
-done < <(jq -r '.stack.value.task_definition_families | to_entries[] | .value' "$evidence/outputs.json")
+done < <(jq -r '.stack.value.task_definition_families | to_entries[] | "\(.key)\t\(.value)"' "$evidence/outputs.json")
 [ "$problems" = 0 ] || dc_fail "VERIFY-TASK-DEFINITIONS $problems task definitions do not use $expected_image"
 dc_ok VERIFY-TASK-DEFINITIONS
 
@@ -242,6 +271,25 @@ if [ -n "$service" ]; then
   dc_ok "VERIFY-SERVICE ${#tasks[@]} tasks run $want_td digest=$image_digest"
 fi
 
+dc_step RECORD
+service_json='null'
+if [ -n "$service" ]; then
+  service_json="$(jq -c --arg n "$service" --arg td "$want_td" \
+    '{name: $n, primaryTaskDefinition: $td, runningTasks: [.tasks[] | {taskArn, taskDefinitionArn, imageDigest: (.containers[0].imageDigest // null)}]}' \
+    "$evidence/tasks.json")"
+fi
+jq -n --arg env "$env_name" --arg kind "$p_kind" --arg planned "$p_sha" --arg head "$SC_GIT_SHA" \
+  --arg plan "$actual_sha" --arg gate "$human_gate" --arg approver "$DC_APPROVER" --arg on "$DC_APPROVED_ON" \
+  --arg image "$expected_image" --arg digest "${image_digest:-}" --arg at "$(dc_utc_now)" --arg region "$region" \
+  --slurpfile revs "$evidence/revisions.json" --argjson svc "$service_json" \
+  '{schema: "scholarchain-deployment-v1", environment: $env, environmentKind: $kind, region: $region,
+    plannedGitSha: $planned, headGitSha: $head, planSha256: $plan,
+    approval: {gateFile: $gate, approver: $approver, approvedOn: $on},
+    image: $image, imageDigest: (if $digest == "" then null else $digest end),
+    taskDefinitions: $revs[0], apiService: $svc, deployedAt: $at}' > "$evidence/deployed.json"
+dc_ok "RECORD $evidence/deployed.json"
+
 DONE_PRINTED=1
-printf 'DONE status=DEPLOYED environment=%s git_sha=%s plan_sha256=%s image=%s digest=%s api_service=%s evidence=%s\n' \
-  "$env_name" "$SC_GIT_SHA" "$actual_sha" "$expected_image" "${image_digest:-missing}" "${service:-none}" "$evidence"
+printf 'DONE status=DEPLOYED environment=%s git_sha=%s plan_sha256=%s image=%s digest=%s revisions=%s api_service=%s evidence=%s\n' \
+  "$env_name" "$p_sha" "$actual_sha" "$expected_image" "${image_digest:-missing}" \
+  "$(jq -r '[.[] | "\(.family):\(.revision)"] | join(",")' "$evidence/revisions.json")" "${service:-none}" "$evidence"

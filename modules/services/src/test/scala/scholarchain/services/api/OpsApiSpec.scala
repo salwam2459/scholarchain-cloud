@@ -100,6 +100,9 @@ class OpsApiSpec extends AnyFunSuite {
   }
 
   test("a probe that does not answer within readiness-timeout-millis is DOWN with TIMEOUT") {
+    // every probe's first call in a cold JVM loads its classes; under a 200 ms deadline that alone
+    // can make a healthy probe TIMEOUT, so the probe classes are loaded first (see warmUp)
+    warmUp()
     withApi("scholarchain.api.ops.readiness-timeout-millis = 200") { api =>
       api.graph.delayMillis = 3000L
       val t0 = System.nanoTime()

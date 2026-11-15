@@ -12,14 +12,32 @@ import scholarchain.core.config.ConfigLoader
 import scholarchain.storage.config.JobRegistrySettings
 import scholarchain.storage.ports.GraphExplorationLimits
 
-/** Listener settings of the HTTP transport. */
+/**
+ * Listener settings of the HTTP transport.
+ *
+ * @param requestReadTimeoutMillis
+ *   the most time a client may take to send one request (request line, headers, and body), counted
+ *   from the first byte the server reads; past it the connection is closed
+ * @param responseWriteTimeoutMillis
+ *   the most time the server spends writing one response to a client that does not read it
+ * @param oversizeLingerMillis
+ *   after a 413, the most time the server keeps reading and dropping the rest of the body before it
+ *   closes the connection, so that a client still sending is not reset before it reads the 413; 0
+ *   closes at once; at most the read timeout
+ * @param timeoutCheckMillis
+ *   how often the transport checks these deadlines (their precision); at most the shorter timeout
+ */
 final case class ServerSettings(
     host: String,
     port: Int,
     backlog: Int,
     handlerThreads: Int,
     handlerQueueCapacity: Int,
-    maxRequestBytes: Int
+    maxRequestBytes: Int,
+    requestReadTimeoutMillis: Long,
+    responseWriteTimeoutMillis: Long,
+    oversizeLingerMillis: Long,
+    timeoutCheckMillis: Long
 )
 
 /**
@@ -227,12 +245,16 @@ final case class ApiSettings(
  * `JobRegistrySettings`, which owns its keys and checks), and the API key from the environment
  * variable it names. Every key is required, `__UNSET__` is refused, and loading fails closed with
  * every problem listed. No problem message contains a configured value: a refusal names the key and
- * the rule it breaks, so a secret pasted into the wrong key never reaches the startup log.
+ * the rule it breaks, so a secret pasted into the wrong key never reaches the startup log. A key
+ * below `scholarchain.api` that no setting reads (a misspelling) is refused too ([[Keys]]; the
+ * `runtime` child is the runnable server's, checked by its own reader).
  *
  * {{{
  * scholarchain.api {
  *   settings-version = 1
- *   server { host, port, backlog, handler-threads, handler-queue-capacity, max-request-bytes }
+ *   server { host, port, backlog, handler-threads, handler-queue-capacity, max-request-bytes,
+ *            request-read-timeout-millis, response-write-timeout-millis, oversize-linger-millis,
+ *            timeout-check-millis }
  *   auth { header, key-env-var, min-key-chars }
  *   ids { max-request-id-chars, max-idempotency-key-chars, max-session-id-chars, max-job-id-chars }
  *   query { max-question-chars, default-mode, sync-timeout-millis, async-timeout-millis,
@@ -270,6 +292,66 @@ object ApiSettings {
 
   /** The longest `jobs.poll-interval-millis`. */
   val MaxPollIntervalMillis: Long = 10000L
+
+  /** The longest transport deadline (`server.*-timeout-millis`, `oversize-linger-millis`). */
+  val MaxTransportTimeoutMillis: Long = 300000L
+
+  /** The longest `server.timeout-check-millis`. */
+  val MaxTimeoutCheckMillis: Long = 10000L
+
+  /** The child section of `scholarchain.api` read by the runtime server's own settings. */
+  val RuntimeSection = "runtime"
+
+  /** Every key [[fromConfig]] reads, relative to [[Root]] (the `runtime` child is delegated). */
+  val Keys: Set[String] = {
+    def in(section: String)(ks: String*) = ks.map(k => s"$section.$k")
+    Set("settings-version") ++
+      in("server")(
+        "host",
+        "port",
+        "backlog",
+        "handler-threads",
+        "handler-queue-capacity",
+        "max-request-bytes",
+        "request-read-timeout-millis",
+        "response-write-timeout-millis",
+        "oversize-linger-millis",
+        "timeout-check-millis"
+      ) ++
+      in("auth")("header", "key-env-var", "min-key-chars") ++
+      in("ids")(
+        "max-request-id-chars",
+        "max-idempotency-key-chars",
+        "max-session-id-chars",
+        "max-job-id-chars"
+      ) ++
+      in("query")(
+        "max-question-chars",
+        "default-mode",
+        "sync-timeout-millis",
+        "async-timeout-millis",
+        "capacity-retry-after-seconds"
+      ) ++
+      in("jobs")("worker-threads", "queue-capacity", "poll-interval-millis", "registry-mode") ++
+      in("graph")(
+        "edge-types",
+        "default-window",
+        "default-depth",
+        "max-depth",
+        "default-limit",
+        "max-limit",
+        "max-timeout-millis",
+        "max-cursor-chars"
+      ) ++
+      in("evidence")("max-content-chars") ++
+      in("ops")("readiness-timeout-millis") ++
+      in("metrics")("enabled", "require-api-key") ++
+      scholarchain.services.api.resilience.ResilienceSettings.Keys.map(k => s"resilience.$k")
+  }
+
+  /** The keys below [[Root]] that no API setting reads (`runtime` is checked by its own reader). */
+  def unknownKeys(c: Config): Vector[String] =
+    UnknownKeys.problems(c, Root, Keys, delegated = Set(RuntimeSection))
 
   private val HeaderName = "[A-Za-z][A-Za-z0-9-]{0,63}".r
   private val EnvVarName = "[A-Z][A-Z0-9_]{0,127}".r
@@ -310,6 +392,7 @@ object ApiSettings {
     val version = int("settings-version", 1)
     if (!SupportedVersions.contains(version))
       errors += s"${at("settings-version")}: unsupported version $version"
+    errors ++= unknownKeys(c)
 
     val server = ServerSettings(
       host = raw("server.host").getOrElse(""),
@@ -317,8 +400,21 @@ object ApiSettings {
       backlog = int("server.backlog", 1),
       handlerThreads = int("server.handler-threads", 1),
       handlerQueueCapacity = int("server.handler-queue-capacity", 1),
-      maxRequestBytes = int("server.max-request-bytes", 256)
+      maxRequestBytes = int("server.max-request-bytes", 256),
+      requestReadTimeoutMillis =
+        long("server.request-read-timeout-millis", 1L, MaxTransportTimeoutMillis),
+      responseWriteTimeoutMillis =
+        long("server.response-write-timeout-millis", 1L, MaxTransportTimeoutMillis),
+      oversizeLingerMillis = long("server.oversize-linger-millis", 0L, MaxTransportTimeoutMillis),
+      timeoutCheckMillis = long("server.timeout-check-millis", 1L, MaxTimeoutCheckMillis)
     )
+    if (server.oversizeLingerMillis > server.requestReadTimeoutMillis)
+      errors += s"${at("server.oversize-linger-millis")}: ${server.oversizeLingerMillis} is above request-read-timeout-millis ${server.requestReadTimeoutMillis}"
+    if (
+      server.timeoutCheckMillis >
+        math.min(server.requestReadTimeoutMillis, server.responseWriteTimeoutMillis)
+    )
+      errors += s"${at("server.timeout-check-millis")}: ${server.timeoutCheckMillis} is above the shorter of request-read-timeout-millis and response-write-timeout-millis"
 
     val header = raw("auth.header").getOrElse("")
     if (header.nonEmpty && !HeaderName.matches(header))

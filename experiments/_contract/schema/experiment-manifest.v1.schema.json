@@ -1,0 +1,277 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scholarchain-experiment-manifest-v1",
+  "title": "ScholarChain experiment manifest, version 1",
+  "description": "Normative structure of experiments/<experimentId>/manifest.json. Enforced by experiments/_contract/validate-experiment-manifest.sh through experiments/_contract/lib/schema-subset.jq. Cross-field rules (limits, paths, prompts) are in experiments/_contract/lib/manifest-rules.jq and documented in experiments/README.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "experimentId", "kind", "title", "owner", "hypothesis", "metrics", "target", "limits", "dataset", "code", "workload", "outputs", "approval"],
+  "properties": {
+    "schemaVersion": { "const": "scholarchain-experiment-manifest-v1" },
+    "experimentId": { "$ref": "#/$defs/experimentId" },
+    "kind": {
+      "enum": ["elasticity", "pipeline-baseline", "pipeline-burst", "embedding-backlog-drain", "query-load", "retrieval-comparison", "failure-recovery", "evaluation"]
+    },
+    "title": { "$ref": "#/$defs/shortText" },
+    "owner": { "const": "experiment-engineer" },
+    "hypothesis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["statement", "nullHypothesis", "successCriteria"],
+      "properties": {
+        "statement": { "$ref": "#/$defs/text" },
+        "nullHypothesis": { "$ref": "#/$defs/text" },
+        "successCriteria": { "type": "array", "minItems": 1, "maxItems": 20, "items": { "$ref": "#/$defs/text" } }
+      }
+    },
+    "metrics": { "type": "array", "minItems": 1, "maxItems": 64, "items": { "$ref": "#/$defs/metric" } },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["environment", "regionFrom", "accountIdFrom", "awsProfileFrom"],
+      "properties": {
+        "environment": { "type": "string", "pattern": "^[a-z][a-z0-9]{1,15}$" },
+        "regionFrom": { "$ref": "#/$defs/envVar" },
+        "accountIdFrom": { "$ref": "#/$defs/envVar" },
+        "awsProfileFrom": { "$ref": "#/$defs/envVar" }
+      }
+    },
+    "limits": { "$ref": "#/$defs/limits" },
+    "dataset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["snapshot", "datasetManifestPath", "inputs"],
+      "properties": {
+        "snapshot": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$" },
+        "datasetManifestPath": { "$ref": "#/$defs/repoPath" },
+        "inputs": { "type": "array", "minItems": 0, "maxItems": 32, "items": { "$ref": "#/$defs/input" } }
+      }
+    },
+    "code": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commitSha", "loadGeneratorPaths"],
+      "properties": {
+        "commitSha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "loadGeneratorPaths": { "type": "array", "maxItems": 16, "uniqueItems": true, "items": { "$ref": "#/$defs/repoPath" } }
+      }
+    },
+    "workload": { "type": "object" },
+    "outputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rawResults", "metrics", "derivedPath"],
+      "properties": {
+        "rawResults": { "$ref": "#/$defs/location" },
+        "metrics": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["s3PrefixTemplate", "localPathTemplate", "cloudwatchNamespaces", "periodSeconds"],
+          "properties": {
+            "s3PrefixTemplate": { "$ref": "#/$defs/s3PrefixTemplate" },
+            "localPathTemplate": { "$ref": "#/$defs/localPathTemplate" },
+            "cloudwatchNamespaces": { "type": "array", "maxItems": 16, "uniqueItems": true, "items": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9/_.-]{0,254}$" } },
+            "periodSeconds": { "type": "integer", "minimum": 1, "maximum": 3600 }
+          }
+        },
+        "derivedPath": { "type": "string", "pattern": "^experiments/[a-z][a-z0-9-]{2,63}/derived/$" }
+      }
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": { "enum": ["pending", "approved"] },
+        "approver": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,31}$" },
+        "approvedOn": { "$ref": "#/$defs/date" },
+        "phase": { "type": "string", "pattern": "^phase-[0-9]{2}$" },
+        "manifestSha256": { "$ref": "#/$defs/sha256" }
+      }
+    }
+  },
+  "allOf": [
+    { "if": { "required": ["kind"], "properties": { "kind": { "const": "elasticity" } } }, "then": { "properties": { "workload": { "$ref": "#/$defs/workload-elasticity" } } } },
+    { "if": { "required": ["kind"], "properties": { "kind": { "const": "pipeline-baseline" } } }, "then": { "properties": { "workload": { "$ref": "#/$defs/workload-pipeline" } } } },
+    { "if": { "required": ["kind"], "properties": { "kind": { "const": "pipeline-burst" } } }, "then": { "properties": { "workload": { "$ref": "#/$defs/workload-pipeline" } } } },
+    { "if": { "required": ["kind"], "properties": { "kind": { "const": "embedding-backlog-drain" } } }, "then": { "properties": { "workload": { "$ref": "#/$defs/workload-embedding-backlog-drain" } } } },
+    { "if": { "required": ["kind"], "properties": { "kind": { "const": "query-load" } } }, "then": { "properties": { "workload": { "$ref": "#/$defs/workload-query-load" } } } },
+    { "if": { "required": ["kind"], "properties": { "kind": { "const": "retrieval-comparison" } } }, "then": { "properties": { "workload": { "$ref": "#/$defs/workload-retrieval-comparison" } } } },
+    { "if": { "required": ["kind"], "properties": { "kind": { "const": "failure-recovery" } } }, "then": { "properties": { "workload": { "$ref": "#/$defs/workload-failure-recovery" } } } },
+    { "if": { "required": ["kind"], "properties": { "kind": { "const": "evaluation" } } }, "then": { "properties": { "workload": { "$ref": "#/$defs/workload-evaluation" } } } }
+  ],
+  "$defs": {
+    "experimentId": { "type": "string", "pattern": "^[a-z][a-z0-9-]{2,63}$" },
+    "logicalName": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,63}$" },
+    "shortText": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "text": { "type": "string", "minLength": 1, "maxLength": 2000 },
+    "date": { "type": "string", "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "usd": { "type": "string", "pattern": "^(0|[1-9][0-9]{0,5})\\.[0-9]{2}$" },
+    "envVar": { "type": "string", "$comment": "Names only, never values. A name containing KEY, SECRET, TOKEN, PASSWORD, CREDENTIAL or SESSION is refused: the runner reads these variables and may echo them. The words are matched in upper case, which is case-insensitive here because the allowed characters are upper case only; lib/manifest-rules.jq repeats the rule case-insensitively.", "pattern": "^(?!.*(KEY|SECRET|TOKEN|PASSWORD|CREDENTIAL|SESSION))(AWS_REGION|AWS_PROFILE|SCHOLARCHAIN_[A-Z0-9_]{1,64})$" },
+    "repoPath": { "type": "string", "pattern": "^(?!.*\\.\\.)(?!.*//)[A-Za-z0-9_][A-Za-z0-9._/-]{0,255}$" },
+    "promptRef": { "type": "string", "pattern": "^prompts/(?!.*\\.\\.)[A-Za-z0-9._/-]{1,200}$" },
+    "s3PrefixTemplate": { "type": "string", "pattern": "^s3://\\$\\{SCHOLARCHAIN_[A-Z0-9_]+_BUCKET\\}(/([a-z0-9][a-z0-9._=-]*|\\$\\{(EXPERIMENT_ID|RUN_ID|ENVIRONMENT)\\}))+/$" },
+    "localPathTemplate": { "type": "string", "pattern": "^experiments/[a-z][a-z0-9-]{2,63}/runs/\\$\\{RUN_ID\\}/raw/([a-z0-9][a-z0-9._-]*/)*$" },
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["s3PrefixTemplate", "localPathTemplate"],
+      "properties": {
+        "s3PrefixTemplate": { "$ref": "#/$defs/s3PrefixTemplate" },
+        "localPathTemplate": { "$ref": "#/$defs/localPathTemplate" }
+      }
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "source"],
+      "properties": {
+        "name": { "$ref": "#/$defs/logicalName" },
+        "source": { "type": "string", "pattern": "^(s3://\\$\\{SCHOLARCHAIN_[A-Z0-9_]+_BUCKET\\}(/[A-Za-z0-9._=-]+)*/?|repo:(?!.*\\.\\.)[A-Za-z0-9_][A-Za-z0-9._/-]{0,255})$" },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "metric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "unit", "source", "statistics", "description"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9_.-]{0,63}$" },
+        "unit": { "enum": ["seconds", "milliseconds", "count", "count-per-second", "requests-per-second", "percent", "ratio", "bytes", "usd", "tasks", "capacity-units", "records", "tokens"] },
+        "source": { "enum": ["cloudwatch", "runner", "load-generator", "evaluator", "pipeline-counters"] },
+        "statistics": { "type": "array", "minItems": 1, "maxItems": 11, "uniqueItems": true, "items": { "enum": ["value", "sum", "average", "minimum", "maximum", "p50", "p90", "p95", "p99", "count", "rate"] } },
+        "description": { "$ref": "#/$defs/text" }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["emrMaxCapacityUnits", "ecsMaxTasks", "maxConcurrency", "durationCapMinutes", "requestBudget", "modelCallBudget", "tokenBudget", "maxRetries", "costBoundUsd", "costEstimateUsd"],
+      "properties": {
+        "emrMaxCapacityUnits": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "ecsMaxTasks": { "type": "integer", "minimum": 0, "maximum": 1000 },
+        "maxConcurrency": { "type": "integer", "minimum": 1, "maximum": 10000 },
+        "durationCapMinutes": { "type": "integer", "minimum": 1, "maximum": 1440 },
+        "requestBudget": { "type": "integer", "minimum": 0, "maximum": 10000000 },
+        "modelCallBudget": { "type": "integer", "minimum": 0, "maximum": 1000000 },
+        "tokenBudget": { "type": "integer", "minimum": 0, "maximum": 1000000000 },
+        "maxRetries": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "costBoundUsd": { "$ref": "#/$defs/usd" },
+        "costEstimateUsd": { "$ref": "#/$defs/usd" }
+      }
+    },
+    "workload-elasticity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scaleTarget", "scaleTargetName", "endpointFrom", "profile", "cooldownObservationSeconds", "maxRequestsTotal", "modelCallsPerRequest"],
+      "properties": {
+        "scaleTarget": { "enum": ["ecs-service", "emr-cluster"] },
+        "scaleTargetName": { "$ref": "#/$defs/logicalName" },
+        "endpointFrom": { "$ref": "#/$defs/envVar" },
+        "profile": {
+          "type": "array", "minItems": 3, "maxItems": 32,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "durationSeconds", "concurrency"],
+            "properties": {
+              "label": { "$ref": "#/$defs/logicalName" },
+              "durationSeconds": { "type": "integer", "minimum": 10, "maximum": 7200 },
+              "concurrency": { "type": "integer", "minimum": 0, "maximum": 10000 }
+            }
+          }
+        },
+        "cooldownObservationSeconds": { "type": "integer", "minimum": 0, "maximum": 7200 },
+        "maxRequestsTotal": { "type": "integer", "minimum": 0, "maximum": 10000000 },
+        "modelCallsPerRequest": { "type": "integer", "minimum": 0, "maximum": 20 }
+      }
+    },
+    "workload-pipeline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pipeline", "runConfigPaths", "emrRequestedMaxCapacityUnits", "maxWallMinutes", "partitions"],
+      "properties": {
+        "pipeline": { "enum": ["hadoop", "spark", "hadoop-then-spark"] },
+        "runConfigPaths": { "type": "array", "minItems": 1, "maxItems": 2, "uniqueItems": true, "items": { "type": "string", "pattern": "^infra/runs/[A-Za-z0-9_][A-Za-z0-9._-]{0,127}\\.conf$" } },
+        "emrRequestedMaxCapacityUnits": { "type": "integer", "minimum": 1, "maximum": 10000 },
+        "maxWallMinutes": { "type": "integer", "minimum": 1, "maximum": 1440 },
+        "partitions": { "type": "integer", "minimum": 1, "maximum": 100000 }
+      }
+    },
+    "workload-embedding-backlog-drain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["queueLogicalName", "workerServiceName", "chunkSource", "chunkCount", "modelCallsPerChunk", "drainTimeoutMinutes"],
+      "properties": {
+        "queueLogicalName": { "$ref": "#/$defs/logicalName" },
+        "workerServiceName": { "$ref": "#/$defs/logicalName" },
+        "chunkSource": { "type": "string", "pattern": "^(s3://\\$\\{SCHOLARCHAIN_[A-Z0-9_]+_BUCKET\\}(/[A-Za-z0-9._=-]+)*/?|repo:(?!.*\\.\\.)[A-Za-z0-9_][A-Za-z0-9._/-]{0,255})$" },
+        "chunkCount": { "type": "integer", "minimum": 1, "maximum": 10000000 },
+        "modelCallsPerChunk": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "drainTimeoutMinutes": { "type": "integer", "minimum": 1, "maximum": 1440 }
+      }
+    },
+    "workload-query-load": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["endpointFrom", "querySetPath", "concurrencyLevels", "warmupSeconds", "durationPerLevelSeconds", "maxRequestsPerLevel", "modelCallsPerRequest", "requestTimeoutMillis"],
+      "properties": {
+        "endpointFrom": { "$ref": "#/$defs/envVar" },
+        "querySetPath": { "$ref": "#/$defs/repoPath" },
+        "concurrencyLevels": { "type": "array", "minItems": 4, "maxItems": 16, "uniqueItems": true, "items": { "type": "integer", "minimum": 1, "maximum": 10000 } },
+        "warmupSeconds": { "type": "integer", "minimum": 0, "maximum": 600 },
+        "durationPerLevelSeconds": { "type": "integer", "minimum": 10, "maximum": 3600 },
+        "maxRequestsPerLevel": { "type": "integer", "minimum": 1, "maximum": 1000000 },
+        "modelCallsPerRequest": { "type": "integer", "minimum": 0, "maximum": 20 },
+        "requestTimeoutMillis": { "type": "integer", "minimum": 100, "maximum": 120000 }
+      }
+    },
+    "workload-retrieval-comparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["endpointFrom", "querySetPath", "querySetSize", "modes", "topK", "modelCallsPerQuery"],
+      "properties": {
+        "endpointFrom": { "$ref": "#/$defs/envVar" },
+        "querySetPath": { "$ref": "#/$defs/repoPath" },
+        "querySetSize": { "type": "integer", "minimum": 1, "maximum": 100000 },
+        "modes": { "type": "array", "minItems": 3, "maxItems": 4, "uniqueItems": true, "items": { "enum": ["graph-only", "vectors-only", "fused", "opensearch-hybrid"] } },
+        "topK": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "modelCallsPerQuery": { "type": "integer", "minimum": 0, "maximum": 20 }
+      }
+    },
+    "workload-failure-recovery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["failureType", "targetServiceName", "injectionCount", "recoveryTimeoutMinutes", "observes"],
+      "properties": {
+        "failureType": { "enum": ["worker-termination", "transient-downstream-failure", "poison-message"] },
+        "targetServiceName": { "$ref": "#/$defs/logicalName" },
+        "injectionCount": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "recoveryTimeoutMinutes": { "type": "integer", "minimum": 1, "maximum": 1440 },
+        "observes": { "type": "array", "minItems": 1, "maxItems": 4, "uniqueItems": true, "items": { "enum": ["retry", "dead-letter", "idempotency", "recovery"] } }
+      }
+    },
+    "workload-evaluation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["suitePath", "itemCount", "answerPromptRef", "judge"],
+      "properties": {
+        "suitePath": { "$ref": "#/$defs/repoPath" },
+        "itemCount": { "type": "integer", "minimum": 1, "maximum": 1000000 },
+        "answerPromptRef": { "$ref": "#/$defs/promptRef" },
+        "labelsPath": { "$ref": "#/$defs/repoPath" },
+        "judge": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "callsPerItem"],
+          "properties": {
+            "kind": { "enum": ["deterministic", "human-labels", "llm-judge"] },
+            "promptRef": { "$ref": "#/$defs/promptRef" },
+            "callsPerItem": { "type": "integer", "minimum": 0, "maximum": 10 }
+          }
+        }
+      }
+    }
+  }
+}

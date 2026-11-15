@@ -58,7 +58,9 @@ module "stack" {
 
   image_tag                  = var.image_tag
   workloads                  = local.s.workloads
-  config_file_path           = lookup(local.s, "config_file_path", null)
+  config_file_path           = lookup(local.s, "config_file_path", "/opt/docker/conf/scholarchain.conf")
+  graph_window               = local.s.graph_window
+  serving                    = lookup(local.s, "serving", {})
   api_service_enabled        = local.s.api_service_enabled
   api_container_port         = local.s.api_container_port
   api_autoscaling            = local.s.api_autoscaling

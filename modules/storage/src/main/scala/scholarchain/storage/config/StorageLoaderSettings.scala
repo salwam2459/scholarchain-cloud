@@ -326,7 +326,9 @@ object S3VectorsSettings {
 /**
  * Storage-module settings, read from the `scholarchain.storage-loader` section of the same
  * versioned HOCON file that core's [[ConfigLoader]] reads. Every key is required; there is no
- * default in code and the placeholder `__UNSET__` is refused, so loading fails closed.
+ * default in code and the placeholder `__UNSET__` is refused, so loading fails closed. A key of the
+ * whole `scholarchain.storage-loader` section that no storage reader reads (a typo) is refused too
+ * ([[StorageLoaderSettings.unknownKeys]]).
  *
  * {{{
  * scholarchain.storage-loader {
@@ -394,12 +396,44 @@ object StorageLoaderSettings {
   val MaxInMemoryBytes: Long = Int.MaxValue.toLong - 16
 
   /**
+   * The keys of the whole `scholarchain.storage-loader` section that no storage reader reads, one
+   * problem per key, naming the key path only (never a value). It covers this reader and every
+   * sibling section reader (embedding-queue, bedrock, jsonl, item-key-scan, serving, query-audit,
+   * graph-exploration, evidence-lookup, job-registry); the known keys are recorded from those
+   * readers ([[StorageLoaderKeys]]), so they cannot drift. A null value, an empty object, and a
+   * section given as a single value are refused too. Empty when the section is absent.
+   *
+   * @param c
+   *   a resolved configuration (the deployment file)
+   */
+  def unknownKeys(c: Config): Vector[String] = StorageLoaderKeys.problems(c)
+
+  /**
+   * Loads the section, failing closed. Besides every problem of the values, it refuses every key of
+   * the whole `scholarchain.storage-loader` section that no storage reader reads ([[unknownKeys]]),
+   * so a misspelt key never leaves a bound silently unset or defaulted, whichever entry point loads
+   * the section.
+   *
    * @param c
    *   the configuration holding the `scholarchain.storage-loader` section
    * @param indexNames
    *   core's physical vector index names (`StorageSettings.vectorIndexes`)
    */
   def fromConfig(
+      c: Config,
+      indexNames: VectorIndexNames
+  ): Either[Vector[String], StorageLoaderSettings] = {
+    val parsed = parse(c, indexNames)
+    val errors = parsed.left.getOrElse(Vector.empty)
+    // A key the value checks already name (an unknown index spec key) is reported once, by them.
+    val unknown = StorageLoaderKeys.unknown(c).collect {
+      case (path, message) if !errors.exists(_.startsWith(s"$path:")) => message
+    }
+    if (unknown.isEmpty) parsed else Left(unknown ++ errors)
+  }
+
+  /** The value checks of [[fromConfig]], without the unknown-key refusal. */
+  private[config] def parse(
       c: Config,
       indexNames: VectorIndexNames
   ): Either[Vector[String], StorageLoaderSettings] = {

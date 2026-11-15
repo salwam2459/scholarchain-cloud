@@ -1,0 +1,81 @@
+{
+  "account": {
+    "alias": "none",
+    "id": "000000000000"
+  },
+  "approval": {
+    "approvedCostBoundUsd": "2.00",
+    "approvedOn": "2026-11-14",
+    "approver": "human-architect",
+    "gateFile": "docs/agent-runs/phase-15/human-gate.md",
+    "gateFileBlobSha": "0000000000000000000000000000000000000000",
+    "phase": "phase-15"
+  },
+  "clock": {
+    "method": "chronyc-tracking",
+    "offsetMillis": 3,
+    "synchronized": true
+  },
+  "code": {
+    "commitSha": "f7f9a3347cd4174f3639d6f0d15728874df5674e",
+    "headSha": "f7f9a3347cd4174f3639d6f0d15728874df5674e",
+    "treeClean": true
+  },
+  "datasetSnapshot": "dblp-2026-11-05",
+  "durationSeconds": 1530,
+  "endedAt": "2026-11-20T14:25:30Z",
+  "environment": "course",
+  "exitStatus": {
+    "code": 1,
+    "outcome": "failed",
+    "reason": "level 50 driver exited 1"
+  },
+  "experimentId": "example-query-load",
+  "failures": [
+    {
+      "at": "2026-11-20T14:20:00Z",
+      "message": "load generator exited 1 at level 50",
+      "step": "EXECUTE"
+    }
+  ],
+  "kind": "query-load",
+  "limitsApplied": {
+    "costBoundUsd": "2.00",
+    "costEstimateUsd": "0.75",
+    "durationCapMinutes": 30,
+    "ecsMaxTasks": 4,
+    "emrMaxCapacityUnits": 0,
+    "maxConcurrency": 50,
+    "maxRetries": 0,
+    "modelCallBudget": 0,
+    "requestBudget": 20000,
+    "tokenBudget": 0
+  },
+  "manifest": {
+    "path": "experiments/example-query-load/manifest.json",
+    "sha256": "0f95cd0e233d184053af2eb0dbece0a0717f31517958fe7d7e66a1ae74e61360"
+  },
+  "outputs": {
+    "metrics": {
+      "localPath": "experiments/example-query-load/runs/example-query-load.20261120T140000Z.6302e19492b7/raw/metrics/",
+      "s3Prefix": "s3://example-artifacts-bucket/experiments/example-query-load/runs/example-query-load.20261120T140000Z.6302e19492b7/metrics/"
+    },
+    "rawResults": {
+      "localPath": "experiments/example-query-load/runs/example-query-load.20261120T140000Z.6302e19492b7/raw/",
+      "s3Prefix": "s3://example-artifacts-bucket/experiments/example-query-load/runs/example-query-load.20261120T140000Z.6302e19492b7/raw/"
+    }
+  },
+  "recordType": "final",
+  "region": "us-east-1",
+  "runId": "example-query-load.20261120T140000Z.6302e19492b7",
+  "schemaVersion": "scholarchain-experiment-run-record-v1",
+  "startedAt": "2026-11-20T14:00:00Z",
+  "toolVersions": {
+    "awsCli": "2.0.0",
+    "bash": "5.1.16",
+    "git": "2.34.1",
+    "jq": "1.6",
+    "runExperimentSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+    "validatorSha256": "2222222222222222222222222222222222222222222222222222222222222222"
+  }
+}

@@ -452,11 +452,41 @@ object ApiTestSupport {
 
   def json(r: ApiResponse): ujson.Value = ujson.read(r.body)
 
+  /** The synchronous deadline of the warm-up query only (the tests keep their own deadlines). */
+  val WarmUpSyncTimeoutMillis = 120000L
+
+  /**
+   * One synchronous query through the API over the real rag pipeline, once per test JVM, under a
+   * generous deadline and before any test measures a deadline. The first run in a cold JVM loads
+   * and links the classes of the rag pipeline, the API, and the in-memory stores; with test classes
+   * read from directories on a slow filesystem (WSL's `/mnt/c`, 9p) that alone took more than the
+   * tests' 5 s synchronous deadline, so the first real-pipeline SYNC query of a run answered 504
+   * TIMEOUT (a correct answer to a cold JVM, not a defect). The warm-up must answer 200: a broken
+   * pipeline fails here, loudly, rather than being hidden. The lazy val makes concurrent suites
+   * wait for one warm-up instead of loading the same classes in parallel under their deadlines.
+   */
+  private lazy val warmedUp: Unit = {
+    val api = new TestApi(
+      s"scholarchain.api.query.sync-timeout-millis = $WarmUpSyncTimeoutMillis",
+      realPipeline = true
+    )
+    try {
+      val r = api.post(s"""{"question": ${ujson.write(LifecycleFixtures.Question)}}""")
+      if (r.status != 200) throw new AssertionError(s"warm-up query: ${r.status} ${r.body}")
+      api.get("/readyz", auth = false)
+      ()
+    } finally api.close()
+  }
+
+  /** Runs the once-per-JVM warm-up (see [[warmedUp]]); later calls return at once. */
+  def warmUp(): Unit = warmedUp
+
   def withApi[A](
       overrides: String = "",
       guard: Option[DownstreamGuard] = None,
       realPipeline: Boolean = false
   )(f: TestApi => A): A = {
+    if (realPipeline) warmUp()
     val api = new TestApi(overrides, guard, realPipeline)
     try f(api)
     finally api.close()

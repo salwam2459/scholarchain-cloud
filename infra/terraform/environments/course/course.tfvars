@@ -42,16 +42,36 @@ settings = {
   interface_endpoint_services = []
   vpc_flow_logs_enabled       = true
 
-  # Runtime. The API service stays off until service-engineer ships the HTTP entry point.
+  # Runtime. The HTTP entry point exists (Phase 13, WO-13-01), so api_service_enabled is usable.
+  # It stays false by default for COST, not for a code reason: a running API needs the ALB (about
+  # 16 USD per month), at least one Fargate task of 1 vCPU / 2 GiB (about 36 USD per month), a
+  # Neptune cluster (about 117 USD per month at 1 NCU), and NAT or interface endpoints to pull the
+  # image (about 33 USD per month for one NAT), which together exceed the 25 USD course budget
+  # several times over if left on (README "Cost"). Turn it on only for a bounded API window:
+  # neptune.enabled = true, nat_mode = "single", serving.run_id and serving.snapshot set to the
+  # loaded Spark run, TF_VAR_api_key_secret_arn and TF_VAR_alb_ingress_cidrs set, then plan.sh,
+  # human approval, deploy.sh, smoke-test.sh; afterwards back to false through the same path.
   api_service_enabled = false
-  api_container_port  = 8080
+  api_container_port  = 8080 # SCHOLARCHAIN_API_PORT is set from this value (modules/compute)
   api_autoscaling     = { min = 1, max = 2, cpu_target_percent = 60, requests_per_target = 200 }
   container_insights  = false
-  config_file_path    = null
+  config_file_path    = "/opt/docker/conf/scholarchain.conf" # packaged in the image (WO-13-01)
+
+  # HUMAN DECISION (storage-engineer recommendation in infra/runs/storage-serving.example.conf): the
+  # spanning window of the Spark run. It must be one of the run's windows, or the loaders refuse.
+  graph_window = "1964-2026"
+
+  # The loaded Spark run the api serves (run:v1:<64 hex> and its snapshot label). Required before
+  # api_service_enabled = true; set them from the run ledger of the load (run-bounded-pipeline.sh).
+  serving = { run_id = null, snapshot = null }
+
+  # Commands are exactly ["-main", "<class>"]; the image entrypoint is /opt/docker/bin/services.
+  # Step Functions appends the per-run arguments (modules/workflow): loader target, --manifest,
+  # --run-id; ingestion ingest --execute --run-dir, or smoke --execute.
   workloads = {
-    api       = { cpu = 1024, memory = 2048, command = [], environment = {} }
-    ingestion = { cpu = 1024, memory = 4096, command = [], environment = {} }
-    loader    = { cpu = 1024, memory = 4096, command = [], environment = {} }
+    api       = { cpu = 1024, memory = 2048, command = ["-main", "scholarchain.services.runtime.ApiServerMain"], environment = {} }
+    ingestion = { cpu = 1024, memory = 4096, command = ["-main", "scholarchain.services.ingestion.EmbeddingIngestionMain"], environment = {} }
+    loader    = { cpu = 1024, memory = 4096, command = ["-main", "scholarchain.services.runtime.LoaderMain"], environment = {} }
   }
   embedding_model_id = "amazon.titan-embed-text-v2:0" # Phase 8 human decision 1
   llm_model_ids      = []                             # chosen later by rag-engineer and the human

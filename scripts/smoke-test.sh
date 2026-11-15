@@ -15,16 +15,33 @@
 #   neptune     the cluster is 'available' with IAM authentication and storage encryption on
 #   workflow    both state machines are ACTIVE; the pipeline-events DLQ is empty
 #   ecs         every task definition family's latest revision uses outputs.image
-#   api         (when api_url is set) GET /healthz is 200; GET /readyz is 200; GET /v1/jobs/smoke
-#               without an API key is 401 (authentication enforced). The API key itself is never
-#               read: a secret read is not a smoke-test action.
-# NEVER: any AWS write, any Terraform command, any secret read.
+#   api         (when api_url is set; routes and header names from modules/services)
+#     API-HEALTH       GET /healthz is 200 (liveness); GET /readyz is 200 (readiness-v2 READY)
+#     API-AUTH-ERROR   GET /v1/jobs/smoke without X-Api-Key is 401 api-error-v1 UNAUTHORIZED
+#     API-KEY          the key is read from Secrets Manager by the ARN in outputs.json
+#                      (api_key_secret_arn) at run time, written only to a mode-600 temporary
+#                      header file that curl reads with -H @file (never on a command line, in
+#                      output, or in evidence), and deleted by an EXIT trap
+#     API-BAD-REQUEST  POST /v1/query with the key and an unknown field is 400 INVALID_REQUEST
+#     API-QUERY        a bounded researcher query: POST /v1/query, mode SYNC, constraints
+#                      timeoutMillis = --query-timeout-ms (<= the 25 s sync timeout), a fresh
+#                      Idempotency-Key; 200 query-response-v1 with at least one claim that cites
+#                      an evidence ID (graph depth, result counts, and evidence items are bounded
+#                      by the server configuration, never by the request)
+#     API-EVIDENCE     GET /v1/evidence/{evidenceId} of the first cited evidence ID is 200
+#     API-IDEMPOTENCY  the same POST with the same Idempotency-Key is 200 with
+#                      'Idempotent-Replayed: true' and the same queryId, jobId, status, and bundle
+# NEVER: any AWS write, any Terraform command, print or store the API key.
 #
 # USAGE: bash scripts/smoke-test.sh <env> --outputs <outputs.json from deploy.sh>
-#        [--http-timeout-seconds N] [--expect-dimension N] [--expect-distance-metric M]
-#        [--expect-data-type T]
-# Environment: AWS_PROFILE (a read-only profile is enough), SCHOLARCHAIN_EXPECTED_ACCOUNT_ID,
-#   SCHOLARCHAIN_EVIDENCE_ROOT.
+#        [--http-timeout-seconds N] [--query-timeout-ms N] [--question <text>]
+#        [--expect-dimension N] [--expect-distance-metric M] [--expect-data-type T]
+# Environment: AWS_PROFILE (a read-only profile is enough for every check except the key read),
+#   SCHOLARCHAIN_EXPECTED_ACCOUNT_ID, SCHOLARCHAIN_EVIDENCE_ROOT, and optionally
+#   SCHOLARCHAIN_SMOKE_SECRET_PROFILE: the profile that may call secretsmanager:GetSecretValue on
+#   the API key ARN only (default AWS_PROFILE). The Terraform deployer role is DENIED secret reads
+#   (modules/identity), so with the deployer profile the API-KEY check fails closed.
+# Prerequisites: curl 7.55+ (-H @file), jq, aws CLI v2, timeout.
 # Exit codes: 0 every check passed; 1 a check failed; 2 usage error or refusal.
 set -euo pipefail
 
@@ -38,6 +55,8 @@ usage() { sed -n '2,/^set -euo pipefail$/p' "${BASH_SOURCE[0]}" | sed '$d' | sed
 env_name=''
 outputs=''
 http_timeout=10
+query_timeout_ms=20000
+question='Who are the most frequent coauthors in the collaboration graph?'
 expect_dimension=1024
 expect_metric=cosine
 expect_dtype=float32
@@ -46,6 +65,8 @@ while [ "$#" -gt 0 ]; do
   case "$1" in
     --outputs) need_value "$@"; outputs="$2"; shift 2 ;;
     --http-timeout-seconds) need_value "$@"; http_timeout="$2"; shift 2 ;;
+    --query-timeout-ms) need_value "$@"; query_timeout_ms="$2"; shift 2 ;;
+    --question) need_value "$@"; question="$2"; shift 2 ;;
     --expect-dimension) need_value "$@"; expect_dimension="$2"; shift 2 ;;
     --expect-distance-metric) need_value "$@"; expect_metric="$2"; shift 2 ;;
     --expect-data-type) need_value "$@"; expect_dtype="$2"; shift 2 ;;
@@ -56,6 +77,10 @@ while [ "$#" -gt 0 ]; do
 done
 [ -n "$env_name" ] && [ -n "$outputs" ] || sc_die "usage: bash scripts/smoke-test.sh <env> --outputs <outputs.json>"
 sc_uint --http-timeout-seconds "$http_timeout" 1 60
+# The server's SYNC bound is scholarchain.api.query.sync-timeout-millis = 25000 (scholarchain.conf).
+sc_uint --query-timeout-ms "$query_timeout_ms" 1000 25000
+[ "${#question}" -le 600 ] || sc_die "--question must be at most 600 characters (max-question-chars)"
+[[ "$question" =~ ^[[:print:]]+$ ]] || sc_die "--question must be printable text"
 sc_uint --expect-dimension "$expect_dimension" 1 4096
 sc_match --expect-distance-metric "$expect_metric" '^(cosine|euclidean)$' "cosine or euclidean"
 sc_match --expect-data-type "$expect_dtype" '^float32$' "float32"
@@ -151,12 +176,111 @@ dc_ok ECS
 
 api_url="$(jq -r '.stack.value.api_url // empty' "$O")"
 if [ -n "$api_url" ]; then
-  dc_step API
+  [[ "$api_url" =~ ^https?://[A-Za-z0-9.-]+(:[0-9]+)?$ ]] || sc_die "outputs.json api_url '$api_url' is not a base URL"
+  # Unauthenticated GET: status code, body saved for evidence.
   code() { curl -sS -o "$evidence/http-$2.body" -w '%{http_code}' --max-time "$http_timeout" "$api_url$1" || printf 'ERR'; }
+  err_code() { jq -r '.error.code // empty' "$evidence/http-$1.body" 2>/dev/null || true; }
+
+  dc_step API-HEALTH
   c="$(code /healthz healthz)"; if [ "$c" = 200 ]; then sc_note "ok   /healthz 200"; else check_fail "API /healthz returned $c"; fi
-  c="$(code /readyz readyz)"; if [ "$c" = 200 ]; then sc_note "ok   /readyz 200"; else check_fail "API /readyz returned $c"; fi
-  c="$(code /v1/jobs/smoke unauth)"; if [ "$c" = 401 ]; then sc_note "ok   /v1 without key 401"; else check_fail "API /v1 without key returned $c, expected 401"; fi
-  dc_ok API
+  c="$(code /readyz readyz)"
+  if [ "$c" = 200 ] && [ "$(jq -r '.status // empty' "$evidence/http-readyz.body" 2>/dev/null)" = READY ]; then
+    sc_note "ok   /readyz 200 READY"
+  else
+    check_fail "API /readyz returned $c ($(jq -c '.' "$evidence/http-readyz.body" 2>/dev/null | head -c 300))"
+  fi
+  dc_ok API-HEALTH
+
+  dc_step API-AUTH-ERROR
+  c="$(code /v1/jobs/smoke unauth)"
+  if [ "$c" = 401 ] && [ "$(err_code unauth)" = UNAUTHORIZED ]; then sc_note "ok   /v1 without X-Api-Key 401 UNAUTHORIZED"; else check_fail "API /v1 without key returned $c $(err_code unauth), expected 401 UNAUTHORIZED"; fi
+  dc_ok API-AUTH-ERROR
+
+  dc_step API-KEY
+  secret_arn="$(jq -r '.stack.value.api_key_secret_arn // empty' "$O")"
+  secret_profile="${SCHOLARCHAIN_SMOKE_SECRET_PROFILE:-$AWS_PROFILE}"
+  [[ "$secret_profile" =~ ^[A-Za-z0-9._-]+$ ]] || sc_die "SCHOLARCHAIN_SMOKE_SECRET_PROFILE has unexpected characters"
+  hdr=''
+  # The temporary header file is the only place the key is ever written; it is removed on exit.
+  trap '[ -z "$hdr" ] || rm -f -- "$hdr"' EXIT
+  have_key=0
+  if [[ ! "$secret_arn" =~ ^arn:aws[a-z-]*:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:[A-Za-z0-9/_+=.@-]+$ ]]; then
+    check_fail "API-KEY outputs.json has no api_key_secret_arn; the authenticated checks cannot run"
+  else
+    hdr="$(mktemp)"
+    chmod 600 "$hdr"
+    # Command substitution keeps the value in this shell only; set -x is never enabled here.
+    if key="$(timeout --kill-after=10s 60 aws --profile "$secret_profile" --region "$region" --cli-connect-timeout 15 \
+      --cli-read-timeout 30 secretsmanager get-secret-value --secret-id "$secret_arn" --query SecretString --output text 2> "$evidence/secret-read.err")"; then
+      key="${key%$'\r'}"
+      if [ "${#key}" -ge 32 ] && [[ "$key" =~ ^[[:graph:]]+$ ]]; then
+        printf 'X-Api-Key: %s\n' "$key" > "$hdr"
+        have_key=1
+        sc_note "ok   key read from Secrets Manager (length >= 32; value not shown) with profile $secret_profile"
+      else
+        check_fail "API-KEY the secret value is shorter than 32 characters or not one printable token (value not shown)"
+      fi
+      unset key
+    else
+      check_fail "API-KEY secretsmanager get-secret-value failed with profile $secret_profile: $(head -c 300 "$evidence/secret-read.err")"
+    fi
+  fi
+  dc_ok "API-KEY have_key=$have_key"
+
+  if [ "$have_key" = 1 ]; then
+    # Authenticated JSON POST: <name> <body file> [idempotency key]. Writes http-<name>.body/.headers.
+    post_query() {
+      local name="$1" body="$2" ikey="${3:-}" extra=()
+      [ -z "$ikey" ] || extra=(-H "Idempotency-Key: $ikey")
+      curl -sS -o "$evidence/http-$name.body" -D "$evidence/http-$name.headers" -w '%{http_code}' \
+        --max-time "$((query_timeout_ms / 1000 + 10))" -H @"$hdr" -H 'Content-Type: application/json' \
+        "${extra[@]}" --data-binary @"$body" "$api_url/v1/query" || printf 'ERR'
+    }
+
+    dc_step API-BAD-REQUEST
+    printf '{"question": "smoke", "unexpectedField": true}\n' > "$evidence/req-bad.json"
+    c="$(post_query bad "$evidence/req-bad.json")"
+    if [ "$c" = 400 ] && [ "$(err_code bad)" = INVALID_REQUEST ]; then sc_note "ok   unknown field 400 INVALID_REQUEST"; else check_fail "API-BAD-REQUEST returned $c $(err_code bad), expected 400 INVALID_REQUEST"; fi
+    dc_ok API-BAD-REQUEST
+
+    dc_step API-QUERY
+    ikey="smoke-$(date -u +%Y%m%dT%H%M%SZ)-$(sc_nonce | cut -c1-12)"
+    jq -n --arg q "$question" --argjson t "$query_timeout_ms" '{question: $q, mode: "SYNC", constraints: {timeoutMillis: $t}}' > "$evidence/req-query.json"
+    c="$(post_query query "$evidence/req-query.json" "$ikey")"
+    evidence_id=''
+    if [ "$c" = 200 ] && [ "$(jq -r '.schemaVersion // empty' "$evidence/http-query.body")" = query-response-v1 ]; then
+      evidence_id="$(jq -r '[.answer.claims[]?.evidenceIds[]?] | first // empty' "$evidence/http-query.body")"
+      sc_note "query status=$(jq -r .status "$evidence/http-query.body") claims=$(jq '[.answer.claims[]?] | length' "$evidence/http-query.body") queryId=$(jq -r .queryId "$evidence/http-query.body")"
+      if [ -n "$evidence_id" ]; then sc_note "ok   query answered with a cited evidence ID"; else check_fail "API-QUERY no returned claim cites an evidence ID (status $(jq -r .status "$evidence/http-query.body"))"; fi
+    else
+      check_fail "API-QUERY POST /v1/query returned $c $(err_code query), expected 200 query-response-v1"
+    fi
+    dc_ok API-QUERY
+
+    dc_step API-EVIDENCE
+    if [ -n "$evidence_id" ]; then
+      enc="$(jq -rn --arg e "$evidence_id" '$e | @uri')"
+      c="$(curl -sS -o "$evidence/http-evidence.body" -w '%{http_code}' --max-time "$http_timeout" -H @"$hdr" "$api_url/v1/evidence/$enc" || printf 'ERR')"
+      if [ "$c" = 200 ]; then sc_note "ok   GET /v1/evidence/{id} 200"; else check_fail "API-EVIDENCE GET /v1/evidence/{id} returned $c $(err_code evidence)"; fi
+    else
+      check_fail "API-EVIDENCE no evidence ID to fetch (see API-QUERY)"
+    fi
+    dc_ok API-EVIDENCE
+
+    dc_step API-IDEMPOTENCY
+    c="$(post_query replay "$evidence/req-query.json" "$ikey")"
+    replayed="$(tr -d '\r' < "$evidence/http-replay.headers" 2>/dev/null | sed -n 's/^[Ii]dempotent-[Rr]eplayed: *//p' | head -n 1)"
+    same="$(jq -n --slurpfile a "$evidence/http-query.body" --slurpfile b "$evidence/http-replay.body" \
+      '[$a[0], $b[0]] | map({queryId, jobId, status, bundle: .answer.evidenceBundleId}) | .[0] == .[1]' 2>/dev/null || echo false)"
+    if [ "$c" = 200 ] && [ "$replayed" = true ] && [ "$same" = true ]; then
+      sc_note "ok   same Idempotency-Key replayed the same result"
+    else
+      check_fail "API-IDEMPOTENCY replay returned $c Idempotent-Replayed=${replayed:-absent} same-result=$same"
+    fi
+    dc_ok API-IDEMPOTENCY
+  fi
+  rm -f -- "$hdr"
+  hdr=''
 else
   sc_note "api service not enabled; HTTP checks skipped"
 fi

@@ -29,6 +29,16 @@
 #   hard-wired) and therefore always listed: removing it needs a reviewed change to
 #   modules/serving-tables first. Also: a dirty tree; account or Region mismatch; plan JSON that
 #   cannot be read (fail closed).
+# PRESERVATION (Phase 13; cleanup policy: keep state, logs, and final reports)
+#   - Terraform state lives in the separate bootstrap/state-backend root and is never in this
+#     destroy plan; the local evidence directories are outside the repository and untouched.
+#   - The destroy removes the environment's buckets (raw, curated, artifacts, logs), log groups,
+#     and tables with their contents (cleanup mode turned force_destroy on). The dry run lists every
+#     such record-holding resource as a PRESERVE line, so the human sees what is lost.
+#   - --execute therefore REQUIRES --preserved-evidence-archive <archive.tar.gz>: a sealed archive
+#     from scripts/archive-evidence.sh (outside the repository, with its .sha256 file matching, and
+#     holding SHA256SUMS). Its path and sha256 are recorded in preservation.txt before anything is
+#     destroyed. An S3 copy inside this environment does not count: it is destroyed with it.
 # Every command's status is checked explicitly: cleanup.sh calls tc_main outside any '||' or 'if'
 #   context, so errexit stays in force, and each Terraform and jq step also tests its own result.
 # Order for a course teardown (human): set settings.cleanup_mode = true in course.tfvars, commit,
@@ -36,7 +46,7 @@
 #
 # USAGE: bash scripts/cleanup.sh --terraform-env <env> --backend-config <file>
 #        [--execute --plan-dir <dry-run evidence dir> --approved-destroy-plan-sha256 <hex>
-#         --account <12 digits> --region <code>]
+#         --account <12 digits> --region <code> --preserved-evidence-archive <archive.tar.gz>]
 # Environment: AWS_PROFILE, SCHOLARCHAIN_EXPECTED_ACCOUNT_ID, SCHOLARCHAIN_EVIDENCE_ROOT, and the
 #   TF_VAR_* inputs of scripts/plan.sh (dry run only).
 
@@ -59,7 +69,7 @@ tc_refusals() {
 }
 
 tc_main() {
-  local env_name='' backend='' execute=0 approved='' arg_account='' arg_region='' plan_dir=''
+  local env_name='' backend='' execute=0 approved='' arg_account='' arg_region='' plan_dir='' preserved=''
   [ "${1:-}" = --terraform-env ] || sc_die "internal: tc_main expects --terraform-env first"
   while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -70,6 +80,7 @@ tc_main() {
       --approved-destroy-plan-sha256) [ -n "${2:-}" ] || sc_die "option needs a value"; approved="$2"; shift 2 ;;
       --account) [ -n "${2:-}" ] || sc_die "--account needs a value"; arg_account="$2"; shift 2 ;;
       --region) [ -n "${2:-}" ] || sc_die "--region needs a value"; arg_region="$2"; shift 2 ;;
+      --preserved-evidence-archive) [ -n "${2:-}" ] || sc_die "--preserved-evidence-archive needs a value"; preserved="$2"; shift 2 ;;
       *) sc_die "unknown argument in --terraform-env mode: $1" ;;
     esac
   done
@@ -77,8 +88,9 @@ tc_main() {
     [ -n "$plan_dir" ] || sc_die "--execute needs --plan-dir <the dry run's evidence directory>"
     [[ "$approved" =~ ^[0-9a-f]{64}$ ]] || sc_die "--execute needs --approved-destroy-plan-sha256 <64 hex>"
     [ -n "$arg_account" ] && [ -n "$arg_region" ] || sc_die "--execute needs --account and --region"
+    [ -n "$preserved" ] || sc_die "--execute needs --preserved-evidence-archive <archive.tar.gz from scripts/archive-evidence.sh> (cleanup policy: final reports are kept outside the environment)"
   else
-    [ -z "$plan_dir" ] && [ -z "$approved" ] || sc_die "--plan-dir and --approved-destroy-plan-sha256 belong to --execute"
+    [ -z "$plan_dir" ] && [ -z "$approved" ] && [ -z "$preserved" ] || sc_die "--plan-dir, --approved-destroy-plan-sha256, and --preserved-evidence-archive belong to --execute"
   fi
 
   # shellcheck source=deploy-common.sh
@@ -164,10 +176,35 @@ tc_main() {
   sed 's/^/    REFUSAL: /' "$evidence/refusals.txt"
   dc_ok "REFUSALS count=$refusals deletes=$deletes (apply settings.cleanup_mode = true through plan.sh and deploy.sh first)"
 
+  dc_step PRESERVATION
+  # Record-holding resources this destroy removes with their contents.
+  jq -r '(.resource_changes // [])[] | select((.change.actions | index("delete")) and
+      (.type == "aws_s3_bucket" or .type == "aws_s3vectors_vector_bucket" or .type == "aws_cloudwatch_log_group" or .type == "aws_dynamodb_table"))
+    | "PRESERVE\t\(.type)\t\(.address)\t\(.change.before.bucket // .change.before.name // .change.before.vector_bucket_name // "")"' \
+    "$evidence/destroy-plan.json" > "$evidence/preserve.txt" || dc_fail "PRESERVATION could not list record-holding resources"
+  sed 's/^/    /' "$evidence/preserve.txt"
+  sc_note "kept: Terraform state (bootstrap/state-backend, not in this plan) and the local evidence directories"
+  if [ "$execute" = 1 ]; then
+    case "$preserved" in /*) ;; *) sc_die "--preserved-evidence-archive must be an absolute path" ;; esac
+    ! sc_is_inside_repo "$preserved" || sc_die "--preserved-evidence-archive must be outside the repository"
+    [[ "$preserved" == *.tar.gz ]] && [ -f "$preserved" ] && [ ! -L "$preserved" ] || sc_die "--preserved-evidence-archive is not a .tar.gz file: $preserved"
+    [ -f "$preserved.sha256" ] || sc_die "missing $preserved.sha256 (seal the archive with scripts/archive-evidence.sh)"
+    local psha
+    psha="$(sc_sha256 "$preserved")"
+    [ "$(cut -d' ' -f1 "$preserved.sha256")" = "$psha" ] || sc_die "$preserved does not match its .sha256 file"
+    # Listing to a file first: 'tar | grep -q' would end tar with SIGPIPE and fail under pipefail.
+    timeout 300 tar -tzf "$preserved" > "$evidence/preserved-archive-listing.txt" || sc_die "$preserved is not a readable tar.gz archive"
+    grep -qE '(^|/)SHA256SUMS$' "$evidence/preserved-archive-listing.txt" || sc_die "$preserved holds no SHA256SUMS (not an archive-evidence.sh archive)"
+    printf 'archive=%s\nsha256=%s\nrecordedAt=%s\n' "$preserved" "$psha" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$evidence/preservation.txt"
+    dc_ok "PRESERVATION archive=$preserved sha256=$psha"
+  else
+    dc_ok "PRESERVATION record_holders=$(grep -c . "$evidence/preserve.txt" || true) (--execute will require --preserved-evidence-archive)"
+  fi
+
   if [ "$execute" = 0 ]; then
     local st=READY
     [ "$refusals" = 0 ] || st=NOT_READY
-    sc_note "next (human): add --execute --plan-dir $evidence --approved-destroy-plan-sha256 $sha --account $account --region $plan_region"
+    sc_note "next (human): bash scripts/archive-evidence.sh --gather ... (final reports), then add --execute --plan-dir $evidence --approved-destroy-plan-sha256 $sha --account $account --region $plan_region --preserved-evidence-archive <archive.tar.gz>"
     printf 'DONE mode=dry-run status=%s resources=%s deletes=%s refusals=%s destroy_plan_sha256=%s aws_mutations=0 evidence=%s\n' \
       "$st" "$n_pre" "$deletes" "$refusals" "$sha" "$evidence"
     [ "$st" = READY ] && return 0
