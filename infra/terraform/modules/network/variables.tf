@@ -74,8 +74,14 @@ variable "neptune_port" {
   default     = 8182
 }
 
+variable "enable_flow_logs" {
+  description = "Create VPC flow logs (REJECT only) to flow_logs_bucket_arn. A plain bool known at plan time; it alone decides whether the flow log exists. true requires flow_logs_bucket_arn."
+  type        = bool
+  default     = false
+}
+
 variable "flow_logs_bucket_arn" {
-  description = "Logs bucket ARN for VPC flow logs (REJECT only), or null to disable."
+  description = "Logs bucket ARN for VPC flow logs. Required when enable_flow_logs = true; ignored otherwise. May be unknown until apply."
   type        = string
   default     = null
 }

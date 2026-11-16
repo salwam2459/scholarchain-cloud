@@ -46,13 +46,22 @@ resource "aws_default_security_group" "this" {
   tags   = { Name = "${var.name_prefix}-default-deny", component = "network" }
 }
 
+# count is keyed on the plain bool enable_flow_logs: the bucket ARN is created in the same apply
+# and is unknown at plan time, so it must not decide count (Invalid count argument).
 resource "aws_flow_log" "this" {
-  count                = var.flow_logs_bucket_arn == null ? 0 : 1
+  count                = var.enable_flow_logs ? 1 : 0
   vpc_id               = aws_vpc.this.id
   traffic_type         = "REJECT"
   log_destination_type = "s3"
   log_destination      = "${var.flow_logs_bucket_arn}/vpc-flow-logs/"
   tags                 = { component = "network" }
+
+  lifecycle {
+    precondition {
+      condition     = var.flow_logs_bucket_arn != null
+      error_message = "enable_flow_logs = true requires flow_logs_bucket_arn (the logs bucket ARN)."
+    }
+  }
 }
 
 resource "aws_internet_gateway" "this" {

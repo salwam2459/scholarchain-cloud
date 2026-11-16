@@ -161,6 +161,7 @@ module "network" {
   alb_ingress_cidrs           = var.alb_ingress_cidrs
   alb_listener_ports          = var.certificate_arn == null ? [80] : [80, 443]
   api_container_port          = var.api_container_port
+  enable_flow_logs            = var.vpc_flow_logs_enabled
   flow_logs_bucket_arn        = var.vpc_flow_logs_enabled ? module.data_lake.bucket_arns["logs"] : null
 }
 
