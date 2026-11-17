@@ -185,8 +185,16 @@ data "aws_iam_policy_document" "tls_only" {
     }
   }
 
-  # Objects must be written with the bucket's KMS key (or rely on default encryption); an explicit
-  # SSE-S3 or another key is refused.
+  # Denies a write (PutObject, CopyObject, CreateMultipartUpload) only when it explicitly sends an
+  # x-amz-server-side-encryption header whose value is not exactly "aws:kms", for example AES256
+  # (SSE-S3) or aws:kms:dsse (DSSE-KMS). Both conditions are ANDed: Null = false means the header is
+  # present, StringNotEquals means its value differs. Allowed: no header (bucket default encryption
+  # applies: SSE-KMS with the data CMK and an S3 Bucket Key) and an explicit aws:kms header. UploadPart
+  # and CompleteMultipartUpload carry no such header and are not denied. Residual risk: the key ID is
+  # not restricted, so an explicit aws:kms header naming another key (or the aws/s3 managed key) is
+  # accepted. A key-ID restriction is possible without denying headerless writes (a separate Deny
+  # pairing Null s3:x-amz-server-side-encryption = false with a key-ID check), but by human decision
+  # in Phase 14 it was deliberately not added.
   statement {
     sid       = "DenyOtherEncryption"
     effect    = "Deny"
@@ -197,9 +205,14 @@ data "aws_iam_policy_document" "tls_only" {
       identifiers = ["*"]
     }
     condition {
-      test     = "StringNotEqualsIfExists"
+      test     = "StringNotEquals"
       variable = "s3:x-amz-server-side-encryption"
       values   = ["aws:kms"]
+    }
+    condition {
+      test     = "Null"
+      variable = "s3:x-amz-server-side-encryption"
+      values   = ["false"]
     }
   }
 }

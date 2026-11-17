@@ -285,13 +285,21 @@ resource "aws_emr_security_configuration" "this" {
 }
 
 # ------------------------------------------------------------------ bootstrap: max-lifetime halt
+# The explicit x-amz-server-side-encryption = aws:kms header and kms_key_id pin this object to the
+# data CMK, the same key the artifacts bucket default encryption would also apply (stack wires
+# module.foundation.data_kms_key_arn into both modules). The data-lake bucket policy
+# (DenyOtherEncryption) no longer requires the header; it denies only an explicit non-aws:kms value.
+# An SSE-KMS ETag is not the content MD5, so change detection uses source_hash instead of etag.
 resource "aws_s3_object" "bootstrap_max_lifetime" {
-  bucket       = var.bucket_names.artifacts
-  key          = local.bootstrap_key
-  content      = file("${path.module}/bootstrap/max-lifetime.sh")
-  content_type = "text/x-shellscript"
-  etag         = filemd5("${path.module}/bootstrap/max-lifetime.sh")
-  tags         = { component = "emr" }
+  bucket                 = var.bucket_names.artifacts
+  key                    = local.bootstrap_key
+  content                = file("${path.module}/bootstrap/max-lifetime.sh")
+  content_type           = "text/x-shellscript"
+  server_side_encryption = "aws:kms"
+  kms_key_id             = var.kms_key_arn
+  bucket_key_enabled     = true
+  source_hash            = filemd5("${path.module}/bootstrap/max-lifetime.sh")
+  tags                   = { component = "emr" }
 }
 
 locals {
