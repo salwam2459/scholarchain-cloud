@@ -1,8 +1,8 @@
 Phase 14 human gate
 
-Status. Plan approved, not yet applied.
+Status. First plan approved and a real apply was attempted. The apply hit three problems and stopped partway through. All three are now fixed. A new plan has been generated and is approved below. Not yet applied.
 
-Plan reviewed. Course environment, 190 resources to add, 0 to change, 0 to destroy, 0 to replace, 0 to import. Plan checksum 263f647618c79442038e0910860eeb933cdf1bdc6a77d81e3c7288c8151317cc, against commit d246edc30295b67a97319e63861d9e74635867be.
+First plan reviewed. Course environment, 190 resources to add, 0 to change, 0 to destroy, 0 to replace, 0 to import. Plan checksum 263f647618c79442038e0910860eeb933cdf1bdc6a77d81e3c7288c8151317cc, against commit d246edc30295b67a97319e63861d9e74635867be.
 
 Review performed directly against the saved plan text. Checked for open inbound access, found none, only the expected outbound HTTPS rules and the public subnet's default route to the internet gateway. Checked every Principal equal to a star, all seven are Deny statements enforcing encrypted and secure transport, the standard safe pattern. Checked every Resource equal to a star, four are KMS key policies scoped to the key itself with conditions limiting which AWS service can use them, two are the permissions boundary already reviewed across three rounds in Phase 12. Nothing new or unexpected found.
 
@@ -10,4 +10,18 @@ Separately, this phase found and fixed a real defect before this plan could even
 
 PLAN-APPROVED environment=course plan_sha256=263f647618c79442038e0910860eeb933cdf1bdc6a77d81e3c7288c8151317cc git_sha=d246edc30295b67a97319e63861d9e74635867be approver=salwa approved_on=2026-11-15
 
-Next steps. Run package.sh, then deploy.sh with this approved plan, then smoke-test.sh.
+First real apply. Run with deploy.sh against the approved plan above. It stopped partway through with three separate problems.
+
+Problem one. EMR requires a one time account level service subscription that only the AWS root user can activate. This had never been turned on for this account. Fixed by activating it as root. No code change needed.
+
+Problem two. The data lake bucket policy denied any upload that did not explicitly set the SSE KMS encryption header. The EMR module's bootstrap object upload did not set that header, so it was denied. Root caused from the live bucket policy and the module code. Fixed in two steps, recorded in repair-06.md and repair-07.md. Repair-06 added the explicit encryption arguments to the bootstrap object. Repair-07 loosened the bucket policy itself so it only denies an explicit non KMS header, instead of requiring the header on every upload. This also fixed four related findings in the application's storage writes and in three scripts, none of which needed any code change once the policy was loosened. Both repairs got a read only code review with a final verdict of APPROVE.
+
+Problem three. The DynamoDB table name the apply wanted to create collided with a leftover table from Phase 8 testing, named scholarchain-dev-RunLedger. Along with that table, Phase 8 also left a leftover curated bucket and a leftover vector bucket with five vector indexes, all from earlier bounded ingestion testing, none of them tracked by Terraform. Decision made to delete all of these with cleanup.sh rather than import them, since DynamoDB table names cannot be changed and an import would have forced an immediate replace anyway. Run with a dry run first to confirm the inventory, a second dry run to confirm the deletion plan, then executed for real with a table backup taken first. Result, 11 actions, 25597 objects deleted, table backup created, nothing left behind.
+
+New plan after the fixes. Course environment, 35 to add, 6 to change in place, 0 to destroy, 3 to replace, 0 to import. Plan checksum 2a34c3bb92840d0d9e254ecf73148f58da638c36367fdd0469196d5f5567ea30, against commit 66bfb3cd54960cff230ecc8b623ff7763a3404f8.
+
+Review of the new plan. The 35 adds are the resources the first apply never reached. The 3 changes to the data lake bucket policies are the repair-07 fix taking effect. The 3 replacements are the api, ingestion, and loader ECS task definitions. Task definitions are immutable in AWS, so any change to the container image forces a new revision rather than an update, and the image tag embeds the commit sha, which changed with this commit. Nothing stateful is destroyed, the old revision simply stops being active. The remaining 3 in place changes are the step function IAM policy and the two step function state machines, which reference the task definition ARNs directly. Terraform cannot compute their new value at plan time because it depends on a resource being replaced, so it shows the whole block as unknown, even though the actual permissions are not substantively changing. Destroy count is 0 throughout.
+
+PLAN-APPROVED environment=course plan_sha256=2a34c3bb92840d0d9e254ecf73148f58da638c36367fdd0469196d5f5567ea30 git_sha=66bfb3cd54960cff230ecc8b623ff7763a3404f8 approver=salwa approved_on=2026-11-18
+
+Next steps. Run deploy.sh with this approved plan. Then push the service images with package.sh once the ECR repos and real task definitions exist. Then run smoke-test.sh. Then run the bounded pipeline for hadoop, then spark, then load. Then archive the evidence.
