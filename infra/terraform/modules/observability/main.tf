@@ -265,7 +265,11 @@ resource "aws_cloudwatch_metric_alarm" "emr_apps_failed" {
 locals {
   widget = { width = 12, height = 6, type = "metric" }
 
-  widgets = concat(
+  # Each metric widget's "metrics" must be an array of rows, each row an array of strings
+  # (optionally ending with a rendering-options object). flatten() is recursive and would collapse
+  # the rows into one flat list of strings, which CloudWatch rejects. Per-key rows are therefore
+  # joined one level only with concat([], [...]...), which is also safe when the input is empty.
+  widgets_all = concat(
     [for w in [
       merge(local.widget, { properties = { title = "API requests, 5xx", region = var.region, stat = "Sum", period = 300, metrics = [
         ["AWS/ApplicationELB", "RequestCount", "LoadBalancer", var.alb_arn_suffix],
@@ -288,24 +292,24 @@ locals {
         ["AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", var.queue_names.events],
         ["...", var.queue_names.dlq],
       ] } }),
-      merge(local.widget, { properties = { title = "Step Functions executions", region = var.region, stat = "Sum", period = 300, metrics = flatten([
+      merge(local.widget, { properties = { title = "Step Functions executions", region = var.region, stat = "Sum", period = 300, metrics = concat([], [
         for k, arn in var.state_machine_arns : [
           ["AWS/States", "ExecutionsSucceeded", "StateMachineArn", arn],
           ["AWS/States", "ExecutionsFailed", "StateMachineArn", arn],
         ]
-      ]) } }),
-      merge(local.widget, { properties = { title = "DynamoDB throttle events", region = var.region, stat = "Sum", period = 300, metrics = flatten([
+      ]...) } }),
+      merge(local.widget, { properties = { title = "DynamoDB throttle events", region = var.region, stat = "Sum", period = 300, metrics = concat([], [
         for k, t in var.dynamodb_table_names : [
           ["AWS/DynamoDB", "ReadThrottleEvents", "TableName", t],
           ["AWS/DynamoDB", "WriteThrottleEvents", "TableName", t],
         ]
-      ]) } }),
-      merge(local.widget, { properties = { title = "Bedrock invocations and input tokens (LLM and embedding usage)", region = var.region, stat = "Sum", period = 3600, metrics = flatten([
+      ]...) } }),
+      merge(local.widget, { properties = { title = "Bedrock invocations and input tokens (LLM and embedding usage)", region = var.region, stat = "Sum", period = 3600, metrics = concat([], [
         for m in var.bedrock_model_ids : [
           ["AWS/Bedrock", "Invocations", "ModelId", m],
           ["AWS/Bedrock", "InputTokenCount", "ModelId", m],
         ]
-      ]) } }),
+      ]...) } }),
     ],
     [for w in [
       merge(local.widget, { properties = { title = "EMR long-running cluster", region = var.region, stat = "Maximum", period = 300, metrics = [
@@ -321,6 +325,10 @@ locals {
       ] } }),
     ] : w if var.neptune_enabled],
   )
+
+  # A metric widget whose metrics list is empty (no state machines, tables, or model IDs) is
+  # omitted rather than sent to CloudWatch with no metrics.
+  widgets = [for w in local.widgets_all : w if length(w.properties.metrics) > 0]
 }
 
 resource "aws_cloudwatch_dashboard" "this" {
