@@ -104,7 +104,7 @@ settings = {
     idle_timeout_seconds = 1800
     max_lifetime_minutes = 180
     spark_max_executors  = 8
-    cluster_enabled      = true # turned on for the phase 14 bounded pipeline run
+    cluster_enabled      = false # transient clusters through Step Functions; EMR activation deferred to phase 15
     extra_input_prefixes = []
   }
 
