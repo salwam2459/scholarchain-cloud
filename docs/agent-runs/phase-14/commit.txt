@@ -1,0 +1,14 @@
+Phase 14 commits
+
+d246edc  fix the flow log count bug before the first plan
+db74100  approve the first course plan
+66bfb3c  fix the S3 encryption header problem (repair 06 and repair 07)
+b35d515  record the apply blockers and approve the replan
+45f8953  fix the CloudWatch dashboard metrics shape (repair 08)
+66994c9  approve the replan after the dashboard fix
+2ca0fcc  turn the EMR cluster on to try the pipeline run
+d127e98  approve the plan with the cluster on
+8eb047f  turn the EMR cluster back off
+546464e  approve the final plan and close phase 14
+
+Final state: deploy succeeded, image digests match, smoke test passed with 0 failures, no critical alarms.
