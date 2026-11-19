@@ -25,3 +25,13 @@ Review of the new plan. The 35 adds are the resources the first apply never reac
 PLAN-APPROVED environment=course plan_sha256=2a34c3bb92840d0d9e254ecf73148f58da638c36367fdd0469196d5f5567ea30 git_sha=66bfb3cd54960cff230ecc8b623ff7763a3404f8 approver=salwa approved_on=2026-11-18
 
 Next steps. Run deploy.sh with this approved plan. Then push the service images with package.sh once the ECR repos and real task definitions exist. Then run smoke-test.sh. Then run the bounded pipeline for hadoop, then spark, then load. Then archive the evidence.
+
+Second apply attempt. Ran with deploy.sh against the plan approved above. It got much further this time, creating most of the remaining resources, but failed on module.stack.module.observability.aws_cloudwatch_dashboard.this. AWS rejected the dashboard body because three widgets used flatten() to build their metrics list, which collapsed each row into one flat list of strings instead of keeping rows as arrays. Fixed in repair-08.md by switching to concat with the splat operator so each row stays an array, and by leaving out any widget that would end up with no metrics. Read only code review verdict APPROVE.
+
+New plan after the dashboard fix. Course environment, 1 to add, 4 to change in place, 0 to destroy, 3 to replace, 0 to import. Plan checksum 4cae98c039fac825c5049515df669b88bd312c8274f16a42672cdf235d7935ca, against commit 45f89530fcc2bcf6f3dbc4706637fc993cc6ffa5.
+
+Review of this plan. The 1 add is the CloudWatch dashboard itself, now fixed. The 3 replacements are again the api, ingestion, and loader task definitions, since the image tag is tied to the commit sha and this commit changed it, same as the previous plan. An image was pushed to ECR for this exact commit before this plan was approved. The 4 in place changes are the step function state machines and the step function IAM policy, which reference the task definition ARNs and update downstream of the task definition replacement. Destroy count is 0.
+
+PLAN-APPROVED environment=course plan_sha256=4cae98c039fac825c5049515df669b88bd312c8274f16a42672cdf235d7935ca git_sha=45f89530fcc2bcf6f3dbc4706637fc993cc6ffa5 approver=salwa approved_on=2026-11-18
+
+Next steps. Retry deploy.sh with this approved plan. Then run smoke-test.sh. Then run the bounded pipeline for hadoop, then spark, then load. Then archive the evidence.
