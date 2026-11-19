@@ -45,3 +45,11 @@ Review. The 3 adds are the EMR cluster, its managed scaling policy, and a new al
 PLAN-APPROVED environment=course plan_sha256=9e2c97f30b4372a24eb6fbc9d89467ab0366124c9151c1127083237ed31c00f8 git_sha=2ca0fcc54bcd52c40a4ad4e7d35a0acc2849169d approver=salwa approved_on=2026-11-18
 
 Next steps. Apply this plan. Then build the real hadoop run configuration from the deployed outputs, get it approved, and run the bounded pipeline.
+
+EMR cluster test. Turned the cluster on to try the pipeline run, but it failed to boot and every instance timed out during bootstrap. The cluster never made it into Terraform state, so turning it back off needed no destroy. The pipeline run is phase 15 work, so it moves there.
+
+Final plan for phase 14. Course environment, 0 to add, 4 to change in place, 0 to destroy, 3 to replace, 0 to import. Plan checksum 442c4bd5dc9f52849903e4c36c29695d2a3addb98dc6fa9bde6665bb4731843f, against commit 8eb047fc4a978e39a7bf6902736b61d8c3475e20. The 3 replacements are again the api, ingestion, and loader task definitions from the commit's new image tag, with the image already pushed to ECR. The 4 in place changes are the same step function references as before. Destroy count is 0.
+
+PLAN-APPROVED environment=course plan_sha256=442c4bd5dc9f52849903e4c36c29695d2a3addb98dc6fa9bde6665bb4731843f git_sha=8eb047fc4a978e39a7bf6902736b61d8c3475e20 approver=salwa approved_on=2026-11-18
+
+Phase 14 status. Deploy succeeded, image digests match the deployed revisions, smoke test passed with 0 failures, no critical alarms. The deployment report is archived under the evidence root.
