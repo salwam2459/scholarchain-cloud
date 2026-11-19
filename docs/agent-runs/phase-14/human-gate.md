@@ -35,3 +35,13 @@ Review of this plan. The 1 add is the CloudWatch dashboard itself, now fixed. Th
 PLAN-APPROVED environment=course plan_sha256=4cae98c039fac825c5049515df669b88bd312c8274f16a42672cdf235d7935ca git_sha=45f89530fcc2bcf6f3dbc4706637fc993cc6ffa5 approver=salwa approved_on=2026-11-18
 
 Next steps. Retry deploy.sh with this approved plan. Then run smoke-test.sh. Then run the bounded pipeline for hadoop, then spark, then load. Then archive the evidence.
+
+EMR cluster turned on. course.tfvars emr.cluster_enabled changed from false to true, so the real hadoop and spark pipeline run can use an actual cluster. This will cost real money per hour while the cluster runs, and it gets turned off again once the pipeline run finishes.
+
+New plan after turning on the cluster. Course environment, 3 to add, 5 to change in place, 0 to destroy, 3 to replace, 0 to import. Plan checksum 9e2c97f30b4372a24eb6fbc9d89467ab0366124c9151c1127083237ed31c00f8, against commit 2ca0fcc54bcd52c40a4ad4e7d35a0acc2849169d.
+
+Review. The 3 adds are the EMR cluster, its managed scaling policy, and a new alarm for failed EMR applications, all expected from turning the toggle on. The 3 replacements are again the api, ingestion, and loader task definitions, since the image tag is tied to the commit sha and this commit changed it. An image was pushed to ECR for this exact commit before approval. The 5 in place changes are the step function state machines and IAM policy from the task definition replacement, plus the CloudWatch dashboard picking up the new EMR alarm widget. Destroy count is 0.
+
+PLAN-APPROVED environment=course plan_sha256=9e2c97f30b4372a24eb6fbc9d89467ab0366124c9151c1127083237ed31c00f8 git_sha=2ca0fcc54bcd52c40a4ad4e7d35a0acc2849169d approver=salwa approved_on=2026-11-18
+
+Next steps. Apply this plan. Then build the real hadoop run configuration from the deployed outputs, get it approved, and run the bounded pipeline.
