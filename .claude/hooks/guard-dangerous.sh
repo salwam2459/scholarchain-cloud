@@ -258,6 +258,8 @@ for ((k = 0; k < ${#SEGS[@]}; k++)); do
       aws_block AWS-S3-DESTRUCTIVE "aws s3 $op mutates or deletes S3 data (recursive removal and bucket deletion are floor-denied)." ;;
     emr:terminate-job-flows|emr:modify-instance-groups|emr:modify-instance-fleet|emr:put-managed-scaling-policy|emr:remove-managed-scaling-policy|emr:add-instance-groups|emr:add-instance-fleet|emr:run-job-flow|emr:set-termination-protection|emr:put-auto-termination-policy|emr:add-job-flow-steps)
       aws_block AWS-EMR "aws emr $op terminates, scales, creates, or submits work outside the reviewed path." ;;
+    dynamodb:delete-table|dynamodb:delete-item|dynamodb:delete-backup|dynamodb:delete-table-replica|dynamodb:batch-write-item)
+      aws_block AWS-DYNAMODB "aws dynamodb $op mutates or deletes DynamoDB data." ;;
   esac
   case "$op" in
     describe*|list*|get-*|head-*|scan|query|batch-get*|lookup*|search*|filter*|tail|wait|start-query|stop-query|estimate*|validate*|simulate*) continue ;;
