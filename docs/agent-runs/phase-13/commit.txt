@@ -1,0 +1,6 @@
+Phase 13 commits
+
+bbb187d  reproducible build, deployment, and experiment automation, with the phase 13 evidence (accepted commit)
+b3848e3  record the accepted commit hash bbb187d in human-gate.md
+
+Final state: APPROVE, code review APPROVE, human WSL check.sh run had 3650 tests succeeded and 0 failed, the one AGENT-CONSTITUTION gate failure was confirmed as a WSL mirror artifact, nothing touched AWS.

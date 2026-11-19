@@ -1,0 +1,9 @@
+Phase 12 commits
+
+f2905cb  AWS infrastructure in Terraform and operational scripts, with the phase 12 evidence (accepted commit)
+2d2a0fe  record the accepted commit hash f2905cb in human-gate.md
+f7f9a33  post gate action: set a verified neptune.engine_version (1.4.8.1) in course.tfvars and prod.tfvars, completing the manual task human-gate.md named for later
+
+Sources: human-gate.md records f2905cb as the accepted commit, and the diff of 2d2a0fe fills in that hash. f7f9a33 came after the gate was approved and the hash was recorded. Phase 13 later started from this same commit (its review ran against HEAD f7f9a33), which makes it Phase 13's starting point, not part of Phase 13's own work.
+
+Final state: infrastructure and scripts (L15) APPROVE, the guard hook change (L01) NOT RATIFIED, nothing touched AWS, no plan checksum in this gate.

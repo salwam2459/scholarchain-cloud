@@ -1,0 +1,6 @@
+Phase 8 commits
+
+7daafc3  embeddings and S3 Vectors, with the phase 8 evidence (accepted commit)
+26fbb07  record the accepted commit hash 7daafc3 in human-gate.md
+
+Final state: accepted, code review APPROVE, sbt check passed with 2,284 passed and 0 failed, 25,091 vectors embedded across all five indexes with 0 rejected, retrieval smoke test passed 9 of 9, rerun confirmed idempotency.
