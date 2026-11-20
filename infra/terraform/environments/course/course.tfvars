@@ -109,7 +109,7 @@ settings = {
     idle_timeout_seconds = 1800
     max_lifetime_minutes = 180
     spark_max_executors  = 8
-    cluster_enabled      = false # transient clusters through Step Functions; EMR activation deferred to phase 15
+    cluster_enabled      = true # EMR cluster on for the phase 15 Experiment A test, with NAT now enabled
     extra_input_prefixes = []
   }
 
