@@ -1,5 +1,6 @@
 # Course environment (ephemeral). Owner: infra-engineer.
-# Cost posture: no NAT and no Neptune by default (bounded windows only), no interface endpoints,
+# Cost posture: no NAT between bounded run windows (nat_mode = "single" is currently on for the
+# Phase 15 EMR run window; see course.tfvars), no Neptune by default, no interface endpoints,
 # transient EMR through Step Functions (no long-running cluster), api service off by default for
 # cost (it is usable since Phase 13; see course.tfvars), budget on.
 # Cleanup mode is an explicit, reviewed tfvars change (settings.cleanup_mode = true) followed by a

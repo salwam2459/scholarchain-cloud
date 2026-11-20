@@ -31,14 +31,19 @@ settings = {
     filter_by_project_tag = false
   }
 
-  # Network: two AZs, gateway endpoints only (S3, DynamoDB: no hourly cost), and NO NAT by default:
-  # an always-on NAT gateway alone is about 33 USD per month (README "Cost"). Set nat_mode = "single"
-  # only for a bounded run window (EMR, ingestion, or loader tasks need it to reach ECR, Bedrock, the
-  # EMR control plane, and S3 Vectors), then set it back to "none"; each change goes through
-  # plan.sh, human approval, and deploy.sh.
+  # Network: two AZs, gateway endpoints only (S3, DynamoDB: no hourly cost). The default between run
+  # windows is nat_mode = "none": an always-on NAT gateway alone is about 33 USD per month (README
+  # "Cost"). Use nat_mode = "single" only for a bounded run window (EMR, ingestion, or loader tasks
+  # need it to reach ECR, Bedrock, KMS, STS, CloudWatch, the EMR control plane, and S3 Vectors; EMR
+  # 7.x gets no automatic EMR service endpoint), then set it back to "none"; each change goes
+  # through plan.sh, human approval, and deploy.sh. "single" is one NAT gateway with one elastic IP
+  # in the first public subnet (first AZ, the AZ of the EMR subnet); every app route table gets
+  # 0.0.0.0/0 to it. The data tier never gets an internet route.
+  # PHASE 15 RUN WINDOW (WO-15-R01): "single" is ON for the Phase 15 EMR experiment window. Set it
+  # back to "none" when the window closes (plan.sh, human approval, deploy.sh).
   vpc_cidr                    = "10.42.0.0/16"
   az_count                    = 2
-  nat_mode                    = "none"
+  nat_mode                    = "single"
   interface_endpoint_services = []
   vpc_flow_logs_enabled       = true
 

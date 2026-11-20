@@ -63,7 +63,9 @@ The environments differ only in their tfvars.
 | `TF_VAR_alert_email_addresses`, `TF_VAR_deployer_trusted_principal_arns` | human shell | optional |
 | `TF_VAR_phase8_import` | human shell (course) | see the Phase 8 import plan |
 
-`course` (ephemeral) has no NAT by default (`nat_mode = "none"`) and uses gateway endpoints only.
+`course` (ephemeral) uses gateway endpoints only. Between bounded run windows it has no NAT
+(`nat_mode = "none"`). `course.tfvars` currently sets `nat_mode = "single"` (one NAT gateway) for
+the Phase 15 EMR run window; each change goes through plan.sh, human approval, and deploy.sh.
 Neptune is off by default (`neptune.enabled = false`). EMR is transient, through Step Functions.
 The budget is 25 USD with alerts at 50, 80, and 100 percent, and logs are kept 14 days.
 
@@ -71,9 +73,10 @@ The budget is 25 USD with alerts at 50, 80, and 100 percent, and logs are kept 1
 to 8 NCU with one reader and 7-day backups, and 90-day logs. Deletion protection is always on, and
 the API is HTTPS only.
 
-`neptune.engine_version` is set to `VERIFY-ME` in both tfvars on purpose. Validation fails as soon
-as Neptune is enabled, until the human sets a real engine version. The read-only
-`aws neptune describe-db-engine-versions --engine neptune` lists the available versions.
+Both tfvars set the verified `neptune.engine_version = "1.4.8.1"` (commit f7f9a33). The neptune
+module checks only the format (`1.N.N.N`), and only when Neptune is enabled; it does not check that
+the version exists. Before changing it, list the available versions with the read-only
+`aws neptune describe-db-engine-versions --engine neptune`.
 
 ## Cost (course bound: 25 USD)
 
