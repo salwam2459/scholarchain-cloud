@@ -65,12 +65,75 @@ resource "aws_security_group" "service_access" {
   tags                   = merge(local.emr_tag, { Name = "${local.name}-service-access", component = "emr" })
 }
 
-# EMR adds its own intra-cluster rules to the managed groups. These are the rules EMR requires
-# for private subnets (9443 from the primary to the service access group and back to 8443).
+# Intra-cluster traffic. EMR adds ingress rules to these groups automatically when a cluster
+# launches with them as emr_managed_master_security_group and emr_managed_slave_security_group:
+# full TCP, UDP, and ICMP between primary and core (and each group to itself), plus TCP 8443 from
+# the service access group into both. That ingress is not in this module and must not be
+# duplicated here. The Phase 15 live check of the deployed security groups found no egress beyond
+# this module's own rules (an observation, not a documented AWS guarantee), so the intra-cluster
+# egress is declared here by the intra_cluster rules below: security group to security group
+# only, TCP and UDP 0-65535, between primary and core and each group to itself. Other outbound
+# rules, such as nodes_https, are declared separately.
+locals {
+  emr_intra_cluster_pairs = {
+    primary_to_core = {
+      from        = aws_security_group.primary.id
+      to          = aws_security_group.core.id
+      description = "primary to core and task nodes"
+    }
+    core_to_primary = {
+      from        = aws_security_group.core.id
+      to          = aws_security_group.primary.id
+      description = "core and task nodes to primary"
+    }
+    core_to_core = {
+      from        = aws_security_group.core.id
+      to          = aws_security_group.core.id
+      description = "core and task nodes to each other"
+    }
+    primary_to_primary = {
+      from        = aws_security_group.primary.id
+      to          = aws_security_group.primary.id
+      description = "primary to itself"
+    }
+  }
+  # One rule per (protocol, pair); keys are <pair>_<protocol>, for example primary_to_core_tcp.
+  emr_intra_cluster_egress = merge([
+    for protocol in ["tcp", "udp"] : {
+      for pair, rule in local.emr_intra_cluster_pairs :
+      "${pair}_${protocol}" => merge(rule, { protocol = protocol })
+    }
+  ]...)
+}
+
+resource "aws_vpc_security_group_egress_rule" "intra_cluster" {
+  for_each                     = local.emr_intra_cluster_egress
+  security_group_id            = each.value.from
+  description                  = "EMR intra-cluster egress: ${each.value.description} (${upper(each.value.protocol)} 0-65535)"
+  referenced_security_group_id = each.value.to
+  from_port                    = 0
+  to_port                      = 65535
+  ip_protocol                  = each.value.protocol
+}
+
+# Service access for clusters in private subnets. This module declares: 9443 ingress on the
+# service access group from the primary (service_access_from_primary), 9443 egress from the
+# primary to the service access group (primary_to_service_access), and 8443 egress from the
+# service access group to the primary and core nodes (service_access_to). EMR adds the matching
+# 8443 ingress on the primary and core groups itself.
 resource "aws_vpc_security_group_ingress_rule" "service_access_from_primary" {
   security_group_id            = aws_security_group.service_access.id
   description                  = "EMR service access 9443 from the primary node"
   referenced_security_group_id = aws_security_group.primary.id
+  from_port                    = 9443
+  to_port                      = 9443
+  ip_protocol                  = "tcp"
+}
+
+resource "aws_vpc_security_group_egress_rule" "primary_to_service_access" {
+  security_group_id            = aws_security_group.primary.id
+  description                  = "EMR primary 9443 egress to the service access group"
+  referenced_security_group_id = aws_security_group.service_access.id
   from_port                    = 9443
   to_port                      = 9443
   ip_protocol                  = "tcp"
