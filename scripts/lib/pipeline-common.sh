@@ -645,6 +645,23 @@ sc_collect_tree() {
   sc_note "$kind: $count files, tree sha256 ${SC_TREE_DIGEST[$kind]}"
 }
 
+# The sc_collect_tree spec of the Hadoop J09 export tree (relative to SPARK_LOCAL_HADOOP_EXPORT):
+# exactly what CollaborationPipeline.run (modules/spark) reads from --hadoop-export. The export
+# manifest, the seven tables it always reads, and author-affiliations (Phase 9,
+# ResearcherIdentityExport.AffiliationInputTable) are all required. WO-15-EA-R6 (human decision):
+# author-affiliations is 'dir:', not 'optdir:', so staging refuses a download without that folder
+# (the Experiment A export lists 892 affiliation records, so a missing folder is an error, not 0
+# records). Accepted consequence: a valid export with 0 affiliation records and no folder, which
+# the Spark job itself would accept, is refused at staging. Staged under the same 'export/<table>'
+# layout as the other tables.
+# shellcheck disable=SC2034 # read by run-bounded-pipeline.sh (Spark arm INPUTS step)
+declare -gra SC_SPARK_HADOOP_EXPORT_SPECS=(
+  file:_reports/export-manifest.json
+  dir:export/works dir:export/author-mentions dir:export/author-paper dir:export/pair-candidates
+  dir:export/venues dir:export/topics dir:export/institutions
+  dir:export/author-affiliations
+)
+
 # sc_hocon_flatten <file>: prints 'dotted.key<TAB>value' for every leaf of a plain HOCON file.
 # Supported subset: 'key {' ... '}' blocks, 'key = value' or 'key: value' (dotted keys allowed),
 # lists '[...]' on one or more lines (printed raw), '#' and '//' comments. Quotes around a scalar

@@ -61,7 +61,13 @@
 #      API shape): exactly the accepted keys, Type CUSTOM_JAR, Jar command-runner.jar, Name and
 #      Args equal to an independent jq -R expectation; controls run the pre-repair builder (refused,
 #      same Args) and one mutation per rule; static checks of the runner's two call sites
-#   Misolation from the caller's git environment: GIT_DIR, GIT_INDEX_FILE, the object-store
+#   T  WO-15-EA-R6: the Spark arm's hadoop-export staging spec (SC_SPARK_HADOOP_EXPORT_SPECS)
+#      equals the tables CollaborationPipeline reads, derived from modules/spark (read as text
+#      only): the manifest, seven required tables, and author-affiliations as dir: (required, a
+#      human decision); a fixture export collected with sc_collect_tree stages
+#      export/author-affiliations and includes it in the tree digest, an export without it is
+#      refused in both strict modes; controls run the pre-repair spec and an optdir: spec
+#   M  isolation from the caller's git environment: GIT_DIR, GIT_INDEX_FILE, the object-store
 #      variables, GIT_CONFIG_COUNT and the other GIT_* variables, and XDG_CONFIG_HOME, never reach
 #      the throwaway repositories (decoy repositories, object stores included, stay byte-identical;
 #      the throwaway history and objects are its own; controls show each hazard is real)
@@ -1701,6 +1707,180 @@ if [ -n "$j_rst" ]; then
 else
   printf 'NOTE J no installed AWS CLI add-steps example found; the pinned key list alone applies\n'
 fi
+
+# ------------------------------------------------------------------ T: Spark arm export staging (WO-15-EA-R6)
+# The tables the Spark collaboration job reads from --hadoop-export are derived from the Spark
+# source (read as text only) and pinned; SC_SPARK_HADOOP_EXPORT_SPECS must stage exactly those,
+# with author-affiliations as 'dir:' (required: a human decision of WO-15-EA-R6, although the job
+# itself would accept it absent as 0 records). A fixture export is
+# then collected with sc_collect_tree (library copy): author-affiliations is staged under
+# export/author-affiliations (the same layout as the other tables) and is in the tree digest. The
+# pre-repair spec (run-bounded-pipeline.sh at 2fc031a, verbatim) is the control.
+REPO_ROOT="$(cd "$SCRIPTS/.." && pwd)"
+T_SPARK="$REPO_ROOT/modules/spark/src/main"
+T_CP="$T_SPARK/scala/scholarchain/spark/jobs/CollaborationPipeline.scala"
+T_RIE="$T_SPARK/scala/scholarchain/spark/jobs/ResearcherIdentityExport.scala"
+T_OLD_SPEC=(file:_reports/export-manifest.json
+  dir:export/works dir:export/author-mentions dir:export/author-paper dir:export/pair-candidates
+  dir:export/venues dir:export/topics dir:export/institutions)
+T_TABLES_PIN="works author-mentions author-paper pair-candidates venues topics institutions "
+if [ -f "$T_CP" ] && [ -f "$T_RIE" ]; then
+  # The always-read tables: the 'val tables = Vector(' block of CollaborationPipeline.run.
+  t_tables="$(tr -d '\r' < "$T_CP" | awk '!d && /^[[:blank:]]*val tables = Vector\($/ { f = 1; next } f && /^[[:blank:]]*\)$/ { f = 0; d = 1 } f' |
+    grep -oE '"[a-z][a-z-]*"' | tr -d '"' | tr '\n' ' ')"
+  t_aff="$(tr -d '\r' < "$T_RIE" | sed -n 's/^[[:blank:]]*val AffiliationInputTable = "\([a-z][a-z-]*\)"$/\1/p')"
+  expect_eq "T the always-read tables of CollaborationPipeline.run are the pinned seven" "$t_tables" "$T_TABLES_PIN"
+  expect_eq "T the affiliation table is author-affiliations" "$t_aff" author-affiliations
+  # Every path the Spark job builds from --hadoop-export (any main source): the manifest and the export root.
+  expect_eq "T the Spark job reads from --hadoop-export only the export manifest and the export root" \
+    "$(grep -rhoE '\$\{a\.hadoopExport\}[^"]*' "$T_SPARK" | LC_ALL=C sort -u | tr '\n' ' ')" \
+    '${a.hadoopExport}/_reports/export-manifest.json ${a.hadoopExport}/export '
+  # shellcheck disable=SC2086 # the table list is space separated on purpose
+  expect_eq "T every literal table path under the export root is one of the seven" \
+    "$(tr -d '\r' < "$T_CP" | grep -oE '\$exportRoot/[a-z][a-z-]*' | sed 's|^\$exportRoot/||' | LC_ALL=C sort -u | tr '\n' ' ')" \
+    "$(printf '%s\n' $T_TABLES_PIN | LC_ALL=C sort | tr '\n' ' ')"
+  expect_eq "T author-affiliations is read at <export root>/author-affiliations (the layout of the other tables)" \
+    "$(tr -d '\r' < "$T_CP" | grep -cE '^[[:blank:]]*val (exportRoot = s"\$\{a\.hadoopExport\}/export"|affiliationDir = s"\$exportRoot/\$affiliationTable")$')" 2
+  expect_eq "T the job reads author-affiliations when the directory exists and refuses a missing one with records" \
+    "$(tr -d '\r' < "$T_CP" | grep -cE '^[[:blank:]]*val hasAffiliations = Outputs\.exists\(spark, affiliationDir\)$|^[[:blank:]]*if \(!hasAffiliations && affiliationManifestRecords > 0\)$')" 2
+  # The spec: manifest file, dir:export/<table> for the seven and (human decision) for affiliations.
+  T_WANT_SPEC="$({ echo file:_reports/export-manifest.json; for t in $t_tables; do echo "dir:export/$t"; done
+    echo "dir:export/$t_aff"; } | LC_ALL=C sort | tr '\n' ' ')"
+else
+  flunk "T the Spark sources are present" "missing $T_CP or $T_RIE"
+  T_WANT_SPEC=''
+fi
+t_spec_sorted() { printf '%s\n' "$@" | LC_ALL=C sort | tr '\n' ' '; }
+T_LIB_SPEC="$(lib eval 't_spec_sorted "${SC_SPARK_HADOOP_EXPORT_SPECS[@]}"')"
+expect_eq "T SC_SPARK_HADOOP_EXPORT_SPECS stages exactly the tables the Spark job reads" "$T_LIB_SPEC" "$T_WANT_SPEC"
+expect_eq "T SC_SPARK_HADOOP_EXPORT_SPECS has no duplicate entry" \
+  "$(lib eval 'printf "%s\n" "${SC_SPARK_HADOOP_EXPORT_SPECS[@]}" | LC_ALL=C sort | uniq -d')" ''
+expect_eq "T SC_SPARK_HADOOP_EXPORT_SPECS is read-only" "$(lib eval 'declare -p SC_SPARK_HADOOP_EXPORT_SPECS' | cut -d' ' -f2)" -ar
+# WO-15-EA-R6 human decision: author-affiliations is required. This check fails if the entry is
+# optional (optdir:) again, or missing.
+expect_eq "T author-affiliations is REQUIRED: the spec holds dir:export/author-affiliations, not optdir:" \
+  "$(lib eval 'printf "%s\n" "${SC_SPARK_HADOOP_EXPORT_SPECS[@]}"' | grep -E '^(opt)?dir:export/author-affiliations$' | tr '\n' ' ')" \
+  'dir:export/author-affiliations '
+# Controls: the pre-repair spec, an optional (optdir:) affiliation table, and an extra table all fail.
+for t_c in old optional extra; do
+  case "$t_c" in
+    old) t_got="$(t_spec_sorted "${T_OLD_SPEC[@]}")" ;;
+    optional) t_got="$(t_spec_sorted "${T_OLD_SPEC[@]}" optdir:export/author-affiliations)" ;;
+    extra) t_got="$(t_spec_sorted "${T_OLD_SPEC[@]}" dir:export/author-affiliations dir:export/coauthor-pairs)" ;;
+  esac
+  if [ -n "$T_WANT_SPEC" ] && [ "$t_got" != "$T_WANT_SPEC" ]; then
+    pass "T control: the $t_c spec is refused by the spec check"
+  else
+    flunk "T control: the $t_c spec is refused by the spec check" "it matched '$T_WANT_SPEC'"
+  fi
+done
+# The runner (read as text only) stages the export through the library spec, and the other two
+# trees keep their specs.
+expect_eq "T run-bounded-pipeline.sh stages the hadoop export with SC_SPARK_HADOOP_EXPORT_SPECS" \
+  "$(grep -cxF '  sc_collect_tree hadoop-export "$export_root" "$execute" "${SC_SPARK_HADOOP_EXPORT_SPECS[@]}"' "$PIPE_RUNNER")" 1
+expect_eq "T run-bounded-pipeline.sh has no other hadoop-export collection and no literal export/ spec" \
+  "$(grep -vE '^[[:blank:]]*#' "$PIPE_RUNNER" | grep -cE 'sc_collect_tree hadoop-export|(dir|file):export/')" 1
+expect_eq "T the er-decisions spec is unchanged" \
+  "$(grep -cxF '    dir:decisions/kind=mention optdir:adjudicated-decisions/kind=mention' "$PIPE_RUNNER")" 1
+expect_eq "T the path-benchmarks spec is unchanged" \
+  "$(grep -cxF '  sc_collect_tree path-benchmarks "$(dirname "$bench_file")" "$execute" "file:$bench_name"' "$PIPE_RUNNER")" 1
+
+# Functional: a fixture export (part file, _SUCCESS marker, and a '.crc' sidecar per table).
+TX="$work/export-fixture"
+t_fixture() { # <root> <table...>
+  local root="$1" t
+  shift
+  mkdir -p "$root/_reports"
+  printf '{"snapshot":"dblp-test","tables":[]}\n' > "$root/_reports/export-manifest.json"
+  for t in "$@"; do
+    mkdir -p "$root/export/$t"
+    printf '{"table":"%s","runId":"run:v1:test"}\n' "$t" > "$root/export/$t/part-00000"
+    : > "$root/export/$t/_SUCCESS"
+    printf 'crc\n' > "$root/export/$t/.part-00000.crc"
+  done
+}
+# t_collect <root> <strict> <spec...>: the staged kind and relative path per file, then the digest.
+t_collect() {
+  local root="$1" strict="$2" i
+  shift 2
+  sc_collect_tree hadoop-export "$root" "$strict" "$@" > /dev/null
+  for i in "${!SC_IN_REL[@]}"; do printf 'REL %s %s\n' "${SC_IN_KIND[$i]}" "${SC_IN_REL[$i]}"; done
+  printf 'DIGEST %s\n' "${SC_TREE_DIGEST[hadoop-export]}"
+}
+# t_collect_spec <root> <strict>: t_collect with the library's SC_SPARK_HADOOP_EXPORT_SPECS.
+t_collect_spec() { t_collect "$1" "$2" "${SC_SPARK_HADOOP_EXPORT_SPECS[@]}"; }
+# t_digest <root> <rel...>: the tree digest computed independently over the given files, in order.
+t_digest() {
+  local root="$1" f
+  shift
+  for f in "$@"; do printf '%s %s %s\n' "$(sha256sum < "$root/$f" | cut -d' ' -f1)" "$(wc -c < "$root/$f" | tr -d '[:space:]')" "$f"; done |
+    sha256sum | cut -d' ' -f1
+}
+# shellcheck disable=SC2086 # the table list is space separated on purpose
+t_fixture "$TX/with" $T_TABLES_PIN author-affiliations
+# shellcheck disable=SC2086
+t_fixture "$TX/without" $T_TABLES_PIN
+t_rels() { # <table...>: the expected relative paths in sc_collect_tree order
+  local t
+  echo _reports/export-manifest.json
+  for t in "$@"; do printf 'export/%s/_SUCCESS\nexport/%s/part-00000\n' "$t" "$t"; done
+}
+# shellcheck disable=SC2086
+mapfile -t T_REL_WITH < <(t_rels $T_TABLES_PIN author-affiliations)
+# shellcheck disable=SC2086
+mapfile -t T_REL_WITHOUT < <(t_rels $T_TABLES_PIN)
+T_D_WITH="$(t_digest "$TX/with" "${T_REL_WITH[@]}")"
+T_D_WITHOUT="$(t_digest "$TX/without" "${T_REL_WITHOUT[@]}")"
+for strict in 0 1; do
+  rc=0
+  t_out="$(lib t_collect_spec "$TX/with" "$strict" 2>&1)" || rc=$?
+  expect_eq "T strict=$strict: an export with author-affiliations is collected" "rc=$rc" rc=0
+  expect_eq "T strict=$strict: every file is staged under its export-relative path, author-affiliations included" \
+    "$(printf '%s\n' "$t_out" | sed -n 's/^REL hadoop-export //p' | tr '\n' ' ')" "$(printf '%s ' "${T_REL_WITH[@]}")"
+  expect_eq "T strict=$strict: the hadoop-export digest covers the author-affiliations files" \
+    "$(printf '%s\n' "$t_out" | sed -n 's/^DIGEST //p')" "$T_D_WITH"
+  rc=0
+  t_out="$(lib t_collect_spec "$TX/without" "$strict" 2>&1)" || rc=$?
+  # Human decision: a download without the folder is an error, refused at staging in both modes.
+  expect_eq "T strict=$strict: an export without export/author-affiliations is REFUSED at staging (rc 2)" "rc=$rc" rc=2
+  expect_has "T strict=$strict: the refusal names the missing author-affiliations directory" "$(one_line "$t_out")" \
+    "REFUSED: hadoop-export: required directory not found: $TX/without/export/author-affiliations"
+  expect_eq "T strict=$strict: the refused export produces no tree digest" \
+    "$(printf '%s\n' "$t_out" | grep -c '^DIGEST ' || true)" 0
+done
+expect_eq "T the two fixture digests differ (the new table changes the hadoop-export digest)" \
+  "$([ "$T_D_WITH" != "$T_D_WITHOUT" ] && echo differ)" differ
+# The S3 key of a staged file is <tree uri>/<rel> (input_s3 in the runner), so author-affiliations
+# lands next to works under the same staged root.
+expect_eq "T run-bounded-pipeline.sh keys every staged file as <tree uri>/<relative path>" \
+  "$(grep -cxF '  input_s3() { printf '"'"'%s/%s'"'"' "$(tree_uri "${SC_IN_KIND[$1]}")" "${SC_IN_REL[$1]}"; }' "$PIPE_RUNNER")" 1
+# Controls: the pre-repair spec and an optdir: entry both accept an export without the folder, with
+# the expected files and digest (so the refusal above comes from the dir: entry).
+for t_c in pre-repair optdir; do
+  rc=0
+  if [ "$t_c" = optdir ]; then
+    t_out="$(lib t_collect "$TX/without" 1 "${T_OLD_SPEC[@]}" optdir:export/author-affiliations 2>&1)" || rc=$?
+  else
+    t_out="$(lib t_collect "$TX/without" 1 "${T_OLD_SPEC[@]}" 2>&1)" || rc=$?
+  fi
+  expect_eq "T control: the $t_c spec accepts an export without the folder (files and digest as expected)" \
+    "rc=$rc $(printf '%s\n' "$t_out" | sed -n 's/^REL hadoop-export //p' | tr '\n' ' ')|$(printf '%s\n' "$t_out" | sed -n 's/^DIGEST //p')" \
+    "rc=0 $(printf '%s ' "${T_REL_WITHOUT[@]}")|$T_D_WITHOUT"
+done
+# Control: the pre-repair spec on the same fixture drops author-affiliations from staging and digest.
+rc=0
+t_out="$(lib t_collect "$TX/with" 1 "${T_OLD_SPEC[@]}" 2>&1)" || rc=$?
+expect_eq "T control: the pre-repair spec stages no author-affiliations file" \
+  "rc=$rc $(printf '%s\n' "$t_out" | grep -c 'export/author-affiliations/' || true)" "rc=0 0"
+expect_eq "T control: the pre-repair spec's digest is not the full export's digest" \
+  "$([ "$(printf '%s\n' "$t_out" | sed -n 's/^DIGEST //p')" != "$T_D_WITH" ] && echo differ)" differ
+# A present but empty author-affiliations directory is refused (Hadoop always writes _SUCCESS).
+mkdir -p "$TX/empty"
+cp -R -- "$TX/without/." "$TX/empty/"
+mkdir -p "$TX/empty/export/author-affiliations"
+rc=0
+t_out="$(lib t_collect_spec "$TX/empty" 1 2>&1)" || rc=$?
+expect_has "T an empty author-affiliations directory is refused" "rc=$rc $(one_line "$t_out")" "directory has no files: $TX/empty/export/author-affiliations"
 
 # ------------------------------------------------------------------ M: the caller's git environment
 # Decoy repositories stand in for "the caller's repository"; the real repository is never used.

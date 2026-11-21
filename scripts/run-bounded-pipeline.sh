@@ -490,9 +490,7 @@ else
   # ---------------------------------------------------------------- inputs
   sc_step "INPUTS"
   sc_note "hadoop export:   $export_root"
-  sc_collect_tree hadoop-export "$export_root" "$execute" file:_reports/export-manifest.json \
-    dir:export/works dir:export/author-mentions dir:export/author-paper dir:export/pair-candidates \
-    dir:export/venues dir:export/topics dir:export/institutions
+  sc_collect_tree hadoop-export "$export_root" "$execute" "${SC_SPARK_HADOOP_EXPORT_SPECS[@]}"
   sc_note "er decisions:    $er_root"
   sc_collect_tree er-decisions "$er_root" "$execute" file:_reports/summary.json \
     dir:decisions/kind=mention optdir:adjudicated-decisions/kind=mention
