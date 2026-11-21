@@ -14,9 +14,18 @@ USAGE
 WHAT IT DOES
   1 verifies raw/SHA256SUMS against every file under raw/ and refuses on any mismatch, missing,
     or extra file (raw data is immutable; derived data must come from exactly the sealed bytes);
-  2 reads raw/import-record.json, raw/hadoop/** (steps, run-summary.txt, reports/**/counters.json),
+  2 reads raw/redaction-record.json (required: raw/ holds REDACTED copies, WO-15-EA-M2; a run
+    without the record is refused, so derived data is only built from redacted raw data; account
+    IDs, bucket names, and local paths appear as <redacted:...> placeholders, which no derived
+    value depends on), raw/import-record.json, raw/hadoop/** (steps, run-summary.txt, reports/**/counters.json),
     raw/spark/** (steps, run-summary.txt, reports/summary.json), raw/metrics/** (CloudWatch
-    get-metric-data exports);
+    get-metric-data exports, AWS/ElasticMapReduce by JobFlowId from archive-evidence.sh
+    --metrics-cluster-id); the two arms are independent baselines (the Spark arm reads the
+    77cece8b J09 export), so the J01 comparison applies to the Hadoop arm only. inputs-j01.tsv has
+    one row per DBLP slice of raw/expected-inputs.tsv: a J01 input is that slice when its path holds
+    /sha256=<the slice sha256>/ (the EMR staged form <raw uri>/<kind>/sha256=<sha>/<basename>) or,
+    for a local run, ends with the slice's prefixes=.../dblp.xml suffix; result is pass (inputRecords
+    equals records_kept), FAIL (differs), or absent (no such input); other inputs are 'unexpected';
   3 writes experiments/exp-a-pipeline-baseline/derived/<runId>/:
       steps.tsv hadoop-jobs.tsv spark-groups.tsv checks.tsv failures.tsv inputs-j01.tsv
       reference-parity.tsv cloudwatch.tsv summary.json results.md
@@ -31,11 +40,13 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
 
 EXP_ID = "exp-a-pipeline-baseline"
+REDACTION_SCHEMA = "scholarchain-experiment-redaction-v1"
 HADOOP_TASK = "org.apache.hadoop.mapreduce.TaskCounter"
 HADOOP_JOB = "org.apache.hadoop.mapreduce.JobCounter"
 JOB_COUNTERS = ["TOTAL_LAUNCHED_MAPS", "TOTAL_LAUNCHED_REDUCES", "NUM_FAILED_MAPS",
@@ -45,8 +56,51 @@ TASK_COUNTERS = ["MAP_INPUT_RECORDS", "MAP_OUTPUT_RECORDS", "REDUCE_INPUT_RECORD
                  "REDUCE_OUTPUT_RECORDS", "REDUCE_SHUFFLE_BYTES", "SPILLED_RECORDS"]
 SPARK_FIELDS = ["jobs", "stages", "tasks", "inputRecords", "outputRecords", "shuffleReadBytes",
                 "shuffleReadRecords", "shuffleWriteBytes", "shuffleWriteRecords"]
-# records_kept of the two pinned DBLP slices (datasets/dataset-manifest.yaml), keyed by path suffix.
-EXPECTED_J01 = {"prefixes=journals+conf_n=10000/dblp.xml": 10000, "prefixes=journals_n=5000/dblp.xml": 5000}
+# records_kept of the two pinned DBLP slices (datasets/dataset-manifest.yaml), keyed by the slice
+# path suffix in expected-inputs.tsv. Hadoop arm only: the Spark arm reads the 77cece8b J09 export,
+# not the Hadoop arm's J01 output.
+SLICE_RECORDS = {"prefixes=journals+conf_n=10000/dblp.xml": 10000, "prefixes=journals_n=5000/dblp.xml": 5000}
+HEX64 = re.compile(r"^[0-9a-f]{64}$")
+
+
+def expected_slices(raw):
+    """[(expected-inputs path, sha256, records_kept)] for the two DBLP slices, from the SEALED copy
+    raw/expected-inputs.tsv. On EMR, run-bounded-pipeline.sh stages each input at
+    <raw uri>/<kind>/sha256=<sha256>/<basename> and J01 records that staged path, so the sha256 is the
+    only stable key; the local form (.../prefixes=.../dblp.xml) is matched by suffix as well."""
+    out = []
+    p = os.path.join(raw, "expected-inputs.tsv")
+    if not os.path.isfile(p):
+        return None
+    with open(p, encoding="utf-8") as f:
+        for line in f:
+            cols = line.rstrip("\n").split("\t")
+            if len(cols) < 2 or cols[0].startswith("#") or cols[0] == "path":
+                continue
+            for suffix, n in sorted(SLICE_RECORDS.items()):
+                if cols[0].endswith("/" + suffix) and HEX64.match(cols[1]):
+                    out.append((cols[0], cols[1], suffix, n))
+    return sorted(out)
+
+
+def j01_match(path, slices):
+    """The expected slice a J01 input path is, or None: by /sha256=<sha>/ (EMR staged form) first,
+    then by the local prefixes= suffix."""
+    for s in slices:
+        if "/sha256=%s/" % s[1] in path:
+            return s
+    for s in slices:
+        if path.endswith("/" + s[2]):
+            return s
+    return None
+
+
+def j01_label(path):
+    """A non-identifying label for a J01 input that matches no expected slice."""
+    m = re.search(r"/(sha256=[0-9a-f]{64}/[^/]+)$", path)
+    if m:
+        return m.group(1)
+    return path.rsplit("/dblp-xml-slices/", 1)[-1] if "/dblp-xml-slices/" in path else os.path.basename(path)
 
 
 def refuse(msg):
@@ -179,6 +233,22 @@ def main():
     if not isinstance(rec, dict) or rec.get("runId") != run_id:
         refuse("raw/import-record.json missing, unreadable, or for another run ID")
     limitations = [str(x) for x in (rec.get("limitations") or [])]
+    red = load_json(os.path.join(raw, "redaction-record.json"))
+    if (not isinstance(red, dict) or red.get("schemaVersion") != REDACTION_SCHEMA or red.get("runId") != run_id
+            or not isinstance(red.get("files"), list) or not isinstance(red.get("resolvedConfig"), list)):
+        refuse("raw/redaction-record.json missing, unreadable, or for another run ID; derived data is built only "
+               "from redacted raw data (WO-15-EA-M2)")
+    red_files = [f for f in red["files"] if isinstance(f, dict)]
+    redaction = {
+        "filesRedacted": len(red_files),
+        "filesScanned": red.get("filesScanned"),
+        "placeholderKinds": sorted(str(k) for k in (red.get("placeholderKinds") or [])),
+        "redactedFiles": sorted(str(f.get("path")) for f in red_files),
+        "resolvedConfigOriginalMatches": sorted(str(r.get("arm")) for r in red["resolvedConfig"]
+                                                if isinstance(r, dict) and r.get("originalMatchesResolvedConfigSha256") is True),
+        "resolvedConfigRedactedDiffers": sorted(str(r.get("arm")) for r in red["resolvedConfig"]
+                                                if isinstance(r, dict) and r.get("redactedMatchesResolvedConfigSha256") is False),
+    }
 
     # ---- steps
     steps = rec.get("steps") or []
@@ -188,6 +258,10 @@ def main():
 
     # ---- hadoop counters
     hadoop_rows, j01_rows, hadoop_reports = [], [], {}
+    slices = expected_slices(raw)
+    if slices is None:
+        limitations.append("raw/expected-inputs.tsv missing; J01 inputs are matched by the local prefixes= suffix only")
+        slices = [("dblp-xml-slices/*/" + k, "absent", k, n) for k, n in sorted(SLICE_RECORDS.items())]
     for p in find(os.path.join(raw, "hadoop", "reports"), "counters.json"):
         d = load_json(p)
         if not isinstance(d, dict) or "job" not in d:
@@ -201,12 +275,22 @@ def main():
         hadoop_rows.append([job, d.get("hadoopJobId"), d.get("reducers")]
                            + [num(jc.get(k)) for k in JOB_COUNTERS] + [num(tc.get(k)) for k in TASK_COUNTERS])
         if job.startswith("j01"):
+            # One row per expected slice (pass, FAIL, or absent), then any input matching no slice.
+            seen, extra = {}, []
             for inp in d.get("inputs") or []:
+                if not isinstance(inp, dict):
+                    continue
                 path = str(inp.get("path", ""))
-                exp = next((v for k, v in EXPECTED_J01.items() if path.endswith(k)), None)
-                got = num(inp.get("inputRecords"))
-                j01_rows.append([path.rsplit("/dblp-xml-slices/", 1)[-1], got, exp,
-                                 "absent" if exp is None or got is None else ("equal" if got == exp else "DIFFERENT")])
+                s = j01_match(path, slices)
+                if s is None:
+                    extra.append([j01_label(path), None, num(inp.get("inputRecords")), None, "unexpected"])
+                elif s[0] not in seen:
+                    seen[s[0]] = num(inp.get("inputRecords"))
+            for path, sha, _suffix, n in slices:
+                got = seen.get(path)
+                j01_rows.append([path, sha, got, n,
+                                 "absent" if got is None else ("pass" if got == n else "FAIL")])
+            j01_rows += sorted(extra, key=lambda r: str(r[0]))
     if os.path.isdir(os.path.join(raw, "hadoop")) and not hadoop_reports:
         limitations.append("no Hadoop counters reports in raw/hadoop/reports/; record and task counts are absent")
     if hadoop_reports and not any((r.get("counters") or {}).get(HADOOP_JOB) for r in hadoop_reports.values()):
@@ -251,10 +335,17 @@ def main():
                 cw_rows.append([res.get("Label"), len(vals),
                                 round(sum(vals) / len(vals), 4) if vals else None, max(vals) if vals else None])
     cw_rows.sort(key=lambda x: str(x[0]))
+    emr_cw = [r for r in cw_rows if "JobFlowId=" in str(r[0]) and isinstance(r[1], int) and r[1] > 0]
     if not cw_rows:
-        limitations.append("no CloudWatch datapoints in raw/metrics/; archive-evidence.sh selects metrics whose dimension "
-                           "values contain scholarchain-<env>, and EMR metrics carry JobFlowId=j-..., so EMR metrics may "
-                           "never match (route to infra-engineer)")
+        limitations.append("no CloudWatch datapoints in raw/metrics/; EMR metrics are exported only by archive-evidence.sh "
+                           "--gather with --metrics-cluster-id <cluster ID> and a metric window, and list-metrics returns "
+                           "only metrics with data in the last two weeks")
+    elif not emr_cw:
+        limitations.append("raw/metrics/ holds no AWS/ElasticMapReduce datapoint with a JobFlowId dimension; emrClusterMetrics "
+                           "is absent (gather with --metrics-cluster-id <cluster ID>)")
+    else:
+        limitations.append("CloudWatch EMR metrics are cluster-wide aggregates at the export period over the metric window, "
+                           "not per step and not per arm")
 
     # ---- summaries
     hs, ss = kv_file(os.path.join(raw, "hadoop", "run-summary.txt")), kv_file(os.path.join(raw, "spark", "run-summary.txt"))
@@ -280,20 +371,25 @@ def main():
         "rawFilesVerified": n_files,
         "hadoop": {"stepState": hs.get("pipelineStepState"), "stepWallSecondsSum": wall["hadoop"],
                    "instances": hs.get("instances"), "costEstimateUsd": hs.get("costEstimateUsd"),
+                   "clusterId": hs.get("clusterId"), "resolvedConfigSha256": hs.get("resolvedConfigSha256"),
                    "jobs": len(hadoop_rows),
                    **{k: total(hadoop_rows, hi[k]) for k in JOB_COUNTERS + TASK_COUNTERS}},
         "spark": {"stepState": ss.get("pipelineStepState"), "stepWallSecondsSum": wall["spark"],
                   "instances": ss.get("instances"), "costEstimateUsd": ss.get("costEstimateUsd"),
+                  "clusterId": ss.get("clusterId"), "resolvedConfigSha256": ss.get("resolvedConfigSha256"),
+                  "hadoopExportTree": ss.get("hadoopExportTree"), "erDecisionsTree": ss.get("erDecisionsTree"),
+                  "pathBenchmarksTree": ss.get("pathBenchmarksTree"),
                   "runId": ss.get("runId"), "groups": len(spark_rows),
                   **{k: total(spark_rows, si[k]) for k in SPARK_FIELDS}},
         "estimatedCostUsdSum": rec.get("estimatedCostUsdSum"),
         "costBoundUsd": (rec.get("limitsApplied") or {}).get("costBoundUsd"),
         "checksPassed": sum(1 for c in checks if c.get("passed") is True), "checksFailed": sum(1 for c in checks if c.get("passed") is not True),
         "failures": len(failures),
-        "j01InputParity": [r[3] for r in j01_rows],
+        "j01InputParity": [r[4] for r in j01_rows],
         "referenceParity": {"equal": sum(1 for r in parity_rows if r[4] == "equal"),
                             "different": sum(1 for r in parity_rows if r[4] == "different")},
         "limitations": sorted(set(limitations)),
+        "redaction": redaction,
     }
     limitations_fixed = [
         "Cost is the run script's estimate (hourly estimate x (MAX_WALL_MINUTES + idle timeout) / 60), not billed cost; "
@@ -301,8 +397,17 @@ def main():
         "One run at one capacity on one bounded corpus: a baseline, not a scaling curve; no variance estimate from n=1.",
         "Step durations include YARN scheduling and S3 I/O on a shared cluster; EMR managed scaling may change node count "
         "between or during steps, and the recorded instance count is the CLUSTER-VERIFY value before submission.",
-        "Spark inputs are whatever SPARK_LOCAL_HADOOP_EXPORT and SPARK_LOCAL_ER_DECISIONS name in the approved Spark "
-        "configuration; see the tree digests in raw/spark/run-summary.txt for their exact identity.",
+        "The two arms are independent baselines: the Spark arm reads the local J09 export of Hadoop run 77cece8b with the "
+        "entity-resolution decisions er-repair-20261108T212608Z/decisions-run and the benchmarks of "
+        "spark-c-20261109T024139Z, not the Hadoop arm's EMR output, so Spark numbers are not downstream of the Hadoop "
+        "numbers. The tree digests in raw/spark/run-summary.txt identify those inputs; check spark.input-pairing "
+        "records the resolved paths.",
+        "The J01 input-record comparison (inputs-j01.tsv) applies to the Hadoop arm only.",
+        "raw/ holds redacted copies (WO-15-EA-M2): the account ID, bucket names, local runs and evidence roots, home "
+        "user name, and AWS profile name are replaced by <redacted:...> placeholders before sealing, and "
+        "raw/redaction-record.json gives each changed file's original and redacted sha256. The redacted "
+        "run-config.resolved.txt no longer hashes to resolvedConfigSha256; the import's resolved-sha256 check ran "
+        "against the original file in the evidence root, which stays outside the repository.",
     ]
 
     # ---- write (replace derived/<runId> as a whole)
@@ -314,7 +419,7 @@ def main():
         write_tsv(os.path.join(tmp, "steps.tsv"), ["arm", "stepId", "name", "state", "startUtc", "endUtc", "durationSeconds"], step_rows)
         write_tsv(os.path.join(tmp, "hadoop-jobs.tsv"), ["job", "hadoopJobId", "reducersConfigured"] + JOB_COUNTERS + TASK_COUNTERS, hadoop_rows)
         write_tsv(os.path.join(tmp, "spark-groups.tsv"), ["jobGroup"] + SPARK_FIELDS, spark_rows)
-        write_tsv(os.path.join(tmp, "inputs-j01.tsv"), ["slice", "inputRecords", "datasetManifestRecordsKept", "result"], j01_rows)
+        write_tsv(os.path.join(tmp, "inputs-j01.tsv"), ["slice", "sha256", "inputRecords", "datasetManifestRecordsKept", "result"], j01_rows)
         write_tsv(os.path.join(tmp, "reference-parity.tsv"), ["job", "counter", "phase04Local", "emr", "result"], parity_rows)
         write_tsv(os.path.join(tmp, "checks.tsv"), ["name", "passed", "detail"],
                   sorted([c.get("name"), c.get("passed"), c.get("detail")] for c in checks))
@@ -341,6 +446,9 @@ def main():
         for arm in ("hadoop", "spark"):
             for k in sorted(summary[arm]):
                 lines.append("| %s.%s | %s |" % (arm, k, fmt(summary[arm][k])))
+        for k in sorted(redaction):
+            v = redaction[k]
+            lines.append("| redaction.%s | %s |" % (k, ", ".join(v) if isinstance(v, list) else fmt(v)))
         lines += ["", "## Failures", ""]
         lines += ["- %s %s: %s" % (f.get("at"), f.get("step"), f.get("message")) for f in failures] or ["- none recorded"]
         lines += ["", "## Limitations", ""]

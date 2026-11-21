@@ -16,3 +16,24 @@ Plan reviewed. Course environment, 12 to add, 5 to change, 0 to destroy, 3 to re
 
 PLAN-APPROVED environment=course plan_sha256=b0a38774884a531e95c20f5a3156e9aa80ab601e8bce113d3fdc2615eba54ef7 git_sha=0fffff248c127fbe06baede01c028cff4a84a72f approver=salwa approved_on=2026-11-20
 
+## Experiment A approval (exp-a-pipeline-baseline)
+
+EXPERIMENT-APPROVED experiment_id=exp-a-pipeline-baseline manifest_sha256=c4ee7edab9192aab8fee2b98ef90ca9313d0fea2bd082bb11ecfb0ba4e8fa0dd approver=salwa approved_on=2026-11-20 cost_bound_usd=5.00
+
+- code.commitSha: d24205a92a6e7d8b2f1f79e42e62d07a46ca45f7
+- Approved run config checksums:
+  - infra/runs/exp-a-hadoop.course.conf: d82c3823c7be22180fdaecf253f424a213a1778ccd5ff0bea336628b9967cd9c
+  - infra/runs/exp-a-spark.course.conf: 95d8cdb8907e4728eec19f5c738d24e82bc1540e5ba27010655b731cb0adc53d
+  - modules/spark/src/main/resources/config/spark-emr-exp-a.conf: b72fbbdeb227f6413abd228158ee216a5ba902f456b0a993be647c0b39d08c7c
+- Raw evidence: redacted at import; unredacted originals stay only in the evidence root outside the repo.
+- Residual risk accepted: original sha256 values in redaction-record.json could help confirm a guessed account ID offline.
+
+### Recorded after the deploy-engineer dry runs on the new cluster (before --execute)
+- Cluster ID: <j-...>
+- Hadoop resolved sha256: <H>
+- Spark resolved sha256: <S>
+- Spark input folder digests:
+  - 77cece8b J09 export: <sha256>
+  - er-repair-20261108T212608Z/decisions-run: <sha256>
+  - spark-c-20261109T024139Z benchmarks: <sha256>
+
