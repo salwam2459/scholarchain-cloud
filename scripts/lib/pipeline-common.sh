@@ -8,7 +8,10 @@
 # It provides: step markers, a strict KEY=VALUE run-configuration reader (never sourced or
 # evaluated), value validators, the input manifest and its digest, run-ID computation through
 # core's RunIdTool, the HadoopPipeline -D argument builder, and for the Spark collaboration run the
-# input-tree collector and a static check of the Spark job's HOCON file. The Hadoop configuration
+# input-tree collector and a static check of the Spark job's HOCON file, and (WO-15-EA-R4) checked
+# AWS CLI result helpers (sc_aws_out, sc_s3_ls, sc_emr_instance_count) that run only the AWS CLI
+# wrapper their caller passes in, so a failed call refuses instead of reading as empty or 0.
+# The Hadoop configuration
 # keys are listed in SC_CONFIG_KEYS (infra/runs/hadoop-smoke.example.conf), the Spark run keys in
 # SC_SPARK_RUN_KEYS (infra/runs/spark-collaboration.example.conf).
 
@@ -774,4 +777,108 @@ sc_check_spark_job_config() {
   sc_note "job config: $n keys read, all ${#SC_SPARK_JOB_REQUIRED_KEYS[@]} required keys set, environment=${hk[scholarchain.environment]}"
   sc_note "windows: $SC_SPARK_WINDOWS  bridge: ${hk[scholarchain.graph.bridge.measure]}  checkpoint-interval: $v"
   sc_note "(static check of a plain HOCON subset; SparkJobSettings in the job remains the authority)"
+}
+
+# ------------------------------------------------------------------ AWS CLI results (WO-15-EA-R4)
+# These helpers never call AWS themselves: the caller passes its own AWS CLI wrapper (in
+# run-bounded-pipeline.sh: awsc, which applies the Region, profile, timeouts, CR removal, and
+# profile masking) as a command. They exist so that a failed AWS CLI call is never read as empty
+# output or as a count of 0: a process substitution ('done < <(awsc ...)', 'read ... < <(awsc ...)')
+# discards the exit status, which is how an AWS CLI without 'emr list-instance-groups' (rc 252,
+# "invalid choice") once became "cluster requests 0 instances".
+
+# Upper bound on the characters of AWS CLI error text quoted in a refusal (bounded output).
+readonly SC_AWS_ERR_MAX_CHARS=2000
+
+# sc_aws_err_text <file>: the CLI error text of <file> on one line (CR removed, blank lines
+# dropped, lines joined with ' | ', cut at SC_AWS_ERR_MAX_CHARS), or 'no error output'.
+sc_aws_err_text() {
+  local t
+  t="$(tr -d '\r' < "$1" | sed '/^[[:space:]]*$/d' | awk 'NR > 1 { printf " | " } { printf "%s", $0 }')"
+  t="${t:0:$SC_AWS_ERR_MAX_CHARS}"
+  printf '%s' "${t:-no error output}"
+}
+
+# sc_aws_out <var> <what> <command...>: runs <command...> (the caller's AWS wrapper and its
+# arguments) with stdout captured into the variable named <var> (CR removed) and stderr captured.
+# A non-zero exit refuses (sc_die, exit 2) with <what>, the exit code, and the command's own error
+# text, so the real error is shown and nothing is parsed. On success any stderr text (CLI warnings)
+# is passed on to stderr. The captured stderr is the wrapper's, so it is already masked.
+sc_aws_out() {
+  local __sc_var="$1" __sc_what="$2" __sc_o __sc_errf __sc_rc=0 __sc_e
+  shift 2
+  __sc_errf="$(mktemp)"
+  __sc_o="$("$@" 2> "$__sc_errf")" || __sc_rc=$?
+  if [ "$__sc_rc" != 0 ]; then
+    __sc_e="$(sc_aws_err_text "$__sc_errf")"
+    rm -f -- "$__sc_errf"
+    sc_die "$__sc_what failed (AWS CLI exit $__sc_rc): $__sc_e"
+  fi
+  [ ! -s "$__sc_errf" ] || tr -d '\r' < "$__sc_errf" >&2
+  rm -f -- "$__sc_errf"
+  printf -v "$__sc_var" '%s' "${__sc_o//$'\r'/}"
+}
+
+# sc_s3_ls <what> <command...>: prints the output of an 'aws s3 ls' run through <command...>.
+# 'aws s3 ls' exits 1 with no output and no error text when nothing matches the prefix; that, and
+# only that, is an empty listing (rc 0, nothing printed). Any other failure (another exit code, or
+# exit 1 with error text) refuses with the CLI's error. Call it in a command substitution: a
+# refusal then ends the substitution with rc 2, so the caller can refuse (set -e) or warn.
+sc_s3_ls() {
+  local what="$1" o errf rc=0 e
+  shift
+  errf="$(mktemp)"
+  o="$("$@" 2> "$errf")" || rc=$?
+  if [ "$rc" = 0 ] || { [ "$rc" = 1 ] && [ ! -s "$errf" ] && [ -z "$o" ]; }; then
+    rm -f -- "$errf"
+    [ -z "$o" ] || printf '%s\n' "${o//$'\r'/}"
+    return 0
+  fi
+  e="$(sc_aws_err_text "$errf")"
+  rm -f -- "$errf"
+  sc_die "$what failed (AWS CLI exit $rc): $e"
+}
+
+# sc_emr_instance_count <aws wrapper> <cluster id> <allowed types> <max instances>
+# The instance-count and instance-type bounds of an EMR cluster, read from 'emr describe-cluster'
+# (Cluster.InstanceGroups: InstanceGroupType, InstanceType, RequestedInstanceCount,
+# RunningInstanceCount). The AWS CLI v2 has no 'emr list-instance-groups' subcommand; its
+# describe-cluster returns the instance groups of an instance-group cluster.
+# Sets SC_EMR_INSTANCES (sum of RequestedInstanceCount), SC_EMR_RUNNING (sum of
+# RunningInstanceCount), and SC_EMR_GROUPS ('TYPE:instance-type:requested/running', space
+# separated). Refuses (sc_die) when the call fails (with the CLI's error), when the cluster has no
+# instance groups (empty or missing, for example an instance-fleet cluster: never counted as 0),
+# on a malformed group row, on an instance type outside <allowed types> (comma list), and when the
+# requested total is outside 2..<max instances>.
+sc_emr_instance_count() {
+  local aws_fn="$1" cid="$2" allowed="$3" max="$4" out row gtype itype req run extra n=0
+  sc_aws_out out "emr describe-cluster --cluster-id $cid (instance groups)" "$aws_fn" emr describe-cluster \
+    --cluster-id "$cid" \
+    --query 'Cluster.InstanceGroups[].[InstanceGroupType,InstanceType,RequestedInstanceCount,RunningInstanceCount]' \
+    --output text
+  SC_EMR_INSTANCES=0
+  SC_EMR_RUNNING=0
+  SC_EMR_GROUPS=''
+  case "$(printf '%s' "$out" | tr -d '[:space:]')" in
+    '' | None | null)
+      sc_die "emr describe-cluster returned no Cluster.InstanceGroups for $cid (empty or missing; an instance-fleet cluster is not supported); the instance count is not assumed to be 0"
+      ;;
+  esac
+  while IFS= read -r row || [ -n "$row" ]; do
+    row="${row%$'\r'}"
+    [[ "$row" =~ [^[:space:]] ]] || continue
+    gtype='' itype='' req='' run='' extra=''
+    read -r gtype itype req run extra <<< "$row"
+    [[ "$gtype" =~ ^(MASTER|CORE|TASK)$ && "$itype" =~ ^[a-z0-9]+\.[a-z0-9]+$ &&
+      "$req" =~ ^[0-9]{1,4}$ && "$run" =~ ^[0-9]{1,4}$ && -z "$extra" ]] ||
+      sc_die "emr describe-cluster returned a malformed instance-group row for $cid: '$row' (want InstanceGroupType InstanceType RequestedInstanceCount RunningInstanceCount)"
+    [[ ",$allowed," == *",$itype,"* ]] || sc_die "instance type $itype is not in EMR_ALLOWED_INSTANCE_TYPES"
+    SC_EMR_INSTANCES=$((SC_EMR_INSTANCES + 10#$req))
+    SC_EMR_RUNNING=$((SC_EMR_RUNNING + 10#$run))
+    SC_EMR_GROUPS+="${SC_EMR_GROUPS:+ }$gtype:$itype:$((10#$req))/$((10#$run))"
+    n=$((n + 1))
+  done <<< "$out"
+  [ "$n" -gt 0 ] || sc_die "emr describe-cluster returned no instance-group rows for $cid; the instance count is not assumed to be 0"
+  [ "$SC_EMR_INSTANCES" -ge 2 ] && [ "$SC_EMR_INSTANCES" -le "$max" ] ||
+    sc_die "cluster requests $SC_EMR_INSTANCES instances; bound is 2..$max"
 }

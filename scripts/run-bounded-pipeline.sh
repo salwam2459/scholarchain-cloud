@@ -47,7 +47,9 @@
 #   Cluster:  state WAITING, release label == EMR_RELEASE_LABEL (emr-7.x.y), no termination
 #             protection, idle auto-termination set and <= EMR_EXPECTED_IDLE_TIMEOUT_SECONDS,
 #             instances and managed-scaling maximum <= EMR_MAX_INSTANCES, instance types within
-#             EMR_ALLOWED_INSTANCE_TYPES, no pending or running steps.
+#             EMR_ALLOWED_INSTANCE_TYPES, no pending or running steps. Instance groups are read from
+#             'emr describe-cluster' (Cluster.InstanceGroups); an instance-fleet cluster refuses.
+#             A failed AWS CLI read refuses with the CLI's (masked) error, never parsed as 0.
 #   Runtime:  the pipeline step runs under 'timeout STEP_TIMEOUT_MINUTES' on the cluster; the client
 #             cancels every unfinished step at MAX_WALL_MINUTES. The cluster's bootstrap halt
 #             (max_lifetime_minutes in Terraform) is the backstop.
@@ -467,7 +469,7 @@ if [ "$pipeline" = hadoop ]; then
     else
       sc_note "emr list-clusters --active, name=$cluster_name (read; exactly one match)"
     fi
-    sc_note "emr describe-cluster, get-auto-termination-policy, list-instance-groups,"
+    sc_note "emr describe-cluster (state), get-auto-termination-policy, describe-cluster (instance groups),"
     sc_note "    get-managed-scaling-policy, list-steps --step-states PENDING RUNNING (read; bounds)"
     sc_note "s3api head-object, then s3 cp only for missing keys: jar, conf, ${#SC_IN_KIND[@]} inputs (write)"
     sc_note "s3 ls pipeline summary (read; a completed run is not resubmitted)"
@@ -617,7 +619,7 @@ else
     else
       sc_note "emr list-clusters --active, name=$cluster_name (read; exactly one match)"
     fi
-    sc_note "emr describe-cluster, get-auto-termination-policy, list-instance-groups,"
+    sc_note "emr describe-cluster (state), get-auto-termination-policy, describe-cluster (instance groups),"
     sc_note "    get-managed-scaling-policy, list-steps --step-states PENDING RUNNING (read; bounds)"
     sc_note "s3api head-object, then s3 cp only for missing keys: jar, job config, ${#SC_IN_KIND[@]} inputs (write)"
     sc_note "s3 ls $snap_prefix/ (read; existing run directories)"
@@ -677,14 +679,19 @@ sc_resolved_lines > "$evidence/run-config.resolved.txt"
 [ "$pipeline" = hadoop ] || cp -- "$job_conf" "$evidence/job-config.conf"
 sc_step "EVIDENCE $evidence"
 
+# Every AWS read whose output is parsed goes through sc_aws_out (lib/pipeline-common.sh): the
+# output is captured into a variable first, and a failed call refuses with the CLI's own (masked)
+# error text, so a failure is never parsed as empty output or 0 (WO-15-EA-R4; never a process
+# substitution, which discards the exit status). sc_aws_out assigns its first argument by name.
+actual_account='' ids='' c_desc='' c_idle='' c_max='' busy=''
 sc_step "AWS-IDENTITY"
-actual_account="$(awsc sts get-caller-identity --query Account --output text)"
+sc_aws_out actual_account "sts get-caller-identity" awsc sts get-caller-identity --query Account --output text
 [ "$actual_account" = "$account" ] || sc_die "caller account $actual_account is not EXPECTED_ACCOUNT_ID $account"
 sc_note "account $actual_account"
 
 sc_step "CLUSTER-RESOLVE"
 if [ -z "$cluster_id" ]; then
-  ids="$(awsc emr list-clusters --active --query "Clusters[?Name=='$cluster_name'].Id" --output text)"
+  sc_aws_out ids "emr list-clusters --active" awsc emr list-clusters --active --query "Clusters[?Name=='$cluster_name'].Id" --output text
   read -r -a id_list <<< "$ids"
   [ "${#id_list[@]}" -eq 1 ] || sc_die "expected exactly one active cluster named $cluster_name, found ${#id_list[@]}: ${ids:-none}"
   cluster_id="${id_list[0]}"
@@ -693,28 +700,30 @@ fi
 sc_note "cluster $cluster_id"
 
 sc_step "CLUSTER-VERIFY"
-read -r c_state c_release c_protected c_log_uri < <(awsc emr describe-cluster --cluster-id "$cluster_id" \
-  --query 'Cluster.[Status.State,ReleaseLabel,TerminationProtected,LogUri]' --output text)
+sc_aws_out c_desc "emr describe-cluster --cluster-id $cluster_id (state)" awsc emr describe-cluster --cluster-id "$cluster_id" \
+  --query 'Cluster.[Status.State,ReleaseLabel,TerminationProtected,LogUri]' --output text
+c_state='' c_release='' c_protected='' c_log_uri=''
+read -r c_state c_release c_protected c_log_uri <<< "$c_desc" || true
 sc_note "state=$c_state release=$c_release terminationProtected=$c_protected logUri=$c_log_uri"
 [ "$c_state" = WAITING ] || sc_die "cluster state is $c_state; only WAITING is accepted"
 [ "$c_release" = "$release" ] || sc_die "cluster release $c_release is not EMR_RELEASE_LABEL $release"
 [ "$c_protected" = False ] || sc_die "cluster has termination protection; the smoke cluster must not"
-c_idle="$(awsc emr get-auto-termination-policy --cluster-id "$cluster_id" --query 'AutoTerminationPolicy.IdleTimeout' --output text)"
+sc_aws_out c_idle "emr get-auto-termination-policy --cluster-id $cluster_id" awsc emr get-auto-termination-policy \
+  --cluster-id "$cluster_id" --query 'AutoTerminationPolicy.IdleTimeout' --output text
 [[ "$c_idle" =~ ^[0-9]+$ ]] || sc_die "cluster has no idle auto-termination policy"
 [ "$c_idle" -le "$idle_expected" ] || sc_die "cluster idle timeout ${c_idle}s exceeds EMR_EXPECTED_IDLE_TIMEOUT_SECONDS=$idle_expected"
-instances=0
-while read -r itype icount; do
-  [ -n "${itype:-}" ] || continue
-  [[ ",$allowed_types," == *",$itype,"* ]] || sc_die "instance type $itype is not in EMR_ALLOWED_INSTANCE_TYPES"
-  instances=$((instances + icount))
-done < <(awsc emr list-instance-groups --cluster-id "$cluster_id" \
-  --query 'InstanceGroups[].[InstanceType,RequestedInstanceCount]' --output text)
-[ "$instances" -ge 2 ] && [ "$instances" -le "$max_instances" ] || sc_die "cluster requests $instances instances; bound is 2..$max_instances"
-c_max="$(awsc emr get-managed-scaling-policy --cluster-id "$cluster_id" \
-  --query 'ManagedScalingPolicy.ComputeLimits.MaximumCapacityUnits' --output text)"
+# Instance groups from describe-cluster (the AWS CLI v2 has no 'emr list-instance-groups'): the
+# allowlist and the 2..EMR_MAX_INSTANCES bound on RequestedInstanceCount; a failed call, or no
+# instance groups (an instance-fleet cluster), refuses and is never counted as 0.
+sc_emr_instance_count awsc "$cluster_id" "$allowed_types" "$max_instances"
+instances="$SC_EMR_INSTANCES"
+sc_note "instance groups: $SC_EMR_GROUPS (requested=$instances running=$SC_EMR_RUNNING)"
+sc_aws_out c_max "emr get-managed-scaling-policy --cluster-id $cluster_id" awsc emr get-managed-scaling-policy \
+  --cluster-id "$cluster_id" --query 'ManagedScalingPolicy.ComputeLimits.MaximumCapacityUnits' --output text
 [[ "$c_max" =~ ^[0-9]+$ ]] || sc_die "cluster has no managed scaling policy (expected from Terraform)"
 [ "$c_max" -le "$max_instances" ] || sc_die "managed scaling maximum $c_max exceeds EMR_MAX_INSTANCES=$max_instances"
-busy="$(awsc emr list-steps --cluster-id "$cluster_id" --step-states PENDING RUNNING --query 'length(Steps)' --output text)"
+sc_aws_out busy "emr list-steps --cluster-id $cluster_id" awsc emr list-steps --cluster-id "$cluster_id" \
+  --step-states PENDING RUNNING --query 'length(Steps)' --output text
 [ "$busy" = 0 ] || sc_die "cluster has $busy pending or running steps"
 estimate="$(cost_estimate "$c_idle")"
 sc_note "instances=$instances scalingMax=$c_max idle=${c_idle}s busySteps=0 costEstimate=${estimate}USD"
@@ -733,15 +742,20 @@ stage() {
   fi
   err="$(cat "$work/head.err")"
   [[ "$err" == *"Not Found"* || "$err" == *"404"* ]] || sc_die "head-object $dst failed: $err"
-  awsc s3 cp --only-show-errors "$src" "$dst" >/dev/null
+  local cp_out
+  sc_aws_out cp_out "s3 cp to $dst" awsc s3 cp --only-show-errors "$src" "$dst"
   sc_note "uploaded $dst"
 }
 for i in "${!stage_src[@]}"; do stage "${stage_src[$i]}" "${stage_dst[$i]}"; done
 
 # Spark: the run_id directories of this snapshot before submission; the one new directory after
 # the step is this run (the cluster had no pending or running step, and the nonce is fresh).
+# sc_s3_ls: an empty prefix (exit 1, no error text) is an empty listing; any other failure
+# refuses (rc 2) with the CLI's error instead of being read as "no run directories".
 list_spark_runs() {
-  { awsc s3 ls "$snap_prefix/" 2>/dev/null || true; } |
+  local listing
+  listing="$(sc_s3_ls "s3 ls $snap_prefix/" awsc s3 ls "$snap_prefix/")" || return 2
+  printf '%s\n' "$listing" |
     awk '$1 == "PRE" { print $2 }' | sed -n 's#^\(run_id=run-v1-[0-9a-f]\{64\}\)/$#\1#p' | LC_ALL=C sort
 }
 
@@ -752,9 +766,10 @@ interrupted=0
 already_complete=0
 if [ "$pipeline" = hadoop ]; then
   summary_uri="$output_uri/pipeline/snapshot=$(sc_cfg SNAPSHOT)/run_id=$token/_reports/pipeline.json"
-  if awsc s3 ls "$summary_uri" >/dev/null 2>&1; then already_complete=1; fi
+  summary_listing="$(sc_s3_ls "s3 ls $summary_uri" awsc s3 ls "$summary_uri")"
+  if printf '%s\n' "$summary_listing" | grep -qE '[[:blank:]]pipeline\.json$'; then already_complete=1; fi
 else
-  list_spark_runs > "$evidence/runs-before.txt"
+  list_spark_runs > "$evidence/runs-before.txt" || sc_die "could not list the existing run directories under $snap_prefix/ (see the error above)"
   sc_note "existing run directories under $snap_prefix/: $(wc -l < "$evidence/runs-before.txt" | tr -d ' ')"
 fi
 
@@ -762,7 +777,11 @@ if [ "$already_complete" = 1 ]; then
   sc_step "SUBMIT skipped: $summary_uri exists (run already complete)"
 else
   sc_step "SUBMIT"
-  ids="$(cd "$work" && awsc emr add-steps --cluster-id "$cluster_id" --steps file://steps.json --query 'StepIds' --output text)"
+  # file://steps.json is resolved against the working directory (a relative path, so the Windows
+  # CLI under Git Bash reads it without path conversion), hence the subshell in $work.
+  awsc_in_work() { (cd "$work" && awsc "$@"); }
+  sc_aws_out ids "emr add-steps --cluster-id $cluster_id" awsc_in_work emr add-steps --cluster-id "$cluster_id" \
+    --steps file://steps.json --query 'StepIds' --output text
   read -r -a step_ids <<< "$ids"
   [ "${#step_ids[@]}" -eq 3 ] || sc_die "add-steps returned ${#step_ids[@]} step IDs: $ids"
   printf '%s\n' "${step_ids[@]}" > "$evidence/step-ids.txt"
@@ -813,7 +832,11 @@ if [ "$pipeline" = hadoop ]; then
     --exclude '*' --include "*/snapshot=$(sc_cfg SNAPSHOT)/run_id=$token/_reports/*" ||
     sc_warn "report copy failed"
 else
-  list_spark_runs > "$evidence/runs-after.txt"
+  # After the steps ran, a failed listing warns (the summary is still written) and finds no new run.
+  if ! list_spark_runs > "$evidence/runs-after.txt"; then
+    sc_warn "could not list the run directories under $snap_prefix/ after the run (see the error above)"
+    cp -- "$evidence/runs-before.txt" "$evidence/runs-after.txt"
+  fi
   new_runs="$(LC_ALL=C comm -13 "$evidence/runs-before.txt" "$evidence/runs-after.txt")"
   printf '%s\n' "$new_runs" | sed '/^$/d' > "$evidence/runs-new.txt"
   new_count="$(wc -l < "$evidence/runs-new.txt" | tr -d ' ')"

@@ -49,6 +49,13 @@
 #      the digest gate, sc_cfg_env_note, profile masking in awsc (the only AWS CLI call),
 #      sc_write_cfg_env and the resolved list in the evidence, and sc_evidence_root; each check
 #      has a mutation control (the check fails on a copy with the wiring removed)
+#   V  WO-15-EA-R4: sc_emr_instance_count, sc_aws_out, and sc_s3_ls against a stub aws that
+#      rejects 'emr list-instance-groups' like aws-cli/2.39.6 (invalid choice, rc 252) and answers
+#      describe-cluster with Cluster.InstanceGroups rows: counting, the 2..max bound, the type
+#      allowlist, explicit refusal of empty or missing instance groups and of malformed rows, a
+#      failing call refused with the CLI's own error text (never 0), the empty-prefix rule of
+#      s3 ls; a control running the pre-repair loop shows the stub reproduces "0 instances"; and
+#      static checks that the runner has no list-instance-groups call and no process substitution
 #   M  isolation from the caller's git environment: GIT_DIR, GIT_INDEX_FILE, the object-store
 #      variables, GIT_CONFIG_COUNT and the other GIT_* variables, and XDG_CONFIG_HOME, never reach
 #      the throwaway repositories (decoy repositories, object stores included, stay byte-identical;
@@ -1317,7 +1324,7 @@ check_order "P the resolved digest is computed and printed before either dry run
   '^sc_step "RESOLVED sha256=\$resolved_sha"$' '^    sc_step "DONE mode=dry-run aws_calls=0"$' '^    sc_step "DONE mode=dry-run pipeline=spark aws_calls=0"$'
 check_order "P --execute checks both approvals before any AWS call" "$PIPE_RUNNER" \
   '^\[ "\$approved_sha" = "\$config_sha" \] \|\| sc_die' '^sc_check_resolved_approval "\$approved_resolved_sha" "\$resolved_sha"$' \
-  '^command -v aws ' '^actual_account="\$\(awsc sts get-caller-identity '
+  '^command -v aws ' '^sc_aws_out actual_account "sts get-caller-identity" awsc sts get-caller-identity '
 check_order "P an environment-sourced profile is the mask value" "$PIPE_RUNNER" \
   '^if \[ -n "\$\{SC_CFG_ENV\[AWS_PROFILE\]:-\}" \]; then$' '^  profile_mask="\$profile"$' '^  profile_mask_name="\$\{SC_CFG_ENV\[AWS_PROFILE\]\}"$'
 check_order "P awsc sends AWS CLI stderr through sc_mask_value" "$PIPE_RUNNER" \
@@ -1332,6 +1339,172 @@ expect_eq "P run-config.env.txt is written unconditionally (not only when an env
   "$(grep -cE 'SC_CFG_ENV\[@\]\}" -eq 0 \] \|\| sc_write_cfg_env' "$PIPE_RUNNER")" 0
 expect_eq "P both run summaries record the resolved digest and the evidence root" \
   "$(grep -cF "printf 'resolvedConfigSha256=%s\\nevidenceRoot=%s\\n' \"\$resolved_sha\" \"\$evidence_root\"" "$PIPE_RUNNER")" 2
+
+# ------------------------------------------------------------------ V: EMR cluster verification (WO-15-EA-R4)
+# Incident: --execute refused a 3-node cluster with "cluster requests 0 instances; bound is 2..3".
+# The AWS CLI v2 (aws-cli/2.39.6) has no 'emr list-instance-groups' subcommand: it exits 252 with
+# "Found invalid choice", and the runner read that call through a process substitution, which
+# drops the exit status, so the loop saw no rows. The stub 'aws' below answers like that CLI: an
+# unknown subcommand (list-instance-groups included) gets the observed invalid-choice error and
+# rc 252; describe-cluster answers Cluster.InstanceGroups rows (STUB_GROUPS, printf %b) for the
+# exact query, or fails with rc 254 (STUB_MODE=fail); s3 ls answers per STUB_MODE. Every call is
+# logged. The helpers under test are sourced from the library copy; no script is executed.
+EV="$work/emrv"
+mkdir -p "$EV/bin" "$EV/tmp"
+cat > "$EV/bin/aws" << 'STUB'
+#!/usr/bin/env bash
+while [ "$#" -gt 0 ]; do
+  case "$1" in --region | --profile | --cli-connect-timeout | --cli-read-timeout) shift 2 ;; *) break ;; esac
+done
+printf '%s\n' "$*" >> "$STUB_LOG"
+case "$1 ${2:-}" in
+  'emr describe-cluster')
+    if [ "${STUB_MODE:-ok}" = fail ]; then
+      printf '\nAn error occurred (AccessDeniedException) when calling the ListInstanceGroups operation: stub-denied-detail\n' >&2
+      exit 254
+    fi
+    case " $* " in
+      *" --query Cluster.InstanceGroups[].[InstanceGroupType,InstanceType,RequestedInstanceCount,RunningInstanceCount] --output text "*) ;;
+      *) printf 'stub: unexpected describe-cluster arguments: %s\n' "$*" >&2; exit 99 ;;
+    esac
+    printf '%b' "${STUB_GROUPS:-}"
+    exit 0
+    ;;
+  's3 ls')
+    case "${STUB_MODE:-ok}" in
+      empty) exit 1 ;;
+      denied) printf 'An error occurred (AccessDenied) when calling the ListObjectsV2 operation: Access Denied\n' >&2; exit 1 ;;
+      nobucket) printf 'An error occurred (NoSuchBucket) when calling the ListObjectsV2 operation: The specified bucket does not exist\n' >&2; exit 254 ;;
+      *) printf '%b' "${STUB_LS:-}"; exit 0 ;;
+    esac
+    ;;
+esac
+# aws-cli/2.39.6 for a subcommand it does not have (observed for 'emr list-instance-groups', rc 252).
+printf "\naws: [ERROR]: An error occurred (ParamValidation): argument operation: Found invalid choice '%s'\n\nusage: aws [options] <command> <subcommand> [<subcommand> ...] [parameters]\n" "${2:-}" >&2
+exit 252
+STUB
+chmod +x "$EV/bin/aws"
+# ev_count <max> [raw]: sc_emr_instance_count through an awsc-like wrapper (Region option, CR
+# removed, pipefail); 'raw' passes the stub's bytes through unchanged (CRLF rows).
+ev_count() {
+  tawsc() { aws --region us-east-1 --cli-connect-timeout 15 --cli-read-timeout 10 "$@" | tr -d '\r'; }
+  rawaws() { aws --region us-east-1 "$@"; }
+  local fn=tawsc
+  [ "${2:-}" != raw ] || fn=rawaws
+  sc_emr_instance_count "$fn" j-ABCDEFGH1234 m5.xlarge,m5.large "$1"
+  printf 'instances=%s running=%s groups=%s' "$SC_EMR_INSTANCES" "$SC_EMR_RUNNING" "$SC_EMR_GROUPS"
+}
+# ev_old_count: the CLUSTER-VERIFY instance loop as it was before this repair (awsc -> tawsc), so
+# the control below shows the stub reproduces the incident.
+ev_old_count() {
+  tawsc() { aws --region us-east-1 "$@" | tr -d '\r'; }
+  local allowed_types=m5.xlarge max_instances=3 cluster_id=j-ABCDEFGH1234 instances=0 itype icount
+  while read -r itype icount; do
+    [ -n "${itype:-}" ] || continue
+    [[ ",$allowed_types," == *",$itype,"* ]] || sc_die "instance type $itype is not in EMR_ALLOWED_INSTANCE_TYPES"
+    instances=$((instances + icount))
+  done < <(tawsc emr list-instance-groups --cluster-id "$cluster_id" \
+    --query 'InstanceGroups[].[InstanceType,RequestedInstanceCount]' --output text)
+  [ "$instances" -ge 2 ] && [ "$instances" -le "$max_instances" ] || sc_die "cluster requests $instances instances; bound is 2..$max_instances"
+}
+# ev <mode> <groups> <function> [args...]: runs the function against the stub; prints rc and its
+# stdout and stderr on one line (the call log is reset first).
+ev() {
+  local mode="$1" groups="$2" rc=0 out
+  shift 2
+  : > "$EV/calls"
+  out="$(export PATH="$EV/bin:$PATH" TMPDIR="$EV/tmp" STUB_LOG="$EV/calls" STUB_MODE="$mode" STUB_GROUPS="$groups"
+    lib "$@" 2>&1)" || rc=$?
+  printf 'rc=%s %s' "$rc" "$(printf '%s' "$out" | tr '\r\n' '  ')"
+}
+G3='MASTER\tm5.xlarge\t1\t1\nCORE\tm5.xlarge\t2\t2\n'
+got="$(ev ok "$G3" ev_old_count)"
+expect_has "V control: the pre-repair list-instance-groups loop reads the CLI's rc 252 as 0 instances (the incident)" "${got:0:5}|$got" \
+  "rc=2 |"
+expect_has "V control: the pre-repair refusal is the incident's message" "$got" "==> [t] REFUSED: cluster requests 0 instances; bound is 2..3"
+expect_has "V control: the stub rejects list-instance-groups like aws-cli/2.39.6" "$got" "Found invalid choice 'list-instance-groups'"
+expect_eq "V a 3-node cluster (1 MASTER + 2 CORE) counts 3 requested instances" "$(ev ok "$G3" ev_count 3)" \
+  "rc=0 instances=3 running=3 groups=MASTER:m5.xlarge:1/1 CORE:m5.xlarge:2/2"
+expect_eq "V describe-cluster is the only call (never list-instance-groups), with the instance-group query" "$(cat "$EV/calls")" \
+  "emr describe-cluster --cluster-id j-ABCDEFGH1234 --query Cluster.InstanceGroups[].[InstanceGroupType,InstanceType,RequestedInstanceCount,RunningInstanceCount] --output text"
+expect_eq "V the lower bound is inclusive (2 instances)" "$(ev ok 'MASTER\tm5.xlarge\t1\t1\nCORE\tm5.large\t1\t0\n' ev_count 3)" \
+  "rc=0 instances=2 running=1 groups=MASTER:m5.xlarge:1/1 CORE:m5.large:1/0"
+expect_eq "V CRLF rows from the Windows CLI are counted" "$(ev ok 'MASTER\tm5.xlarge\t1\t1\r\nCORE\tm5.xlarge\t2\t2\r\n' ev_count 3 raw)" \
+  "rc=0 instances=3 running=3 groups=MASTER:m5.xlarge:1/1 CORE:m5.xlarge:2/2"
+expect_eq "V 4 requested instances refuse with bound 2..3" "$(ev ok 'MASTER\tm5.xlarge\t1\t1\nCORE\tm5.xlarge\t3\t3\n' ev_count 3)" \
+  "rc=2 ==> [t] REFUSED: cluster requests 4 instances; bound is 2..3"
+expect_eq "V 1 requested instance refuses with bound 2..3" "$(ev ok 'MASTER\tm5.xlarge\t1\t1\n' ev_count 3)" \
+  "rc=2 ==> [t] REFUSED: cluster requests 1 instances; bound is 2..3"
+expect_eq "V a TASK group counts toward the bound" "$(ev ok 'MASTER\tm5.xlarge\t1\t1\nCORE\tm5.xlarge\t2\t2\nTASK\tm5.xlarge\t1\t0\n' ev_count 3)" \
+  "rc=2 ==> [t] REFUSED: cluster requests 4 instances; bound is 2..3"
+expect_eq "V an instance type outside EMR_ALLOWED_INSTANCE_TYPES refuses" "$(ev ok 'MASTER\tm5.xlarge\t1\t1\nCORE\tm5.4xlarge\t1\t1\n' ev_count 3)" \
+  "rc=2 ==> [t] REFUSED: instance type m5.4xlarge is not in EMR_ALLOWED_INSTANCE_TYPES"
+for c in "empty||" "missing (None)|None\n|" "blank lines only|\n\n|"; do
+  IFS='|' read -r cname cgroups _ <<< "$c"
+  got="$(ev ok "$cgroups" ev_count 3)"
+  if [[ "$got" == "rc=2 ==> [t] REFUSED: emr describe-cluster returned no Cluster.InstanceGroups for j-ABCDEFGH1234 (empty or missing; an instance-fleet cluster is not supported)"* &&
+    "$got" != *"0 instances"* ]]; then
+    pass "V no instance groups ($cname) refuses explicitly, never as 0 instances"
+  else
+    flunk "V no instance groups ($cname) refuses explicitly, never as 0 instances" "$got"
+  fi
+done
+for c in "3 fields|MASTER\tm5.xlarge\t1\n" "count None|MASTER\tm5.xlarge\tNone\t1\n" "5 fields|MASTER\tm5.xlarge\t1\t1\tx\n" "lower-case group|master\tm5.xlarge\t1\t1\n"; do
+  IFS='|' read -r cname cgroups <<< "$c"
+  expect_has "V a malformed instance-group row ($cname) refuses" "$(ev ok "$cgroups" ev_count 3)" \
+    "rc=2 ==> [t] REFUSED: emr describe-cluster returned a malformed instance-group row for j-ABCDEFGH1234:"
+done
+got="$(ev fail "$G3" ev_count 3)"
+expect_has "V a failing describe-cluster refuses with the exit code and the CLI's own error text" "$got" \
+  "rc=2 ==> [t] REFUSED: emr describe-cluster --cluster-id j-ABCDEFGH1234 (instance groups) failed (AWS CLI exit 254): An error occurred (AccessDeniedException) when calling the ListInstanceGroups operation: stub-denied-detail"
+if [[ "$got" == *"0 instances"* || "$got" == *"instances="* ]]; then flunk "V a failing describe-cluster is never counted" "$got"; else pass "V a failing describe-cluster is never counted"; fi
+expect_eq "V the helpers leave no temporary file" "$(find "$EV/tmp" -type f | wc -l | tr -d ' ')" 0
+# sc_aws_out: output into the variable, CLI warnings passed on; a failure refuses with the real error.
+# shellcheck disable=SC2016 # expanded inside the library subshell
+EV_OUT='sc_aws_out v "emr describe-cluster" aws emr describe-cluster --cluster-id j-ABCDEFGH1234 --query Cluster.InstanceGroups[].[InstanceGroupType,InstanceType,RequestedInstanceCount,RunningInstanceCount] --output text; printf "v=[%s]" "$v"'
+expect_eq "V sc_aws_out captures stdout into the variable (CR removed)" "$(ev ok 'CORE\tm5.xlarge\t2\t2\r\n' eval "$EV_OUT")" "rc=0 v=[CORE"$'\t'"m5.xlarge"$'\t'"2"$'\t'"2]"
+# shellcheck disable=SC2016 # expanded inside the library subshell
+got="$(ev ok '' eval 'sc_aws_out v "emr list-instance-groups" aws emr list-instance-groups --cluster-id j-ABCDEFGH1234; echo "reached v=[$v]"')"
+expect_has "V sc_aws_out refuses the CLI's rc 252 with its error text" "$got" \
+  "rc=2 ==> [t] REFUSED: emr list-instance-groups failed (AWS CLI exit 252): aws: [ERROR]: An error occurred (ParamValidation): argument operation: Found invalid choice 'list-instance-groups' | usage: aws"
+if [[ "$got" == *reached* ]]; then flunk "V sc_aws_out stops the caller on failure" "$got"; else pass "V sc_aws_out stops the caller on failure"; fi
+# shellcheck disable=SC2016 # expanded inside the library subshell
+expect_eq "V sc_aws_out names a failure without error text" "$(ev ok '' eval 'sc_aws_out v "x" false')" "rc=2 ==> [t] REFUSED: x failed (AWS CLI exit 1): no error output"
+# sc_s3_ls: exit 1 without error text is an empty listing; any other failure refuses.
+# shellcheck disable=SC2016 # expanded inside the library subshell
+# (The explicit '|| exit' stands in for the runner's set -e, which a caller's '||' context disables.)
+EV_LS='l="$(sc_s3_ls "s3 ls s3://b/p/" aws s3 ls s3://b/p/)" || exit $?; printf "listed=[%s]" "$l"'
+expect_eq "V sc_s3_ls: an empty prefix (exit 1, no error text) is an empty listing" "$(ev empty '' eval "$EV_LS")" "rc=0 listed=[]"
+expect_eq "V sc_s3_ls: a listing is printed" "$(export STUB_LS='                           PRE run_id=x/\n'; ev ok '' eval "$EV_LS")" "rc=0 listed=[                           PRE run_id=x/]"
+expect_has "V sc_s3_ls: exit 1 with error text (AccessDenied) refuses" "$(ev denied '' eval "$EV_LS")" \
+  "rc=2 ==> [t] REFUSED: s3 ls s3://b/p/ failed (AWS CLI exit 1): An error occurred (AccessDenied) when calling the ListObjectsV2 operation: Access Denied"
+expect_has "V sc_s3_ls: another exit code refuses" "$(ev nobucket '' eval "$EV_LS")" "rc=2 ==> [t] REFUSED: s3 ls s3://b/p/ failed (AWS CLI exit 254): An error occurred (NoSuchBucket)"
+if [[ "$(ev denied '' eval "$EV_LS")" == *listed=* ]]; then flunk "V sc_s3_ls: a failed listing is never read as empty" "listed"; else pass "V sc_s3_ls: a failed listing is never read as empty"; fi
+# The runner (read as text only): no list-instance-groups call, no process substitution, and every
+# other parsed AWS read goes through sc_aws_out or sc_s3_ls.
+expect_eq "V run-bounded-pipeline.sh never calls emr list-instance-groups" \
+  "$(grep -vE '^[[:blank:]]*#' "$PIPE_RUNNER" | grep -c 'list-instance-groups' || true)" 0
+expect_eq "V run-bounded-pipeline.sh has no process substitution (it drops the exit status)" \
+  "$(grep -vE '^[[:blank:]]*#' "$PIPE_RUNNER" | grep -cF '< <(' || true)" 0
+expect_eq "V every remaining \$(awsc ...) is a guarded poll, head-object, or final-state read" \
+  "$(grep -vE '^[[:blank:]]*#' "$PIPE_RUNNER" | grep -F '$(awsc' | grep -cvE '^[[:blank:]]*if (remote|s)="\$\(awsc |\|\| echo UNKNOWN\)"$' || true)" 0
+check_order "V CLUSTER-VERIFY counts instances through sc_emr_instance_count after the state checks" "$PIPE_RUNNER" \
+  '^sc_step "CLUSTER-VERIFY"$' \
+  '^sc_aws_out c_desc "emr describe-cluster --cluster-id \$cluster_id \(state\)" awsc emr describe-cluster ' \
+  '^read -r c_state c_release c_protected c_log_uri <<< "\$c_desc"' \
+  '^\[ "\$c_state" = WAITING \] \|\| sc_die' \
+  '^sc_emr_instance_count awsc "\$cluster_id" "\$allowed_types" "\$max_instances"$' \
+  '^instances="\$SC_EMR_INSTANCES"$' \
+  '^sc_step "STAGE"$'
+for v in 'actual_account "sts get-caller-identity" awsc sts get-caller-identity ' 'ids "emr list-clusters --active" awsc emr list-clusters ' \
+  'c_idle "emr get-auto-termination-policy --cluster-id $cluster_id" awsc emr get-auto-termination-policy ' \
+  'c_max "emr get-managed-scaling-policy --cluster-id $cluster_id" awsc emr get-managed-scaling-policy ' \
+  'busy "emr list-steps --cluster-id $cluster_id" awsc emr list-steps '; do
+  expect_eq "V ${v%% *} is read through sc_aws_out" "$(grep -cF "sc_aws_out $v" "$PIPE_RUNNER")" 1
+done
+expect_eq "V staging uploads and add-steps go through sc_aws_out" \
+  "$(grep -cE '^[[:blank:]]*sc_aws_out (cp_out "s3 cp to \$dst" awsc s3 cp |ids "emr add-steps --cluster-id \$cluster_id" awsc_in_work emr add-steps )' "$PIPE_RUNNER")" 2
+expect_eq "V both s3 ls reads go through sc_s3_ls" "$(grep -cE '"\$\(sc_s3_ls "s3 ls \$(snap_prefix/|summary_uri)" awsc s3 ls ' "$PIPE_RUNNER")" 2
 
 # ------------------------------------------------------------------ M: the caller's git environment
 # Decoy repositories stand in for "the caller's repository"; the real repository is never used.
