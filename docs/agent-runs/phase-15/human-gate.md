@@ -72,3 +72,6 @@ The second cluster, j-02159413459NV9J89PXO, idled out overnight while the run sc
 - Hadoop resolved sha256: 7a3be0271391500e309a9823a3e8273a90a7ded38322a0c21512a8e952c109bd
 - Spark resolved sha256: 47eee15cbb38feb0e6e1b4c389964152a724463ebfad918755d46249f7d4d712
 - Spark input folder digests: unchanged from the first dry run section
+
+Plan reviewed. Course environment, 1 to add, 6 to change, 0 to destroy, 4 to replace. Same shape as the three previous cluster recreations. The 1 add is the emr cluster, recreated after the third cluster idled out while the steps.json payload bug was fixed. The planned commit carries that second fix, emitting flattened step objects in the form the installed CLI requires. The 4 replace are the three task definitions from the new commit image tag plus the managed scaling policy tied to the old cluster id. The 6 in place changes are the dashboard, the failed apps alarm, the step function iam policy, and three state machines picking up the new cluster id.
+PLAN-APPROVED environment=course plan_sha256=02e1d2b442f223d4036e3b9df8b7ed6943490d099caf88853448bd15856496c0 git_sha=707f485b1b3c9889d39293170602a2012a52c8cf approver=salwa approved_on=2026-11-21
