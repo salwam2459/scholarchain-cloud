@@ -29,8 +29,19 @@
 #                      (Hadoop) or the nonce the job derives it from (Spark), and prints every S3
 #                      key, step, argument, bound, and AWS call it WOULD make.
 #                      Makes no AWS call and writes nothing outside a temporary directory.
+#                      It also prints 'resolved sha256: <hex>' and its canonical list: every value
+#                      the file checksum does not pin (env: references except AWS_PROFILE, and
+#                      --evidence-root, --cluster-id, and --run-id when given, as EVIDENCE_ROOT,
+#                      EMR_CLUSTER_ID, and RUN_ID), see "CANONICAL FORM" in lib/pipeline-common.sh.
+#                      So a different cluster ID or run ID at --execute refuses like a changed
+#                      environment value. Argument values must be plain [A-Za-z0-9._:/=+,@%~-]
+#                      text of the documented form (no whitespace or newline).
 #   --execute          Requires --approved-config-sha256 equal to the sha256 of the --config file
-#                      (the human-approved run configuration) and a clean Git tree.
+#                      (the human-approved run configuration), --approved-resolved-sha256 equal to
+#                      the resolved sha256 of this run (the human-approved dry-run digest; the
+#                      digest of the empty list when nothing is resolved, still required), and a
+#                      clean Git tree. A missing or different value refuses before any AWS call.
+#                      (--pipeline load keeps its own gate in lib/serving-load.sh.)
 #
 # BOUNDS (configuration keys, each also checked against the ceilings below)
 #   Cluster:  state WAITING, release label == EMR_RELEASE_LABEL (emr-7.x.y), no termination
@@ -54,13 +65,24 @@
 #           <OUTPUT_S3_URI>/pipeline/snapshot=<SNAPSHOT>/run_id=<run token>/_reports/pipeline.json
 #   spark:  <OUTPUT_S3_URI>/spark-collaboration/snapshot=<SNAPSHOT>/run_id=<run token>/ with the run
 #           ID computed by the job from a fresh nonce (the job refuses an existing directory)
-#   Evidence: <EVIDENCE_ROOT>/<run token or spark-<nonce>>/attempt-<UTC time>/ (never reused)
+#   Evidence: <evidence root>/<run token or spark-<nonce>>/attempt-<UTC time>/ (never reused).
+#             The evidence root is --evidence-root when given (then the configuration's
+#             EVIDENCE_ROOT is ignored, and an env: reference there is not read, so its variable
+#             need not be set), otherwise EVIDENCE_ROOT. Absolute, no '..', outside the repository
+#             or under releases/. The root used is recorded in run-config.env.txt.
 #
 # USAGE: bash scripts/run-bounded-pipeline.sh --config <file> [--pipeline hadoop|spark|load]
-#        [--execute --approved-config-sha256 <hex>] [--run-id run:v1:<hex> (hadoop only)]
-#        [--cluster-id j-...] [--evidence-root <dir>]
+#        [--execute --approved-config-sha256 <hex> --approved-resolved-sha256 <hex>]
+#        [--run-id run:v1:<hex> (hadoop only)] [--cluster-id j-...] [--evidence-root <dir>]
 # Configuration: infra/runs/hadoop-smoke.example.conf and infra/runs/spark-collaboration.example.conf
-# document every key.
+# document every key. A value may be 'env:NAME' or 'env:NAME/suffix' (NAME is SCHOLARCHAIN_* or
+# AWS_PROFILE; only the AWS_PROFILE key may reference AWS_PROFILE; see SC_ENV_REF_RE in
+# lib/pipeline-common.sh): the file checksum then covers the reference and the suffix, the
+# resolved values and the --evidence-root, --cluster-id, and --run-id values are pinned by
+# --approved-resolved-sha256, and the
+# evidence gets run-config.env.txt (every resolved value, the profile by name only) and
+# run-config.resolved.txt (the canonical list; its sha256 is the resolved digest). AWS CLI error
+# output is shown with an environment-sourced profile name masked.
 # Step markers: '==> [run-bounded-pipeline] <STEP>' for grep.
 # Exit codes: 0 pipeline step completed; 1 a step failed or was cancelled; 2 usage error or
 # refusal; 124 the wall-clock bound was reached and unfinished steps were cancelled; 130 interrupted.
@@ -99,6 +121,7 @@ config=''
 pipeline='hadoop'
 execute=0
 approved_sha=''
+approved_resolved_sha=''
 run_id_arg=''
 cluster_id_arg=''
 evidence_root_arg=''
@@ -110,6 +133,7 @@ while [ "$#" -gt 0 ]; do
     --execute) execute=1; shift ;;
     --dry-run) execute=0; shift ;;
     --approved-config-sha256) need_value "$@"; approved_sha="$2"; shift 2 ;;
+    --approved-resolved-sha256) need_value "$@"; approved_resolved_sha="$2"; shift 2 ;;
     --run-id) need_value "$@"; run_id_arg="$2"; shift 2 ;;
     --cluster-id) need_value "$@"; cluster_id_arg="$2"; shift 2 ;;
     --evidence-root) need_value "$@"; evidence_root_arg="$2"; shift 2 ;;
@@ -142,6 +166,22 @@ if [ "$pipeline" = spark ]; then
 fi
 
 # ------------------------------------------------------------------ configuration
+# --evidence-root takes precedence over EVIDENCE_ROOT and --cluster-id over EMR_CLUSTER_ID: the
+# configuration's reference is then not read (its variable need not be set). Every argument value
+# that the file checksum does not pin (--evidence-root, --cluster-id, --run-id) joins the resolved
+# digest (human decision, WO-15-EA-I-R2) and is validated by sc_cfg_arg before it is recorded.
+# SC_CFG_DEFER_ENV is reset first, so an inherited value can never defer a key.
+# shellcheck disable=SC2034 # read by sc_load_config (lib/pipeline-common.sh)
+SC_CFG_DEFER_ENV=''
+if [ -n "$evidence_root_arg" ]; then
+  sc_cfg_arg --evidence-root EVIDENCE_ROOT "$evidence_root_arg" '^(/|[A-Za-z]:/)' "an absolute path"
+fi
+if [ -n "$cluster_id_arg" ]; then
+  sc_cfg_arg --cluster-id EMR_CLUSTER_ID "$cluster_id_arg" '^j-[A-Z0-9]{8,20}$' "an EMR cluster ID (j-...)"
+fi
+if [ -n "$run_id_arg" ]; then
+  sc_cfg_arg --run-id RUN_ID "$run_id_arg" "$SC_RUN_ID_RE" "run:v1:<64 hex>"
+fi
 if [ "$pipeline" = hadoop ]; then
   sc_step "CONFIG mode=$mode file=$config"
   sc_load_config "$config"
@@ -151,6 +191,8 @@ else
 fi
 config_sha="$(sc_sha256 "$config")"
 sc_note "config sha256: $config_sha"
+# Phase 15: values given as env:NAME[/suffix] (names only here; the evidence gets run-config.env.txt).
+sc_cfg_env_note
 if [ "$pipeline" = hadoop ]; then
   sc_validate_shared_config
   scope="$SC_SCOPE"
@@ -164,7 +206,17 @@ fi
 region="$(sc_cfg AWS_REGION)"
 sc_match AWS_REGION "$region" '^[a-z]{2}(-[a-z]+)+-[0-9]$' "a Region code"
 profile="$(sc_cfg_or AWS_PROFILE '')"
-[ -z "$profile" ] || sc_match AWS_PROFILE "$profile" '^[A-Za-z0-9._-]+$' "a profile name"
+# The profile value is never printed (a literal one is in the file, an env: one is not): the
+# refusal names its source only, and AWS CLI stderr is masked (awsc).
+profile_src="${SC_CFG_ENV[AWS_PROFILE]:+environment variable ${SC_CFG_ENV[AWS_PROFILE]}}"
+[[ -z "$profile" || "$profile" =~ ^[A-Za-z0-9._-]+$ ]] ||
+  sc_die "AWS_PROFILE (from ${profile_src:-the configuration file}) must be a profile name [A-Za-z0-9._-]+"
+profile_mask=''
+profile_mask_name=''
+if [ -n "${SC_CFG_ENV[AWS_PROFILE]:-}" ]; then
+  profile_mask="$profile"
+  profile_mask_name="${SC_CFG_ENV[AWS_PROFILE]}"
+fi
 account="$(sc_cfg EXPECTED_ACCOUNT_ID)"
 sc_match EXPECTED_ACCOUNT_ID "$account" '^[0-9]{12}$' "a 12-digit account ID"
 
@@ -238,13 +290,28 @@ else
   [[ "$checkpoint_uri/" != */../* ]] || sc_die "SPARK_CHECKPOINT_URI must not contain '..'"
 fi
 
-evidence_root="${evidence_root_arg:-$(sc_cfg EVIDENCE_ROOT)}"
-case "$evidence_root" in /* | [A-Za-z]:/*) ;; *) sc_die "EVIDENCE_ROOT must be an absolute path, got '$evidence_root'" ;; esac
-# Git Bash: compare C:/... and /c/... forms consistently.
-if command -v cygpath >/dev/null 2>&1; then evidence_root="$(cygpath -u "$evidence_root")"; fi
-if sc_is_inside_repo "$evidence_root" && [[ "$evidence_root/" != "$SC_REPO_ROOT/releases/"* ]]; then
-  sc_die "EVIDENCE_ROOT must be outside the repository or under releases/, got '$evidence_root'"
+# Precedence: --evidence-root, else EVIDENCE_ROOT (literal or env:). Validation (absolute, no '..',
+# outside the repository or under releases/; Git Bash /c/... form) is sc_evidence_root.
+if [ -n "$evidence_root_arg" ]; then
+  evidence_root="$(sc_evidence_root "$evidence_root_arg")" || exit 2
+  evidence_root_src='--evidence-root'
+else
+  evidence_root="$(sc_evidence_root "$(sc_cfg EVIDENCE_ROOT)")" || exit 2
+  evidence_root_src="EVIDENCE_ROOT${SC_CFG_ENV[EVIDENCE_ROOT]:+ (environment variable ${SC_CFG_ENV[EVIDENCE_ROOT]})}"
 fi
+
+# Resolved-values digest: what --approved-resolved-sha256 must equal (CANONICAL FORM in
+# lib/pipeline-common.sh). The profile is not in the list and is never printed.
+resolved_sha="$(sc_resolved_sha256)"
+resolved_list="$(sc_resolved_lines)"
+sc_step "RESOLVED sha256=$resolved_sha"
+sc_note "canonical list (scholarchain-resolved-config-v1; KEY=value, byte order, AWS_PROFILE excluded):"
+if [ -n "$resolved_list" ]; then
+  printf '%s\n' "$resolved_list" | sed 's/^/      /'
+else
+  sc_note "  <empty list: nothing resolved from the environment or arguments; digest of zero bytes>"
+fi
+sc_note "evidence root:   $evidence_root (from $evidence_root_src)"
 
 if [ "$pipeline" = hadoop ]; then
   sc_note "scope:           $scope"
@@ -253,7 +320,9 @@ else
   sc_note "snapshot:        $snapshot"
 fi
 sc_note "sample:          $(sc_cfg SAMPLE_LABEL)"
-sc_note "region:          $region  profile: ${profile:-<default credential chain>}  account: $account"
+profile_shown="${profile:-<default credential chain>}"
+[ -z "${SC_CFG_ENV[AWS_PROFILE]:-}" ] || profile_shown="<value of ${SC_CFG_ENV[AWS_PROFILE]}>"
+sc_note "region:          $region  profile: $profile_shown  account: $account"
 sc_note "cluster:         ${cluster_id:-<by name> $cluster_name}  release: $release"
 sc_note "bounds:          instances<=$max_instances types=$allowed_types step<=${step_minutes}m wall<=${wall_minutes}m idle<=${idle_expected}s"
 if [ "$pipeline" = spark ]; then
@@ -408,6 +477,7 @@ if [ "$pipeline" = hadoop ]; then
     sc_note "s3 cp run reports and step logs into the evidence directory (read)"
     sc_step "DRY-RUN steps.json"
     sed 's/^/    /' "$work/steps.json"
+    sc_note "to execute (after the human approves both values): --execute --approved-config-sha256 $config_sha --approved-resolved-sha256 $resolved_sha"
     sc_step "DONE mode=dry-run aws_calls=0"
     exit 0
   fi
@@ -560,6 +630,7 @@ else
     sc_note "    with manifests <run dir>/_reports/load-manifests/{dynamodb,neptune}.json and the job's run ID"
     sc_step "DRY-RUN steps.json"
     sed 's/^/    /' "$work/steps.json"
+    sc_note "to execute (after the human approves both values): --execute --approved-config-sha256 $config_sha --approved-resolved-sha256 $resolved_sha"
     sc_step "DONE mode=dry-run pipeline=spark aws_calls=0"
     exit 0
   fi
@@ -568,15 +639,27 @@ fi
 # ================================================================== execute
 [ -n "$approved_sha" ] || sc_die "--execute needs --approved-config-sha256 (the human-approved sha256 of $config)"
 [ "$approved_sha" = "$config_sha" ] || sc_die "config sha256 $config_sha does not match --approved-config-sha256 $approved_sha"
+# The second human-approved value: the digest of the resolved account, bucket, evidence-root,
+# cluster-ID, and run-ID values (sc_resolved_sha256), recomputed above from this run's environment
+# and arguments.
+sc_check_resolved_approval "$approved_resolved_sha" "$resolved_sha"
 command -v aws >/dev/null 2>&1 || sc_die "the AWS CLI is not installed"
 
 export AWS_PAGER=''
 profile_args=()
 [ -z "$profile" ] || profile_args=(--profile "$profile")
 # Every AWS call is bounded by a client-side timeout. Output is text with CR removed (Windows CLI).
+# stderr goes to a private file and is re-emitted on stderr with an environment-sourced profile
+# name masked (sc_mask_value), so the CLI's own messages (for example "The config profile (<name>)
+# could not be found") never print it; callers that capture stderr get the masked text.
 awsc() {
+  local errf rc=0
+  errf="$(mktemp "$work/awsc-stderr.XXXXXX")"
   timeout "$cli_timeout" aws --region "$region" "${profile_args[@]}" \
-    --cli-connect-timeout 15 --cli-read-timeout "$cli_timeout" "$@" | tr -d '\r'
+    --cli-connect-timeout 15 --cli-read-timeout "$cli_timeout" "$@" 2> "$errf" | tr -d '\r' || rc=$?
+  sc_mask_value "$profile_mask" "$profile_mask_name" < "$errf" >&2
+  rm -f -- "$errf"
+  return "$rc"
 }
 
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
@@ -585,6 +668,12 @@ evidence="$evidence_root/$token/attempt-$stamp"
 mkdir -p -- "$evidence/steps" "$evidence/reports" "$evidence/step-logs"
 cp -- "$work/input-manifest.txt" "$work/steps.json" "$evidence/"
 cp -- "$config" "$evidence/run-config.conf"
+# Always written: the values the file checksum does not pin, the evidence root used, and the
+# canonical resolved list whose sha256 is the approved --approved-resolved-sha256.
+sc_write_cfg_env "$evidence/run-config.env.txt" "$evidence_root"
+sc_resolved_lines > "$evidence/run-config.resolved.txt"
+[ "$(sc_sha256 "$evidence/run-config.resolved.txt")" = "$resolved_sha" ] ||
+  sc_die "internal: run-config.resolved.txt does not hash to the resolved sha256"
 [ "$pipeline" = hadoop ] || cp -- "$job_conf" "$evidence/job-config.conf"
 sc_step "EVIDENCE $evidence"
 
@@ -772,6 +861,7 @@ if [ "$pipeline" = hadoop ]; then
     printf 'snapshot=%s\nscope=%s\nsample=%s\n' "$(sc_cfg SNAPSHOT)" "$scope" "$(sc_cfg SAMPLE_LABEL)"
     printf 'gitSha=%s\ncodeVersion=%s\njarSha256=%s\nconfSha256=%s\nconfigFileSha256=%s\n' \
       "$SC_GIT_SHA" "$code_version" "$jar_sha" "$conf_sha" "$config_sha"
+    printf 'resolvedConfigSha256=%s\nevidenceRoot=%s\n' "$resolved_sha" "$evidence_root"
     printf 'inputDigest=%s\nconfigDigest=%s\ninputBytes=%s\n' "$input_digest" "$config_digest" "$SC_IN_TOTAL_BYTES"
     printf 'region=%s\naccount=%s\nclusterId=%s\nrelease=%s\ninstances=%s\n' "$region" "$account" "$cluster_id" "$c_release" "$instances"
     printf 'stepIds=%s\npipelineStepState=%s\ntimedOut=%s\ninterrupted=%s\ncostEstimateUsd=%s\n' \
@@ -785,6 +875,7 @@ else
     printf 'snapshot=%s\nsample=%s\n' "$snapshot" "$(sc_cfg SAMPLE_LABEL)"
     printf 'gitSha=%s\ncodeVersion=%s\njarSha256=%s\njobConfigSha256=%s\nconfigFileSha256=%s\n' \
       "$SC_GIT_SHA" "$code_version" "$jar_sha" "$conf_sha" "$config_sha"
+    printf 'resolvedConfigSha256=%s\nevidenceRoot=%s\n' "$resolved_sha" "$evidence_root"
     printf 'stagingManifestDigest=%s\ninputBytes=%s\ninputFiles=%s\n' "$input_digest" "$SC_IN_TOTAL_BYTES" "${#SC_IN_KIND[@]}"
     printf 'hadoopExportTree=%s\nerDecisionsTree=%s\npathBenchmarksTree=%s\n' \
       "${SC_TREE_DIGEST[hadoop-export]}" "${SC_TREE_DIGEST[er-decisions]}" "${SC_TREE_DIGEST[path-benchmarks]}"

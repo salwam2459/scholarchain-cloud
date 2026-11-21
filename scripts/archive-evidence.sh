@@ -32,6 +32,17 @@
 #                                 (dimension values containing scholarchain-<env>) -> metrics/.
 #                                 Default namespaces: AWS/ECS AWS/ApplicationELB AWS/DynamoDB
 #                                 AWS/States AWS/SQS AWS/Neptune AWS/ElasticMapReduce.
+#       [--metrics-cluster-id j-... (repeat)]
+#                                 Phase 15: EMR cluster metrics carry JobFlowId=<cluster ID>, not
+#                                 the scholarchain-<env> name, so the filter above misses them.
+#                                 With a metric window, AWS/ElasticMapReduce metrics whose JobFlowId
+#                                 equals a cluster ID are also exported (READ-ONLY, at most 100
+#                                 metrics per cluster). The IDs are the ones given here plus every
+#                                 'clusterId=j-...' line of a run-summary.txt in the gathered
+#                                 pipeline/ and experiments/ copies (dc_emr_cluster_ids); at most 8
+#                                 distinct IDs: more refuses before any CloudWatch call (the
+#                                 explicit IDs are also bounded before the sts call). They are
+#                                 listed in metrics/emr-cluster-ids.txt.
 # SEAL (both modes)
 #   1. writes SHA256SUMS over every file of the directory (sorted, relative paths)
 #   2. creates <dir>.tar.gz next to it and <dir>.tar.gz.sha256; refuses if either exists
@@ -47,7 +58,8 @@
 #    or: bash scripts/archive-evidence.sh --gather --env <env> --label <label> [sources...]
 #        [--upload-uri s3://bucket/evidence/... --execute]
 # Environment: SCHOLARCHAIN_EVIDENCE_ROOT (gather); for the metric export and the upload also
-#   AWS_PROFILE, SCHOLARCHAIN_EXPECTED_ACCOUNT_ID, AWS_REGION.
+#   AWS_PROFILE, SCHOLARCHAIN_EXPECTED_ACCOUNT_ID, AWS_REGION. AWS CLI error output is shown with
+#   the AWS_PROFILE value masked ('<value of AWS_PROFILE>').
 # Step markers: '::step:: [archive-evidence] NAME', '::ok::', '::fail::'. Final line 'DONE ...'.
 # Exit codes: 0 archived (and uploaded); 1 failure; 2 refusal.
 set -euo pipefail
@@ -60,6 +72,9 @@ SC_TAG='[archive-evidence]'
 usage() { sed -n '2,/^set -euo pipefail$/p' "${BASH_SOURCE[0]}" | sed '$d' | sed 's/^# \{0,1\}//'; }
 
 readonly MAX_GATHER_BYTES=2147483648
+readonly MAX_METRIC_CLUSTERS=8
+readonly CLUSTER_ID_RE='^j-[A-Z0-9]{8,20}$'
+metric_clusters=()
 dir=''
 upload=''
 execute=0
@@ -101,6 +116,7 @@ while [ "$#" -gt 0 ]; do
     --metrics-to) need_value "$@"; metrics_to="$2"; shift 2 ;;
     --metrics-namespace) need_value "$@"; namespaces+=("$2"); shift 2 ;;
     --metrics-period) need_value "$@"; metrics_period="$2"; shift 2 ;;
+    --metrics-cluster-id) need_value "$@"; metric_clusters+=("$2"); shift 2 ;;
     -h | --help) usage; exit 0 ;;
     *) sc_die "unknown argument: $1 (see --help)" ;;
   esac
@@ -121,6 +137,12 @@ aws_ready() {
   account="$(dc_expected_account)"
   # shellcheck disable=SC2034 # read by dc_awsj (lib/deploy-common.sh)
   DC_AWS_PROFILE="$AWS_PROFILE"
+  # WO-15-EA-I-R2: every dc_awsj call below (sts, the CloudWatch export, the upload) re-emits the
+  # AWS CLI's stderr with the profile name masked, as run-bounded-pipeline.sh and run-experiment.sh do.
+  # shellcheck disable=SC2034 # read by dc_awsj (lib/deploy-common.sh)
+  DC_AWS_MASK_VALUE="$AWS_PROFILE"
+  # shellcheck disable=SC2034 # read by dc_awsj (lib/deploy-common.sh)
+  DC_AWS_MASK_NAME=AWS_PROFILE
   DC_AWS_REGION="${AWS_REGION:-}"
   [[ "$DC_AWS_REGION" =~ ^[a-z]{2}(-[a-z]+)+-[0-9]$ ]] || sc_die "AWS_REGION must be set"
   local caller
@@ -143,6 +165,12 @@ if [ "$gather" = 1 ]; then
     [ "${#namespaces[@]}" -gt 0 ] || namespaces=(AWS/ECS AWS/ApplicationELB AWS/DynamoDB AWS/States AWS/SQS AWS/Neptune AWS/ElasticMapReduce)
     for ns in "${namespaces[@]}"; do [[ "$ns" =~ ^[A-Za-z0-9/_.-]{1,255}$ ]] || sc_die "bad --metrics-namespace '$ns'"; done
   fi
+  [ "${#metric_clusters[@]}" -eq 0 ] || [ -n "$metrics_from" ] ||
+    sc_die "--metrics-cluster-id needs a metric window (--metrics-from and --metrics-to)"
+  for c in "${metric_clusters[@]}"; do [[ "$c" =~ $CLUSTER_ID_RE ]] || sc_die "--metrics-cluster-id must be an EMR cluster ID (j-...), got '$c'"; done
+  # The explicit IDs alone are bounded here, before the sts call; the full set (with the gathered
+  # run summaries) is bounded again by dc_emr_cluster_ids before any CloudWatch call.
+  [ "${#metric_clusters[@]}" -eq 0 ] || dc_emr_cluster_ids /dev/null "$MAX_METRIC_CLUSTERS" "${metric_clusters[@]}" > /dev/null || exit 2
   # check_src <path> <must be outside the repo: 1|0>: a directory without symbolic links.
   check_src() {
     local p="$1" outside="$2"
@@ -207,11 +235,24 @@ if [ "$gather" = 1 ]; then
   fi
   if [ -n "$metrics_from" ]; then
     dc_step METRICS
+    # EMR cluster IDs (explicit ones, then those recorded in the gathered run summaries; copies
+    # only), collected and bounded BEFORE any CloudWatch call: a refusal exports nothing.
+    cluster_lines="$(dc_emr_cluster_ids "$dir" "$MAX_METRIC_CLUSTERS" "${metric_clusters[@]}")" || exit 2
+    mkdir -p -- "$dir/metrics"
+    printf '%s' "${cluster_lines:+$cluster_lines$'\n'}" > "$dir/metrics/emr-cluster-ids.txt"
+    n_clusters="$(grep -c . "$dir/metrics/emr-cluster-ids.txt" || true)"
+    sc_note "EMR cluster IDs: $n_clusters (bound $MAX_METRIC_CLUSTERS; metrics/emr-cluster-ids.txt)"
     for ns in "${namespaces[@]}"; do
       dc_cw_export "$dir/metrics" "$ns" "scholarchain-$env_name" "$metrics_from" "$metrics_to" "$metrics_period" ||
         dc_fail "METRICS CloudWatch export of $ns failed"
     done
-    add_index cloudwatch-metrics "$metrics_from..$metrics_to period=${metrics_period}s ${namespaces[*]}" metrics
+    while read -r c _; do
+      [ -n "$c" ] || continue
+      dc_cw_export_dimension "$dir/metrics" AWS/ElasticMapReduce JobFlowId "$c" "$metrics_from" "$metrics_to" "$metrics_period" ||
+        dc_fail "METRICS CloudWatch export of AWS/ElasticMapReduce JobFlowId=$c failed"
+    done < "$dir/metrics/emr-cluster-ids.txt"
+    sc_note "EMR clusters exported by JobFlowId: $n_clusters"
+    add_index cloudwatch-metrics "$metrics_from..$metrics_to period=${metrics_period}s ${namespaces[*]} emrJobFlowIds=$n_clusters" metrics
     dc_ok METRICS
   fi
   bytes="$(du -sb "$dir" | cut -f1)"

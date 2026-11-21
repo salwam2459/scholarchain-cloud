@@ -273,9 +273,25 @@ dc_clock_check() {
 # dc_awsj <args...>: read-or-write AWS CLI call with JSON output and hard timeouts, using
 # DC_AWS_PROFILE and DC_AWS_REGION (callers set both after validating them). Never prints secrets:
 # callers pass no secret on the command line.
+# WO-15-EA-I-R2: when DC_AWS_MASK_VALUE is non-empty (archive-evidence.sh sets it to the profile
+# name), the CLI's stderr goes to a private temporary file and is re-emitted on stderr through
+# sc_mask_value with every occurrence of that value replaced by '<value of DC_AWS_MASK_NAME>'
+# (default name AWS_PROFILE), so messages such as "The config profile (<name>) could not be found"
+# never print it. stdout and the exit status are unchanged. Without DC_AWS_MASK_VALUE the call
+# behaves as before (deploy.sh, run-experiment.sh, and the other callers mask on their own or not).
 dc_awsj() {
+  if [ -z "${DC_AWS_MASK_VALUE:-}" ]; then
+    timeout --kill-after=10s "${DC_AWS_TIMEOUT:-120}" aws --profile "$DC_AWS_PROFILE" --region "$DC_AWS_REGION" \
+      --output json --cli-connect-timeout 15 --cli-read-timeout 90 "$@"
+    return
+  fi
+  local errf rc=0
+  errf="$(mktemp "${TMPDIR:-/tmp}/dc-awsj-stderr.XXXXXX")" || return 1
   timeout --kill-after=10s "${DC_AWS_TIMEOUT:-120}" aws --profile "$DC_AWS_PROFILE" --region "$DC_AWS_REGION" \
-    --output json --cli-connect-timeout 15 --cli-read-timeout 90 "$@"
+    --output json --cli-connect-timeout 15 --cli-read-timeout 90 "$@" 2> "$errf" || rc=$?
+  sc_mask_value "$DC_AWS_MASK_VALUE" "${DC_AWS_MASK_NAME:-AWS_PROFILE}" < "$errf" >&2
+  rm -f -- "$errf"
+  return "$rc"
 }
 
 # dc_sensitive_name <variable name>: 0 when the name contains KEY, SECRET, TOKEN, PASSWORD,
@@ -325,13 +341,22 @@ dc_counters_breach() {
 # over [start, end] at <period> into <out dir>/<namespace>.*.json. Returns 1 on any AWS error.
 dc_cw_export() {
   local out="$1" ns="$2" filter="$3" start="$4" end="$5" period="$6" max="${7:-100}"
-  local safe="${ns//\//_}" n chunk=0 i
+  local safe="${ns//\//_}" n
   mkdir -p -- "$out"
   dc_awsj cloudwatch list-metrics --namespace "$ns" --max-items 2000 > "$out/$safe.list.json" || return 1
   jq --arg f "$filter" --argjson max "$max" '[.Metrics[]? | select(any(.Dimensions[]?; (.Value | tostring | contains($f))))] | .[:$max]' \
     "$out/$safe.list.json" > "$out/$safe.selected.json" || return 1
   n="$(jq 'length' "$out/$safe.selected.json")"
   sc_note "cloudwatch $ns: $n metrics match '$filter' (bound $max)"
+  dc_cw_fetch "$out" "$safe" "$start" "$end" "$period"
+}
+
+# dc_cw_fetch <out dir> <file stem> <start UTC> <end UTC> <period s>: READ-ONLY get-metric-data for
+# every metric in <out dir>/<stem>.selected.json (Average, Sum, Minimum, Maximum, SampleCount),
+# written to <stem>.queries-<n>.json and <stem>.data-<n>.json. Returns 1 on any AWS or jq error.
+dc_cw_fetch() {
+  local out="$1" stem="$2" start="$3" end="$4" period="$5" n chunk=0 i
+  n="$(jq 'length' "$out/$stem.selected.json")" || return 1
   # 20 metrics x 5 statistics = 100 queries per get-metric-data call (API limit 500).
   for ((i = 0; i < n; i += 20)); do
     chunk=$((chunk + 1))
@@ -340,11 +365,78 @@ dc_cw_export() {
        | ("Average", "Sum", "Minimum", "Maximum", "SampleCount") as $s
        | {Id: ("m\($k + $from)_\($s | ascii_downcase)"), Label: "\($m.MetricName) \($s) \([$m.Dimensions[]? | "\(.Name)=\(.Value)"] | join(","))",
           MetricStat: {Metric: $m, Period: $p, Stat: $s}, ReturnData: true}]' \
-      "$out/$safe.selected.json" > "$out/$safe.queries-$chunk.json" || return 1
+      "$out/$stem.selected.json" > "$out/$stem.queries-$chunk.json" || return 1
     dc_awsj cloudwatch get-metric-data --start-time "$start" --end-time "$end" \
-      --metric-data-queries "file://$out/$safe.queries-$chunk.json" > "$out/$safe.data-$chunk.json" || return 1
+      --metric-data-queries "file://$out/$stem.queries-$chunk.json" > "$out/$stem.data-$chunk.json" || return 1
   done
   return 0
+}
+
+# dc_cw_export_dimension <out dir> <namespace> <dimension name> <dimension value> <start UTC>
+#                        <end UTC> <period s> [max metrics, default 100]
+# Phase 15 (WO-15-EA-I): READ-ONLY CloudWatch export of the metrics that carry one exact dimension,
+# for example JobFlowId=j-... in AWS/ElasticMapReduce (EMR cluster metrics carry the cluster ID,
+# not the scholarchain-<env> name, so dc_cw_export's substring filter never selects them). The
+# list is server-side filtered (list-metrics --dimensions, at most 500 listed) and checked again
+# with an exact name and value match, then at most <max metrics> are fetched like dc_cw_export.
+# Files: <out dir>/<namespace>.<name>-<value>.{list,selected,queries-<n>,data-<n>}.json, so they
+# never collide with dc_cw_export's files. Returns 1 on any AWS error, 2 (refusal) on a bad argument.
+# CloudWatch limits apply: list-metrics returns only metrics with data in the last two weeks, and
+# 5-minute data points are kept for 63 days; an older cluster yields an empty selection.
+dc_cw_export_dimension() {
+  local out="$1" ns="$2" dim="$3" val="$4" start="$5" end="$6" period="$7" max="${8:-100}" stem n
+  [[ "$ns" =~ ^[A-Za-z0-9/_.-]{1,255}$ ]] || sc_die "bad CloudWatch namespace '$ns'"
+  [[ "$dim" =~ ^[A-Za-z0-9_.-]{1,255}$ ]] || sc_die "bad CloudWatch dimension name '$dim'"
+  [[ "$val" =~ ^[A-Za-z0-9_.:-]{1,255}$ ]] || sc_die "bad CloudWatch dimension value '$val'"
+  [[ "$max" =~ ^[1-9][0-9]{0,2}$ ]] || sc_die "max metrics must be 1..999, got '$max'"
+  stem="${ns//\//_}.$dim-$val"
+  mkdir -p -- "$out"
+  dc_awsj cloudwatch list-metrics --namespace "$ns" --dimensions "Name=$dim,Value=$val" --max-items 500 \
+    > "$out/$stem.list.json" || return 1
+  jq --arg d "$dim" --arg v "$val" --argjson max "$max" \
+    '[.Metrics[]? | select(any(.Dimensions[]?; .Name == $d and (.Value | tostring) == $v))] | .[:$max]' \
+    "$out/$stem.list.json" > "$out/$stem.selected.json" || return 1
+  n="$(jq 'length' "$out/$stem.selected.json")" || return 1
+  sc_note "cloudwatch $ns: $n metrics with $dim=$val (bound $max)"
+  dc_cw_fetch "$out" "$stem" "$start" "$end" "$period"
+}
+
+# dc_emr_cluster_ids <gathered dir> <max distinct IDs> [explicit cluster ID...]
+# Phase 15 (WO-15-EA-I-R1): the EMR cluster IDs whose metrics archive-evidence.sh exports by
+# JobFlowId. Sources, in this order: the explicit IDs (source 'argument'), then every
+# 'clusterId=j-...' line (a trailing CR accepted) of every run-summary.txt under <dir>/pipeline and
+# <dir>/experiments (the gathered copies, in byte order of path; source = path relative to <dir>).
+# An ID is kept once, with its sources joined by ',' in that order; a source is not repeated for
+# the same ID. Prints '<cluster ID> <sources>' per ID, in byte order of ID. Refuses (exit 2, nothing
+# printed) a malformed explicit ID or more than <max> distinct IDs. AWS-free; callers run it before
+# any CloudWatch call.
+dc_emr_cluster_ids() {
+  local dir="$1" max="$2" c f src sub
+  shift 2
+  [[ "$max" =~ ^[1-9][0-9]{0,2}$ ]] || sc_die "max cluster IDs must be 1..999, got '$max'"
+  local -A seen=()
+  local -a order=()
+  dc_ecid_add() { # <id> <source>
+    if [ -z "${seen[$1]+set}" ]; then seen[$1]="$2"; order+=("$1"); return 0; fi
+    [[ ",${seen[$1]}," == *",$2,"* ]] || seen[$1]="${seen[$1]},$2"
+  }
+  for c in "$@"; do
+    [[ "$c" =~ ^j-[A-Z0-9]{8,20}$ ]] || sc_die "an EMR cluster ID must be j-[A-Z0-9]{8,20}, got '$c'"
+    dc_ecid_add "$c" argument
+  done
+  while IFS= read -r f; do
+    src="${f#"$dir"/}"
+    while IFS= read -r c; do
+      [[ "$c" =~ ^j-[A-Z0-9]{8,20}$ ]] || continue
+      dc_ecid_add "$c" "$src"
+    done < <(sed -n 's/^clusterId=\(j-[A-Z0-9]*\)\r\{0,1\}$/\1/p' "$f")
+  done < <(for sub in pipeline experiments; do
+    [ ! -d "$dir/$sub" ] || find "$dir/$sub" -type f -name run-summary.txt
+  done | LC_ALL=C sort)
+  unset -f dc_ecid_add
+  [ "${#order[@]}" -le "$max" ] ||
+    sc_die "${#order[@]} distinct EMR cluster IDs found, above the bound of $max"
+  for c in $(printf '%s\n' "${order[@]}" | LC_ALL=C sort); do printf '%s %s\n' "$c" "${seen[$c]}"; done
 }
 
 # dc_utc_now: YYYY-MM-DDTHH:MM:SSZ

@@ -4,8 +4,9 @@
 # Owner: infra-engineer (scripts/**). Called by scripts/check.sh (gate SCRIPTS-TESTS); any agent
 #   allowed to run check.sh may run it directly. It EXECUTES NO script under scripts/: it copies
 #   scripts/lib/{pipeline,deploy,experiment}-common.sh into throwaway git repositories under
-#   mktemp -d and sources those copies in subshells, and it reads scripts/run-experiment.sh as
-#   text only (static wiring checks). No AWS, no credentials, no network, no sbt, no Terraform.
+#   mktemp -d and sources those copies in subshells, and it reads scripts/run-experiment.sh,
+#   scripts/run-bounded-pipeline.sh, and scripts/archive-evidence.sh as text only (static wiring
+#   checks). No AWS, no credentials, no network, no sbt, no Terraform.
 #
 # TESTS
 #   A  dc_plan_approval: the strict PLAN-APPROVED line grammar (accept and refuse), the gate read
@@ -23,7 +24,31 @@
 #      the runner calls, in the order that matters, and no message (any reporter function of the
 #      runner or its libraries, on logical lines with backslash continuations joined, a comment
 #      never continued) expands a variable that holds the profile value; the one exempt line
-#      (envvar's return of the value to a command substitution) is pinned
+#      (envvar's return of the value to a command substitution) is pinned. The same leak scan
+#      covers scripts/run-bounded-pipeline.sh and scripts/archive-evidence.sh (read as text only).
+#   E  Phase 15: env:NAME[/suffix] references in run configurations (sc_load_config,
+#      sc_cfg_env_note, sc_write_cfg_env: resolution, refusals of malformed env: values and of
+#      secret-looking names, deferral, no value printed), the resolved-values digest and its
+#      approval check (canonical form, AWS_PROFILE excluded, missing, malformed, mismatched, and
+#      changed-environment refusals, the empty list), sc_evidence_root, sc_mask_value, and the
+#      committed Experiment A run configurations (no literal account, bucket, profile, home path,
+#      or user name in values or comments; decided bounds; Hadoop inputs equal to
+#      hadoop-smoke.example.conf; Spark inputs of the human decision: export 77cece8b with the
+#      er-repair decisions). WO-15-EA-I-R2: an inherited or stray SC_CFG_DEFER_ENV never defers a
+#      key (and every runner resets it before sc_load_config); sc_cfg_arg validation (newline,
+#      space, env:, per-key form) and --cluster-id and --run-id in the digest (a changed value
+#      refuses); env:AWS_PROFILE and the profile's variable only for the AWS_PROFILE key;
+#      dc_awsj stderr masking against a stub aws (and archive-evidence.sh turns it on); and the
+#      strict static check of the Spark job file that exp-a-spark.course.conf names, with
+#      mutation controls
+#   G  Phase 15: dc_cw_export_dimension against a stub dc_awsj (exact JobFlowId selection, bound,
+#      refusal before any call, read-only calls), a control showing the scholarchain-<env> filter
+#      misses EMR metrics, dc_emr_cluster_ids (CRLF run summaries, de-duplication, the 8-ID
+#      refusal, no AWS), and the order of archive-evidence.sh (bound before any CloudWatch call)
+#   P  Phase 15: static wiring of scripts/run-bounded-pipeline.sh (read as text, never executed):
+#      the digest gate, sc_cfg_env_note, profile masking in awsc (the only AWS CLI call),
+#      sc_write_cfg_env and the resolved list in the evidence, and sc_evidence_root; each check
+#      has a mutation control (the check fails on a copy with the wiring removed)
 #   M  isolation from the caller's git environment: GIT_DIR, GIT_INDEX_FILE, the object-store
 #      variables, GIT_CONFIG_COUNT and the other GIT_* variables, and XDG_CONFIG_HOME, never reach
 #      the throwaway repositories (decoy repositories, object stores included, stay byte-identical;
@@ -58,12 +83,14 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SCRIPTS="$(cd "$HERE/.." && pwd)"
 LIB="$SCRIPTS/lib"
 RUNNER="$SCRIPTS/run-experiment.sh"
+PIPE_RUNNER="$SCRIPTS/run-bounded-pipeline.sh"
+ARCHIVER="$SCRIPTS/archive-evidence.sh"
 
 [ "${BASH_VERSINFO[0]}" -ge 4 ] || { printf 'REFUSED [scripts-tests] bash 4 or later is required\n' >&2; exit 2; }
 for t in git jq mktemp sha256sum stat cmp head seq; do
   command -v "$t" > /dev/null 2>&1 || { printf 'REFUSED [scripts-tests] %s is not installed\n' "$t" >&2; exit 2; }
 done
-for f in "$LIB/pipeline-common.sh" "$LIB/deploy-common.sh" "$LIB/experiment-common.sh" "$RUNNER"; do
+for f in "$LIB/pipeline-common.sh" "$LIB/deploy-common.sh" "$LIB/experiment-common.sh" "$RUNNER" "$PIPE_RUNNER" "$ARCHIVER"; do
   [ -f "$f" ] || { printf 'REFUSED [scripts-tests] missing %s\n' "$f" >&2; exit 2; }
 done
 
@@ -712,6 +739,52 @@ expect_eq "W the exempt line is in envvar" "$(fn_bodies "$RUNNER" | grep -xF "$(
 leaks="$(leak_scan "$RUNNER" "$VAL_RE"; leak_scan "$LIB/experiment-common.sh" "$VAL_RE"
   leak_scan "$LIB/deploy-common.sh" "$PROFILE_RE"; leak_scan "$LIB/pipeline-common.sh" "$PROFILE_RE")"
 if [ -z "$leaks" ]; then pass "W no message prints the profile value"; else flunk "W no message prints the profile value" "$(one_line "$leaks")"; fi
+# Phase 15 (WO-15-EA-I-R1): the same scan over run-bounded-pipeline.sh, with the reporters it
+# defines itself added to the derivation. Its profile variables are profile (the value) and the
+# mask copy profile_mask, which only the masker receives.
+declare -A P_REP=()
+while IFS= read -r f; do P_REP[$f]=1; done < <(derive_reporters "$PIPE_RUNNER" "$LIB/pipeline-common.sh")
+P_REP_RE="(^|[^A-Za-z0-9_])($(alt "${!P_REP[@]}" "${!W_REP[@]}"))[[:blank:]](.*)$"
+# shellcheck disable=SC2016 # an ERE, not an expansion
+P_PROFILE_RE='\$(\{!?)?(profile|profile_mask|DC_AWS_PROFILE|AWS_PROFILE)([^A-Za-z0-9_]|$)'
+p_leak_scan() { # <file>: like leak_scan, with the pipeline runner's reporter set
+  local num line
+  while IFS=$'\t' read -r num line; do
+    [[ ! "$line" =~ ^[[:blank:]]*# ]] || continue
+    if [[ "$line" =~ $P_REP_RE ]] && [[ "${BASH_REMATCH[3]}" =~ $P_PROFILE_RE ]]; then printf '%s:%s: %s\n' "${1##*/}" "$num" "$line"; fi
+  done < <(logical_lines "$1")
+}
+leaks="$(p_leak_scan "$PIPE_RUNNER")"
+if [ -z "$leaks" ]; then pass "W run-bounded-pipeline.sh: no message prints the profile value"; else flunk "W run-bounded-pipeline.sh: no message prints the profile value" "$(one_line "$leaks")"; fi
+if [ -z "${P_REP[sc_mask_value]:-}" ]; then pass "W sc_mask_value is not a reporter of its value argument"; else flunk "W sc_mask_value is not a reporter of its value argument" "it passes an argument to a reporter"; fi
+# Control: the scan flags the refusal the runner had before this repair (sc_match prints its value).
+printf '%s\n' '[ -z "$profile" ] || sc_match AWS_PROFILE "$profile" '"'"'^[A-Za-z0-9._-]+$'"'"' "a profile name"' > "$W_FIX/p-leak.sh"
+if [ -n "$(p_leak_scan "$W_FIX/p-leak.sh")" ]; then pass "W control: the pipeline scan flags sc_match of the profile value"; else flunk "W control: the pipeline scan flags sc_match of the profile value" "not flagged"; fi
+# WO-15-EA-I-R2 finding 4: the same scan over archive-evidence.sh (read as text only) and the
+# library it sources, with the reporters archive-evidence.sh defines added. Its profile variables
+# are AWS_PROFILE (the value), DC_AWS_PROFILE, and the mask copy DC_AWS_MASK_VALUE, which only
+# the masker (sc_mask_value inside dc_awsj) receives.
+declare -A A_REP=()
+while IFS= read -r f; do A_REP[$f]=1; done < <(derive_reporters "$ARCHIVER" "$LIB/pipeline-common.sh" "$LIB/deploy-common.sh")
+A_REP_RE="(^|[^A-Za-z0-9_])($(alt "${!A_REP[@]}" "${!W_REP[@]}"))[[:blank:]](.*)$"
+# shellcheck disable=SC2016 # an ERE, not an expansion
+A_PROFILE_RE='\$(\{!?)?(profile|DC_AWS_PROFILE|DC_AWS_MASK_VALUE|AWS_PROFILE)([^A-Za-z0-9_]|$)'
+a_leak_scan() { # <file>: like leak_scan, with the archiver's reporter set and profile variables
+  local num line
+  while IFS=$'\t' read -r num line; do
+    [[ ! "$line" =~ ^[[:blank:]]*# ]] || continue
+    if [[ "$line" =~ $A_REP_RE ]] && [[ "${BASH_REMATCH[3]}" =~ $A_PROFILE_RE ]]; then printf '%s:%s: %s\n' "${1##*/}" "$num" "$line"; fi
+  done < <(logical_lines "$1")
+}
+leaks="$(a_leak_scan "$ARCHIVER"; a_leak_scan "$LIB/deploy-common.sh")"
+if [ -z "$leaks" ]; then pass "W archive-evidence.sh: no message prints the profile value"; else flunk "W archive-evidence.sh: no message prints the profile value" "$(one_line "$leaks")"; fi
+missing_rep=()
+for f in check_src add_index copy_dir sc_die dc_fail; do [ -n "${A_REP[$f]:-}" ] || missing_rep+=("$f"); done
+if [ "${#missing_rep[@]}" = 0 ]; then pass "W the archiver's derived reporter set holds its own reporters"; else flunk "W the archiver's derived reporter set holds its own reporters" "missing: ${missing_rep[*]}"; fi
+if [ -z "${A_REP[dc_awsj]:-}" ]; then pass "W dc_awsj is not a reporter of its arguments"; else flunk "W dc_awsj is not a reporter of its arguments" "it passes an argument to a reporter"; fi
+# Controls: the scan flags a message with the mask copy and one with the profile in the archiver's own helper.
+printf '%s\n' 'sc_note "masking $DC_AWS_MASK_VALUE"' 'check_src "$AWS_PROFILE" 1' > "$W_FIX/a-leak.sh"
+expect_eq "W control: the archiver scan flags the mask copy and \$AWS_PROFILE in check_src" "$(a_leak_scan "$W_FIX/a-leak.sh" | grep -c .)" 2
 in_order "the live counters file is in the driver's own directory" \
   '^driver_dir="\$\(er_driver_dir "\$work"\)"$' '^counters_live="\$driver_dir/[A-Za-z0-9._-]+"$' '^SC_EXP_COUNTERS_FILE="\$counters_live"$'
 n_live="$(grep -cE '^[[:blank:]]*counters_live=' "$RUNNER" || true)"
@@ -724,6 +797,541 @@ expect_eq "W raw/counters.json is written in one place only" "$n_copy" 1
 in_order "on_exit adds the abort note only from the attempted flag" \
   '^on_exit\(\) \{$' 'uncopied_note="\$\(er_uncopied_counters_note "\$counters_attempted" "\$counters_live"\)"$' '^trap on_exit EXIT$'
 if grep -qE 'counters_copied' "$RUNNER"; then flunk "W the runner no longer keys the abort note on a copy success flag" "counters_copied is still used"; else pass "W the runner no longer keys the abort note on a copy success flag"; fi
+
+# ------------------------------------------------------------------ E: env: references in run configurations
+# sc_load_config resolves 'env:NAME[/suffix]' (Phase 15, WO-15-EA-I). Each case loads a small
+# configuration in a subshell and prints 'rc=<n> <stdout or stderr>'.
+E="$work/e"
+mkdir -p "$E"
+# load_cfg <file> <printed expression> [VAR=value...]: loads <file> with the given environment.
+load_cfg() {
+  local f="$1" expr="$2"
+  shift 2
+  load_cfg_pre "$f" true "$expr" "$@"
+}
+# load_cfg_pre <file> <expression run after sourcing, before sc_load_config> <printed expression>
+# [VAR=value...]: as load_cfg; the first expression stands in for the runner's argument handling
+# (sc_cfg_arg) between sourcing the library and reading the configuration.
+load_cfg_pre() {
+  local f="$1" pre="$2" expr="$3"
+  shift 3
+  local out rc=0
+  out="$(env -i PATH="$PATH" HOME="$HOME" "$@" bash -c '
+    set -euo pipefail
+    SC_TAG="[t]"
+    . "$1/scripts/lib/pipeline-common.sh"
+    eval "$4"
+    sc_load_config "$2"
+    eval "$3"' _ "$BASE" "$f" "$expr" "$pre" 2>&1)" || rc=$?
+  # One line, not truncated (one_line cuts at 300 characters; some records here are longer).
+  printf 'rc=%s %s' "$rc" "$(printf '%s' "$out" | tr '\r\n' '  ')"
+}
+printf 'AWS_REGION=us-east-1\nEXPECTED_ACCOUNT_ID=env:SCHOLARCHAIN_EXPECTED_ACCOUNT_ID\nRAW_S3_URI=env:SCHOLARCHAIN_RAW_BUCKET_URI/scholarchain/dev/raw\nAWS_PROFILE=env:AWS_PROFILE\n' > "$E/good.conf"
+expect_eq "E a literal value is unchanged" "$(load_cfg "$E/good.conf" 'printf %s "${SC_CFG[AWS_REGION]}"' SCHOLARCHAIN_EXPECTED_ACCOUNT_ID=123456789012 SCHOLARCHAIN_RAW_BUCKET_URI=s3://raw-b AWS_PROFILE=p1)" "rc=0 us-east-1"
+expect_eq "E env:NAME is replaced by the variable's value" "$(load_cfg "$E/good.conf" 'printf %s "${SC_CFG[EXPECTED_ACCOUNT_ID]}"' SCHOLARCHAIN_EXPECTED_ACCOUNT_ID=123456789012 SCHOLARCHAIN_RAW_BUCKET_URI=s3://raw-b AWS_PROFILE=p1)" "rc=0 123456789012"
+expect_eq "E env:NAME/suffix appends the literal suffix" "$(load_cfg "$E/good.conf" 'printf %s "${SC_CFG[RAW_S3_URI]}"' SCHOLARCHAIN_EXPECTED_ACCOUNT_ID=123456789012 SCHOLARCHAIN_RAW_BUCKET_URI=s3://raw-b AWS_PROFILE=p1)" "rc=0 s3://raw-b/scholarchain/dev/raw"
+expect_eq "E the source variable of every env: key is recorded" "$(load_cfg "$E/good.conf" 'for k in $(printf "%s\n" "${!SC_CFG_ENV[@]}" | LC_ALL=C sort); do printf "%s<-%s;" "$k" "${SC_CFG_ENV[$k]}"; done' SCHOLARCHAIN_EXPECTED_ACCOUNT_ID=123456789012 SCHOLARCHAIN_RAW_BUCKET_URI=s3://raw-b AWS_PROFILE=p1)" "rc=0 AWS_PROFILE<-AWS_PROFILE;EXPECTED_ACCOUNT_ID<-SCHOLARCHAIN_EXPECTED_ACCOUNT_ID;RAW_S3_URI<-SCHOLARCHAIN_RAW_BUCKET_URI;"
+got="$(load_cfg "$E/good.conf" 'sc_cfg_env_note' SCHOLARCHAIN_EXPECTED_ACCOUNT_ID=123456789012 SCHOLARCHAIN_RAW_BUCKET_URI=s3://raw-b AWS_PROFILE=secret-profile-x)"
+expect_has "E sc_cfg_env_note names the variable" "$got" "config EXPECTED_ACCOUNT_ID <- environment variable SCHOLARCHAIN_EXPECTED_ACCOUNT_ID"
+if [[ "$got" == *123456789012* || "$got" == *secret-profile-x* ]]; then flunk "E sc_cfg_env_note prints names only, never values" "$got"; else pass "E sc_cfg_env_note prints names only, never values"; fi
+got="$(load_cfg "$E/good.conf" 'sc_write_cfg_env "${2%/*}/env.txt" /tmp/ev; cat "${2%/*}/env.txt"; rm -f "${2%/*}/env.txt"' SCHOLARCHAIN_EXPECTED_ACCOUNT_ID=123456789012 SCHOLARCHAIN_RAW_BUCKET_URI=s3://raw-b AWS_PROFILE=secret-profile-x)"
+expect_has "E sc_write_cfg_env records the resolved value for the evidence" "$got" "EXPECTED_ACCOUNT_ID=SCHOLARCHAIN_EXPECTED_ACCOUNT_ID=123456789012"
+expect_has "E sc_write_cfg_env records AWS_PROFILE by name only" "$got" "AWS_PROFILE=AWS_PROFILE=<not recorded>"
+if [[ "$got" == *secret-profile-x* ]]; then flunk "E sc_write_cfg_env never writes the profile value" "$got"; else pass "E sc_write_cfg_env never writes the profile value"; fi
+expect_has "E an unset variable refuses" "$(load_cfg "$E/good.conf" 'true' SCHOLARCHAIN_RAW_BUCKET_URI=s3://raw-b AWS_PROFILE=p1)" "rc=2 ==> [t] REFUSED: $E/good.conf:2: EXPECTED_ACCOUNT_ID refers to environment variable SCHOLARCHAIN_EXPECTED_ACCOUNT_ID, which is not set or empty"
+expect_has "E an empty variable refuses" "$(load_cfg "$E/good.conf" 'true' SCHOLARCHAIN_EXPECTED_ACCOUNT_ID= SCHOLARCHAIN_RAW_BUCKET_URI=s3://raw-b AWS_PROFILE=p1)" "which is not set or empty"
+printf 'AWS_REGION=env:HOME\n' > "$E/other.conf"
+expect_has "E a variable outside SCHOLARCHAIN_* and AWS_PROFILE refuses" "$(load_cfg "$E/other.conf" 'true')" "rc=2 ==> [t] REFUSED: $E/other.conf:1: AWS_REGION refers to env:HOME; only SCHOLARCHAIN_* variables and AWS_PROFILE may be referenced"
+printf 'AWS_REGION=env:SCHOLARCHAIN_API_TOKEN\n' > "$E/secret.conf"
+got="$(load_cfg "$E/secret.conf" 'true' SCHOLARCHAIN_API_TOKEN=tok-do-not-print)"
+expect_has "E a secret-looking variable name refuses" "$got" "whose name looks secret"
+if [[ "$got" == *tok-do-not-print* ]]; then flunk "E the secret-looking refusal never prints the value" "$got"; else pass "E the secret-looking refusal never prints the value"; fi
+printf 'AWS_REGION=env:SCHOLARCHAIN_REGION\n' > "$E/bad.conf"
+got="$(load_cfg "$E/bad.conf" 'true' 'SCHOLARCHAIN_REGION=us-east-1;rm -rf x')"
+expect_has "E a resolved value with unsafe characters refuses" "$got" "rc=2 ==> [t] REFUSED: $E/bad.conf:1: AWS_REGION resolved from environment variable SCHOLARCHAIN_REGION has characters outside"
+if [[ "$got" == *"rm -rf"* ]]; then flunk "E the unsafe-value refusal never prints the value" "$got"; else pass "E the unsafe-value refusal never prints the value"; fi
+expect_has "E a nested env: reference refuses" "$(load_cfg "$E/bad.conf" 'true' SCHOLARCHAIN_REGION=env:SCHOLARCHAIN_OTHER)" "holds another env: reference (no nesting)"
+printf 'AWS_REGION=xenv:SCHOLARCHAIN_REGION\n' > "$E/lit.conf"
+expect_eq "E only a value starting with env: is a reference" "$(load_cfg "$E/lit.conf" 'printf %s "${SC_CFG[AWS_REGION]}"' SCHOLARCHAIN_REGION=zz)" "rc=0 xenv:SCHOLARCHAIN_REGION"
+# A value that starts with env: but is not a well-formed reference is refused, never kept literally.
+n_case=0
+for v in 'env:' 'env:scholarchain_region' 'env:1SCHOLARCHAIN' 'env:SCHOLARCHAIN_REGION:x' 'env:SCHOLARCHAIN-REGION' 'env:/x'; do
+  n_case=$((n_case + 1))
+  printf 'AWS_REGION=%s\n' "$v" > "$E/malformed-$n_case.conf"
+  expect_has "E malformed reference '$v' refuses" "$(load_cfg "$E/malformed-$n_case.conf" 'printf "kept=%s" "${SC_CFG[AWS_REGION]}"' SCHOLARCHAIN_REGION=zz)" "rc=2 ==> [t] REFUSED: $E/malformed-$n_case.conf:1: value of AWS_REGION starts with 'env:' but is not 'env:NAME' or 'env:NAME/suffix'"
+done
+# Secret-looking variable names (sc_env_name_secret): the R1 additions, and a superset of dc_sensitive_name.
+for n in SCHOLARCHAIN_DB_PASS SCHOLARCHAIN_PASSPHRASE SCHOLARCHAIN_GH_PAT SCHOLARCHAIN_PAT SCHOLARCHAIN_PAT_X \
+  SCHOLARCHAIN_PRIVATE_X SCHOLARCHAIN_TLS_CERT SCHOLARCHAIN_DB_PWD SCHOLARCHAIN_API_KEY SCHOLARCHAIN_SECRET_X \
+  SCHOLARCHAIN_GH_TOKEN SCHOLARCHAIN_DB_PASSWORD SCHOLARCHAIN_CREDENTIALS SCHOLARCHAIN_SESSION_NAME SCHOLARCHAIN_MONKEY; do
+  printf 'AWS_REGION=env:%s\n' "$n" > "$E/secret-name.conf"
+  got="$(load_cfg "$E/secret-name.conf" 'true' "$n=value-do-not-print")"
+  if [[ "$got" == *"whose name looks secret"* && "$got" != *value-do-not-print* ]]; then pass "E secret-looking name $n refuses without printing the value"; else flunk "E secret-looking name $n refuses without printing the value" "$got"; fi
+done
+# Superset: every (upper-case) name dc_sensitive_name refuses in group S is refused here too.
+not_superset=()
+for n in SCHOLARCHAIN_API_KEY SCHOLARCHAIN_SECRET_X SCHOLARCHAIN_GH_TOKEN SCHOLARCHAIN_DB_PASSWORD \
+  SCHOLARCHAIN_CREDENTIALS SCHOLARCHAIN_SESSION_NAME SCHOLARCHAIN_MONKEY; do
+  lib dc_sensitive_name "$n" || not_superset+=("$n(not refused by dc_sensitive_name)")
+  lib sc_env_name_secret "$n" || not_superset+=("$n")
+done
+expect_eq "E sc_env_name_secret refuses every name dc_sensitive_name refuses" "${not_superset[*]:-}" ""
+for n in SCHOLARCHAIN_LOCAL_PATH SCHOLARCHAIN_PATTERN_ROOT SCHOLARCHAIN_LOCAL_RUNS_ROOT SCHOLARCHAIN_EVIDENCE_ROOT; do
+  printf 'AWS_REGION=env:%s\n' "$n" > "$E/ok-name.conf"
+  expect_eq "E $n is not refused as secret (PAT only as a whole word)" "$(load_cfg "$E/ok-name.conf" 'printf %s "${SC_CFG[AWS_REGION]}"' "$n=ok")" "rc=0 ok"
+done
+
+# The resolved-values digest (CANONICAL FORM in pipeline-common.sh) and its approval check.
+printf 'AWS_REGION=us-east-1\nAWS_PROFILE=env:AWS_PROFILE\nEXPECTED_ACCOUNT_ID=env:SCHOLARCHAIN_EXPECTED_ACCOUNT_ID\nRAW_S3_URI=env:SCHOLARCHAIN_RAW_BUCKET_URI/scholarchain/dev/raw\nEVIDENCE_ROOT=env:SCHOLARCHAIN_EVIDENCE_ROOT\nOUTPUT_S3_URI=s3://literal-b/x\n' > "$E/dig.conf"
+DIG_ENV=(AWS_PROFILE=prof-a SCHOLARCHAIN_EXPECTED_ACCOUNT_ID=123456789012 SCHOLARCHAIN_RAW_BUCKET_URI=s3://raw-b SCHOLARCHAIN_EVIDENCE_ROOT=/tmp/ev)
+want_lines='EVIDENCE_ROOT=/tmp/ev;EXPECTED_ACCOUNT_ID=123456789012;RAW_S3_URI=s3://raw-b/scholarchain/dev/raw;'
+expect_eq "E the canonical list: env keys except AWS_PROFILE, KEY=value, byte order of KEY, literals excluded" \
+  "$(load_cfg "$E/dig.conf" 'sc_resolved_lines | tr "\n" ";"' "${DIG_ENV[@]}")" "rc=0 $want_lines"
+want_sha="$(printf 'EVIDENCE_ROOT=/tmp/ev\nEXPECTED_ACCOUNT_ID=123456789012\nRAW_S3_URI=s3://raw-b/scholarchain/dev/raw\n' | sha256sum | cut -c1-64)"
+expect_eq "E the digest is the sha256 of the canonical list bytes (LF-terminated lines)" "$(load_cfg "$E/dig.conf" 'sc_resolved_sha256' "${DIG_ENV[@]}")" "rc=0 $want_sha"
+expect_eq "E the digest leaves AWS_PROFILE out (another profile, same digest)" \
+  "$(load_cfg "$E/dig.conf" 'sc_resolved_sha256' AWS_PROFILE=prof-b SCHOLARCHAIN_EXPECTED_ACCOUNT_ID=123456789012 SCHOLARCHAIN_RAW_BUCKET_URI=s3://raw-b SCHOLARCHAIN_EVIDENCE_ROOT=/tmp/ev)" "rc=0 $want_sha"
+got="$(load_cfg "$E/dig.conf" 'sc_resolved_lines; sc_resolved_sha256' AWS_PROFILE=prof-secret-x SCHOLARCHAIN_EXPECTED_ACCOUNT_ID=123456789012 SCHOLARCHAIN_RAW_BUCKET_URI=s3://raw-b SCHOLARCHAIN_EVIDENCE_ROOT=/tmp/ev)"
+if [[ "$got" == *prof-secret-x* ]]; then flunk "E the canonical list never holds the profile value" "$got"; else pass "E the canonical list never holds the profile value"; fi
+expect_eq "E approval: the matching digest is accepted" "$(load_cfg "$E/dig.conf" "sc_check_resolved_approval $want_sha \"\$(sc_resolved_sha256)\" && echo accepted" "${DIG_ENV[@]}")" "rc=0 accepted"
+expect_has "E approval: a missing digest refuses" "$(load_cfg "$E/dig.conf" 'sc_check_resolved_approval "" "$(sc_resolved_sha256)"; echo reached' "${DIG_ENV[@]}")" "rc=2 ==> [t] REFUSED: --execute needs --approved-resolved-sha256"
+expect_has "E approval: a mismatched digest refuses" "$(load_cfg "$E/dig.conf" "sc_check_resolved_approval $OTHER \"\$(sc_resolved_sha256)\"; echo reached" "${DIG_ENV[@]}")" "rc=2 ==> [t] REFUSED: resolved-values sha256 $want_sha does not match --approved-resolved-sha256 $OTHER"
+expect_has "E approval: a malformed digest refuses" "$(load_cfg "$E/dig.conf" "sc_check_resolved_approval $UPPER \"\$(sc_resolved_sha256)\"; echo reached" "${DIG_ENV[@]}")" "rc=2 ==> [t] REFUSED: --approved-resolved-sha256 must be 64 lowercase hex characters"
+for changed in SCHOLARCHAIN_EXPECTED_ACCOUNT_ID=210987654321 SCHOLARCHAIN_RAW_BUCKET_URI=s3://other-raw-b SCHOLARCHAIN_EVIDENCE_ROOT=/tmp/ev2; do
+  expect_has "E approval: a changed environment value ($changed) refuses the approved digest" \
+    "$(load_cfg "$E/dig.conf" "sc_check_resolved_approval $want_sha \"\$(sc_resolved_sha256)\"; echo reached" "${DIG_ENV[@]}" "$changed")" "rc=2 ==> [t] REFUSED: resolved-values sha256 "
+done
+printf 'AWS_REGION=us-east-1\nAWS_PROFILE=env:AWS_PROFILE\n' > "$E/none.conf"
+expect_eq "E no key resolved (AWS_PROFILE only): the empty list, digest of zero bytes" "$(load_cfg "$E/none.conf" 'printf "[%s] " "$(sc_resolved_lines)"; sc_resolved_sha256' AWS_PROFILE=p)" "rc=0 [] e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+# shellcheck disable=SC2016 # expanded inside the library subshell
+expect_eq "E the empty-list digest constant equals sha256 of zero bytes" "$(lib eval 'printf %s "$SC_RESOLVED_EMPTY_SHA256"' 2>&1)" "$(printf '' | sha256sum | cut -c1-64)"
+expect_has "E the empty-list digest is still required" "$(load_cfg "$E/none.conf" 'sc_check_resolved_approval "" "$(sc_resolved_sha256)"; echo reached' AWS_PROFILE=p)" "rc=2 ==> [t] REFUSED: --execute needs --approved-resolved-sha256"
+# --evidence-root precedence: the deferred reference is not read (its variable may be unset), the
+# argument joins the digest, and the evidence record names the root used. The deferral comes from
+# sc_cfg_arg (as in run-bounded-pipeline.sh), never from the environment.
+DEF_ENV=(AWS_PROFILE=prof-a SCHOLARCHAIN_EXPECTED_ACCOUNT_ID=123456789012 SCHOLARCHAIN_RAW_BUCKET_URI=s3://raw-b)
+# shellcheck disable=SC2016 # evaluated inside the library subshell
+ER_ARG='sc_cfg_arg --evidence-root EVIDENCE_ROOT /tmp/arg-root "^(/|[A-Za-z]:/)" "an absolute path"'
+expect_eq "E a deferred reference loads with its variable unset and is not resolved" \
+  "$(load_cfg_pre "$E/dig.conf" "$ER_ARG" 'printf "%s|%s|%s" "${SC_CFG_DEFERRED[EVIDENCE_ROOT]}" "${SC_CFG_ENV[EVIDENCE_ROOT]:-none}" "${SC_CFG[EVIDENCE_ROOT]}"' "${DEF_ENV[@]}")" \
+  "rc=0 SCHOLARCHAIN_EVIDENCE_ROOT|none|env:SCHOLARCHAIN_EVIDENCE_ROOT"
+expect_eq "E a deferred reference is not read even when its variable is set (the argument is listed)" \
+  "$(load_cfg_pre "$E/dig.conf" "$ER_ARG" 'sc_resolved_lines | tr "\n" ";"' "${DEF_ENV[@]}" SCHOLARCHAIN_EVIDENCE_ROOT=/tmp/env-root)" \
+  "rc=0 EVIDENCE_ROOT=/tmp/arg-root;EXPECTED_ACCOUNT_ID=123456789012;RAW_S3_URI=s3://raw-b/scholarchain/dev/raw;"
+expect_eq "E an argument value joins the canonical list in key order" \
+  "$(load_cfg_pre "$E/dig.conf" "$ER_ARG" 'sc_resolved_lines | tr "\n" ";"' "${DEF_ENV[@]}")" \
+  "rc=0 EVIDENCE_ROOT=/tmp/arg-root;EXPECTED_ACCOUNT_ID=123456789012;RAW_S3_URI=s3://raw-b/scholarchain/dev/raw;"
+expect_has "E a deferred reference is still checked for an allowed name" "$(printf 'EVIDENCE_ROOT=env:HOME\n' > "$E/defbad.conf"; load_cfg_pre "$E/defbad.conf" "$ER_ARG" 'true')" "rc=2 ==> [t] REFUSED: $E/defbad.conf:1: EVIDENCE_ROOT refers to env:HOME; only SCHOLARCHAIN_* variables and AWS_PROFILE may be referenced"
+expect_has "E without deferral the same unset variable refuses" "$(load_cfg "$E/dig.conf" 'true' AWS_PROFILE=prof-a SCHOLARCHAIN_EXPECTED_ACCOUNT_ID=123456789012 SCHOLARCHAIN_RAW_BUCKET_URI=s3://raw-b)" "EVIDENCE_ROOT refers to environment variable SCHOLARCHAIN_EVIDENCE_ROOT, which is not set or empty"
+# WO-15-EA-I-R2 finding 1: an SC_CFG_DEFER_ENV inherited from the environment defers nothing.
+expect_has "E an inherited SC_CFG_DEFER_ENV does not defer: the unset variable still refuses" \
+  "$(load_cfg "$E/dig.conf" 'true' SC_CFG_DEFER_ENV=EVIDENCE_ROOT "${DEF_ENV[@]}")" \
+  "rc=2 ==> [t] REFUSED: $E/dig.conf:5: EVIDENCE_ROOT refers to environment variable SCHOLARCHAIN_EVIDENCE_ROOT, which is not set or empty"
+expect_eq "E an inherited SC_CFG_DEFER_ENV does not defer: the reference is resolved and digested" \
+  "$(load_cfg "$E/dig.conf" 'printf "deferred=%s root=%s " "${#SC_CFG_DEFERRED[@]}" "${SC_CFG[EVIDENCE_ROOT]}"; sc_resolved_sha256' SC_CFG_DEFER_ENV=EVIDENCE_ROOT "${DIG_ENV[@]}")" \
+  "rc=0 deferred=0 root=/tmp/ev $want_sha"
+expect_has "E a stray SC_CFG_DEFER_ENV set after sourcing, without sc_cfg_arg, refuses before reading" \
+  "$(load_cfg_pre "$E/dig.conf" 'SC_CFG_DEFER_ENV=EVIDENCE_ROOT' 'echo loaded' "${DIG_ENV[@]}")" \
+  "rc=2 ==> [t] REFUSED: internal: SC_CFG_DEFER_ENV names 'EVIDENCE_ROOT' without a command-line value (only sc_cfg_arg may defer a key)"
+got="$(load_cfg_pre "$E/dig.conf" "$ER_ARG" 'sc_cfg_env_note' "${DEF_ENV[@]}")"
+expect_has "E sc_cfg_env_note names a deferred variable as not read" "$got" "config EVIDENCE_ROOT: environment variable SCHOLARCHAIN_EVIDENCE_ROOT not read (a command-line argument takes precedence)"
+expect_has "E sc_cfg_env_note names an argument key" "$got" "config EVIDENCE_ROOT <- command-line argument"
+got="$(load_cfg_pre "$E/dig.conf" "$ER_ARG" 'sc_write_cfg_env "${2%/*}/env.txt" /tmp/arg-root; tr "\n" ";" < "${2%/*}/env.txt"; rm -f "${2%/*}/env.txt"' "${DEF_ENV[@]}")"
+dsha="$(printf 'EVIDENCE_ROOT=/tmp/arg-root\nEXPECTED_ACCOUNT_ID=123456789012\nRAW_S3_URI=s3://raw-b/scholarchain/dev/raw\n' | sha256sum | cut -c1-64)"
+expect_eq "E sc_write_cfg_env v2: env, deferred, argument lines, the evidence root used, and the digest" "$got" \
+  "rc=0 # scholarchain-run-config-env-v2 (values not pinned by the run configuration checksum);AWS_PROFILE=AWS_PROFILE=<not recorded>;EXPECTED_ACCOUNT_ID=SCHOLARCHAIN_EXPECTED_ACCOUNT_ID=123456789012;RAW_S3_URI=SCHOLARCHAIN_RAW_BUCKET_URI=s3://raw-b/scholarchain/dev/raw;EVIDENCE_ROOT=SCHOLARCHAIN_EVIDENCE_ROOT=<not read: a command-line argument takes precedence>;EVIDENCE_ROOT=argument=/tmp/arg-root;evidenceRootUsed=/tmp/arg-root;resolvedSha256=$dsha;"
+# sc_evidence_root: absolute, no '..', outside the repository (the throwaway repo stands in for it).
+expect_eq "E sc_evidence_root accepts an absolute root outside the repository" "$(lib sc_evidence_root /tmp/evidence-root 2>&1)" /tmp/evidence-root
+for r in '/tmp/a/../b' '/tmp/..' '../x' 'relative/x'; do
+  rc=0
+  out="$(lib sc_evidence_root "$r" 2>&1)" || rc=$?
+  expect_has "E sc_evidence_root refuses '$r'" "rc=$rc $out" "rc=2 ==> [t] REFUSED: EVIDENCE_ROOT must"
+done
+rc=0
+out="$(lib sc_evidence_root "$BASE/inside" 2>&1)" || rc=$?
+expect_has "E sc_evidence_root refuses a root inside the repository" "rc=$rc $out" "rc=2 ==> [t] REFUSED: EVIDENCE_ROOT must be outside the repository or under releases/"
+expect_eq "E sc_evidence_root accepts releases/ inside the repository" "$(lib sc_evidence_root "$BASE/releases/r1" 2>&1)" "$BASE/releases/r1"
+# sc_mask_value: every occurrence masked, CR removed, AWS CLI text kept for the callers' matching.
+got="$(printf 'The config profile (course-deploy-x) could not be found\r\nAn error occurred (404) when calling HeadObject: Not Found course-deploy-x\n' | lib sc_mask_value course-deploy-x AWS_PROFILE)"
+expect_eq "E sc_mask_value masks every occurrence and keeps the rest of each line" "$(printf '%s' "$got" | tr '\n' ';')" \
+  "The config profile (<value of AWS_PROFILE>) could not be found;An error occurred (404) when calling HeadObject: Not Found <value of AWS_PROFILE>"
+expect_eq "E sc_mask_value with an empty value passes lines through" "$(printf 'a b\n' | lib sc_mask_value '' AWS_PROFILE)" "a b"
+
+# WO-15-EA-I-R2 (human decision): --cluster-id and --run-id join the digest as EMR_CLUSTER_ID and
+# RUN_ID, through sc_cfg_arg exactly as run-bounded-pipeline.sh calls it. ARG_CLUSTER and ARG_RUN
+# carry the values into the library subshell (empty: the option is not given).
+RID1="run:v1:$SHA"
+RID2="run:v1:$OTHER"
+# shellcheck disable=SC2016 # evaluated inside the library subshell
+ARGS_PRE='[ -z "${ARG_ROOT:-}" ] || sc_cfg_arg --evidence-root EVIDENCE_ROOT "$ARG_ROOT" "^(/|[A-Za-z]:/)" "an absolute path"
+  [ -z "${ARG_CLUSTER:-}" ] || sc_cfg_arg --cluster-id EMR_CLUSTER_ID "$ARG_CLUSTER" "^j-[A-Z0-9]{8,20}$" "an EMR cluster ID (j-...)"
+  [ -z "${ARG_RUN:-}" ] || sc_cfg_arg --run-id RUN_ID "$ARG_RUN" "$SC_RUN_ID_RE" "run:v1:<64 hex>"'
+expect_eq "E --cluster-id and --run-id join the canonical list in key order" \
+  "$(load_cfg_pre "$E/dig.conf" "$ARGS_PRE" 'sc_resolved_lines | tr "\n" ";"' "${DIG_ENV[@]}" ARG_CLUSTER=j-AAAAAAAA0001 ARG_RUN="$RID1")" \
+  "rc=0 EMR_CLUSTER_ID=j-AAAAAAAA0001;EVIDENCE_ROOT=/tmp/ev;EXPECTED_ACCOUNT_ID=123456789012;RAW_S3_URI=s3://raw-b/scholarchain/dev/raw;RUN_ID=$RID1;"
+arg_sha="$(printf 'EMR_CLUSTER_ID=j-AAAAAAAA0001\nEVIDENCE_ROOT=/tmp/ev\nEXPECTED_ACCOUNT_ID=123456789012\nRAW_S3_URI=s3://raw-b/scholarchain/dev/raw\nRUN_ID=%s\n' "$RID1" | sha256sum | cut -c1-64)"
+# shellcheck disable=SC2016 # evaluated inside the library subshell
+APPROVE_ARG="sc_check_resolved_approval $arg_sha \"\$(sc_resolved_sha256)\" && echo accepted"
+expect_eq "E approval: the dry run's cluster ID and run ID are accepted" \
+  "$(load_cfg_pre "$E/dig.conf" "$ARGS_PRE" "$APPROVE_ARG" "${DIG_ENV[@]}" ARG_CLUSTER=j-AAAAAAAA0001 ARG_RUN="$RID1")" "rc=0 accepted"
+for changed in "ARG_CLUSTER=j-BBBBBBBB0002 ARG_RUN=$RID1" "ARG_CLUSTER=j-AAAAAAAA0001 ARG_RUN=$RID2" \
+  "ARG_CLUSTER= ARG_RUN=$RID1" "ARG_CLUSTER=j-AAAAAAAA0001 ARG_RUN=" "ARG_CLUSTER=j-AAAAAAAA0001 ARG_RUN=$RID1 ARG_ROOT=/tmp/ev-arg"; do
+  read -r -a chg <<< "$changed"
+  expect_has "E approval: a changed argument ($changed) refuses the approved digest" \
+    "$(load_cfg_pre "$E/dig.conf" "$ARGS_PRE" "$APPROVE_ARG; echo reached" "${DIG_ENV[@]}" "${chg[@]}")" \
+    "rc=2 ==> [t] REFUSED: resolved-values sha256 "
+done
+expect_has "E the mismatch refusal names --cluster-id and --run-id" \
+  "$(load_cfg_pre "$E/dig.conf" "$ARGS_PRE" "$APPROVE_ARG" "${DIG_ENV[@]}" ARG_CLUSTER=j-BBBBBBBB0002 ARG_RUN="$RID1")" \
+  "(an environment variable, --evidence-root, --cluster-id, or --run-id differs from the approved dry run)"
+# --cluster-id defers a configured EMR_CLUSTER_ID reference (its variable may be unset).
+printf 'AWS_REGION=us-east-1\nEMR_CLUSTER_ID=env:SCHOLARCHAIN_EMR_CLUSTER_ID\n' > "$E/cluster.conf"
+expect_eq "E --cluster-id defers the EMR_CLUSTER_ID reference and replaces it in the list" \
+  "$(load_cfg_pre "$E/cluster.conf" "$ARGS_PRE" 'printf "%s " "${SC_CFG_DEFERRED[EMR_CLUSTER_ID]}"; sc_resolved_lines | tr "\n" ";"' ARG_CLUSTER=j-AAAAAAAA0001)" \
+  "rc=0 SCHOLARCHAIN_EMR_CLUSTER_ID EMR_CLUSTER_ID=j-AAAAAAAA0001;"
+expect_eq "E without --cluster-id the EMR_CLUSTER_ID reference is resolved and listed" \
+  "$(load_cfg_pre "$E/cluster.conf" "$ARGS_PRE" 'sc_resolved_lines | tr "\n" ";"' SCHOLARCHAIN_EMR_CLUSTER_ID=j-CCCCCCCC0003)" \
+  "rc=0 EMR_CLUSTER_ID=j-CCCCCCCC0003;"
+# WO-15-EA-I-R2 finding 2: every argument value is checked before it is recorded. A newline or a
+# space refuses, and the refusal never echoes the value (an injected line never reaches the output).
+NL_INJ=$'j-AAAAAAAA0001\nRAW_S3_URI=s3://forged'
+for c in "ARG_CLUSTER|$NL_INJ|--cluster-id" "ARG_CLUSTER|j-AAAA AAAA0001|--cluster-id" \
+  "ARG_ROOT|/tmp/ev"$'\n'"EXPECTED_ACCOUNT_ID=999999999999|--evidence-root" "ARG_ROOT|/tmp/a b|--evidence-root" \
+  "ARG_RUN|$RID1"$'\n'"X=y|--run-id" "ARG_RUN|run:v1: $SHA|--run-id" "ARG_ROOT|/tmp/a;rm|--evidence-root"; do
+  IFS='|' read -r -d '' cvar cval copt <<< "$c" || true
+  copt="${copt%$'\n'}"
+  got="$(load_cfg_pre "$E/dig.conf" "$ARGS_PRE" 'echo recorded' "${DIG_ENV[@]}" "$cvar=$cval")"
+  name="E $copt with whitespace or a metacharacter refuses ($(printf '%s' "$cval" | tr '\n' '~'))"
+  if [[ "$got" == "rc=2 ==> [t] REFUSED: $copt has characters outside [A-Za-z0-9._:/=+,@%~-] (no whitespace or newline; the value is not shown)"* &&
+    "$got" != *forged* && "$got" != *999999999999* && "$got" != *recorded* && "$got" != *X=y* ]]; then
+    pass "$name"
+  else
+    flunk "$name" "$got"
+  fi
+done
+expect_has "E --cluster-id of the wrong form refuses" "$(load_cfg_pre "$E/dig.conf" "$ARGS_PRE" 'echo recorded' "${DIG_ENV[@]}" ARG_CLUSTER=j-1)" \
+  "rc=2 ==> [t] REFUSED: --cluster-id must be an EMR cluster ID (j-...), got 'j-1'"
+expect_has "E --run-id of the wrong form refuses" "$(load_cfg_pre "$E/dig.conf" "$ARGS_PRE" 'echo recorded' "${DIG_ENV[@]}" ARG_RUN=run:v1:abc)" \
+  "rc=2 ==> [t] REFUSED: --run-id must be run:v1:<64 hex>, got 'run:v1:abc'"
+expect_has "E a relative --evidence-root refuses" "$(load_cfg_pre "$E/dig.conf" "$ARGS_PRE" 'echo recorded' "${DIG_ENV[@]}" ARG_ROOT=rel/x)" \
+  "rc=2 ==> [t] REFUSED: --evidence-root must be an absolute path, got 'rel/x'"
+expect_has "E an env: reference as an argument value refuses" "$(load_cfg_pre "$E/dig.conf" "$ARGS_PRE" 'echo recorded' "${DIG_ENV[@]}" ARG_ROOT=env:SCHOLARCHAIN_EVIDENCE_ROOT)" \
+  "rc=2 ==> [t] REFUSED: --evidence-root must be a literal value, not an env: reference"
+expect_has "E AWS_PROFILE is never an argument key" "$(load_cfg_pre "$E/dig.conf" 'sc_cfg_arg --profile AWS_PROFILE p "^p$" p' 'echo recorded' "${DIG_ENV[@]}")" \
+  "rc=2 ==> [t] REFUSED: internal: 'AWS_PROFILE' may not be a command-line digest key"
+# WO-15-EA-I-R2 finding 3: env:AWS_PROFILE only for the AWS_PROFILE key, resolved or deferred, and
+# the profile's own variable under no other key; the profile value is never printed.
+printf 'AWS_REGION=us-east-1\nRAW_S3_URI=env:AWS_PROFILE/x\n' > "$E/prof-other.conf"
+got="$(load_cfg "$E/prof-other.conf" 'sc_resolved_lines' AWS_PROFILE=prof-leak-x)"
+expect_has "E env:AWS_PROFILE for another key refuses" "$got" "rc=2 ==> [t] REFUSED: $E/prof-other.conf:2: RAW_S3_URI refers to env:AWS_PROFILE; only the AWS_PROFILE key may"
+if [[ "$got" == *prof-leak-x* ]]; then flunk "E the env:AWS_PROFILE refusal never prints the profile value" "$got"; else pass "E the env:AWS_PROFILE refusal never prints the profile value"; fi
+printf 'EVIDENCE_ROOT=env:AWS_PROFILE\n' > "$E/prof-defer.conf"
+expect_has "E env:AWS_PROFILE for another key refuses when deferred too" "$(load_cfg_pre "$E/prof-defer.conf" "$ER_ARG" 'true' AWS_PROFILE=prof-leak-x)" \
+  "rc=2 ==> [t] REFUSED: $E/prof-defer.conf:1: EVIDENCE_ROOT refers to env:AWS_PROFILE; only the AWS_PROFILE key may"
+printf 'RAW_S3_URI=env:SCHOLARCHAIN_PROFILE_NAME/x\nAWS_PROFILE=env:SCHOLARCHAIN_PROFILE_NAME\n' > "$E/prof-var.conf"
+got="$(load_cfg "$E/prof-var.conf" 'sc_resolved_lines' SCHOLARCHAIN_PROFILE_NAME=prof-leak-y)"
+expect_has "E the variable AWS_PROFILE reads may not feed another key (any line order)" "$got" \
+  "rc=2 ==> [t] REFUSED: $E/prof-var.conf: RAW_S3_URI refers to env:SCHOLARCHAIN_PROFILE_NAME, the variable AWS_PROFILE is read from"
+if [[ "$got" == *prof-leak-y* ]]; then flunk "E the profile-variable refusal never prints the profile value" "$got"; else pass "E the profile-variable refusal never prints the profile value"; fi
+expect_eq "E AWS_PROFILE=env:AWS_PROFILE is still accepted and stays out of the list" \
+  "$(load_cfg "$E/none.conf" 'printf "[%s]" "$(sc_resolved_lines)"' AWS_PROFILE=prof-ok)" "rc=0 []"
+
+# WO-15-EA-I-R2 finding 4: dc_awsj masks the profile in AWS CLI stderr when DC_AWS_MASK_VALUE is
+# set (archive-evidence.sh sets it). A stub 'aws' on PATH prints JSON on stdout and the CLI's
+# profile error, naming the profile it was given, on stderr, then exits 3. No AWS call.
+AW="$work/awsj"
+mkdir -p "$AW/bin" "$AW/tmp"
+cat > "$AW/bin/aws" << 'STUB'
+#!/usr/bin/env bash
+printf '{"Account":"123456789012"}\n'
+printf 'The config profile (%s) could not be found\nargs: %s\n' "$2" "$*" >&2
+exit 3
+STUB
+chmod +x "$AW/bin/aws"
+awsj_case() { # <profile> <mask value> <out stem>: prints rc; stdout and stderr go to <stem>.out/.err
+  # shellcheck disable=SC2034 # read by dc_awsj
+  DC_AWS_PROFILE="$1" DC_AWS_REGION=us-east-1 DC_AWS_MASK_VALUE="$2" DC_AWS_MASK_NAME=AWS_PROFILE
+  local rc=0
+  dc_awsj sts get-caller-identity > "$3.out" 2> "$3.err" || rc=$?
+  printf 'rc=%s' "$rc"
+}
+expect_eq "E dc_awsj with a mask keeps the exit status" "$(export PATH="$AW/bin:$PATH" TMPDIR="$AW/tmp"; lib awsj_case prof-mask-x prof-mask-x "$AW/m")" "rc=3"
+expect_eq "E dc_awsj with a mask keeps stdout" "$(cat "$AW/m.out")" '{"Account":"123456789012"}'
+got="$(cat "$AW/m.err")"
+expect_has "E dc_awsj masks the profile in the CLI's stderr" "$got" "The config profile (<value of AWS_PROFILE>) could not be found"
+if [[ "$got" == *prof-mask-x* ]]; then flunk "E dc_awsj stderr never holds the masked profile" "$got"; else pass "E dc_awsj stderr never holds the masked profile"; fi
+expect_eq "E dc_awsj removes its private stderr file" "$(find "$AW/tmp" -type f | wc -l | tr -d ' ')" 0
+expect_eq "E control: dc_awsj without a mask keeps the exit status" "$(export PATH="$AW/bin:$PATH" TMPDIR="$AW/tmp"; lib awsj_case prof-mask-x '' "$AW/u")" "rc=3"
+expect_has "E control: dc_awsj without a mask passes stderr through (the stub really prints the profile)" "$(cat "$AW/u.err")" "The config profile (prof-mask-x) could not be found"
+
+# The Experiment A run configurations (committed files, read only): no literal account ID, bucket,
+# profile, or evidence root; every env: reference resolves; the human-decided bounds hold.
+EXP_ENV=(AWS_PROFILE=exp-a-profile SCHOLARCHAIN_EXPECTED_ACCOUNT_ID=123456789012
+  SCHOLARCHAIN_RAW_BUCKET_URI=s3://raw-b SCHOLARCHAIN_ARTIFACTS_BUCKET_URI=s3://art-b SCHOLARCHAIN_CURATED_BUCKET_URI=s3://cur-b
+  SCHOLARCHAIN_EVIDENCE_ROOT=/tmp/ev SCHOLARCHAIN_LOCAL_RUNS_ROOT=/home/u/scholarchain-runs/local)
+RUNS="$SCRIPTS/../infra/runs"
+for arm in hadoop spark; do
+  f="$RUNS/exp-a-$arm.course.conf"
+  if [ ! -f "$f" ]; then flunk "E exp-a-$arm.course.conf exists" "missing $f"; continue; fi
+  if grep -vE '^[[:space:]]*#' "$f" | grep -qE '[0-9]{12}|s3://|/home/|CHANGE_ME|scholarchain-dev-deploy'; then
+    flunk "E exp-a-$arm: no literal account ID, bucket, home path, or profile in a value" "$(grep -vE '^[[:space:]]*#' "$f" | grep -E '[0-9]{12}|s3://|/home/|CHANGE_ME|scholarchain-dev-deploy' | head -3)"
+  else
+    pass "E exp-a-$arm: no literal account ID, bucket, home path, or profile in a value"
+  fi
+  # Comments too: no machine path (a home directory, a WSL share, a Windows user directory), no
+  # 12-digit number (an account ID), no profile name. The user name is not listed here on purpose
+  # (it would then be in this file); a home path is what would carry it.
+  if grep -qiE '/home/|wsl\.localhost|[A-Za-z]:[/\\]Users|/Users/|[0-9]{12}|scholarchain-dev-deploy' "$f"; then
+    flunk "E exp-a-$arm: no machine path, account ID, or profile anywhere, comments included" "$(grep -niE '/home/|wsl\.localhost|[A-Za-z]:[/\\]Users|/Users/|[0-9]{12}|scholarchain-dev-deploy' "$f" | head -3)"
+  else
+    pass "E exp-a-$arm: no machine path, account ID, or profile anywhere, comments included"
+  fi
+  if grep -qE '^EMR_CLUSTER_(ID|NAME)=' "$f"; then flunk "E exp-a-$arm: the cluster comes from --cluster-id only" "EMR_CLUSTER_ID or EMR_CLUSTER_NAME is set"; else pass "E exp-a-$arm: the cluster comes from --cluster-id only"; fi
+  if [ "$arm" = hadoop ]; then keys=SC_CONFIG_KEYS; else keys=SC_SPARK_RUN_KEYS; fi
+  got="$(env -i PATH="$PATH" HOME="$HOME" "${EXP_ENV[@]}" bash -c '
+    set -euo pipefail
+    SC_TAG="[t]"
+    . "$1/scripts/lib/pipeline-common.sh"
+    sc_load_config "$2" "$3"
+    for k in EMR_RELEASE_LABEL EMR_MAX_INSTANCES EMR_ALLOWED_INSTANCE_TYPES EMR_EXPECTED_IDLE_TIMEOUT_SECONDS MAX_WALL_MINUTES COST_BOUND_USD AWS_REGION EXPECTED_ACCOUNT_ID RAW_S3_URI ARTIFACTS_S3_URI OUTPUT_S3_URI EVIDENCE_ROOT; do
+      printf "%s=%s;" "$k" "${SC_CFG[$k]}"
+    done
+    printf "step=%s" "${SC_CFG[STEP_TIMEOUT_MINUTES]}"' _ "$BASE" "$f" "$keys" 2>&1)" || got="rc=$? $got"
+  out_prefix=curated
+  [ "$arm" = hadoop ] || out_prefix=graph
+  expect_eq "E exp-a-$arm: loads and resolves to the decided bounds and the course prefixes" "${got%step=*}" \
+    "EMR_RELEASE_LABEL=emr-7.0.0;EMR_MAX_INSTANCES=3;EMR_ALLOWED_INSTANCE_TYPES=m5.xlarge;EMR_EXPECTED_IDLE_TIMEOUT_SECONDS=1800;MAX_WALL_MINUTES=60;COST_BOUND_USD=2.50;AWS_REGION=us-east-1;EXPECTED_ACCOUNT_ID=123456789012;RAW_S3_URI=s3://raw-b/scholarchain/dev/raw;ARTIFACTS_S3_URI=s3://art-b/jobs;OUTPUT_S3_URI=s3://cur-b/scholarchain/dev/$out_prefix;EVIDENCE_ROOT=/tmp/ev;"
+  step="${got##*step=}"
+  if [[ "$step" =~ ^[0-9]+$ ]] && [ "$step" -le 50 ] && [ "$step" -ge 5 ]; then pass "E exp-a-$arm: STEP_TIMEOUT_MINUTES <= 50"; else flunk "E exp-a-$arm: STEP_TIMEOUT_MINUTES <= 50" "got '$step'"; fi
+done
+# The Hadoop arm uses the same inputs and snapshots as hadoop-smoke.example.conf, line for line.
+in_keys='^(PIPELINE_SCOPE|SAMPLE_LABEL|MAX_INPUT_BYTES|HADOOP_JAR|HADOOP_CONF_XML|SNAPSHOT[A-Z_]*|LOCAL_INPUT_ROOT|INPUT_[A-Z_]+)='
+expect_eq "E exp-a-hadoop: inputs, snapshots, jar, and job settings equal hadoop-smoke.example.conf" \
+  "$(grep -E "$in_keys" "$RUNS/exp-a-hadoop.course.conf" 2>&1 | sha256sum | cut -c1-64)" "$(grep -E "$in_keys" "$RUNS/hadoop-smoke.example.conf" | sha256sum | cut -c1-64)"
+# The Spark arm pairing (human decision, WO-15-EA-I-R1, option a): the J09 export of Hadoop run
+# 77cece8b (the run the er-repair decisions were made from), those decisions, and the chunk C
+# benchmarks of the same lineage. Exact values, so any other export or decisions run fails.
+X77='run-v1-77cece8b27f457cc792c5a6e6e3ced897dd791ff66defa1144910bb737fba5af'
+expect_eq "E exp-a-spark: inputs are the J09 export of run 77cece8b, the er-repair decisions, and the chunk C benchmarks" \
+  "$(grep -E '^SPARK_(LOCAL_HADOOP_EXPORT|LOCAL_ER_DECISIONS|PATH_BENCHMARKS)=' "$RUNS/exp-a-spark.course.conf" | tr '\n' ';')" \
+  "SPARK_LOCAL_HADOOP_EXPORT=env:SCHOLARCHAIN_LOCAL_RUNS_ROOT/$X77/output/j09-graph-candidate-export/snapshot=dblp-2026-11-05/run_id=$X77;SPARK_LOCAL_ER_DECISIONS=env:SCHOLARCHAIN_LOCAL_RUNS_ROOT/er-repair-20261108T212608Z/decisions-run;SPARK_PATH_BENCHMARKS=env:SCHOLARCHAIN_LOCAL_RUNS_ROOT/spark-c-20261109T024139Z/benchmarks.jsonl;"
+expect_eq "E exp-a-spark: the export snapshot is the run's SNAPSHOT" "$(grep -E '^SNAPSHOT=' "$RUNS/exp-a-spark.course.conf")" "SNAPSHOT=dblp-2026-11-05"
+if grep -vE '^[[:space:]]*#' "$RUNS/exp-a-spark.course.conf" | grep -q 7db6dae6; then flunk "E exp-a-spark: no value names the unpaired run 7db6dae6" "found"; else pass "E exp-a-spark: no value names the unpaired run 7db6dae6"; fi
+expect_has "E exp-a-spark: the sample label names export run 77cece8b" "$(grep -E '^SAMPLE_LABEL=' "$RUNS/exp-a-spark.course.conf")" "77cece8b"
+# WO-15-EA-I-R2 finding 5: the Spark job file that exp-a-spark.course.conf names (written by
+# spark-engineer under WO-15-EA-S3; read here, never edited) passes the strict static check that
+# --execute runs (sc_check_spark_job_config <file> 1), so a broken edit to that file or to
+# SC_SPARK_JOB_REQUIRED_KEYS fails this suite. Mutation controls run on copies under $work.
+job_rel="$(sed -n 's/^SPARK_JOB_CONFIG=//p' "$RUNS/exp-a-spark.course.conf" | tr -d '\r')"
+expect_eq "E exp-a-spark: SPARK_JOB_CONFIG is the WO-15-EA-S3 job file" "$job_rel" modules/spark/src/main/resources/config/spark-emr-exp-a.conf
+JOB_FILE="$SCRIPTS/../$job_rel"
+if [ ! -f "$JOB_FILE" ]; then
+  flunk "E exp-a-spark: the job file exists" "missing $JOB_FILE"
+else
+  rc=0
+  got="$(lib sc_check_spark_job_config "$JOB_FILE" 1 2>&1)" || rc=$?
+  expect_eq "E exp-a-spark: the job file passes the strict static check (--execute mode)" "rc=$rc" "rc=0"
+  # shellcheck disable=SC2016 # expanded inside the library subshell
+  n_req="$(lib eval 'printf %s "${#SC_SPARK_JOB_REQUIRED_KEYS[@]}"')"
+  expect_has "E exp-a-spark: every required key is set" "$got" "all $n_req required keys set, environment=course"
+  expect_has "E exp-a-spark: checkpoint-interval is 1 and the windows are read" "$got" "windows: 1964-1999,2000-2009,2010-2019,2020-2026,1964-2026  bridge: cross-community-degree+participation-coefficient  checkpoint-interval: 1"
+  JM="$work/job-mut"
+  mkdir -p "$JM"
+  sed 's/^\([[:blank:]]*checkpoint-interval = \)1$/\15/' "$JOB_FILE" > "$JM/ckpt.conf"
+  rc=0
+  got="$(lib sc_check_spark_job_config "$JM/ckpt.conf" 1 2>&1)" || rc=$?
+  expect_has "E control: checkpoint-interval 5 refuses in strict mode" "rc=$rc $got" "rc=2 ==> [t] REFUSED: scholarchain.spark.checkpoint-interval is 5; an EMR run requires 1"
+  grep -v 'rankings.top-k' "$JOB_FILE" > "$JM/nokey.conf"
+  rc=0
+  got="$(lib sc_check_spark_job_config "$JM/nokey.conf" 1 2>&1)" || rc=$?
+  expect_has "E control: a job file without a required key refuses" "rc=$rc $got" "SPARK_JOB_CONFIG scholarchain.spark.rankings.top-k: missing or empty"
+  rc=0
+  got="$(lib eval "SC_SPARK_JOB_REQUIRED_KEYS+=(scholarchain.spark.not-in-the-job-file); sc_check_spark_job_config $(printf '%q' "$JOB_FILE") 1" 2>&1)" || rc=$?
+  expect_has "E control: a required key the job file lacks (a ledger edit) refuses" "rc=$rc $got" "SPARK_JOB_CONFIG scholarchain.spark.not-in-the-job-file: missing or empty"
+fi
+
+# ------------------------------------------------------------------ G: CloudWatch export by exact dimension
+# dc_cw_export_dimension with a stub dc_awsj (no AWS): it logs each call and answers list-metrics
+# with two EMR metrics of the cluster, one of another cluster (a server-side filter slip), and one
+# environment-named metric; get-metric-data echoes the query count.
+G="$work/g"
+mkdir -p "$G"
+cat > "$G/list.json" << 'JSON'
+{"Metrics": [
+  {"Namespace": "AWS/ElasticMapReduce", "MetricName": "YARNMemoryAvailablePercentage", "Dimensions": [{"Name": "JobFlowId", "Value": "j-ABCDEFGH1234"}]},
+  {"Namespace": "AWS/ElasticMapReduce", "MetricName": "ContainerPending", "Dimensions": [{"Name": "JobFlowId", "Value": "j-ABCDEFGH1234"}]},
+  {"Namespace": "AWS/ElasticMapReduce", "MetricName": "AppsRunning", "Dimensions": [{"Name": "JobFlowId", "Value": "j-ABCDEFGH12345"}]},
+  {"Namespace": "AWS/ElasticMapReduce", "MetricName": "Other", "Dimensions": [{"Name": "ClusterName", "Value": "scholarchain-course-emr"}]}
+]}
+JSON
+cw_case() { # <out dir> <function> <args...>: runs the export with the stub; prints rc and the call log.
+  local out="$1"
+  shift
+  dc_awsj() {
+    printf '%s\n' "$*" >> "$out.calls"
+    case "$2" in
+      list-metrics) cat "$G/list.json" ;;
+      get-metric-data)
+        local a q=''
+        for a in "$@"; do case "$a" in file://*) q="${a#file://}" ;; esac; done
+        jq -c '{MetricDataResults: [.[] | {Id, Label, Values: []}]}' "$q"
+        ;;
+      *) return 9 ;;
+    esac
+  }
+  local rc=0
+  # A subshell, so a refusal (sc_die: exit 2) ends only the call under test.
+  ("$@") > "$out.stdout" 2>&1 || rc=$?
+  printf 'rc=%s' "$rc"
+}
+gout="$G/emr"
+expect_eq "G the dimension export succeeds against the stub" "$(lib cw_case "$gout" dc_cw_export_dimension "$gout" AWS/ElasticMapReduce JobFlowId j-ABCDEFGH1234 2026-11-20T00:00:00Z 2026-11-20T02:00:00Z 300)" "rc=0"
+expect_has "G list-metrics is filtered server-side by the exact dimension" "$(cat "$gout.calls" 2>&1)" "cloudwatch list-metrics --namespace AWS/ElasticMapReduce --dimensions Name=JobFlowId,Value=j-ABCDEFGH1234 --max-items 500"
+stem="$gout/AWS_ElasticMapReduce.JobFlowId-j-ABCDEFGH1234"
+expect_eq "G only metrics with JobFlowId equal to the cluster ID are selected (not a longer ID)" "$(jq -r '[.[].MetricName] | join(",")' "$stem.selected.json" 2>&1)" "YARNMemoryAvailablePercentage,ContainerPending"
+expect_eq "G five statistics are queried per selected metric" "$(jq 'length' "$stem.queries-1.json" 2>&1)" 10
+expect_eq "G get-metric-data is called once for the selection, read-only calls only" "$(grep -c . "$gout.calls") $(cut -d' ' -f2 "$gout.calls" | sort -u | tr '\n' ' ')" "2 get-metric-data list-metrics "
+expect_has "G the data file is written" "$(jq -c '.MetricDataResults | length' "$stem.data-1.json" 2>&1)" 10
+gb="$G/bound"
+lib cw_case "$gb" dc_cw_export_dimension "$gb" AWS/ElasticMapReduce JobFlowId j-ABCDEFGH1234 2026-11-20T00:00:00Z 2026-11-20T02:00:00Z 300 1 > /dev/null
+expect_eq "G the metric bound caps the selection" "$(jq 'length' "$gb/AWS_ElasticMapReduce.JobFlowId-j-ABCDEFGH1234.selected.json" 2>&1)" 1
+expect_eq "G a bad dimension value refuses before any AWS call" "$(lib cw_case "$G/badv" dc_cw_export_dimension "$G/badv" AWS/ElasticMapReduce JobFlowId 'j-1;x' a b 300) $([ -e "$G/badv.calls" ] && echo called || echo no-calls)" "rc=2 no-calls"
+# Control: the environment-name substring filter alone selects none of the cluster's metrics (the gap).
+gc="$G/control"
+lib cw_case "$gc" dc_cw_export "$gc" AWS/ElasticMapReduce scholarchain-course 2026-11-20T00:00:00Z 2026-11-20T02:00:00Z 300 > /dev/null
+expect_eq "G control: the scholarchain-<env> filter misses every JobFlowId metric" "$(jq -r '[.[] | select(any(.Dimensions[]; .Name == "JobFlowId"))] | length' "$gc/AWS_ElasticMapReduce.selected.json" 2>&1)" 0
+# dc_emr_cluster_ids (functional, no AWS): a gathered directory with a CRLF run summary, the same
+# cluster in a second summary and as an explicit ID, an experiment summary, and lines that are not
+# cluster IDs.
+GD="$G/gathered"
+mkdir -p "$GD/pipeline/1" "$GD/pipeline/2" "$GD/experiments/exp-run/raw" "$GD/plan"
+printf 'schema=scholarchain-emr-spark-run-v1\r\nclusterId=j-AAAAAAAA0001\r\nregion=us-east-1\r\n' > "$GD/pipeline/1/run-summary.txt"
+printf 'clusterId=j-AAAAAAAA0001\nclusterId=j-lowercase1\nclusterId=j-SHORT\n' > "$GD/pipeline/2/run-summary.txt"
+printf 'clusterId=j-BBBBBBBB0002\n' > "$GD/experiments/exp-run/raw/run-summary.txt"
+printf 'clusterId=j-CCCCCCCC0003\n' > "$GD/plan/run-summary.txt"
+printf 'clusterId=j-DDDDDDDD0004\n' > "$GD/pipeline/1/other.txt"
+expect_eq "G cluster IDs: CRLF accepted, de-duplicated with joined sources, explicit first, sorted by ID" \
+  "$(lib dc_emr_cluster_ids "$GD" 8 j-AAAAAAAA0001 j-EEEEEEEE0005 2>&1 | tr '\n' ';')" \
+  "j-AAAAAAAA0001 argument,pipeline/1/run-summary.txt,pipeline/2/run-summary.txt;j-BBBBBBBB0002 experiments/exp-run/raw/run-summary.txt;j-EEEEEEEE0005 argument;"
+expect_eq "G cluster IDs: a repeated explicit ID is one entry with one 'argument' source" \
+  "$(lib dc_emr_cluster_ids /dev/null 8 j-EEEEEEEE0005 j-EEEEEEEE0005 2>&1)" "j-EEEEEEEE0005 argument"
+expect_eq "G cluster IDs: no source gives no ID" "$(lib dc_emr_cluster_ids "$G/none" 8 2>&1)" ""
+GN="$G/nine"
+for i in 1 2 3 4 5 6 7 8 9; do mkdir -p "$GN/pipeline/$i"; printf 'clusterId=j-NINE0000000%s\r\n' "$i" > "$GN/pipeline/$i/run-summary.txt"; done
+expect_eq "G cluster IDs: the bound is inclusive (9 distinct IDs, bound 9)" "$(lib dc_emr_cluster_ids "$GN" 9 2>&1 | grep -c .)" 9
+rm -r -- "$GN/pipeline/9"
+expect_eq "G cluster IDs: 8 distinct IDs are accepted with the archive bound 8" "$(lib dc_emr_cluster_ids "$GN" 8 2>&1 | grep -c .)" 8
+mkdir -p "$GN/pipeline/9"
+printf 'clusterId=j-NINE00000009\r\n' > "$GN/pipeline/9/run-summary.txt"
+rc=0
+out="$(lib dc_emr_cluster_ids "$GN" 8 2> "$G/nine.err")" || rc=$?
+expect_eq "G cluster IDs: 9 distinct IDs refuse with the bound 8 and print no ID" "rc=$rc out=[$out] $(cat "$G/nine.err")" \
+  "rc=2 out=[] ==> [t] REFUSED: 9 distinct EMR cluster IDs found, above the bound of 8"
+rc=0
+out="$(lib dc_emr_cluster_ids "$G/none" 8 j-1 2>&1)" || rc=$?
+expect_has "G cluster IDs: a malformed explicit ID refuses" "rc=$rc $out" "rc=2 ==> [t] REFUSED: an EMR cluster ID must be j-[A-Z0-9]{8,20}, got 'j-1'"
+# archive-evidence.sh (read as text, never executed): the bound is 8, the IDs come from
+# dc_emr_cluster_ids, and every CloudWatch export comes after it.
+# a_line <file> <ERE>: the first non-comment line number matching, or 0.
+a_line() { local n; n="$(grep -nE -- "$2" "$1" | grep -vE '^[0-9]+:[[:blank:]]*#' | head -n 1 | cut -d: -f1)"; printf '%s' "${n:-0}"; }
+# order_ok <file> <ERE>...: 0 when every ERE matches a code line, in increasing line order.
+order_ok() {
+  local f="$1" prev=0 n re
+  shift
+  for re in "$@"; do
+    n="$(a_line "$f" "$re")"
+    [ "$n" != 0 ] && [ "$n" -gt "$prev" ] || return 1
+    prev="$n"
+  done
+}
+# check_order <id> <file> <ERE>...: pass when order_ok holds, and (mutation control) order_ok
+# fails on every copy of <file> that lacks the matched line of one of the EREs.
+check_order() {
+  local id="$1" f="$2" mut="$work/mutant.sh" n re survived=''
+  shift 2
+  if order_ok "$f" "$@"; then pass "$id"; else flunk "$id" "lines missing or out of order in ${f##*/}"; return 0; fi
+  for re in "$@"; do
+    n="$(a_line "$f" "$re")"
+    sed "${n}d" "$f" > "$mut"
+    if order_ok "$mut" "$@"; then survived+=" $n"; fi
+  done
+  if [ -z "$survived" ]; then pass "$id (mutation control: fails without any one of its $# lines)"; else flunk "$id (mutation control)" "still passes with line(s)$survived removed"; fi
+}
+expect_eq "G archive-evidence.sh: MAX_METRIC_CLUSTERS is 8" "$(grep -E '^readonly MAX_METRIC_CLUSTERS=' "$ARCHIVER")" "readonly MAX_METRIC_CLUSTERS=8"
+check_order "G archive-evidence.sh: explicit IDs bounded before the sts call" "$ARCHIVER" \
+  '^\s*--metrics-cluster-id\) need_value "\$@"; metric_clusters\+=\("\$2"\)' \
+  'dc_emr_cluster_ids /dev/null "\$MAX_METRIC_CLUSTERS" "\$\{metric_clusters\[@\]\}"' \
+  '^\s*\[ -z "\$metrics_from" \] \|\| aws_ready$'
+check_order "G archive-evidence.sh: cluster IDs are gathered and bounded before any CloudWatch export" "$ARCHIVER" \
+  '^\s*dc_step METRICS$' \
+  '^\s*cluster_lines="\$\(dc_emr_cluster_ids "\$dir" "\$MAX_METRIC_CLUSTERS" "\$\{metric_clusters\[@\]\}"\)" \|\| exit 2$' \
+  '^\s*dc_cw_export "\$dir/metrics" ' \
+  '^\s*dc_cw_export_dimension "\$dir/metrics" AWS/ElasticMapReduce JobFlowId "\$c" "\$metrics_from" "\$metrics_to" "\$metrics_period"'
+expect_eq "G archive-evidence.sh: no CloudWatch call before the bound (first export line after dc_emr_cluster_ids)" \
+  "$([ "$(a_line "$ARCHIVER" 'dc_cw_export(_dimension)? ')" -gt "$(a_line "$ARCHIVER" 'cluster_lines="\$\(dc_emr_cluster_ids ')" ] && echo after || echo before)" after
+# WO-15-EA-I-R2 finding 4: aws_ready turns on dc_awsj's masking with the profile before its first
+# AWS call; every later dc_awsj (CloudWatch export, upload) runs after aws_ready.
+check_order "G archive-evidence.sh: the profile is the dc_awsj mask value before the sts call" "$ARCHIVER" \
+  '^aws_ready\(\) \{$' '^  dc_only_profile_credentials$' '^  DC_AWS_MASK_VALUE="\$AWS_PROFILE"$' '^  DC_AWS_MASK_NAME=AWS_PROFILE$' \
+  '^  caller="\$\(dc_awsj sts get-caller-identity '
+expect_eq "G archive-evidence.sh: the first dc_awsj line is the sts call inside aws_ready" \
+  "$(a_line "$ARCHIVER" 'dc_awsj ')" "$(a_line "$ARCHIVER" '^  caller="\$\(dc_awsj sts get-caller-identity ')"
+expect_eq "G archive-evidence.sh: no direct AWS CLI command line (dc_awsj only)" \
+  "$(grep -vE '^[[:blank:]]*#' "$ARCHIVER" | grep -cE '(^|[;&|][[:blank:]]*|^[[:blank:]]*)(timeout [^ ]+ )?aws [a-z]')" 0
+check_order "G deploy-common.sh: with a mask value dc_awsj sends stderr through sc_mask_value" "$LIB/deploy-common.sh" \
+  '^dc_awsj\(\) \{$' '^  if \[ -z "\$\{DC_AWS_MASK_VALUE:-\}" \]; then$' '"\$@" 2> "\$errf" \|\| rc=\$\?$' \
+  '^  sc_mask_value "\$DC_AWS_MASK_VALUE" "\$\{DC_AWS_MASK_NAME:-AWS_PROFILE\}" < "\$errf" >&2$' '^  return "\$rc"$'
+
+# ------------------------------------------------------------------ P: run-bounded-pipeline.sh wiring
+# Read as text only (only deploy-engineer may execute it). Each check_order also proves, on a
+# mutated copy, that removing the wiring makes the check fail.
+expect_eq "P --approved-resolved-sha256 is parsed" \
+  "$(grep -cE '^    --approved-resolved-sha256\) need_value "\$@"; approved_resolved_sha="\$2"; shift 2 ;;$' "$PIPE_RUNNER")" 1
+# WO-15-EA-I-R2: SC_CFG_DEFER_ENV is reset, then --evidence-root, --cluster-id, and --run-id go
+# through sc_cfg_arg (validated, deferred, and in the digest), all before the configuration is read.
+check_order "P SC_CFG_DEFER_ENV is reset and every argument value goes through sc_cfg_arg before the configuration is read" "$PIPE_RUNNER" \
+  "^SC_CFG_DEFER_ENV=''$" \
+  '^  sc_cfg_arg --evidence-root EVIDENCE_ROOT "\$evidence_root_arg" ' \
+  '^  sc_cfg_arg --cluster-id EMR_CLUSTER_ID "\$cluster_id_arg" '"'"'\^j-\[A-Z0-9\]\{8,20\}\$'"'"' ' \
+  '^  sc_cfg_arg --run-id RUN_ID "\$run_id_arg" "\$SC_RUN_ID_RE" ' \
+  '^  sc_load_config "\$config"$' '^  sc_load_config "\$config" SC_SPARK_RUN_KEYS$'
+expect_eq "P the runner never writes SC_CFG_ARG or SC_CFG_DEFER_ENV other than through sc_cfg_arg and the reset" \
+  "$(grep -vE '^[[:blank:]]*#' "$PIPE_RUNNER" | grep -cE 'SC_CFG_ARG\[[A-Z_]+\]=|SC_CFG_DEFER_ENV=')" 1
+expect_eq "P the --cluster-id value checked for the digest is the one the run uses" \
+  "$(grep -cE '^cluster_id="\$\{cluster_id_arg:-\$\(sc_cfg_or EMR_CLUSTER_ID '"''"'\)\}"$' "$PIPE_RUNNER")" 1
+# Every other caller of sc_load_config resets SC_CFG_DEFER_ENV right before it (read as text only).
+for caller in run-local-pipeline.sh cleanup.sh run-embedding-ingestion.sh lib/serving-load.sh; do
+  check_order "P $caller resets SC_CFG_DEFER_ENV before sc_load_config" "$SCRIPTS/$caller" \
+    "^[[:blank:]]*SC_CFG_DEFER_ENV=''$" '^[[:blank:]]*sc_load_config "\$config"'
+done
+expect_eq "P every sc_load_config caller is covered (no other script calls it)" \
+  "$(cd "$SCRIPTS" && grep -lE '^[[:blank:]]*sc_load_config ' -- *.sh lib/*.sh | LC_ALL=C sort | tr '\n' ' ')" \
+  "cleanup.sh lib/serving-load.sh run-bounded-pipeline.sh run-embedding-ingestion.sh run-local-pipeline.sh "
+check_order "P sc_cfg_env_note runs after the configuration is read and before validation" "$PIPE_RUNNER" \
+  '^  sc_load_config "\$config" SC_SPARK_RUN_KEYS$' '^sc_cfg_env_note$' '^region="\$\(sc_cfg AWS_REGION\)"$'
+check_order "P the evidence root comes from sc_evidence_root (argument first, then EVIDENCE_ROOT)" "$PIPE_RUNNER" \
+  '^  evidence_root="\$\(sc_evidence_root "\$evidence_root_arg"\)" \|\| exit 2$' "^  evidence_root_src='--evidence-root'$" \
+  '^  evidence_root="\$\(sc_evidence_root "\$\(sc_cfg EVIDENCE_ROOT\)"\)" \|\| exit 2$'
+check_order "P the resolved digest is computed and printed before either dry run ends" "$PIPE_RUNNER" \
+  '^  evidence_root="\$\(sc_evidence_root "\$\(sc_cfg EVIDENCE_ROOT\)"\)"' '^resolved_sha="\$\(sc_resolved_sha256\)"$' \
+  '^sc_step "RESOLVED sha256=\$resolved_sha"$' '^    sc_step "DONE mode=dry-run aws_calls=0"$' '^    sc_step "DONE mode=dry-run pipeline=spark aws_calls=0"$'
+check_order "P --execute checks both approvals before any AWS call" "$PIPE_RUNNER" \
+  '^\[ "\$approved_sha" = "\$config_sha" \] \|\| sc_die' '^sc_check_resolved_approval "\$approved_resolved_sha" "\$resolved_sha"$' \
+  '^command -v aws ' '^actual_account="\$\(awsc sts get-caller-identity '
+check_order "P an environment-sourced profile is the mask value" "$PIPE_RUNNER" \
+  '^if \[ -n "\$\{SC_CFG_ENV\[AWS_PROFILE\]:-\}" \]; then$' '^  profile_mask="\$profile"$' '^  profile_mask_name="\$\{SC_CFG_ENV\[AWS_PROFILE\]\}"$'
+check_order "P awsc sends AWS CLI stderr through sc_mask_value" "$PIPE_RUNNER" \
+  '^awsc\(\) \{$' '"\$@" 2> "\$errf" \| tr -d '"'"'\\r'"'"' \|\| rc=\$\?$' \
+  '^  sc_mask_value "\$profile_mask" "\$profile_mask_name" < "\$errf" >&2$' '^  return "\$rc"$'
+expect_eq "P awsc is the only AWS CLI invocation (no direct 'aws' command line)" \
+  "$(grep -vE '^[[:blank:]]*#' "$PIPE_RUNNER" | grep -cE '^[[:blank:]]*(timeout [^ ]+ )?aws ')" 1
+check_order "P the evidence gets run-config.env.txt and the resolved list before any AWS call" "$PIPE_RUNNER" \
+  '^mkdir -p -- "\$evidence/steps" ' '^sc_write_cfg_env "\$evidence/run-config.env.txt" "\$evidence_root"$' \
+  '^sc_resolved_lines > "\$evidence/run-config.resolved.txt"$' '^sc_step "AWS-IDENTITY"$'
+expect_eq "P run-config.env.txt is written unconditionally (not only when an env: key exists)" \
+  "$(grep -cE 'SC_CFG_ENV\[@\]\}" -eq 0 \] \|\| sc_write_cfg_env' "$PIPE_RUNNER")" 0
+expect_eq "P both run summaries record the resolved digest and the evidence root" \
+  "$(grep -cF "printf 'resolvedConfigSha256=%s\\nevidenceRoot=%s\\n' \"\$resolved_sha\" \"\$evidence_root\"" "$PIPE_RUNNER")" 2
 
 # ------------------------------------------------------------------ M: the caller's git environment
 # Decoy repositories stand in for "the caller's repository"; the real repository is never used.

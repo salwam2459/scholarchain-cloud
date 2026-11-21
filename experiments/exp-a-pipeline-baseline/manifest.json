@@ -1,0 +1,214 @@
+{
+  "approval": {
+    "status": "pending"
+  },
+  "code": {
+    "commitSha": "c632fce8ce2dd5ba88dd9726d2e107a831b8ecd5",
+    "loadGeneratorPaths": []
+  },
+  "dataset": {
+    "datasetManifestPath": "datasets/dataset-manifest.yaml",
+    "inputs": [
+      {
+        "name": "expected-inputs",
+        "source": "repo:experiments/exp-a-pipeline-baseline/expected-inputs.tsv"
+      }
+    ],
+    "snapshot": "dblp-2026-11-05"
+  },
+  "experimentId": "exp-a-pipeline-baseline",
+  "hypothesis": {
+    "nullHypothesis": "At least one of the two pipelines does not reach COMPLETED within maxWallMinutes on the bounded corpus at the course capacity bound, or the J01 input record counts differ from the dataset manifest record counts of the two pinned DBLP slices.",
+    "statement": "Baseline, no tuning. On the live Terraform-managed course EMR cluster j-01628762B8R26LYYOMQM (emr-7.0.0, m5.xlarge only, managed-scaling maximum 3 instances, no Spot, no scale change), the full Hadoop pipeline J01 to J09 and then the Spark collaboration pipeline (jobs 1 to 11) each complete on the bounded corpus of snapshot dblp-2026-11-05 within maxWallMinutes, and the run records input and output records, task counts, wall-clock durations, shuffle volume, failures, and estimated cost.",
+    "successCriteria": [
+      "The Hadoop run-summary.txt shows pipelineStepState=COMPLETED, timedOut=0, interrupted=0, and every step record ends COMPLETED.",
+      "The Spark run-summary.txt shows pipelineStepState=COMPLETED, timedOut=0, interrupted=0, and exactly one new Spark run directory with a summary.json report.",
+      "Each step's EMR timeline duration (EndDateTime minus StartDateTime) is at most maxWallMinutes.",
+      "Every pinned input in expected-inputs.tsv appears in the Hadoop input-manifest.txt with the same sha256 and byte count.",
+      "J01 counters report inputRecords 10000 and 5000 for the two DBLP slices, equal to records_kept in the dataset manifest.",
+      "Every staged run configuration is byte-identical to its committed file under runConfigPaths, and both summaries name the same cluster ID.",
+      "The recorded instance count is at most emrMaxCapacityUnits and only m5.xlarge is used.",
+      "The estimated cost recorded by both runs sums to at most limits.costBoundUsd.",
+      "Every attempt, including failed, timed-out, refused-after-evidence, or interrupted attempts, is imported as its own experiment run with outcome and failures recorded."
+    ]
+  },
+  "kind": "pipeline-baseline",
+  "limits": {
+    "costBoundUsd": "5.00",
+    "costEstimateUsd": "2.50",
+    "durationCapMinutes": 150,
+    "ecsMaxTasks": 0,
+    "emrMaxCapacityUnits": 3,
+    "maxConcurrency": 1,
+    "maxRetries": 0,
+    "modelCallBudget": 0,
+    "requestBudget": 0,
+    "tokenBudget": 0
+  },
+  "metrics": [
+    {
+      "description": "Per EMR step and per pipeline: EndDateTime minus StartDateTime from the describe-step records in steps/<id>.json.",
+      "name": "stepWallSeconds",
+      "source": "runner",
+      "statistics": [
+        "value",
+        "sum",
+        "maximum"
+      ],
+      "unit": "seconds"
+    },
+    {
+      "description": "Per Hadoop job J01 to J09: MAP_INPUT_RECORDS and, for J01, inputs[].inputRecords per DBLP slice, from each job's _reports/counters.json.",
+      "name": "hadoopInputRecords",
+      "source": "pipeline-counters",
+      "statistics": [
+        "value",
+        "sum"
+      ],
+      "unit": "records"
+    },
+    {
+      "description": "Per Hadoop job: MAP_OUTPUT_RECORDS, REDUCE_INPUT_RECORDS, and REDUCE_OUTPUT_RECORDS from org.apache.hadoop.mapreduce.TaskCounter.",
+      "name": "hadoopOutputRecords",
+      "source": "pipeline-counters",
+      "statistics": [
+        "value",
+        "sum"
+      ],
+      "unit": "records"
+    },
+    {
+      "description": "Per Hadoop job: TOTAL_LAUNCHED_MAPS and TOTAL_LAUNCHED_REDUCES from org.apache.hadoop.mapreduce.JobCounter, plus the configured reducer count.",
+      "name": "hadoopTasks",
+      "source": "pipeline-counters",
+      "statistics": [
+        "value",
+        "sum"
+      ],
+      "unit": "tasks"
+    },
+    {
+      "description": "Per Hadoop job: REDUCE_SHUFFLE_BYTES from org.apache.hadoop.mapreduce.TaskCounter.",
+      "name": "hadoopShuffleBytes",
+      "source": "pipeline-counters",
+      "statistics": [
+        "value",
+        "sum"
+      ],
+      "unit": "bytes"
+    },
+    {
+      "description": "Per Hadoop job: NUM_FAILED_MAPS, NUM_FAILED_REDUCES, NUM_KILLED_MAPS, and NUM_KILLED_REDUCES (failed and killed task attempts), reported even when zero or absent.",
+      "name": "hadoopFailedTaskAttempts",
+      "source": "pipeline-counters",
+      "statistics": [
+        "value",
+        "sum"
+      ],
+      "unit": "count"
+    },
+    {
+      "description": "Per Spark job group: jobs, stages, and tasks from stageMetrics in the run's _reports/summary.json.",
+      "name": "sparkTasks",
+      "source": "pipeline-counters",
+      "statistics": [
+        "value",
+        "sum"
+      ],
+      "unit": "tasks"
+    },
+    {
+      "description": "Per Spark job group: inputRecords and outputRecords from stageMetrics.",
+      "name": "sparkRecords",
+      "source": "pipeline-counters",
+      "statistics": [
+        "value",
+        "sum"
+      ],
+      "unit": "records"
+    },
+    {
+      "description": "Per Spark job group: shuffleReadBytes and shuffleWriteBytes from stageMetrics.",
+      "name": "sparkShuffleBytes",
+      "source": "pipeline-counters",
+      "statistics": [
+        "value",
+        "sum"
+      ],
+      "unit": "bytes"
+    },
+    {
+      "description": "Number of EMR steps that did not end COMPLETED, plus every failure recorded by the import (missing evidence, checksum mismatch, timeout, interruption).",
+      "name": "failures",
+      "source": "runner",
+      "statistics": [
+        "count"
+      ],
+      "unit": "count"
+    },
+    {
+      "description": "Instance count recorded by run-bounded-pipeline.sh CLUSTER-VERIFY (sum of RequestedInstanceCount over instance groups).",
+      "name": "emrInstances",
+      "source": "runner",
+      "statistics": [
+        "value",
+        "maximum"
+      ],
+      "unit": "capacity-units"
+    },
+    {
+      "description": "costEstimateUsd from each run-summary.txt (hourly estimate x (MAX_WALL_MINUTES + idle timeout) / 60) and their sum. An estimate, not billed cost.",
+      "name": "estimatedCostUsd",
+      "source": "runner",
+      "statistics": [
+        "value",
+        "sum"
+      ],
+      "unit": "usd"
+    },
+    {
+      "description": "AWS/ElasticMapReduce cluster metrics (for example YARNMemoryAvailablePercentage, ContainerPending, AppsRunning) for the step window, when the read-only export captured any.",
+      "name": "emrClusterMetrics",
+      "source": "cloudwatch",
+      "statistics": [
+        "average",
+        "maximum"
+      ],
+      "unit": "percent"
+    }
+  ],
+  "outputs": {
+    "derivedPath": "experiments/exp-a-pipeline-baseline/derived/",
+    "metrics": {
+      "cloudwatchNamespaces": [
+        "AWS/ElasticMapReduce"
+      ],
+      "localPathTemplate": "experiments/exp-a-pipeline-baseline/runs/${RUN_ID}/raw/metrics/",
+      "periodSeconds": 300,
+      "s3PrefixTemplate": "s3://${SCHOLARCHAIN_ARTIFACTS_BUCKET}/evidence/experiments/${EXPERIMENT_ID}/runs/${RUN_ID}/metrics/"
+    },
+    "rawResults": {
+      "localPathTemplate": "experiments/exp-a-pipeline-baseline/runs/${RUN_ID}/raw/",
+      "s3PrefixTemplate": "s3://${SCHOLARCHAIN_ARTIFACTS_BUCKET}/evidence/experiments/${EXPERIMENT_ID}/runs/${RUN_ID}/raw/"
+    }
+  },
+  "owner": "experiment-engineer",
+  "schemaVersion": "scholarchain-experiment-manifest-v1",
+  "target": {
+    "accountIdFrom": "SCHOLARCHAIN_EXPECTED_ACCOUNT_ID",
+    "awsProfileFrom": "AWS_PROFILE",
+    "environment": "course",
+    "regionFrom": "AWS_REGION"
+  },
+  "title": "Experiment A: Hadoop and Spark baseline on the bounded corpus at the course EMR capacity bound",
+  "workload": {
+    "emrRequestedMaxCapacityUnits": 3,
+    "maxWallMinutes": 60,
+    "partitions": 4,
+    "pipeline": "hadoop-then-spark",
+    "runConfigPaths": [
+      "infra/runs/exp-a-hadoop.course.conf",
+      "infra/runs/exp-a-spark.course.conf"
+    ]
+  }
+}

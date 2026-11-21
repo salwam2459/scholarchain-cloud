@@ -60,6 +60,9 @@ for tool in sha256sum awk sed git timeout; do
 done
 
 sc_step "CONFIG mode=$([ "$dry_run" = 1 ] && echo dry-run || echo run) file=$config"
+# WO-15-EA-I-R2: no key is deferred here, whatever the caller's environment holds.
+# shellcheck disable=SC2034 # read by sc_load_config (lib/pipeline-common.sh)
+SC_CFG_DEFER_ENV=''
 sc_load_config "$config"
 sc_validate_shared_config
 scope="$SC_SCOPE"

@@ -1,0 +1,18 @@
+# Experiment A pinned inputs. Owner: experiment-engineer. Read by tools/import-pipeline-evidence.sh.
+# Every value is copied from datasets/dataset-manifest.yaml (dataset-engineer); its status there is
+# UNVERIFIED until the human verifies it. Paths are relative to LOCAL_INPUT_ROOT=datasets/downloads,
+# the same form as the Hadoop run's input-manifest.txt. bytes '-' means the dataset manifest records
+# no byte count, so only the sha256 is compared.
+# Columns (tab-separated): path, sha256, bytes, dataset-manifest location of the value.
+path	sha256	bytes	dataset_manifest_ref
+dblp-xml-slices/dblp-sha256=8868153cf225c407/prefixes=journals+conf_n=10000/dblp.xml	196a0b139dbc9af70f35aba7897341faa002b7475615e26a431e244f0779c3f4	5099337	datasets.dblp.subset_rule.xml_record_slice.last_run (prefixes=journals+conf_n=10000)
+dblp-xml-slices/dblp-sha256=8868153cf225c407/prefixes=journals_n=5000/dblp.xml	ba0b1d7989b7f26c4a1518a4f5142605cbe5a7829a3718138c2f56b4614d4744	2813224	datasets.dblp.subset_rule.xml_record_slice (journals_n=5000 run)
+dblp-xml-slices/dblp-sha256=8868153cf225c407/prefixes=journals+conf_n=10000/dblp.dtd	2d864498f9eef9298662df11e3874171ff24cd4a21ab5974f1369c90acdb1ef6	-	datasets.dblp integrity.dtd_sha256 (dtd copied beside the slice)
+subsets/dblp-sha256=ba0b1d7989b7f26c/n=100_rule=c4c6598ef8/openalex/works.jsonl	35e013013aa89b88a6d41b30ad2bcbfaea39b5b0e10a7f0539545edba62e02e3	1577604	xml_slice_doi_runs.journals_half.openalex
+subsets/dblp-sha256=ba0b1d7989b7f26c/n=100_rule=c4c6598ef8/crossref/works.jsonl	6a3a6158e5ab1800e373406a655fe49a1bed352b2583b6851c73cfa7daa5e40d	231199	xml_slice_doi_runs.journals_half.crossref
+subsets/dblp-sha256=ba0b1d7989b7f26c/n=100_rule=c4c6598ef8/orcid/orcid-minimized.jsonl	0b97a2be8c0510f39021b4b5c195c422967764d0c4a6282159631755d78f81fa	1991418	xml_slice_doi_runs.journals_half.orcid
+subsets/dblp-sha256=ba0b1d7989b7f26c/n=100_rule=c4c6598ef8/slice/dois.tsv	d07dd07307b0e5e2568bb16063e7a4ca75076d07c9f1f1285b5ec71ab016e4a5	-	xml_slice_doi_runs.journals_half.dois_sha256
+subsets/dblp-sha256=196a0b139dbc9af7/n=100_rule=9d2f24e6cc/openalex/works.jsonl	8dd1bd360361803a042d6e52f44c56f128656b0092135c8eaf85e6c4ada5d38b	1566126	xml_slice_doi_runs.conf_half.openalex
+subsets/dblp-sha256=196a0b139dbc9af7/n=100_rule=9d2f24e6cc/crossref/works.jsonl	e526c481fe8b4cd176b13cbd1dd2a59eadca0a6aa04f17a6f02241b918d5b7c4	567541	xml_slice_doi_runs.conf_half.crossref
+subsets/dblp-sha256=196a0b139dbc9af7/n=100_rule=9d2f24e6cc/orcid/orcid-minimized.jsonl	31a526e671e3474d89e08b00c5b562ddc5e9f92afaba5f6589f97e566671c637	1207275	xml_slice_doi_runs.conf_half.orcid
+subsets/dblp-sha256=196a0b139dbc9af7/n=100_rule=9d2f24e6cc/slice/dois.tsv	bca807e6d74c7ea21443231db653cad92cb3373f73c2a2f696564817bf648e5f	-	xml_slice_doi_runs.conf_half.dois_sha256

@@ -3,7 +3,7 @@ package scholarchain.spark
 import com.typesafe.config.ConfigFactory
 import org.scalatest.funsuite.AnyFunSuite
 import scholarchain.core.TimeWindow
-import scholarchain.core.config.BridgeSettings
+import scholarchain.core.config.{BridgeSettings, ConfigGroup, ConfigLoader}
 import scholarchain.spark.jobs.PipelineArgs
 
 /** Settings loading and argument parsing (no Spark runtime; runs on every OS). */
@@ -265,6 +265,63 @@ class SparkJobSettingsSpec extends AnyFunSuite {
       SparkJobSettings.IdentityExportMaxAffiliationRawStrings ==
         "scholarchain.spark.identity-export.max-affiliation-raw-strings"
     )
+  }
+
+  test("the Experiment A EMR config loads with the human-decided values and the overrides") {
+    val emr = SparkTestSupport.resource("/config/spark-emr-exp-a.conf").toString
+    val s = SparkJobSettings.load(emr, Map.empty).fold(e => fail(e.mkString("; ")), x => x)
+    // Overrides (human approved): EMR checkpoint every iteration, manifest partitions.
+    assert(s.checkpointInterval == 1)
+    assert(s.shufflePartitions == 4)
+    // Human decision, Phase 15 (WO-15-EA-S3).
+    assert(s.rankings == RankingSettings(10))
+    assert(s.identityExport == IdentityExportSettings(32, 32, 32, 8))
+    assert(s.bridge.measure == SparkJobSettings.SupportedBridgeMeasure)
+    assert(s.bridge.sampleSize == 100 && s.bridge.seed == 1L)
+    // Every other value is the Phase 6 spark-c.conf value, unchanged.
+    val expected = SparkJobSettings(
+      windows = Vector(
+        TimeWindow(1964, 1999),
+        TimeWindow(2000, 2009),
+        TimeWindow(2010, 2019),
+        TimeWindow(2020, 2026),
+        TimeWindow(1964, 2026)
+      ),
+      coauthorPolicyVersion = "coauthor-v1",
+      shufflePartitions = 4,
+      outputPartitions = 4,
+      maxRepresentativeWorkIds = 5,
+      maxResponsibleWorkIds = 10,
+      acceptedErPolicyVersion = "er-v1",
+      identityMaxIterations = 50,
+      checkpointInterval = 1,
+      quantileAccuracy = 10000,
+      bridge = BridgeSettings(SparkJobSettings.SupportedBridgeMeasure, 100, 1L),
+      componentsMaxIterations = 100,
+      communitiesMaxIterations = 60,
+      communitiesSeed = 1L,
+      communitiesUpdateProbability = 0.5,
+      kcoreMaxIterations = 100,
+      paths = PathSettings(8, 20, 16, 1L, 40, 0.9),
+      temporal = TemporalSettings(
+        Vector(
+          WindowComparison("1964-1999", "2000-2009"),
+          WindowComparison("2000-2009", "2010-2019"),
+          WindowComparison("2010-2019", "2020-2026")
+        )
+      ),
+      semantic = SemanticSettings(5, 5, 3, 50),
+      identityExport = IdentityExportSettings(32, 32, 32, 8),
+      rankings = RankingSettings(10)
+    )
+    assert(s == expected)
+    // environment and region come from core's loader (the same file, no environment overrides).
+    val core = ConfigLoader
+      .load(Map(ConfigLoader.ConfigFileEnvVar -> emr), Set(ConfigGroup.Graph))
+      .fold(e => fail(e.mkString("; ")), x => x)
+    assert(core.config.configVersion == 1)
+    assert(core.config.environment == "course")
+    assert(core.config.aws.region == "us-east-1")
   }
 
   test("duplicate windows are rejected") {

@@ -315,4 +315,4 @@ tfvars files were read. The code review was not re-run, because only comments ch
 Committed and pushed on the human's explicit instruction, together with `repair-02.md` and this
 file.
 
-Confirmed live. Cluster j-01628762B8R26LYYOMQM reached WAITING, Cluster ready to run steps, with all three instances RUNNING, primary and both core nodes. This is the first cluster in phase 15 that bootstrapped successfully. The egress fix is confirmed as the resolution to the bootstrap timeout.
+Confirmed live. Cluster j-01628762B8R26LYYOMQM reached WAITING, Cluster ready to run steps, with all three instances RUNNING. This is the first cluster in phase 15 that bootstrapped successfully. The egress fix is confirmed as the resolution to the bootstrap timeout.

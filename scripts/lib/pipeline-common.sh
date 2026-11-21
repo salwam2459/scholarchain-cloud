@@ -61,16 +61,245 @@ SC_SPARK_RUN_KEYS=(
 )
 
 declare -gA SC_CFG=()
+# Phase 15 (WO-15-EA-I): KEY -> environment variable name, for every value given as an env: reference.
+declare -gA SC_CFG_ENV=()
+# Phase 15 (WO-15-EA-I-R1): keys whose env: reference was deliberately NOT read (KEY -> variable
+# name) because the caller listed them in SC_CFG_DEFER_ENV (space-separated keys). Only sc_cfg_arg
+# adds a key there (run-bounded-pipeline.sh: EVIDENCE_ROOT for --evidence-root, EMR_CLUSTER_ID for
+# --cluster-id). SC_CFG keeps the raw 'env:...' text for such a key, so a caller must never read it.
+declare -gA SC_CFG_DEFERRED=()
+# Run-time values from command-line arguments that the file checksum does not pin (KEY -> value):
+# EVIDENCE_ROOT (--evidence-root), EMR_CLUSTER_ID (--cluster-id), RUN_ID (--run-id). They join the
+# resolved digest (sc_resolved_lines). Written only by sc_cfg_arg, which validates each value.
+declare -gA SC_CFG_ARG=()
+# WO-15-EA-I-R2: reset whenever this library is sourced, so a value inherited from the caller's
+# environment can never defer a key (callers reset it again before sc_load_config, and
+# sc_load_config refuses a deferred key that has no sc_cfg_arg value).
+SC_CFG_DEFER_ENV=''
 
 # Characters a configuration value may contain. No whitespace, quotes, '$', '`', ';', '|', '&',
 # '<', '>', '(', ')', or backslash: values are spliced into step JSON and -D arguments.
 SC_SAFE_VALUE_RE='^[A-Za-z0-9._:/=+,@%~-]*$'
 
+# Environment reference (Phase 15, WO-15-EA-I): a value 'env:NAME' or 'env:NAME/suffix' is replaced
+# by the value of environment variable NAME, followed by the literal '/suffix' (which stays in the
+# approved file, so for example the S3 prefix or the run directory below a root is still pinned by
+# the file checksum). This keeps account IDs, bucket names, profiles, and machine-specific roots
+# out of committed run configurations. NAME must be SCHOLARCHAIN_* or AWS_PROFILE and must not look
+# secret (sc_env_name_secret); it must be set and non-empty, and the resolved value must pass the
+# same character check as a literal value. No nesting, no defaults. Any other value that starts
+# with 'env:' (for example 'env:', 'env:lower', 'env:1X', 'env:NAME:x') is refused, never kept as a
+# literal, so a typo in a reference cannot become a bucket or a path.
+SC_ENV_REF_RE='^env:([A-Z][A-Z0-9_]*)(/.*)?$'
+
+# sc_env_name_secret <NAME>: 0 when an env: reference NAME looks like a secret. NAME is already
+# upper case (SC_ENV_REF_RE). Refused words (substring): KEY, SECRET, TOKEN, PASS (so PASSWORD and
+# PASSPHRASE), PWD, CREDENTIAL, SESSION, PRIVATE, CERT; and PAT as a whole '_'-separated word (a
+# personal access token; a substring test would also refuse ..._PATH). This list is a strict
+# superset of dc_sensitive_name (lib/deploy-common.sh), which is deliberately left unchanged because
+# it mirrors DeploymentConfig.SensitiveWords in modules/services (service-engineer); every name
+# dc_sensitive_name refuses is refused here as well (tested in scripts/tests/run-tests.sh, group E).
+sc_env_name_secret() {
+  case "$1" in
+    *KEY* | *SECRET* | *TOKEN* | *PASS* | *PWD* | *CREDENTIAL* | *SESSION* | *PRIVATE* | *CERT*) return 0 ;;
+  esac
+  [[ "_${1}_" == *_PAT_* ]]
+}
+
+# sc_env_ref_var_ok <where> <key> <NAME>: refuses a variable NAME that the reference of <key> may
+# not use: not SCHOLARCHAIN_* or AWS_PROFILE; AWS_PROFILE for any key other than AWS_PROFILE
+# (WO-15-EA-I-R2: the profile value would otherwise enter the resolved list, the evidence, and the
+# dry-run output under another key); or a secret-looking name. Checks the name only, never reads it.
+sc_env_ref_var_ok() {
+  local where="$1" key="$2" var="$3"
+  [[ "$var" =~ ^(SCHOLARCHAIN_[A-Z0-9_]+|AWS_PROFILE)$ ]] ||
+    sc_die "$where: $key refers to env:$var; only SCHOLARCHAIN_* variables and AWS_PROFILE may be referenced"
+  [ "$var" != AWS_PROFILE ] || [ "$key" = AWS_PROFILE ] ||
+    sc_die "$where: $key refers to env:AWS_PROFILE; only the AWS_PROFILE key may (the profile value is never printed, recorded, or digested)"
+  if sc_env_name_secret "$var"; then
+    sc_die "$where: $key refers to env:$var, whose name looks secret; secrets never come from a run configuration"
+  fi
+}
+
+# sc_resolve_env_ref <where> <key> <NAME> <suffix>: prints the resolved value or refuses. Never
+# prints the variable's value in a refusal.
+sc_resolve_env_ref() {
+  local where="$1" key="$2" var="$3" rest="$4" v
+  sc_env_ref_var_ok "$where" "$key" "$var"
+  v="${!var:-}"
+  [ -n "$v" ] || sc_die "$where: $key refers to environment variable $var, which is not set or empty"
+  v="$v$rest"
+  [[ "$v" =~ $SC_SAFE_VALUE_RE ]] ||
+    sc_die "$where: $key resolved from environment variable $var has characters outside [A-Za-z0-9._:/=+,@%~-]"
+  [[ "$v" != env:* ]] || sc_die "$where: $key: environment variable $var holds another env: reference (no nesting)"
+  printf '%s' "$v"
+}
+
+# sc_sorted_keys <assoc array name>: the array's keys, one per line, in byte order (LC_ALL=C).
+sc_sorted_keys() {
+  local -n sc_sk_arr="$1"
+  [ "${#sc_sk_arr[@]}" -gt 0 ] || return 0
+  printf '%s\n' "${!sc_sk_arr[@]}" | LC_ALL=C sort
+}
+
+# sc_cfg_env_note: one line per environment-sourced, deferred, or argument-given key (names only,
+# never values).
+sc_cfg_env_note() {
+  local k
+  for k in $(sc_sorted_keys SC_CFG_ENV); do
+    sc_note "config $k <- environment variable ${SC_CFG_ENV[$k]}"
+  done
+  for k in $(sc_sorted_keys SC_CFG_DEFERRED); do
+    sc_note "config $k: environment variable ${SC_CFG_DEFERRED[$k]} not read (a command-line argument takes precedence)"
+  done
+  for k in $(sc_sorted_keys SC_CFG_ARG); do
+    sc_note "config $k <- command-line argument"
+  done
+}
+
+# ------------------------------------------------------------------ resolved-values digest
+# The run configuration checksum (--approved-config-sha256) pins the file, but not the values an
+# env: reference or a command-line argument supplies at run time (account ID, bucket URIs, evidence
+# root, local runs root, cluster ID, resumed run ID). Those are pinned by a second human-approved
+# digest.
+#
+# CANONICAL FORM (scholarchain-resolved-config-v1). The resolved list is:
+#   - every key of SC_CFG_ENV (resolved from the environment) EXCEPT AWS_PROFILE, with its value
+#     as resolved (SC_CFG[KEY], the variable's value followed by the literal /suffix), and
+#   - every key of SC_CFG_ARG (a run-time value from a command-line argument, exactly as given,
+#     added by sc_cfg_arg only): EVIDENCE_ROOT from --evidence-root, EMR_CLUSTER_ID from
+#     --cluster-id, and RUN_ID from --run-id (WO-15-EA-I-R2, human decision), each when given. An
+#     argument key replaces an environment key of the same name (it cannot be both: sc_cfg_arg
+#     defers that reference, so sc_load_config does not read it).
+#   One line per key: KEY '=' VALUE '\n' (LF, no CR, no other whitespace; every value, from the
+#   file, the environment, or an argument, passes SC_SAFE_VALUE_RE, so it holds no whitespace or
+#   newline). Lines are ordered by KEY in byte order (LC_ALL=C). No
+#   header, no trailing blank line. The digest is the lowercase hex sha256 of those bytes.
+#   When no key qualifies the list is empty and the digest is the sha256 of zero bytes,
+#   e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855; it is still required.
+#   AWS_PROFILE is excluded: the profile name is never printed or recorded, and the account the
+#   profile reaches is pinned instead (EXPECTED_ACCOUNT_ID, checked against sts).
+SC_RESOLVED_EMPTY_SHA256='e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
+
+# sc_resolved_lines: prints the canonical resolved list (see above).
+sc_resolved_lines() {
+  local k
+  local -A sc_rl=()
+  for k in "${!SC_CFG_ENV[@]}"; do
+    [ "$k" = AWS_PROFILE ] || sc_rl[$k]="${SC_CFG[$k]}"
+  done
+  for k in "${!SC_CFG_ARG[@]}"; do
+    [ "$k" != AWS_PROFILE ] || sc_die "internal: AWS_PROFILE may not be a digest argument"
+    sc_rl[$k]="${SC_CFG_ARG[$k]}"
+  done
+  for k in $(sc_sorted_keys sc_rl); do printf '%s=%s\n' "$k" "${sc_rl[$k]}"; done
+}
+
+# sc_resolved_sha256: the digest of sc_resolved_lines.
+sc_resolved_sha256() { sc_resolved_lines | sha256sum | cut -d' ' -f1; }
+
+# sc_check_resolved_approval <approved hex> <actual hex>: refuses unless the human-approved digest
+# is given, is 64 lowercase hex characters, and equals the digest of this run.
+sc_check_resolved_approval() {
+  [ -n "$1" ] || sc_die "--execute needs --approved-resolved-sha256 (the human-approved digest of the resolved account, bucket, evidence-root, cluster-ID, and run-ID values; the dry run prints it)"
+  [[ "$1" =~ ^[0-9a-f]{64}$ ]] || sc_die "--approved-resolved-sha256 must be 64 lowercase hex characters"
+  [ "$1" = "$2" ] ||
+    sc_die "resolved-values sha256 $2 does not match --approved-resolved-sha256 $1 (an environment variable, --evidence-root, --cluster-id, or --run-id differs from the approved dry run)"
+}
+
+# sc_cfg_arg <option> <KEY> <value> <ERE> <description>: records a run-time value given by a
+# command-line argument (SC_CFG_ARG; it joins the resolved digest) and defers the configuration's
+# env: reference of the same KEY (SC_CFG_DEFER_ENV). Call before sc_load_config. WO-15-EA-I-R2: the
+# value must be non-empty, pass SC_SAFE_VALUE_RE (no whitespace, newline, quote, or shell
+# metacharacter; that refusal never echoes the value, so a newline cannot forge an output line),
+# must not start with 'env:', and must match <ERE> (the per-key form). AWS_PROFILE is never an
+# argument key (the profile is excluded from the digest).
+sc_cfg_arg() {
+  local opt="$1" key="$2" v="$3" re="$4" desc="$5"
+  [[ "$key" =~ ^[A-Z][A-Z0-9_]*$ ]] && [ "$key" != AWS_PROFILE ] ||
+    sc_die "internal: '$key' may not be a command-line digest key"
+  [ -n "$v" ] || sc_die "$opt needs a non-empty value"
+  [[ "$v" =~ $SC_SAFE_VALUE_RE ]] ||
+    sc_die "$opt has characters outside [A-Za-z0-9._:/=+,@%~-] (no whitespace or newline; the value is not shown)"
+  [[ "$v" != env:* ]] || sc_die "$opt must be a literal value, not an env: reference"
+  [[ "$v" =~ $re ]] || sc_die "$opt must be $desc, got '$v'"
+  SC_CFG_ARG[$key]="$v"
+  [[ " ${SC_CFG_DEFER_ENV:-} " == *" $key "* ]] || SC_CFG_DEFER_ENV="${SC_CFG_DEFER_ENV:+$SC_CFG_DEFER_ENV }$key"
+}
+
+# sc_write_cfg_env <file> <evidence root used>: the evidence record of every value the file
+# checksum does not pin (scholarchain-run-config-env-v2). Lines, in this order:
+#   KEY=NAME=<resolved value>    per environment-sourced key (sorted); AWS_PROFILE=NAME=<not recorded>
+#   KEY=NAME=<not read>          per deferred key (sorted)
+#   KEY=argument=<value>         per command-line argument key (sorted)
+#   evidenceRootUsed=<path>      the evidence root this run actually writes under
+#   resolvedSha256=<hex>         sc_resolved_sha256 (its canonical list is run-config.resolved.txt)
+sc_write_cfg_env() {
+  local k
+  [ "$#" -eq 2 ] && [ -n "$2" ] || sc_die "internal: sc_write_cfg_env <file> <evidence root used>"
+  {
+    printf '# scholarchain-run-config-env-v2 (values not pinned by the run configuration checksum)\n'
+    for k in $(sc_sorted_keys SC_CFG_ENV); do
+      if [ "$k" = AWS_PROFILE ]; then
+        printf '%s=%s=<not recorded>\n' "$k" "${SC_CFG_ENV[$k]}"
+      else
+        printf '%s=%s=%s\n' "$k" "${SC_CFG_ENV[$k]}" "${SC_CFG[$k]}"
+      fi
+    done
+    for k in $(sc_sorted_keys SC_CFG_DEFERRED); do
+      printf '%s=%s=<not read: a command-line argument takes precedence>\n' "$k" "${SC_CFG_DEFERRED[$k]}"
+    done
+    for k in $(sc_sorted_keys SC_CFG_ARG); do
+      printf '%s=argument=%s\n' "$k" "${SC_CFG_ARG[$k]}"
+    done
+    printf 'evidenceRootUsed=%s\n' "$2"
+    printf 'resolvedSha256=%s\n' "$(sc_resolved_sha256)"
+  } > "$1"
+}
+
+# sc_mask_value <value> <variable name>: copies stdin to stdout with every occurrence of <value>
+# replaced by '<value of NAME>' (mirrors er_masked_lines in lib/experiment-common.sh, without its
+# prefix and line limit, so callers can still match the AWS CLI's own error text). CR is removed.
+# An empty <value> masks nothing.
+sc_mask_value() {
+  local val="$1" name="$2" l
+  while IFS= read -r l || [ -n "$l" ]; do
+    l="${l%$'\r'}"
+    [ -z "$val" ] || l="${l//"$val"/<value of $name>}"
+    printf '%s\n' "$l"
+  done
+}
+
+# sc_evidence_root <value>: validates an evidence root (absolute; no '..' segment, as
+# dc_evidence_dir; outside the repository or under releases/) and prints it (Git Bash: /c/... form).
+sc_evidence_root() {
+  local r="$1"
+  case "$r" in /* | [A-Za-z]:/*) ;; *) sc_die "EVIDENCE_ROOT must be an absolute path, got '$r'" ;; esac
+  [[ "$r/" != */../* ]] || sc_die "EVIDENCE_ROOT must not contain '..', got '$r'"
+  if command -v cygpath >/dev/null 2>&1; then r="$(cygpath -u "$r")"; fi
+  if sc_is_inside_repo "$r" && [[ "$r/" != "$SC_REPO_ROOT/releases/"* ]]; then
+    sc_die "EVIDENCE_ROOT must be outside the repository or under releases/, got '$r'"
+  fi
+  printf '%s' "$r"
+}
+
 # sc_load_config <file> [key-array name]: reads KEY=VALUE lines into SC_CFG. Blank lines and '#'
-# comments allowed. Only keys of the named array (default SC_CONFIG_KEYS) are accepted.
+# comments allowed. Only keys of the named array (default SC_CONFIG_KEYS) are accepted. A value
+# 'env:NAME[/suffix]' is resolved from the environment (see SC_ENV_REF_RE), unless its key is
+# listed in SC_CFG_DEFER_ENV (then it is recorded in SC_CFG_DEFERRED, still checked for form and
+# variable name, and not read). Any other value starting with 'env:' is refused. WO-15-EA-I-R2: a
+# key in SC_CFG_DEFER_ENV without an sc_cfg_arg value refuses (an inherited or stray SC_CFG_DEFER_ENV
+# can never skip a reference), and no key other than AWS_PROFILE may read the variable the
+# AWS_PROFILE key reads.
 sc_load_config() {
-  local file="$1" line key value n=0 k known
+  local file="$1" line key value n=0 k known pvar
+  local -a sc_defer=()
   local -n sc_keys="${2:-SC_CONFIG_KEYS}"
+  read -r -a sc_defer <<< "${SC_CFG_DEFER_ENV:-}"
+  for k in "${sc_defer[@]}"; do
+    [[ "$k" =~ ^[A-Z][A-Z0-9_]*$ ]] && [ -n "${SC_CFG_ARG[$k]+set}" ] ||
+      sc_die "internal: SC_CFG_DEFER_ENV names '$k' without a command-line value (only sc_cfg_arg may defer a key)"
+  done
   [ -f "$file" ] || sc_die "configuration file '$file' not found"
   while IFS= read -r line || [ -n "$line" ]; do
     n=$((n + 1))
@@ -86,8 +315,30 @@ sc_load_config() {
     [ "$known" = 1 ] || sc_die "$file:$n: unknown key '$key'"
     [ -z "${SC_CFG[$key]+set}" ] || sc_die "$file:$n: duplicate key '$key'"
     [[ "$value" =~ $SC_SAFE_VALUE_RE ]] || sc_die "$file:$n: value of $key has characters outside [A-Za-z0-9._:/=+,@%~-]"
+    if [[ "$value" =~ $SC_ENV_REF_RE ]]; then
+      if [[ " ${sc_defer[*]} " == *" $key "* ]]; then
+        local dvar="${BASH_REMATCH[1]}"
+        sc_env_ref_var_ok "$file:$n" "$key" "$dvar"
+        SC_CFG_DEFERRED[$key]="$dvar"
+      else
+        SC_CFG_ENV[$key]="${BASH_REMATCH[1]}"
+        value="$(sc_resolve_env_ref "$file:$n" "$key" "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}")" || exit 2
+      fi
+    elif [[ "$value" == env:* ]]; then
+      sc_die "$file:$n: value of $key starts with 'env:' but is not 'env:NAME' or 'env:NAME/suffix' (NAME = [A-Z][A-Z0-9_]*)"
+    fi
     SC_CFG[$key]="$value"
   done < "$file"
+  # The profile's variable feeds AWS_PROFILE only (it is excluded from the digest by key, so the
+  # same variable under another key would put the profile value in the list and the evidence).
+  pvar="${SC_CFG_ENV[AWS_PROFILE]:-}"
+  if [ -n "$pvar" ]; then
+    for k in "${!SC_CFG_ENV[@]}" "${!SC_CFG_DEFERRED[@]}"; do
+      [ "$k" != AWS_PROFILE ] || continue
+      [ "${SC_CFG_ENV[$k]:-${SC_CFG_DEFERRED[$k]:-}}" != "$pvar" ] ||
+        sc_die "$file: $k refers to env:$pvar, the variable AWS_PROFILE is read from; only the AWS_PROFILE key may read it"
+    done
+  fi
 }
 
 # sc_cfg <KEY>: prints the value; refuses when missing or empty.

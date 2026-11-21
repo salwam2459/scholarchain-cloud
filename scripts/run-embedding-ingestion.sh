@@ -193,6 +193,9 @@ done
 
 # ------------------------------------------------------------------ configuration
 sc_step "CONFIG mode=$mode file=$config"
+# WO-15-EA-I-R2: no key is deferred here, whatever the caller's environment holds.
+# shellcheck disable=SC2034 # read by sc_load_config (lib/pipeline-common.sh)
+SC_CFG_DEFER_ENV=''
 sc_load_config "$config" SC_EMBED_KEYS
 config_sha="$(sc_sha256 "$config")"
 sc_note "config sha256: $config_sha"

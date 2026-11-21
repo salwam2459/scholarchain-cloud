@@ -44,6 +44,9 @@ sl_main() {
   local mode env region profile account run_dir run_id snapshot targets wall poll cli cfg_sha t
   mode=$([ "$execute" = 1 ] && echo execute || echo dry-run)
   sc_step "CONFIG pipeline=load mode=$mode file=$config"
+  # WO-15-EA-I-R2: no key is deferred here (the evidence-root override is handled below).
+  # shellcheck disable=SC2034 # read by sc_load_config (lib/pipeline-common.sh)
+  SC_CFG_DEFER_ENV=''
   sc_load_config "$config" SC_LOAD_RUN_KEYS
   cfg_sha="$(sc_sha256 "$config")"
   sc_note "config sha256: $cfg_sha"
