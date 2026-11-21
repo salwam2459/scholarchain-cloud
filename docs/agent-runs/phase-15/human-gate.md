@@ -37,3 +37,5 @@ EXPERIMENT-APPROVED experiment_id=exp-a-pipeline-baseline manifest_sha256=c4ee7e
   - er-repair-20261108T212608Z/decisions-run: <sha256>
   - spark-c-20261109T024139Z benchmarks: <sha256>
 
+Plan reviewed. Course environment, 1 to add, 6 to change, 0 to destroy, 4 to replace. The 1 add is the emr cluster, recreated since the previous one auto terminated on idle. The 4 replace are the api, ingestion and loader task definitions from the new commit image tag, plus the managed scaling policy, which must be replaced rather than updated since it's tied to the old cluster id that no longer exists. The 6 in place changes are the dashboard, the failed apps alarm, the step function iam policy, and three state machines, all picking up the new cluster id. No destroy, no CIDR, nothing unexpected.
+PLAN-APPROVED environment=course plan_sha256=19c85547bd88d94fcba75cbed4b00d786ca37f938d81a37167d46575c554ec7c git_sha=fcc8bd6eec7bad3f37aae8f2328bbb8f39a225b5 approver=salwa approved_on=2026-11-20
