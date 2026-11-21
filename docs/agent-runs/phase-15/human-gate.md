@@ -48,3 +48,6 @@ PLAN-APPROVED environment=course plan_sha256=19c85547bd88d94fcba75cbed4b00d786ca
   - 77cece8b J09 export: 75af7f3c1714b8aa57a6751719b8c30267c1a61c52c08b7ec9b08c5a27bd41ea
   - er-repair-20261108T212608Z/decisions-run: 322974a7ac52493fd9d5171156d6864e02110bc3207a50e6b5d67c9b90f98c16
   - spark-c-20261109T024139Z benchmarks: 56f38ef886304d76614bfe20f596370330d3def546bb6b260c5cf1f460761572
+
+Plan reviewed. Course environment, 1 to add, 6 to change, 0 to destroy, 4 to replace. Same shape as the previous cluster recreation. The 1 add is the emr cluster, recreated after the previous one auto terminated on the 30 minute idle timer before the Experiment A execute could start. The 4 replace are the api, ingestion and loader task definitions from the new commit image tag plus the managed scaling policy tied to the old cluster id. The 6 in place changes are the dashboard, the failed apps alarm, the step function iam policy, and three state machines picking up the new cluster id.
+PLAN-APPROVED environment=course plan_sha256=ce6aaaae0b84a03f13fe8cbf5044163939410554e82d336ae0a08ad5d1f23a63 git_sha=7a9c0fecd5ec96ff58de16b01030901cda0baadb approver=salwa approved_on=2026-11-21
