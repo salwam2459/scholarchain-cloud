@@ -346,23 +346,10 @@ work="$(mktemp -d)"
 cleanup_work() { rm -rf -- "$work"; }
 trap cleanup_work EXIT
 
-json_str() { local s="${1//\\/\\\\}"; s="${s//\"/\\\"}"; printf '"%s"' "$s"; }
-json_args() {
-  local first=1 a
-  printf '['
-  for a in "$@"; do
-    [ "$first" = 1 ] || printf ','
-    first=0
-    json_str "$a"
-  done
-  printf ']'
-}
-step_json() { # name, args...
-  local name="$1"
-  shift
-  printf '{"Name":%s,"ActionOnFailure":"CANCEL_AND_WAIT","HadoopJarStep":{"Jar":"command-runner.jar","Args":%s}}' \
-    "$(json_str "$name")" "$(json_args "$@")"
-}
+json_str() { sc_json_str "$1"; }
+# steps.json is built by sc_emr_steps_json (lib/pipeline-common.sh): the flattened step objects
+# that 'aws emr add-steps --steps' accepts (Type CUSTOM_JAR, Name, ActionOnFailure, Jar, Args),
+# never the API's nested HadoopJarStep shape, which the AWS CLI rejects (WO-15-EA-R5).
 
 # Files the execute phase stages, in order: local path and S3 URI.
 stage_src=()
@@ -436,15 +423,9 @@ if [ "$pipeline" = hadoop ]; then
     hadoop jar "$remote_jar" "$PIPELINE_CLASS" -conf "$remote_conf" "${SC_DEFINES[@]}"
   )
   short="${token:7:12}"
-  {
-    printf '[\n'
-    step_json "scholarchain $short 1/3 fetch-jar" aws s3 cp --only-show-errors "$jar_s3" "$remote_jar"
-    printf ',\n'
-    step_json "scholarchain $short 2/3 fetch-conf" aws s3 cp --only-show-errors "$conf_s3" "$remote_conf"
-    printf ',\n'
-    step_json "scholarchain $short 3/3 hadoop-pipeline-$scope" "${pipeline_args[@]}"
-    printf '\n]\n'
-  } > "$work/steps.json"
+  sc_emr_steps_json "$jar_s3" "$remote_jar" "$conf_s3" "$remote_conf" \
+    "scholarchain $short 1/3 fetch-jar" "scholarchain $short 2/3 fetch-conf" \
+    "scholarchain $short 3/3 hadoop-pipeline-$scope" "${pipeline_args[@]}" > "$work/steps.json"
 
   sc_note "steps (command-runner.jar, ActionOnFailure=CANCEL_AND_WAIT):"
   sc_note "  1/3 aws s3 cp $jar_s3 $remote_jar"
@@ -578,15 +559,9 @@ else
     --snapshot "$snapshot"
   )
   short="${nonce:0:12}"
-  {
-    printf '[\n'
-    step_json "scholarchain $short 1/3 fetch-jar" aws s3 cp --only-show-errors "$jar_s3" "$remote_jar"
-    printf ',\n'
-    step_json "scholarchain $short 2/3 fetch-job-config" aws s3 cp --only-show-errors "$conf_s3" "$remote_conf"
-    printf ',\n'
-    step_json "scholarchain $short 3/3 spark-collaboration" "${pipeline_args[@]}"
-    printf '\n]\n'
-  } > "$work/steps.json"
+  sc_emr_steps_json "$jar_s3" "$remote_jar" "$conf_s3" "$remote_conf" \
+    "scholarchain $short 1/3 fetch-jar" "scholarchain $short 2/3 fetch-job-config" \
+    "scholarchain $short 3/3 spark-collaboration" "${pipeline_args[@]}" > "$work/steps.json"
 
   sc_note "steps (command-runner.jar, ActionOnFailure=CANCEL_AND_WAIT):"
   sc_note "  1/3 aws s3 cp $jar_s3 $remote_jar"

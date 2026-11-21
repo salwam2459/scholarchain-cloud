@@ -56,7 +56,12 @@
 #      failing call refused with the CLI's own error text (never 0), the empty-prefix rule of
 #      s3 ls; a control running the pre-repair loop shows the stub reproduces "0 instances"; and
 #      static checks that the runner has no list-instance-groups call and no process substitution
-#   M  isolation from the caller's git environment: GIT_DIR, GIT_INDEX_FILE, the object-store
+#   J  WO-15-EA-R5: the steps.json of both arms built by sc_emr_steps_json in the flattened form
+#      that 'aws emr add-steps --steps' accepts (aws-cli/2.39.6 rejected the nested HadoopJarStep
+#      API shape): exactly the accepted keys, Type CUSTOM_JAR, Jar command-runner.jar, Name and
+#      Args equal to an independent jq -R expectation; controls run the pre-repair builder (refused,
+#      same Args) and one mutation per rule; static checks of the runner's two call sites
+#   Misolation from the caller's git environment: GIT_DIR, GIT_INDEX_FILE, the object-store
 #      variables, GIT_CONFIG_COUNT and the other GIT_* variables, and XDG_CONFIG_HOME, never reach
 #      the throwaway repositories (decoy repositories, object stores included, stay byte-identical;
 #      the throwaway history and objects are its own; controls show each hazard is real)
@@ -1505,6 +1510,197 @@ done
 expect_eq "V staging uploads and add-steps go through sc_aws_out" \
   "$(grep -cE '^[[:blank:]]*sc_aws_out (cp_out "s3 cp to \$dst" awsc s3 cp |ids "emr add-steps --cluster-id \$cluster_id" awsc_in_work emr add-steps )' "$PIPE_RUNNER")" 2
 expect_eq "V both s3 ls reads go through sc_s3_ls" "$(grep -cE '"\$\(sc_s3_ls "s3 ls \$(snap_prefix/|summary_uri)" awsc s3 ls ' "$PIPE_RUNNER")" 2
+
+# ------------------------------------------------------------------ J: emr add-steps payload (WO-15-EA-R5)
+# Incident: --execute on a WAITING cluster failed at 'emr add-steps --steps file://steps.json' with
+# 'Unknown parameter in [0]: "HadoopJarStep", must be one of: Type, Name, ActionOnFailure, Jar,
+# Args, MainClass, Properties, LogUri, EncryptionKeyArn' (aws-cli/2.39.6). --steps is an AWS CLI
+# customization that takes FLAT step objects and builds HadoopJarStep itself; the runner had sent
+# the API's nested StepConfig shape. The steps.json of both arms is generated here through the
+# library builder (sc_emr_steps_json, sourced from the library copy) with the runner's argument
+# layout, then checked: exactly three steps, only keys the CLI accepts (J_CLI_STEP_KEYS, pinned
+# from the CLI's own message above), Type CUSTOM_JAR, Jar command-runner.jar, ActionOnFailure
+# CANCEL_AND_WAIT, no HadoopJarStep anywhere, and Name and Args equal to an expectation built
+# independently with jq -R (j_list). A control runs the pre-repair builder on the same inputs: the
+# check refuses it, and its Args are the same (the repair changes the shape, not the arguments).
+J_CLI_STEP_KEYS='Type Name ActionOnFailure Jar Args MainClass Properties LogUri EncryptionKeyArn'
+JD="$work/emr-steps"
+mkdir -p "$JD"
+# j_problems <steps.json>: one line per problem; nothing when the file is a valid --steps payload.
+j_problems() {
+  jq -r --arg allowed "$J_CLI_STEP_KEYS" '
+    ($allowed | split(" ")) as $ok
+    | if type != "array" then "steps.json is not a JSON array"
+      else
+        (if length != 3 then "steps.json has \(length) steps, want 3" else empty end),
+        ([.. | objects | select(has("HadoopJarStep"))] | if length > 0 then "HadoopJarStep (the API shape) is present; aws emr add-steps --steps rejects it" else empty end),
+        (to_entries[] | .key as $i | .value
+          | if type != "object" then "step \($i) is not an object"
+            else
+              ((keys_unsorted - $ok)[] as $k | "step \($i): key \($k) is not accepted by --steps (allowed: \($allowed))"),
+              (if .Type != "CUSTOM_JAR" then "step \($i): Type is \(.Type | tojson), want \"CUSTOM_JAR\"" else empty end),
+              (if .Jar != "command-runner.jar" then "step \($i): Jar is \(.Jar | tojson), want \"command-runner.jar\"" else empty end),
+              (if .ActionOnFailure != "CANCEL_AND_WAIT" then "step \($i): ActionOnFailure is \(.ActionOnFailure | tojson)" else empty end),
+              (if (.Name | type) != "string" then "step \($i): Name is not a string" else empty end),
+              (if (.Args | type) != "array" or ((.Args // []) | any(.[]; type != "string")) then "step \($i): Args is not a list of strings" else empty end)
+            end)
+      end' "$1" 2>&1 || printf 'steps.json is not valid JSON\n'
+}
+# j_list <arg...>: the arguments as a JSON array of strings, encoded by jq -R (one argument per
+# line; the test arguments have no newline), not by the builder's own escaping.
+j_list() { printf '%s\n' "$@" | jq -R . | jq -s -c .; }
+# j_expect <name 1> <name 2> <name 3> <jar s3> <remote jar> <conf s3> <remote conf> <pipeline arg...>:
+# the expected [{Name, ActionOnFailure, Args}], built with j_list.
+j_expect() {
+  local n1="$1" n2="$2" n3="$3" js="$4" rj="$5" cs="$6" rc="$7" a1 a2 a3
+  shift 7
+  a1="$(j_list aws s3 cp --only-show-errors "$js" "$rj")"
+  a2="$(j_list aws s3 cp --only-show-errors "$cs" "$rc")"
+  a3="$(j_list "$@")"
+  jq -n -c --arg n1 "$n1" --arg n2 "$n2" --arg n3 "$n3" --argjson a1 "$a1" --argjson a2 "$a2" --argjson a3 "$a3" \
+    '[{Name: $n1, ActionOnFailure: "CANCEL_AND_WAIT", Args: $a1}, {Name: $n2, ActionOnFailure: "CANCEL_AND_WAIT", Args: $a2},
+      {Name: $n3, ActionOnFailure: "CANCEL_AND_WAIT", Args: $a3}]'
+}
+# The pre-repair builder (run-bounded-pipeline.sh at 620d488, step_json and its helpers, verbatim
+# apart from the names), for the control only.
+j_old_str() { local s="${1//\\/\\\\}"; s="${s//\"/\\\"}"; printf '"%s"' "$s"; }
+j_old_args() {
+  local first=1 a
+  printf '['
+  for a in "$@"; do
+    [ "$first" = 1 ] || printf ','
+    first=0
+    j_old_str "$a"
+  done
+  printf ']'
+}
+j_old_step_json() {
+  local name="$1"
+  shift
+  printf '{"Name":%s,"ActionOnFailure":"CANCEL_AND_WAIT","HadoopJarStep":{"Jar":"command-runner.jar","Args":%s}}' \
+    "$(j_old_str "$name")" "$(j_old_args "$@")"
+}
+j_old_steps_json() {
+  local js="$1" rj="$2" cs="$3" rc="$4" n1="$5" n2="$6" n3="$7"
+  shift 7
+  printf '[\n'
+  j_old_step_json "$n1" aws s3 cp --only-show-errors "$js" "$rj"
+  printf ',\n'
+  j_old_step_json "$n2" aws s3 cp --only-show-errors "$cs" "$rc"
+  printf ',\n'
+  j_old_step_json "$n3" "$@"
+  printf '\n]\n'
+}
+# The two arms, laid out as the runner's PLAN blocks build them (placeholder bucket and digests).
+# One -D value carries a double quote and a backslash, so the JSON escaping is exercised.
+JH_TOKEN="run-v1-$(printf 'ab%.0s' $(seq 32))"
+JH_SHORT="${JH_TOKEN:7:12}"
+JH_JAR_S3="s3://example-bucket/artifacts/hadoop/git=0123456789ab/jar-sha256=$(printf 'c%.0s' $(seq 64))/scholarchain-hadoop.jar"
+JH_CONF_S3="s3://example-bucket/artifacts/hadoop/conf-sha256=$(printf 'd%.0s' $(seq 64))/hadoop-emr.xml"
+JH_RJAR="/home/hadoop/scholarchain/$JH_TOKEN/scholarchain-hadoop.jar"
+JH_RCONF="/home/hadoop/scholarchain/$JH_TOKEN/hadoop-emr.xml"
+JH_NAMES=("scholarchain $JH_SHORT 1/3 fetch-jar" "scholarchain $JH_SHORT 2/3 fetch-conf" "scholarchain $JH_SHORT 3/3 hadoop-pipeline-full")
+JH_ARGS=(timeout --kill-after=60s 7200s hadoop jar "$JH_RJAR" scholarchain.hadoop.jobs.HadoopPipeline -conf "$JH_RCONF"
+  -D "scholarchain.run.id=run:v1:$(printf 'ab%.0s' $(seq 32))" -D 'scholarchain.input.dblp=s3://example-bucket/raw/dblp/sha256=ee/dblp.xml.gz,s3://example-bucket/raw/x'
+  -D 'scholarchain.sample="quoted" back\slash' -D scholarchain.output.root=s3://example-bucket/out)
+JS_NONCE="$(printf 'f%.0s' $(seq 64))"
+JS_TOKEN="spark-$JS_NONCE"
+JS_SHORT="${JS_NONCE:0:12}"
+JS_JAR_S3="s3://example-bucket/artifacts/spark/git=0123456789ab/jar-sha256=$(printf 'c%.0s' $(seq 64))/scholarchain-spark.jar"
+JS_CONF_S3="s3://example-bucket/artifacts/spark/conf-sha256=$(printf 'd%.0s' $(seq 64))/spark-emr-exp-a.conf"
+JS_RJAR="/home/hadoop/scholarchain/$JS_TOKEN/scholarchain-spark.jar"
+JS_RCONF="/home/hadoop/scholarchain/$JS_TOKEN/spark-emr-exp-a.conf"
+JS_NAMES=("scholarchain $JS_SHORT 1/3 fetch-jar" "scholarchain $JS_SHORT 2/3 fetch-job-config" "scholarchain $JS_SHORT 3/3 spark-collaboration")
+JS_ARGS=(timeout --kill-after=60s 7200s
+  spark-submit --deploy-mode client --class scholarchain.spark.jobs.CollaborationPipeline --name "scholarchain-$JS_TOKEN"
+  --driver-memory 4g --executor-memory 8g --executor-cores 4
+  --conf spark.dynamicAllocation.enabled=true --conf spark.dynamicAllocation.maxExecutors=6
+  --conf spark.yarn.maxAppAttempts=1 --conf spark.cleaner.referenceTracking.cleanCheckpoints=true
+  "$JS_RJAR" --config "$JS_RCONF" --hadoop-export s3://example-bucket/raw/spark/hadoop-export/tree-sha256=aa
+  --er-decisions s3://example-bucket/raw/spark/er-decisions/tree-sha256=bb --output-root s3://example-bucket/out
+  --checkpoint-dir "hdfs:///scholarchain/checkpoints/$JS_TOKEN" --path-benchmarks s3://example-bucket/raw/spark/path-benchmarks/tree-sha256=cc/b.tsv
+  --nonce "$JS_NONCE" --code-version git-0123456789ab --snapshot dblp-2025-01)
+lib sc_emr_steps_json "$JH_JAR_S3" "$JH_RJAR" "$JH_CONF_S3" "$JH_RCONF" "${JH_NAMES[@]}" "${JH_ARGS[@]}" > "$JD/hadoop.json"
+lib sc_emr_steps_json "$JS_JAR_S3" "$JS_RJAR" "$JS_CONF_S3" "$JS_RCONF" "${JS_NAMES[@]}" "${JS_ARGS[@]}" > "$JD/spark.json"
+j_old_steps_json "$JH_JAR_S3" "$JH_RJAR" "$JH_CONF_S3" "$JH_RCONF" "${JH_NAMES[@]}" "${JH_ARGS[@]}" > "$JD/hadoop.old.json"
+j_old_steps_json "$JS_JAR_S3" "$JS_RJAR" "$JS_CONF_S3" "$JS_RCONF" "${JS_NAMES[@]}" "${JS_ARGS[@]}" > "$JD/spark.old.json"
+JH_WANT="$(j_expect "${JH_NAMES[@]}" "$JH_JAR_S3" "$JH_RJAR" "$JH_CONF_S3" "$JH_RCONF" "${JH_ARGS[@]}")"
+JS_WANT="$(j_expect "${JS_NAMES[@]}" "$JS_JAR_S3" "$JS_RJAR" "$JS_CONF_S3" "$JS_RCONF" "${JS_ARGS[@]}")"
+expect_eq "J the library's SC_EMR_STEP_KEYS is the key list aws-cli/2.39.6 accepts for --steps" \
+  "$(lib eval 'printf "%s" "$SC_EMR_STEP_KEYS"')" "$J_CLI_STEP_KEYS"
+for arm in hadoop spark; do
+  expect_eq "J $arm: steps.json is a valid flattened --steps payload (3 steps, allowed keys, CUSTOM_JAR, command-runner.jar)" \
+    "$(j_problems "$JD/$arm.json")" ""
+  expect_eq "J $arm: every step has exactly Type, Name, ActionOnFailure, Jar, Args, in that order" \
+    "$(jq -c '[.[] | keys_unsorted] | unique' "$JD/$arm.json")" '[["Type","Name","ActionOnFailure","Jar","Args"]]'
+done
+expect_eq "J hadoop: Name, ActionOnFailure, and Args equal the expectation (order included)" \
+  "$(jq -c '[.[] | {Name, ActionOnFailure, Args}]' "$JD/hadoop.json")" "$JH_WANT"
+expect_eq "J spark: Name, ActionOnFailure, and Args equal the expectation (order included)" \
+  "$(jq -c '[.[] | {Name, ActionOnFailure, Args}]' "$JD/spark.json")" "$JS_WANT"
+expect_eq "J hadoop step 1 is byte-identical to the golden line" "$(sed -n 2p "$JD/hadoop.json")" \
+  "{\"Type\":\"CUSTOM_JAR\",\"Name\":\"scholarchain $JH_SHORT 1/3 fetch-jar\",\"ActionOnFailure\":\"CANCEL_AND_WAIT\",\"Jar\":\"command-runner.jar\",\"Args\":[\"aws\",\"s3\",\"cp\",\"--only-show-errors\",\"$JH_JAR_S3\",\"$JH_RJAR\"]},"
+expect_has "J the quote and backslash of an argument are JSON-escaped" "$(sed -n 4p "$JD/hadoop.json")" '"scholarchain.sample=\"quoted\" back\\slash"'
+# Controls: the pre-repair builder on the same inputs is refused, and only its shape differs.
+for arm in hadoop spark; do
+  expect_has "J control: the pre-repair $arm steps.json is refused for HadoopJarStep" "$(j_problems "$JD/$arm.old.json")" \
+    "HadoopJarStep (the API shape) is present"
+  expect_has "J control: the pre-repair $arm steps.json is refused for the key the CLI named" "$(j_problems "$JD/$arm.old.json")" \
+    "step 0: key HadoopJarStep is not accepted by --steps"
+  expect_eq "J the repair keeps every $arm Name, ActionOnFailure, and Args (old .HadoopJarStep.Args vs new .Args)" \
+    "$(jq -c '[.[] | {Name, ActionOnFailure, Args}]' "$JD/$arm.json")" \
+    "$(jq -c '[.[] | {Name, ActionOnFailure, Args: .HadoopJarStep.Args}]' "$JD/$arm.old.json")"
+done
+# Mutation controls: each rule of j_problems refuses a payload that breaks only that rule.
+# Each case is '<jq mutation>#<expected problem text>'.
+for c in 'del(.[0].Type)#step 0: Type is null' '.[1].Type = "SPARK"#step 1: Type is "SPARK"' '.[2].Jar = "s3://b/x.jar"#step 2: Jar is "s3://b/x.jar"' \
+  '.[0].StepMonitoringConfiguration = {}#step 0: key StepMonitoringConfiguration is not accepted' '.[0].Args = "aws s3 cp"#step 0: Args is not a list of strings' \
+  '.[1].Args += [1]#step 1: Args is not a list of strings' '.[2].ActionOnFailure = "CONTINUE"#step 2: ActionOnFailure is "CONTINUE"' \
+  '.[:2]#has 2 steps, want 3' '.[0] |= (.HadoopJarStep = {Jar, Args} | del(.Jar, .Args))#HadoopJarStep (the API shape) is present'; do
+  jq "${c%%#*}" "$JD/hadoop.json" > "$JD/mutant.json"
+  expect_has "J mutation control: ${c%%#*} is refused" "$(j_problems "$JD/mutant.json")" "${c#*#}"
+done
+printf '[\n{"Type":"CUSTOM_JAR",\n' > "$JD/broken.json"
+expect_has "J mutation control: invalid JSON is refused" "$(j_problems "$JD/broken.json")" "not valid JSON"
+# The runner (read as text only) builds both arms' steps.json with sc_emr_steps_json and the
+# runner's own names, and no longer has the nested builder.
+expect_eq "J run-bounded-pipeline.sh builds steps.json only through sc_emr_steps_json (both arms)" \
+  "$(grep -cE '^  sc_emr_steps_json "\$jar_s3" "\$remote_jar" "\$conf_s3" "\$remote_conf" \\$' "$PIPE_RUNNER")" 2
+expect_eq "J hadoop arm: the runner's step names and pipeline arguments go to steps.json" \
+  "$(grep -cF '    "scholarchain $short 3/3 hadoop-pipeline-$scope" "${pipeline_args[@]}" > "$work/steps.json"' "$PIPE_RUNNER")" 1
+expect_eq "J spark arm: the runner's step names and pipeline arguments go to steps.json" \
+  "$(grep -cF '    "scholarchain $short 3/3 spark-collaboration" "${pipeline_args[@]}" > "$work/steps.json"' "$PIPE_RUNNER")" 1
+expect_eq "J hadoop arm: steps 1 and 2 are named fetch-jar and fetch-conf" \
+  "$(grep -cF '    "scholarchain $short 1/3 fetch-jar" "scholarchain $short 2/3 fetch-conf" \' "$PIPE_RUNNER")" 1
+expect_eq "J spark arm: steps 1 and 2 are named fetch-jar and fetch-job-config" \
+  "$(grep -cF '    "scholarchain $short 1/3 fetch-jar" "scholarchain $short 2/3 fetch-job-config" \' "$PIPE_RUNNER")" 1
+expect_eq "J run-bounded-pipeline.sh has no HadoopJarStep and no step_json outside comments" \
+  "$(grep -vE '^[[:blank:]]*#' "$PIPE_RUNNER" | grep -cE 'HadoopJarStep|step_json' || true)" 0
+expect_eq "J pipeline-common.sh writes HadoopJarStep only in comments" \
+  "$(grep -vE '^[[:blank:]]*#' "$LIB/pipeline-common.sh" | grep -c 'HadoopJarStep' || true)" 0
+# Where the installed AWS CLI ships its add-steps examples (awscli/examples/emr/add-steps.rst), the
+# keys of its CUSTOM_JAR example must be within the pinned list (a NOTE, so the count is the same
+# on hosts without the CLI; a disagreement is a failure).
+j_rst=''
+if j_aws="$(command -v aws 2> /dev/null)"; then
+  j_aws="$(readlink -f "$j_aws" 2> /dev/null || printf '%s' "$j_aws")"
+  for j_c in "$(dirname "$j_aws")/awscli/examples/emr/add-steps.rst" "$(dirname "$j_aws")/../dist/awscli/examples/emr/add-steps.rst"; do
+    [ -f "$j_c" ] && { j_rst="$j_c"; break; }
+  done
+fi
+if [ -n "$j_rst" ]; then
+  j_keys="$(grep -oE 'Type=CUSTOM_JAR[^ ]*' "$j_rst" | tr ',' '\n' | sed -n 's/^\([A-Z][A-Za-z]*\)=.*/\1/p' | LC_ALL=C sort -u | tr '\n' ' ')"
+  j_bad=''
+  # shellcheck disable=SC2086 # word splitting of the space-separated key list is intended
+  for j_k in $j_keys; do [[ " $J_CLI_STEP_KEYS " == *" $j_k "* ]] || j_bad+=" $j_k"; done
+  if [ -n "$j_keys" ] && [ -z "$j_bad" ]; then
+    printf 'NOTE J installed CLI example %s: CUSTOM_JAR keys %sare within the pinned list\n' "$j_rst" "$j_keys"
+  else
+    flunk "J the installed CLI's CUSTOM_JAR example keys are within the pinned list" "keys '$j_keys' outside:${j_bad:- none found}"
+  fi
+else
+  printf 'NOTE J no installed AWS CLI add-steps example found; the pinned key list alone applies\n'
+fi
 
 # ------------------------------------------------------------------ M: the caller's git environment
 # Decoy repositories stand in for "the caller's repository"; the real repository is never used.

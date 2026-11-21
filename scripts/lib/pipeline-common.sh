@@ -10,7 +10,8 @@
 # core's RunIdTool, the HadoopPipeline -D argument builder, and for the Spark collaboration run the
 # input-tree collector and a static check of the Spark job's HOCON file, and (WO-15-EA-R4) checked
 # AWS CLI result helpers (sc_aws_out, sc_s3_ls, sc_emr_instance_count) that run only the AWS CLI
-# wrapper their caller passes in, so a failed call refuses instead of reading as empty or 0.
+# wrapper their caller passes in, so a failed call refuses instead of reading as empty or 0, and
+# (WO-15-EA-R5) the flattened 'emr add-steps --steps' payload builder (sc_emr_steps_json).
 # The Hadoop configuration
 # keys are listed in SC_CONFIG_KEYS (infra/runs/hadoop-smoke.example.conf), the Spark run keys in
 # SC_SPARK_RUN_KEYS (infra/runs/spark-collaboration.example.conf).
@@ -881,4 +882,55 @@ sc_emr_instance_count() {
   [ "$n" -gt 0 ] || sc_die "emr describe-cluster returned no instance-group rows for $cid; the instance count is not assumed to be 0"
   [ "$SC_EMR_INSTANCES" -ge 2 ] && [ "$SC_EMR_INSTANCES" -le "$max" ] ||
     sc_die "cluster requests $SC_EMR_INSTANCES instances; bound is 2..$max"
+}
+
+# ------------------------------------------------------------------ EMR add-steps payload (WO-15-EA-R5)
+# 'aws emr add-steps --steps' is an AWS CLI customization, not the API's StepConfig list: each
+# step is a FLAT object, and the CLI builds HadoopJarStep (Jar, Args, MainClass, Properties)
+# itself. aws-cli/2.39.6 rejects the API's nested shape with 'Unknown parameter in [0]:
+# "HadoopJarStep", must be one of: Type, Name, ActionOnFailure, Jar, Args, MainClass, Properties,
+# LogUri, EncryptionKeyArn'. SC_EMR_STEP_KEYS is that list (pinned from the CLI's own message);
+# scripts/tests/run-tests.sh (group J) checks every generated step against it.
+# shellcheck disable=SC2034 # read by scripts/tests/run-tests.sh (group J)
+readonly SC_EMR_STEP_KEYS='Type Name ActionOnFailure Jar Args MainClass Properties LogUri EncryptionKeyArn'
+
+# sc_json_str <text>: <text> as a JSON string (backslash and double quote escaped; callers pass
+# validated values without control characters).
+sc_json_str() { local s="${1//\\/\\\\}"; s="${s//\"/\\\"}"; printf '"%s"' "$s"; }
+
+# sc_json_args <arg...>: the arguments as a JSON array of strings, in order.
+sc_json_args() {
+  local first=1 a
+  printf '['
+  for a in "$@"; do
+    [ "$first" = 1 ] || printf ','
+    first=0
+    sc_json_str "$a"
+  done
+  printf ']'
+}
+
+# sc_emr_step_json <name> <arg...>: one flattened 'emr add-steps --steps' object: a CUSTOM_JAR step
+# running command-runner.jar with <arg...> as Args, ActionOnFailure CANCEL_AND_WAIT.
+sc_emr_step_json() {
+  local name="$1"
+  shift
+  printf '{"Type":"CUSTOM_JAR","Name":%s,"ActionOnFailure":"CANCEL_AND_WAIT","Jar":"command-runner.jar","Args":%s}' \
+    "$(sc_json_str "$name")" "$(sc_json_args "$@")"
+}
+
+# sc_emr_steps_json <jar s3> <remote jar> <conf s3> <remote conf> <name 1> <name 2> <name 3>
+#                   <pipeline arg...>
+# Prints the three-step steps.json of a run, in order: 1 'aws s3 cp' of the jar, 2 'aws s3 cp' of
+# the configuration, 3 the pipeline command (<pipeline arg...>). One step per line, in a JSON array.
+sc_emr_steps_json() {
+  local jar_s3="$1" remote_jar="$2" conf_s3="$3" remote_conf="$4" n1="$5" n2="$6" n3="$7"
+  shift 7
+  printf '[\n'
+  sc_emr_step_json "$n1" aws s3 cp --only-show-errors "$jar_s3" "$remote_jar"
+  printf ',\n'
+  sc_emr_step_json "$n2" aws s3 cp --only-show-errors "$conf_s3" "$remote_conf"
+  printf ',\n'
+  sc_emr_step_json "$n3" "$@"
+  printf '\n]\n'
 }
