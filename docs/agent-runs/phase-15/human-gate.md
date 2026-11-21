@@ -75,3 +75,12 @@ The second cluster, j-02159413459NV9J89PXO, idled out overnight while the run sc
 
 Plan reviewed. Course environment, 1 to add, 6 to change, 0 to destroy, 4 to replace. Same shape as the three previous cluster recreations. The 1 add is the emr cluster, recreated after the third cluster idled out while the steps.json payload bug was fixed. The planned commit carries that second fix, emitting flattened step objects in the form the installed CLI requires. The 4 replace are the three task definitions from the new commit image tag plus the managed scaling policy tied to the old cluster id. The 6 in place changes are the dashboard, the failed apps alarm, the step function iam policy, and three state machines picking up the new cluster id.
 PLAN-APPROVED environment=course plan_sha256=02e1d2b442f223d4036e3b9df8b7ed6943490d099caf88853448bd15856496c0 git_sha=707f485b1b3c9889d39293170602a2012a52c8cf approver=salwa approved_on=2026-11-21
+
+The third cluster, j-0122345YEBEVGBBWX8H, idled out after its one execute attempt refused at the add-steps payload check. The S3 staging uploads from that attempt are create only and remain valid. Digests superseded by the values below.
+
+### Recorded after the dry runs on cluster j-0691913U7LESAC3WADU (before --execute)
+- Cluster ID: j-0691913U7LESAC3WADU
+- Second run script fix commit: 707f485b1b3c9889d39293170602a2012a52c8cf
+- Hadoop resolved sha256: e1491b5d20b4c2dbae0e0cf3a870a75a400abe52f5336256a4737c14fda785ee
+- Spark resolved sha256: 2676cfacd50cc784303c8a7230baa77a16f5fd21fb9895f3f2f5896f50119298
+- Spark input folder digests: unchanged from the first dry run section
