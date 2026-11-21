@@ -63,3 +63,12 @@ The first cluster, j-01761142G7TBZDBNRMEN, auto terminated on the 30 minute idle
 
 Plan reviewed. Course environment, 1 to add, 6 to change, 0 to destroy, 4 to replace. Same shape as the two previous cluster recreations. The 1 add is the emr cluster, recreated after the second cluster idled out overnight while the run script bug was being fixed. The planned commit carries that fix, reading instance groups from describe-cluster and refusing on CLI errors instead of parsing a failure as zero instances. The 4 replace are the three task definitions from the new commit image tag plus the managed scaling policy tied to the old cluster id. The 6 in place changes are the dashboard, the failed apps alarm, the step function iam policy, and three state machines picking up the new cluster id.
 PLAN-APPROVED environment=course plan_sha256=cdb60efb556ed4b5abcbed2ff69101cd9a4201117e707ef9b28728ea0ab32409 git_sha=7bf9ac8969dba283014acab929839199ab657cb7 approver=salwa approved_on=2026-11-21
+
+The second cluster, j-02159413459NV9J89PXO, idled out overnight while the run script bug was fixed. The one execute attempted against it refused at the cluster state check, no AWS write happened. The digests for it are superseded by the values below.
+
+### Recorded after the dry runs on cluster j-0122345YEBEVGBBWX8H (before --execute)
+- Cluster ID: j-0122345YEBEVGBBWX8H
+- Run script fix commit: 7bf9ac8969dba283014acab929839199ab657cb7
+- Hadoop resolved sha256: 7a3be0271391500e309a9823a3e8273a90a7ded38322a0c21512a8e952c109bd
+- Spark resolved sha256: 47eee15cbb38feb0e6e1b4c389964152a724463ebfad918755d46249f7d4d712
+- Spark input folder digests: unchanged from the first dry run section
