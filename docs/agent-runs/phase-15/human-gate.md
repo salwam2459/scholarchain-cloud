@@ -39,3 +39,12 @@ EXPERIMENT-APPROVED experiment_id=exp-a-pipeline-baseline manifest_sha256=c4ee7e
 
 Plan reviewed. Course environment, 1 to add, 6 to change, 0 to destroy, 4 to replace. The 1 add is the emr cluster, recreated since the previous one auto terminated on idle. The 4 replace are the api, ingestion and loader task definitions from the new commit image tag, plus the managed scaling policy, which must be replaced rather than updated since it's tied to the old cluster id that no longer exists. The 6 in place changes are the dashboard, the failed apps alarm, the step function iam policy, and three state machines, all picking up the new cluster id. No destroy, no CIDR, nothing unexpected.
 PLAN-APPROVED environment=course plan_sha256=19c85547bd88d94fcba75cbed4b00d786ca37f938d81a37167d46575c554ec7c git_sha=fcc8bd6eec7bad3f37aae8f2328bbb8f39a225b5 approver=salwa approved_on=2026-11-20
+
+### Recorded after the deploy-engineer dry runs on the new cluster (before --execute)
+- Cluster ID: j-01761142G7TBZDBNRMEN
+- Hadoop resolved sha256: e6687b712a4b7ead3fa4ea2a426c71dd8ab609404b0b819289612f57e8ae0843
+- Spark resolved sha256: acac8cbbd4d70b6015e56753d6d3e68347dda68fce2256644a02576841f2e9ae
+- Spark input folder digests:
+  - 77cece8b J09 export: 75af7f3c1714b8aa57a6751719b8c30267c1a61c52c08b7ec9b08c5a27bd41ea
+  - er-repair-20261108T212608Z/decisions-run: 322974a7ac52493fd9d5171156d6864e02110bc3207a50e6b5d67c9b90f98c16
+  - spark-c-20261109T024139Z benchmarks: 56f38ef886304d76614bfe20f596370330d3def546bb6b260c5cf1f460761572
