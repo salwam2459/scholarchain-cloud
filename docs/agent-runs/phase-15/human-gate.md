@@ -51,3 +51,11 @@ PLAN-APPROVED environment=course plan_sha256=19c85547bd88d94fcba75cbed4b00d786ca
 
 Plan reviewed. Course environment, 1 to add, 6 to change, 0 to destroy, 4 to replace. Same shape as the previous cluster recreation. The 1 add is the emr cluster, recreated after the previous one auto terminated on the 30 minute idle timer before the Experiment A execute could start. The 4 replace are the api, ingestion and loader task definitions from the new commit image tag plus the managed scaling policy tied to the old cluster id. The 6 in place changes are the dashboard, the failed apps alarm, the step function iam policy, and three state machines picking up the new cluster id.
 PLAN-APPROVED environment=course plan_sha256=ce6aaaae0b84a03f13fe8cbf5044163939410554e82d336ae0a08ad5d1f23a63 git_sha=7a9c0fecd5ec96ff58de16b01030901cda0baadb approver=salwa approved_on=2026-11-21
+
+The first cluster, j-01761142G7TBZDBNRMEN, auto terminated on the 30 minute idle timer before the Hadoop execute could start. The execute refused at the cluster state check, no AWS write happened, and the refused attempt is in the evidence root. The digests above were for that cluster and are superseded by the values below.
+
+### Recorded after the dry runs on cluster j-02159413459NV9J89PXO (before --execute)
+- Cluster ID: j-02159413459NV9J89PXO
+- Hadoop resolved sha256: ec25502641f4ebaa23c5218ca9d2ce48e23113d410cbc81670dc708c324661f4
+- Spark resolved sha256: 1ea157b61b208dd46088277c08690897acbca5dcc74ee5ba824482a6bd572d0a
+- Spark input folder digests: unchanged from the section above
