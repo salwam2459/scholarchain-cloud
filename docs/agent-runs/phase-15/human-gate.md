@@ -110,3 +110,8 @@ EXPERIMENT-APPROVED experiment_id=exp-a-pipeline-baseline manifest_sha256=a59535
 
 Plan reviewed. Course environment, 1 to add, 6 to change, 0 to destroy, 4 to replace. Same shape as the five previous cluster recreations. The 1 add is the emr cluster, recreated after the fifth cluster idled out before the Spark execute. The Spark dry run on that cluster passed and confirmed all three input folder digests against the pinned values. The 4 replace are the three task definitions from the new commit image tag plus the managed scaling policy tied to the old cluster id. The 6 in place changes are the dashboard, the failed apps alarm, the step function iam policy, and three state machines picking up the new cluster id.
 PLAN-APPROVED environment=course plan_sha256=b36a308a74d6c3e532ef9f54fced3813ac7fc91f81de482562e59ec4c9c13aab git_sha=7e4ad21bb4f6a804e73776cdaba150a86fb911b7 approver=salwa approved_on=2026-11-21
+
+### Recorded after the Spark dry run on cluster j-072942910AZQLB02A2DX (before --execute)
+- Cluster ID: j-072942910AZQLB02A2DX
+- Spark resolved sha256: 481e976a237db24f86cc65b81b3cd77c38323ac520b7c3d56566496a977b1cf1
+- Input folder digests confirmed by the dry run on the fifth cluster, j-01872673UB2RO9VA0EJY, which idled out before execute: hadoop-export 23647dde871e78a40e05f62b8c5207cccc9227b3fb4d503aa9ca641d5761667f, er-decisions 31f0e6a1355016cd03e2889730f4271b8025dfdec5dcc99321e81a1a1b963aac, path-benchmarks 50c1703e961d47bcf944c694e2cf775be4a4290686b0bb05e07d007be60e6f97
