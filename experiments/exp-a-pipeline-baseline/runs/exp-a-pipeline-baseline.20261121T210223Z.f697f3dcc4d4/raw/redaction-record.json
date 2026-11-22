@@ -1,0 +1,420 @@
+{
+  "decision": "WO-15-EA-M2 (human decision): the account ID, bucket names, local paths, home user name, and AWS profile name are redacted from every copied evidence file before raw/ is written",
+  "failClosed": {
+    "accountContextPatterns": {
+      "arn": "arn:aws[a-z-]*:[^\\s\\\"'<>,;()\\[\\]{}|\\\\]*?(?<![0-9A-Za-z])[0-9]{12}(?![0-9A-Za-z])",
+      "aws-host": "(?<![0-9A-Za-z])[0-9]{12}(?![0-9A-Za-z])[a-z0-9.-]*\\.amazonaws\\.com",
+      "ecr-host": "(?<![0-9A-Za-z])[0-9]{12}(?![0-9A-Za-z])\\.dkr\\.ecr",
+      "key": "(?i:account|owner)(?:[A-Za-z0-9_.-]|[ \\t](?=[A-Za-z])){0,40}[\\\"'\\\\ \\t]*(?:=>|[=:])?[\\\"'\\\\ \\t\\[(]*(?<![0-9A-Za-z])[0-9]{12}(?![0-9A-Za-z])",
+      "name-value": "(?<![A-Za-z0-9_])(?:\\\\?[\\\"'])?(?i:name|key)(?:\\\\?[\\\"'])?[ \\t]*[:=][ \\t]*(?:\\\\?[\\\"'])?[^\\\"'\\\\,{}\\[\\]<>\\r\\n]{0,40}?(?i:account|owner)[^\\\"'\\\\,{}\\[\\]<>\\r\\n]{0,40}?(?:\\\\?[\\\"'])?[ \\t\\r\\n]*,[ \\t\\r\\n]*(?<![A-Za-z0-9_])(?:\\\\?[\\\"'])?(?i:value|values)(?:\\\\?[\\\"'])?[ \\t]*[:=][ \\t]*\\[?[ \\t]*(?:\\\\?[\\\"'])?(?<![0-9A-Za-z])[0-9]{12}(?![0-9A-Za-z])",
+      "path-style": "\\.amazonaws\\.com(?:\\.cn)?/[a-z0-9.-]*?(?<![0-9A-Za-z])[0-9]{12}(?![0-9A-Za-z])",
+      "principal": "\\\"AWS\\\"[ \\t]*:[ \\t]*\\[?[ \\t]*\\\"(?<![0-9A-Za-z])[0-9]{12}(?![0-9A-Za-z])",
+      "s3-uri": "s3[an]?://[a-z0-9.-]*?(?<![0-9A-Za-z])[0-9]{12}(?![0-9A-Za-z])",
+      "value-name": "(?<![A-Za-z0-9_])(?:\\\\?[\\\"'])?(?i:value|values)(?:\\\\?[\\\"'])?[ \\t]*[:=][ \\t]*\\[?[ \\t]*(?:\\\\?[\\\"'])?(?<![0-9A-Za-z])[0-9]{12}(?![0-9A-Za-z])(?:\\\\?[\\\"'])?[ \\t\\r\\n]*,[ \\t\\r\\n]*(?<![A-Za-z0-9_])(?:\\\\?[\\\"'])?(?i:name|key)(?:\\\\?[\\\"'])?[ \\t]*[:=][ \\t]*(?:\\\\?[\\\"'])?[^\\\"'\\\\,{}\\[\\]<>\\r\\n]{0,40}?(?i:account|owner)[^\\\"'\\\\,{}\\[\\]<>\\r\\n]{0,40}?(?:\\\\?[\\\"'])?",
+      "xml-attribute": "<[A-Za-z0-9_.:-]{0,40}?(?i:account|owner)[A-Za-z0-9_.-]{0,40}[ \\t\\r\\n][^<>]{0,200}?(?<![0-9A-Za-z])[0-9]{12}(?![0-9A-Za-z])",
+      "xml-element": "<[A-Za-z0-9_.:-]{0,40}?(?i:account|owner)[A-Za-z0-9_.-]{0,40}(?:[ \\t\\r\\n][^<>]{0,200}?)?>[ \\t\\r\\n]*(?:<[A-Za-z0-9_.:-]{1,60}(?:[ \\t\\r\\n][^<>]{0,200}?)?>[ \\t\\r\\n]*)?(?<![0-9A-Za-z])[0-9]{12}(?![0-9A-Za-z])"
+    },
+    "accountContextRule": "a 12-digit number in an ARN; after an account, owner, or account-ID key written with spaces, underscores, hyphens, dots, or camel case (key=, key:, quoted, bracketed, flag, or XML attribute); as the content of an XML element named for an account or owner (one nested element allowed) or inside its start tag; as the Value of a Name/Value (or Key/Value) pair whose Name is an account or owner key, in either order, JSON, JSON-escaped, or CLI shorthand; as an IAM principal; in an AWS host name; or in the bucket part of an S3 URI or path-style URL",
+    "bucketReferencePatterns": {
+      "path-style": "(?<![A-Za-z0-9.-])s3(?:[.-][a-z0-9-]+)*\\.amazonaws\\.com(?:\\.cn)?/([a-z0-9][a-z0-9.-]{0,62})",
+      "s3-arn": "arn:aws[a-z-]*:s3:::([a-z0-9][a-z0-9.-]{0,62})",
+      "s3-uri": "s3[an]?://([a-z0-9][a-z0-9.-]{0,62})",
+      "virtual-host": "(?<![A-Za-z0-9.-])([a-z0-9][a-z0-9.-]{0,62})\\.s3[.-](?:[a-z0-9-]+\\.)*amazonaws\\.com"
+    },
+    "rule": "abort before raw/ is written: the discovered account ID anywhere, a discovered bucket name as a token, a local path, home path, or profile left after redaction, an unredacted bucket reference, a 12-digit number in an account-ID context, or an unreadable gzip file, in this pass or in the final scan of the whole raw/ before sealing, refuses the import (exit 2, no run directory, a refusal record under refused/); a 12-digit number in no account-ID context (an EMR memory counter) is kept"
+  },
+  "files": [
+    {
+      "encoding": "bytes",
+      "originalSha256": "ba86ba80528285c7275eb302b8c6e30b17f26ed75ef868ba4470ff6d818c5fc9",
+      "path": "hadoop/reports/j01-dblp-extract/snapshot=dblp-2026-11-05/run_id=run-v1-e7ca4a95dbd29b42cb0cb8eef9820d4a1575b24fa5d5e816a3c923fb647520c9/_reports/counters.json",
+      "placeholderKinds": [
+        "bucket-2",
+        "bucket-3"
+      ],
+      "redactedSha256": "4c426822d28332697165cec941c567f0b3e2c63f966f964ead78244cb73934ca",
+      "replacements": 3
+    },
+    {
+      "encoding": "bytes",
+      "originalSha256": "778fe4b219f323d868dd9758d854c77ebc482b609e6558b72432e5e68810b532",
+      "path": "hadoop/reports/j02-source-normalize/snapshot=dblp-2026-11-05/run_id=run-v1-e7ca4a95dbd29b42cb0cb8eef9820d4a1575b24fa5d5e816a3c923fb647520c9/_reports/counters.json",
+      "placeholderKinds": [
+        "bucket-2",
+        "bucket-3"
+      ],
+      "redactedSha256": "db3e251ba5067a2f2ecb014912ce6d952b05d95bc85f7db11f96e923d3ed146e",
+      "replacements": 15
+    },
+    {
+      "encoding": "bytes",
+      "originalSha256": "71afa736b23c6240e85edf95e0eee6a1174d3ba52e1e534661e912d93cc350fd",
+      "path": "hadoop/reports/j03-exact-identifier-index/snapshot=dblp-2026-11-05/run_id=run-v1-e7ca4a95dbd29b42cb0cb8eef9820d4a1575b24fa5d5e816a3c923fb647520c9/_reports/counters.json",
+      "placeholderKinds": [
+        "bucket-2"
+      ],
+      "redactedSha256": "068ee7afbfe483cd62e2659b47a08da244dd41a79e26c44385b8a4a4eaef1922",
+      "replacements": 5
+    },
+    {
+      "encoding": "bytes",
+      "originalSha256": "e1cbf896dbbef8f3281ffc173b16a5bc5922715845a7950c0ca2799eb0110029",
+      "path": "hadoop/reports/j04-exact-identifier-join/snapshot=dblp-2026-11-05/run_id=run-v1-e7ca4a95dbd29b42cb0cb8eef9820d4a1575b24fa5d5e816a3c923fb647520c9/_reports/counters.json",
+      "placeholderKinds": [
+        "bucket-2"
+      ],
+      "redactedSha256": "3bbe4a0a5a1534bb654b5a7958afef1905d6f0bf140bec4e7241a3f53a19f39b",
+      "replacements": 4
+    },
+    {
+      "encoding": "bytes",
+      "originalSha256": "2e72e22a37d3dcaa64b0f39be6478c40da45572a6d1f25828239b9defe595619",
+      "path": "hadoop/reports/j05-blocking-key/snapshot=dblp-2026-11-05/run_id=run-v1-e7ca4a95dbd29b42cb0cb8eef9820d4a1575b24fa5d5e816a3c923fb647520c9/_reports/counters.json",
+      "placeholderKinds": [
+        "bucket-2"
+      ],
+      "redactedSha256": "58c548f299fc9433ca6b5509ceb6c0b4b827878f3f0b5646f07b1f448c268c83",
+      "replacements": 3
+    },
+    {
+      "encoding": "bytes",
+      "originalSha256": "05ca1e3d3023c268b413ff57f60654e7af81e4ec1a5442589bbd1e40dae41cdb",
+      "path": "hadoop/reports/j06-candidate-join/snapshot=dblp-2026-11-05/run_id=run-v1-e7ca4a95dbd29b42cb0cb8eef9820d4a1575b24fa5d5e816a3c923fb647520c9/_reports/counters.json",
+      "placeholderKinds": [
+        "bucket-2"
+      ],
+      "redactedSha256": "0c8ae4496a4b9ff83b9a6c9a4c71f895f980e1b716be3e4f6f204965d64ab572",
+      "replacements": 2
+    },
+    {
+      "encoding": "bytes",
+      "originalSha256": "30a5e4a9113c20a9f459a3098bbccb8e4eec6080f4e5d4350c88bbbb2b1e25c4",
+      "path": "hadoop/reports/j07-publication-team/snapshot=dblp-2026-11-05/run_id=run-v1-e7ca4a95dbd29b42cb0cb8eef9820d4a1575b24fa5d5e816a3c923fb647520c9/_reports/counters.json",
+      "placeholderKinds": [
+        "bucket-2"
+      ],
+      "redactedSha256": "a494ef09558f414cc683ad570dc38fb0ce17e6c48f256cff2e9a53fa3269d8ea",
+      "replacements": 2
+    },
+    {
+      "encoding": "bytes",
+      "originalSha256": "84536d60d67fa321d17afa933a5096329fa61372a575b3dad4a9b7e859512b2e",
+      "path": "hadoop/reports/j08-coauthor-pair-expansion/snapshot=dblp-2026-11-05/run_id=run-v1-e7ca4a95dbd29b42cb0cb8eef9820d4a1575b24fa5d5e816a3c923fb647520c9/_reports/counters.json",
+      "placeholderKinds": [
+        "bucket-2"
+      ],
+      "redactedSha256": "149d1ea28fd6a66d614f7df9f2dd87c39ce755bb555c5cdd1e8724a82a54bbba",
+      "replacements": 2
+    },
+    {
+      "encoding": "bytes",
+      "originalSha256": "7c97a6662851badcd3ef417f5b0ac3b38f4a4d3c0cba707494fb54b7b565e4a1",
+      "path": "hadoop/reports/j09-graph-candidate-export/snapshot=dblp-2026-11-05/run_id=run-v1-e7ca4a95dbd29b42cb0cb8eef9820d4a1575b24fa5d5e816a3c923fb647520c9/_reports/counters.json",
+      "placeholderKinds": [
+        "bucket-2"
+      ],
+      "redactedSha256": "1478e92178249d2af89d9f240fe46d48e249966b0bef3765745ce5b9206355f8",
+      "replacements": 19
+    },
+    {
+      "encoding": "bytes",
+      "originalSha256": "3352c6e59ebd64aaf9549ba864489163372722e0290db8b29dab952fec2b84b1",
+      "path": "hadoop/reports/pipeline/snapshot=dblp-2026-11-05/run_id=run-v1-e7ca4a95dbd29b42cb0cb8eef9820d4a1575b24fa5d5e816a3c923fb647520c9/_reports/pipeline.json",
+      "placeholderKinds": [
+        "bucket-2"
+      ],
+      "redactedSha256": "7d349ffaac55979d7181f5bfcfbaa220455e6c1196999165907e42dd357ce624",
+      "replacements": 18
+    },
+    {
+      "encoding": "bytes",
+      "originalSha256": "ad1891f80a27242ad57118dd4db0c96cbeabbe31d0a4b88249486714800355d3",
+      "path": "hadoop/run-config.env.txt",
+      "placeholderKinds": [
+        "account-id",
+        "bucket-1",
+        "bucket-2",
+        "bucket-3",
+        "local-evidence-root"
+      ],
+      "redactedSha256": "cdbfedc04392eb6d9c8313361ebe93563cae8ea01bf94ea2547c5fed5d430a86",
+      "replacements": 6
+    },
+    {
+      "encoding": "bytes",
+      "originalSha256": "e1491b5d20b4c2dbae0e0cf3a870a75a400abe52f5336256a4737c14fda785ee",
+      "path": "hadoop/run-config.resolved.txt",
+      "placeholderKinds": [
+        "account-id",
+        "bucket-1",
+        "bucket-2",
+        "bucket-3",
+        "local-evidence-root"
+      ],
+      "redactedSha256": "47e47dd12fda5d6cb18ed9b09efd61d95d2ef0e9b0052e9755e73e2217795d43",
+      "replacements": 5
+    },
+    {
+      "encoding": "bytes",
+      "originalSha256": "0fb7ddbcda5c61dbfa3d8265baba4ef6b69e7b52dcbeca2110b4bafe9b24db01",
+      "path": "hadoop/run-summary.txt",
+      "placeholderKinds": [
+        "account-id",
+        "bucket-2",
+        "local-evidence-root"
+      ],
+      "redactedSha256": "0f45102090996eab28079af67f8d8e3d905da5fcb191c9bad4b8fbfbd2778d55",
+      "replacements": 4
+    },
+    {
+      "encoding": "gzip",
+      "originalSha256": "7ad3513e4185e5fd051b7b2709a3b0cada171127bb3ad46c762731d1ce17b8b2",
+      "path": "hadoop/step-logs/s-031385723GXWYSV2M8ZW/controller.gz",
+      "placeholderKinds": [
+        "bucket-2",
+        "bucket-3"
+      ],
+      "redactedSha256": "7e056c4f89a33947552732a09192f8583b45f2acbd7e73494ed479d935288eb7",
+      "replacements": 18
+    },
+    {
+      "encoding": "gzip",
+      "originalSha256": "8def835894c03d2167f4c5297ca01a81aedb023f021e5337e57ae34dcc7e7466",
+      "path": "hadoop/step-logs/s-031385723GXWYSV2M8ZW/syslog.gz",
+      "placeholderKinds": [
+        "bucket-2",
+        "bucket-3"
+      ],
+      "redactedSha256": "8ca9de16af77db508474d43084b935c6cf16f15ee27bb87b1241e6109d556209",
+      "replacements": 45
+    },
+    {
+      "encoding": "gzip",
+      "originalSha256": "9e48c2b8a9bb45ab9332b55cba3795eaf2766c5fb22e3b96d83852155a80e969",
+      "path": "hadoop/step-logs/s-071689439MY32L0IHYQK/controller.gz",
+      "placeholderKinds": [
+        "bucket-1"
+      ],
+      "redactedSha256": "8da76c3ca6dcc273a2a5a8194816c1956ce58283682ad996342186d0aa7d24f5",
+      "replacements": 1
+    },
+    {
+      "encoding": "gzip",
+      "originalSha256": "c54af95062f60020001f1c896898e2d5fdc73c11704d57d5260d6af05676e656",
+      "path": "hadoop/step-logs/s-08731771ORV781T2CTPE/controller.gz",
+      "placeholderKinds": [
+        "bucket-1"
+      ],
+      "redactedSha256": "5850ff7dcd50cf48133a20ca7267e4bac6e85f4b81ec31ec8a752d1a58e7b8d8",
+      "replacements": 1
+    },
+    {
+      "encoding": "bytes",
+      "originalSha256": "87f54d77037baa66baf62190fb5d697f097b5b7fb1f24e31cbc14bf5c4a9f81d",
+      "path": "hadoop/steps.json",
+      "placeholderKinds": [
+        "bucket-1",
+        "bucket-2",
+        "bucket-3"
+      ],
+      "redactedSha256": "1e068d623bc5b9d267836c4583ea4519f0e7d6705c1ca9257f6a50d34dc9a380",
+      "replacements": 20
+    },
+    {
+      "encoding": "bytes",
+      "originalSha256": "9a3fcebc048aba9a5baf9cb5fec9d28b5ec745c28a6569eb219d8d476a54d77d",
+      "path": "hadoop/steps/s-031385723GXWYSV2M8ZW.json",
+      "placeholderKinds": [
+        "bucket-2",
+        "bucket-3"
+      ],
+      "redactedSha256": "83131a7d9a0b43478ee87e552906f4915731c98402140361e70c29e7d8dec790",
+      "replacements": 18
+    },
+    {
+      "encoding": "bytes",
+      "originalSha256": "0ea7719f9915c7bfb759379e06f4898750e605d8a2990a560d0169c6bbe50f24",
+      "path": "hadoop/steps/s-071689439MY32L0IHYQK.json",
+      "placeholderKinds": [
+        "bucket-1"
+      ],
+      "redactedSha256": "7546f12987de5e4c06a3e86512322eabe81229c07e9803bd15c74d75697ae548",
+      "replacements": 1
+    },
+    {
+      "encoding": "bytes",
+      "originalSha256": "b1233a259a10b648528275e3bb624069735cc4649bb60644dc79549506e49bed",
+      "path": "hadoop/steps/s-08731771ORV781T2CTPE.json",
+      "placeholderKinds": [
+        "bucket-1"
+      ],
+      "redactedSha256": "f1b58ee49a4eaa227489fd2ac8c9040170f07a87c950177dce9eb46b345c9f4f",
+      "replacements": 1
+    },
+    {
+      "encoding": "bytes",
+      "originalSha256": "4be05b5b3989a416a825e1b1c4700f179cb60ed050e4f3763fcf78e1ccf98ff6",
+      "path": "spark/run-config.env.txt",
+      "placeholderKinds": [
+        "account-id",
+        "bucket-1",
+        "bucket-2",
+        "bucket-3",
+        "local-evidence-root",
+        "local-runs-root"
+      ],
+      "redactedSha256": "7b1535760ad0f2ddc4b05d61aecc58bd78766d7c0b6c77fc3463a80c784dbbc6",
+      "replacements": 9
+    },
+    {
+      "encoding": "bytes",
+      "originalSha256": "481e976a237db24f86cc65b81b3cd77c38323ac520b7c3d56566496a977b1cf1",
+      "path": "spark/run-config.resolved.txt",
+      "placeholderKinds": [
+        "account-id",
+        "bucket-1",
+        "bucket-2",
+        "bucket-3",
+        "local-evidence-root",
+        "local-runs-root"
+      ],
+      "redactedSha256": "9a21001b93aa5666439146775e2a323c7e19ec646c4fc139a14cab77871ca84c",
+      "replacements": 8
+    },
+    {
+      "encoding": "bytes",
+      "originalSha256": "99f8a69fbfce9abab605fed9c3d768f756e4cf8f9bb0ac422d15f43b51067f50",
+      "path": "spark/run-summary.txt",
+      "placeholderKinds": [
+        "account-id",
+        "bucket-2",
+        "local-evidence-root"
+      ],
+      "redactedSha256": "116b33c8ff6a892a5dfc6b1461ba25a6e11868333c30b5f6b0af70f6c02d4c88",
+      "replacements": 3
+    },
+    {
+      "encoding": "gzip",
+      "originalSha256": "cee0d79387ece8dc060243ee908a7d60ad50b1be51dec1ef6465befdad397532",
+      "path": "spark/step-logs/s-06447173CPFK77UVPHF2/controller.gz",
+      "placeholderKinds": [
+        "bucket-1"
+      ],
+      "redactedSha256": "bb7c27fddd60974d0c8660a0cbae1cf25b2f58be1fdf5345d842aa3ec9666dfe",
+      "replacements": 1
+    },
+    {
+      "encoding": "gzip",
+      "originalSha256": "28f1e7758a1034df908e5b36ecd355344784411f6e1780c95bdb1763d31aecd9",
+      "path": "spark/step-logs/s-101701635YREPUC95YHH/controller.gz",
+      "placeholderKinds": [
+        "bucket-2",
+        "bucket-3"
+      ],
+      "redactedSha256": "e913356397ce79ba855ed35a01821c4abd7209a7aec52fa1d92c7b6fefa16290",
+      "replacements": 4
+    },
+    {
+      "encoding": "gzip",
+      "originalSha256": "ffcea7969652851bcdf692d6afbe05c732114620f33a92638125a782b034ceb4",
+      "path": "spark/step-logs/s-101701635YREPUC95YHH/stderr.gz",
+      "placeholderKinds": [
+        "bucket-3"
+      ],
+      "redactedSha256": "31b0951937c7c6af64ecdf4846376fd246947bc0e1989eb2faa88b556103af59",
+      "replacements": 23
+    },
+    {
+      "encoding": "bytes",
+      "originalSha256": "ac559263976467a3bc36c5073430abb94edaaa2b40c34a9fc490cef9b0d0e856",
+      "path": "spark/steps.json",
+      "placeholderKinds": [
+        "bucket-1",
+        "bucket-2",
+        "bucket-3"
+      ],
+      "redactedSha256": "06f84d8f6aae1a528706692607bae0c70bc8bb06abfc95fdbd4e647e59eee12b",
+      "replacements": 6
+    },
+    {
+      "encoding": "bytes",
+      "originalSha256": "766759c50b9a8cbbf1c0eef51938830d2841841dbb21d64122dc413d2228f8b4",
+      "path": "spark/steps/s-06447173CPFK77UVPHF2.json",
+      "placeholderKinds": [
+        "bucket-1"
+      ],
+      "redactedSha256": "f4c41e58d4d00dbf0cfefc1585f6b4650fb0927347c110b961a7d31f33c2e7a4",
+      "replacements": 1
+    },
+    {
+      "encoding": "bytes",
+      "originalSha256": "e90ebf766f01019074800d9d8c7b467af220568fb151dd455bd8e132d9e7b8f3",
+      "path": "spark/steps/s-07874742VIC0LT2C4DF9.json",
+      "placeholderKinds": [
+        "bucket-1"
+      ],
+      "redactedSha256": "0f508c6ee37bcaa66e109de1d607dff72eb7879d37d6bb63a7b79bf949e9749c",
+      "replacements": 1
+    },
+    {
+      "encoding": "bytes",
+      "originalSha256": "88fcf10aab028dc8a7325311d725a2d812ae15695625a7dffd90762d550a644e",
+      "path": "spark/steps/s-101701635YREPUC95YHH.json",
+      "placeholderKinds": [
+        "bucket-2",
+        "bucket-3"
+      ],
+      "redactedSha256": "9672a53a015683f662168da0a2af13d34249cde36e89869e0e8c4808bcd4508f",
+      "replacements": 4
+    }
+  ],
+  "filesScanned": 68,
+  "originals": "originalSha256 is of the unredacted bytes of the same path in the evidence root (gzip: of the compressed file); those originals stay only in the evidence root, outside the repository. Digests recorded inside the evidence (resolvedConfigSha256, configFileSha256, and so on) are left as they are and refer to the originals.",
+  "placeholderKinds": [
+    "account-id",
+    "bucket-1",
+    "bucket-2",
+    "bucket-3",
+    "local-evidence-root",
+    "local-runs-root"
+  ],
+  "placeholders": {
+    "account-id": "the AWS account ID (EXPECTED_ACCOUNT_ID, account=)",
+    "aws-profile": "the AWS CLI profile name",
+    "bucket-N": "an S3 bucket name; N numbers resolved-value buckets first, then other referenced buckets",
+    "local-evidence-root": "the local evidence root (EVIDENCE_ROOT, evidenceRootUsed, evidenceRoot)",
+    "local-home": "a remaining home directory path naming the user",
+    "local-path-N": "another local absolute path value",
+    "local-runs-root": "the local runs root (SCHOLARCHAIN_LOCAL_RUNS_ROOT)"
+  },
+  "resolvedConfig": [
+    {
+      "arm": "hadoop",
+      "originalMatchesResolvedConfigSha256": true,
+      "originalSha256": "e1491b5d20b4c2dbae0e0cf3a870a75a400abe52f5336256a4737c14fda785ee",
+      "path": "hadoop/run-config.resolved.txt",
+      "redactedMatchesResolvedConfigSha256": false,
+      "redactedSha256": "47e47dd12fda5d6cb18ed9b09efd61d95d2ef0e9b0052e9755e73e2217795d43",
+      "resolvedConfigSha256": "e1491b5d20b4c2dbae0e0cf3a870a75a400abe52f5336256a4737c14fda785ee"
+    },
+    {
+      "arm": "spark",
+      "originalMatchesResolvedConfigSha256": true,
+      "originalSha256": "481e976a237db24f86cc65b81b3cd77c38323ac520b7c3d56566496a977b1cf1",
+      "path": "spark/run-config.resolved.txt",
+      "redactedMatchesResolvedConfigSha256": false,
+      "redactedSha256": "9a21001b93aa5666439146775e2a323c7e19ec646c4fc139a14cab77871ca84c",
+      "resolvedConfigSha256": "481e976a237db24f86cc65b81b3cd77c38323ac520b7c3d56566496a977b1cf1"
+    }
+  ],
+  "runId": "exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4",
+  "schemaVersion": "scholarchain-experiment-redaction-v1",
+  "valuesFound": {
+    "accountIds": 1,
+    "awsProfileNames": 0,
+    "buckets": 3,
+    "bucketsFromResolvedValues": 3,
+    "homeUserNames": 1,
+    "localPaths": 2
+  }
+}

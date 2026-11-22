@@ -1,0 +1,28 @@
+{
+    "Step": {
+        "Id": "s-071689439MY32L0IHYQK",
+        "Name": "scholarchain e7ca4a95dbd2 2/3 fetch-conf",
+        "Config": {
+            "Jar": "command-runner.jar",
+            "Properties": {},
+            "Args": [
+                "aws",
+                "s3",
+                "cp",
+                "--only-show-errors",
+                "s3://<redacted:bucket-1>/jobs/hadoop/conf-sha256=301deb0a1c10b6edb1640d22da927ac08b1ac0f256facf44ec26e693029f73fc/local-bounded.xml",
+                "/home/hadoop/scholarchain/run-v1-e7ca4a95dbd29b42cb0cb8eef9820d4a1575b24fa5d5e816a3c923fb647520c9/local-bounded.xml"
+            ]
+        },
+        "ActionOnFailure": "CANCEL_AND_WAIT",
+        "Status": {
+            "State": "COMPLETED",
+            "StateChangeReason": {},
+            "Timeline": {
+                "CreationDateTime": "2026-11-21T15:03:06.678000-06:00",
+                "StartDateTime": "2026-11-21T15:03:28.471000-06:00",
+                "EndDateTime": "2026-11-21T15:03:30.594000-06:00"
+            }
+        }
+    }
+}

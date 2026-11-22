@@ -1,0 +1,6 @@
+ARTIFACTS_S3_URI=s3://<redacted:bucket-1>/jobs
+EMR_CLUSTER_ID=j-0691913U7LESAC3WADU
+EVIDENCE_ROOT=<redacted:local-evidence-root>
+EXPECTED_ACCOUNT_ID=<redacted:account-id>
+OUTPUT_S3_URI=s3://<redacted:bucket-2>/scholarchain/dev/curated
+RAW_S3_URI=s3://<redacted:bucket-3>/scholarchain/dev/raw

@@ -1,0 +1,31 @@
+{
+    "Step": {
+        "Id": "s-07874742VIC0LT2C4DF9",
+        "Name": "scholarchain 30754b686ce0 1/3 fetch-jar",
+        "Config": {
+            "Jar": "command-runner.jar",
+            "Properties": {},
+            "Args": [
+                "timeout",
+                "--kill-after=10s",
+                "60s",
+                "aws",
+                "s3",
+                "cp",
+                "--only-show-errors",
+                "s3://<redacted:bucket-1>/jobs/spark/git=5ef17aec9498/jar-sha256=919d22975d7f784a65f2b5a2fff1cfcba053d964b37a61a6508149824723401c/scholarchain-spark-analytics-0.1.0.jar",
+                "/home/hadoop/scholarchain/spark-30754b686ce0555a944e380af333ea4d/scholarchain-spark-analytics-0.1.0.jar"
+            ]
+        },
+        "ActionOnFailure": "CANCEL_AND_WAIT",
+        "Status": {
+            "State": "COMPLETED",
+            "StateChangeReason": {},
+            "Timeline": {
+                "CreationDateTime": "2026-11-21T23:07:43.719000-06:00",
+                "StartDateTime": "2026-11-21T23:08:15.294000-06:00",
+                "EndDateTime": "2026-11-21T23:08:17.553000-06:00"
+            }
+        }
+    }
+}

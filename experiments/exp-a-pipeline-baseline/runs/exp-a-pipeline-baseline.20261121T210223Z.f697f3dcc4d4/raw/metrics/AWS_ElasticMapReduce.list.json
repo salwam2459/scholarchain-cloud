@@ -1,0 +1,4060 @@
+{
+    "Metrics": [
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalProvisionedVcpuSeconds",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalProvisionedMemGBSeconds",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CoreNodesRequested",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TaskNodesRequested",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "YARNMemoryAvailablePercentage",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "OnClusterUIRequests",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsCompleted",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalNotebookKernels",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsRunning",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TaskNodesRunning",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "ContainerPendingRatio",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CoreNodesRunning",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsPending",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "ContainerAllocated",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "ContainerPending",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalNodesRunning",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRActiveNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "IsIdle",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MemoryAvailableMB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalNodesRequested",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AutoTerminationIsClusterIdle",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MemoryTotalMB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRDecommissionedNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalLoad",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CorruptBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "ContainerReserved",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRRebootedNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsKilled",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MemoryReservedMB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MissingBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRUnhealthyNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MemoryAllocatedMB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRLostNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRTotalNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsFailed",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "dfs.FSNamesystem.PendingReplicationBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSUtilization",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsSubmitted",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "UnderReplicatedBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CapacityRemainingGB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "LiveDataNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "PendingDeletionBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CoreNodesPending",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01872673UB2RO9VA0EJY"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalProvisionedVcpuSeconds",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CoreNodesRequested",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalNodesRequested",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "YARNMemoryAvailablePercentage",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "ContainerPending",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsRunning",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "ContainerAllocated",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "OnClusterUIRequests",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "IsIdle",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalNotebookKernels",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsPending",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CoreNodesRunning",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "ContainerPendingRatio",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalNodesRunning",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MemoryAvailableMB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TaskNodesRunning",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsCompleted",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TaskNodesRequested",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRActiveNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalProvisionedMemGBSeconds",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AutoTerminationIsClusterIdle",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CapacityRemainingGB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CorruptBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRDecommissionedNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CoreNodesPending",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MemoryTotalMB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRUnhealthyNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MemoryReservedMB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsSubmitted",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MemoryAllocatedMB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsKilled",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsFailed",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRRebootedNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "LiveDataNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRTotalNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "ContainerReserved",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "dfs.FSNamesystem.PendingReplicationBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSUtilization",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MissingBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalLoad",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRLostNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "PendingDeletionBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "UnderReplicatedBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AutoTerminationIsClusterIdle",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "UnderReplicatedBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CorruptBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CapacityRemainingGB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRDecommissionedNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "PendingDeletionBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRRebootedNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "ContainerReserved",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MissingBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "LiveDataNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "dfs.FSNamesystem.PendingReplicationBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CoreNodesPending",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRLostNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRTotalNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalLoad",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MemoryAllocatedMB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsKilled",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRUnhealthyNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsSubmitted",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MemoryTotalMB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MemoryReservedMB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsFailed",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "ContainerReserved",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsFailed",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsSubmitted",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MemoryReservedMB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MemoryAllocatedMB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRUnhealthyNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MemoryTotalMB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsKilled",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRLostNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MissingBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "dfs.FSNamesystem.PendingReplicationBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRDecommissionedNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRTotalNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalLoad",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRRebootedNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "LiveDataNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "PendingDeletionBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CorruptBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CapacityRemainingGB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "UnderReplicatedBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSUtilization",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CoreNodesPending",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0004"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalReduceTasks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0003"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalMapTasks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0002"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0001"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0004"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0002"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0001"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0001"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0006"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0006"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalMapTasks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0006"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalMapTasks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0001"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0006"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0003"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalReduceTasks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0006"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0006"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0003"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalReduceTasks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0004"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0003"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalMapTasks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0004"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0003"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0001"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0002"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalReduceTasks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0002"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalMapTasks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0003"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0004"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalReduceTasks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0001"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0002"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0004"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0002"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TaskNodesPending",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0007"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0009"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0005"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalMapTasks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0005"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0005"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0009"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0009"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalReduceTasks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0009"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalMapTasks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0007"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalReduceTasks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0007"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0009"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalMapTasks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0009"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0005"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalReduceTasks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0005"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0007"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0007"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0007"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0005"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalProvisionedVcpuSeconds",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalProvisionedMemGBSeconds",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsPending",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalNotebookKernels",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "YARNMemoryAvailablePercentage",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsRunning",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "ContainerPendingRatio",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "OnClusterUIRequests",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRActiveNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "IsIdle",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "ContainerPending",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CoreNodesRunning",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CoreNodesRequested",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalNodesRequested",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalNodesRunning",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TaskNodesRequested",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TaskNodesRunning",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "ContainerAllocated",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MemoryAvailableMB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsCompleted",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AutoTerminationIsClusterIdle",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0122345YEBEVGBBWX8H"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0008"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalReduceTasks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0008"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0008"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalMapTasks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0008"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0008"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-0691913U7LESAC3WADU"
+                },
+                {
+                    "Name": "JobId",
+                    "Value": "job_1795294490677_0008"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CoreNodesRunning",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TaskNodesRequested",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TaskNodesRunning",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalNodesRequested",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalNodesRunning",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CoreNodesRequested",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalProvisionedMemGBSeconds",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalProvisionedVcpuSeconds",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "ContainerPendingRatio",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsCompleted",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalNotebookKernels",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "YARNMemoryAvailablePercentage",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsPending",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "ContainerPending",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MemoryAvailableMB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsRunning",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "IsIdle",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "ContainerAllocated",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "OnClusterUIRequests",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRActiveNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSUtilization",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-072942910AZQLB02A2DX"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MissingBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsFailed",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CorruptBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "LiveDataNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRDecommissionedNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "UnderReplicatedBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MemoryAllocatedMB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MemoryTotalMB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsSubmitted",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRUnhealthyNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "dfs.FSNamesystem.PendingReplicationBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "PendingDeletionBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "ContainerReserved",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsKilled",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalLoad",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MemoryReservedMB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRTotalNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRRebootedNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSUtilization",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CapacityRemainingGB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRLostNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CoreNodesPending",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalProvisionedMemGBSeconds",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalProvisionedVcpuSeconds",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CoreNodesRequested",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsRunning",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRActiveNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalNodesRunning",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "OnClusterUIRequests",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "ContainerPendingRatio",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CoreNodesRunning",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "ContainerPending",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MemoryAvailableMB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalNodesRequested",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsPending",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TaskNodesRequested",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalNotebookKernels",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TaskNodesRunning",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsCompleted",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "IsIdle",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "ContainerAllocated",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "YARNMemoryAvailablePercentage",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AutoTerminationIsClusterIdle",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01628762B8R26LYYOMQM"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "YARNMemoryAvailablePercentage",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "IsIdle",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "ContainerPending",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "OnClusterUIRequests",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsPending",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MemoryAvailableMB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "ContainerPendingRatio",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsRunning",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalNotebookKernels",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsCompleted",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRActiveNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "ContainerAllocated",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalProvisionedVcpuSeconds",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalProvisionedMemGBSeconds",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AutoTerminationIsClusterIdle",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CoreNodesPending",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MemoryTotalMB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "LiveDataNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "UnderReplicatedBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalLoad",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRTotalNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRUnhealthyNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CapacityRemainingGB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MemoryReservedMB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSUtilization",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MissingBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRDecommissionedNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "ContainerReserved",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsSubmitted",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MemoryAllocatedMB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRLostNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "PendingDeletionBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsFailed",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "dfs.FSNamesystem.PendingReplicationBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsKilled",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CorruptBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRRebootedNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CoreNodesRequested",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CoreNodesRunning",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TaskNodesRunning",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalNodesRequested",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TaskNodesRequested",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalNodesRunning",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AutoTerminationIsClusterIdle",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalLoad",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CapacityRemainingGB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRTotalNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CorruptBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "dfs.FSNamesystem.PendingReplicationBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "S3BytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "ContainerReserved",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MissingBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "LiveDataNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRLostNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesRead",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSUtilization",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRDecommissionedNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRRebootedNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "PendingDeletionBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsSubmitted",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MemoryAllocatedMB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsFailed",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "HDFSBytesWritten",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MemoryTotalMB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRUnhealthyNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MemoryReservedMB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsKilled",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "UnderReplicatedBlocks",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CoreNodesPending",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-02159413459NV9J89PXO"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TaskNodesRequested",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "ContainerAllocated",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalNotebookKernels",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsCompleted",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "IsIdle",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsRunning",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MemoryAvailableMB",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "MRActiveNodes",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalNodesRequested",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "ContainerPending",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "OnClusterUIRequests",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalNodesRunning",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "ContainerPendingRatio",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CoreNodesRunning",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TaskNodesRunning",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "AppsPending",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "YARNMemoryAvailablePercentage",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "CoreNodesRequested",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalProvisionedVcpuSeconds",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        },
+        {
+            "Namespace": "AWS/ElasticMapReduce",
+            "MetricName": "TotalProvisionedMemGBSeconds",
+            "Dimensions": [
+                {
+                    "Name": "JobFlowId",
+                    "Value": "j-01761142G7TBZDBNRMEN"
+                }
+            ]
+        }
+    ]
+}

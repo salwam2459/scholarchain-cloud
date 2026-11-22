@@ -1,0 +1,31 @@
+{
+    "Step": {
+        "Id": "s-06447173CPFK77UVPHF2",
+        "Name": "scholarchain 30754b686ce0 2/3 fetch-job-config",
+        "Config": {
+            "Jar": "command-runner.jar",
+            "Properties": {},
+            "Args": [
+                "timeout",
+                "--kill-after=10s",
+                "60s",
+                "aws",
+                "s3",
+                "cp",
+                "--only-show-errors",
+                "s3://<redacted:bucket-1>/jobs/spark/conf-sha256=8fb780264379f0857c442453d7fed172b1cfb39ce143075c7ad9bcbf4e649749/spark-emr-exp-a.conf",
+                "/home/hadoop/scholarchain/spark-30754b686ce0555a944e380af333ea4d/spark-emr-exp-a.conf"
+            ]
+        },
+        "ActionOnFailure": "CANCEL_AND_WAIT",
+        "Status": {
+            "State": "COMPLETED",
+            "StateChangeReason": {},
+            "Timeline": {
+                "CreationDateTime": "2026-11-21T23:07:43.719000-06:00",
+                "StartDateTime": "2026-11-21T23:08:22.558000-06:00",
+                "EndDateTime": "2026-11-21T23:08:24.655000-06:00"
+            }
+        }
+    }
+}
