@@ -84,3 +84,23 @@ The third cluster, j-0122345YEBEVGBBWX8H, idled out after its one execute attemp
 - Hadoop resolved sha256: e1491b5d20b4c2dbae0e0cf3a870a75a400abe52f5336256a4737c14fda785ee
 - Spark resolved sha256: 2676cfacd50cc784303c8a7230baa77a16f5fd21fb9895f3f2f5896f50119298
 - Spark input folder digests: unchanged from the first dry run section
+
+## Experiment A approval, revised Spark arm (exp-a-pipeline-baseline)
+
+The earlier approval of manifest c4ee7edab9192aab8fee2b98ef90ca9313d0fea2bd082bb11ecfb0ba4e8fa0dd is superseded by the approval below. The Spark arm failed on cluster j-0691913U7LESAC3WADU because the 77cece8b export predates Phase 9 (no author-affiliations table), and its input lineage was changed to the e7ca4a95 EMR Hadoop export with fresh er-v2 entity-resolution decisions and remapped path benchmarks. The Hadoop arm, its run config and its evidence are unchanged.
+
+EXPERIMENT-APPROVED experiment_id=exp-a-pipeline-baseline manifest_sha256=a5953594671b521812197f727d7b593d5ac4206570dafb589b6db29a7eca423d approver=salwa approved_on=2026-11-21 cost_bound_usd=5.00
+
+- code.commitSha: 9ab89ff26c7ef8ea05a07e191eda6e0dd5b7058a
+- Pinned run config checksums:
+  - infra/runs/exp-a-spark.course.conf: 746af99648e74938c7e2cd1ab08f9c96fb5709afacd1672abe31f2911f5f2c32
+  - modules/spark/src/main/resources/config/spark-emr-exp-a.conf: 8fb780264379f0857c442453d7fed172b1cfb39ce143075c7ad9bcbf4e649749
+  - infra/runs/exp-a-hadoop.course.conf (unchanged): d82c3823c7be22180fdaecf253f424a213a1778ccd5ff0bea336628b9967cd9c
+- Spark input folder digests:
+  - hadoop-export: 23647dde871e78a40e05f62b8c5207cccc9227b3fb4d503aa9ca641d5761667f
+  - er-decisions: 31f0e6a1355016cd03e2889730f4271b8025dfdec5dcc99321e81a1a1b963aac
+  - path-benchmarks: 50c1703e961d47bcf944c694e2cf775be4a4290686b0bb05e07d007be60e6f97
+
+### Recorded after the deploy-engineer Spark dry run on the new cluster (before --execute)
+- Cluster ID: <j-...>
+- Spark resolved sha256: <S>
