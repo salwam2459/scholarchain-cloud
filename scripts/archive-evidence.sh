@@ -201,7 +201,7 @@ if [ "$gather" = 1 ]; then
   add_index() { # <kind> <origin> <dest rel>
     local n
     n="$(find "$dir/$3" -type f | wc -l | tr -d ' ')"
-    index="$(jq -c --arg k "$1" --arg o "$2" --arg d "$3" --argjson n "$n" '. + [{kind: $k, origin: $o, path: $d, files: $n}]' <<< "$index")"
+    index="$(jq -c --arg k "$1" --arg o "$2" --arg d "$3" --argjson n "$n" '. + [{"kind": $k, "origin": $o, "path": $d, "files": $n}]' <<< "$index")"
     sc_note "$1: $2 -> $3 ($n files)"
   }
   copy_dir() { # <kind> <source dir> <dest rel>
@@ -259,15 +259,20 @@ if [ "$gather" = 1 ]; then
   [ "$bytes" -le "$MAX_GATHER_BYTES" ] || sc_die "gathered $bytes bytes, above the $MAX_GATHER_BYTES bound"
 
   # Facts for the index, read from the copies (never from the sources after copying).
+  # WO-15-AE-JQ: jq 1.6 (the installed version) cannot parse a keyword as a variable name ($label
+  # failed with "unexpected label, expecting IDENT or __loc__"), so no jq variable here is named
+  # after a jq keyword, and every object key is a quoted string (no bare or shorthand keys).
   plan_sha="$( [ -f "$dir/plan/plan.sha256" ] && cut -d' ' -f1 "$dir/plan/plan.sha256" || true)"
   deployed='null'
-  [ ! -f "$dir/deploy/deployed.json" ] || deployed="$(jq -c '{image, imageDigest, planSha256, plannedGitSha, taskDefinitions: [.taskDefinitions[]? | {family, revision, taskDefinitionArn}]}' "$dir/deploy/deployed.json")"
-  jq -n --arg env "$env_name" --arg label "$label" --arg git "$(git -C "$SC_REPO_ROOT" rev-parse HEAD)" \
+  [ ! -f "$dir/deploy/deployed.json" ] || deployed="$(jq -c '{"image": .image, "imageDigest": .imageDigest,
+      "planSha256": .planSha256, "plannedGitSha": .plannedGitSha, "taskDefinitions": [.taskDefinitions[]? |
+      {"family": .family, "revision": .revision, "taskDefinitionArn": .taskDefinitionArn}]}' "$dir/deploy/deployed.json")"
+  jq -n --arg env "$env_name" --arg lbl "$label" --arg git "$(git -C "$SC_REPO_ROOT" rev-parse HEAD)" \
     --arg at "$(dc_utc_now)" --arg plan "$plan_sha" --argjson deployed "$deployed" --argjson sources "$index" \
     --argjson bytes "$bytes" \
-    '{schema: "scholarchain-evidence-index-v1", environment: $env, label: $label, gatheredAt: $at,
-      gatheredAtGitSha: $git, planSha256: (if $plan == "" then null else $plan end), deployment: $deployed,
-      bytes: $bytes, sources: $sources}' > "$dir/INDEX.json"
+    '{"schema": "scholarchain-evidence-index-v1", "environment": $env, "label": $lbl, "gatheredAt": $at,
+      "gatheredAtGitSha": $git, "planSha256": (if $plan == "" then null else $plan end), "deployment": $deployed,
+      "bytes": $bytes, "sources": $sources}' > "$dir/INDEX.json"
   dc_ok "GATHER sources=$(jq length <<< "$index") bytes=$bytes"
 fi
 
