@@ -33,8 +33,9 @@
 #      changed-environment refusals, the empty list), sc_evidence_root, sc_mask_value, and the
 #      committed Experiment A run configurations (no literal account, bucket, profile, home path,
 #      or user name in values or comments; decided bounds; Hadoop inputs equal to
-#      hadoop-smoke.example.conf; Spark inputs of the human decision: export 77cece8b with the
-#      er-repair decisions). WO-15-EA-I-R2: an inherited or stray SC_CFG_DEFER_ENV never defers a
+#      hadoop-smoke.example.conf; Spark inputs of the human decision, WO-15-EA-I5: export
+#      e7ca4a95 with the er-v2 decisions er-exp-a-20261121T223026Z and the remapped benchmarks;
+#      no value names a superseded run). WO-15-EA-I-R2: an inherited or stray SC_CFG_DEFER_ENV never defers a
 #      key (and every runner resets it before sc_load_config); sc_cfg_arg validation (newline,
 #      space, env:, per-key form) and --cluster-id and --run-id in the digest (a changed value
 #      refuses); env:AWS_PROFILE and the profile's variable only for the AWS_PROFILE key;
@@ -60,7 +61,11 @@
 #      that 'aws emr add-steps --steps' accepts (aws-cli/2.39.6 rejected the nested HadoopJarStep
 #      API shape): exactly the accepted keys, Type CUSTOM_JAR, Jar command-runner.jar, Name and
 #      Args equal to an independent jq -R expectation; controls run the pre-repair builder (refused,
-#      same Args) and one mutation per rule; static checks of the runner's two call sites
+#      same Args) and one mutation per rule; static checks of the runner's two call sites.
+#      WO-15-EA-I5: steps 1 and 2 (the on-cluster aws s3 cp fetches) run under
+#      'timeout --kill-after=10s <AWS_CLI_TIMEOUT_SECONDS>s' (R-P13-SH-AWS-TIMEOUT); step 3 is
+#      byte-identical to an independently built golden line; a fetch timeout that is not a
+#      positive whole number is refused; the runner passes its validated cli_timeout
 #   T  WO-15-EA-R6: the Spark arm's hadoop-export staging spec (SC_SPARK_HADOOP_EXPORT_SPECS)
 #      equals the tables CollaborationPipeline reads, derived from modules/spark (read as text
 #      only): the manifest, seven required tables, and author-affiliations as dir: (required, a
@@ -1126,16 +1131,24 @@ done
 in_keys='^(PIPELINE_SCOPE|SAMPLE_LABEL|MAX_INPUT_BYTES|HADOOP_JAR|HADOOP_CONF_XML|SNAPSHOT[A-Z_]*|LOCAL_INPUT_ROOT|INPUT_[A-Z_]+)='
 expect_eq "E exp-a-hadoop: inputs, snapshots, jar, and job settings equal hadoop-smoke.example.conf" \
   "$(grep -E "$in_keys" "$RUNS/exp-a-hadoop.course.conf" 2>&1 | sha256sum | cut -c1-64)" "$(grep -E "$in_keys" "$RUNS/hadoop-smoke.example.conf" | sha256sum | cut -c1-64)"
-# The Spark arm pairing (human decision, WO-15-EA-I-R1, option a): the J09 export of Hadoop run
-# 77cece8b (the run the er-repair decisions were made from), those decisions, and the chunk C
-# benchmarks of the same lineage. Exact values, so any other export or decisions run fails.
-X77='run-v1-77cece8b27f457cc792c5a6e6e3ced897dd791ff66defa1144910bb737fba5af'
-expect_eq "E exp-a-spark: inputs are the J09 export of run 77cece8b, the er-repair decisions, and the chunk C benchmarks" \
+# The Spark arm lineage (human decision, WO-15-EA-I5): the J09 export of the EMR Hadoop run
+# e7ca4a95 (Experiment A Hadoop arm), the fresh er-v2 decisions er-exp-a-20261121T223026Z made
+# from that run, and the chunk C benchmarks remapped to that lineage. Exact values, so any other
+# export, decisions run, or benchmark file fails.
+XE7='run-v1-e7ca4a95dbd29b42cb0cb8eef9820d4a1575b24fa5d5e816a3c923fb647520c9'
+expect_eq "E exp-a-spark: inputs are the J09 export of run e7ca4a95, the er-exp-a decisions, and the remapped benchmarks" \
   "$(grep -E '^SPARK_(LOCAL_HADOOP_EXPORT|LOCAL_ER_DECISIONS|PATH_BENCHMARKS)=' "$RUNS/exp-a-spark.course.conf" | tr '\n' ';')" \
-  "SPARK_LOCAL_HADOOP_EXPORT=env:SCHOLARCHAIN_LOCAL_RUNS_ROOT/$X77/output/j09-graph-candidate-export/snapshot=dblp-2026-11-05/run_id=$X77;SPARK_LOCAL_ER_DECISIONS=env:SCHOLARCHAIN_LOCAL_RUNS_ROOT/er-repair-20261108T212608Z/decisions-run;SPARK_PATH_BENCHMARKS=env:SCHOLARCHAIN_LOCAL_RUNS_ROOT/spark-c-20261109T024139Z/benchmarks.jsonl;"
+  "SPARK_LOCAL_HADOOP_EXPORT=env:SCHOLARCHAIN_LOCAL_RUNS_ROOT/$XE7/output/j09-graph-candidate-export/snapshot=dblp-2026-11-05/run_id=$XE7;SPARK_LOCAL_ER_DECISIONS=env:SCHOLARCHAIN_LOCAL_RUNS_ROOT/er-exp-a-20261121T223026Z/decisions-run;SPARK_PATH_BENCHMARKS=env:SCHOLARCHAIN_LOCAL_RUNS_ROOT/benchmarks-exp-a-20261121T231441Z/benchmarks.jsonl;"
 expect_eq "E exp-a-spark: the export snapshot is the run's SNAPSHOT" "$(grep -E '^SNAPSHOT=' "$RUNS/exp-a-spark.course.conf")" "SNAPSHOT=dblp-2026-11-05"
-if grep -vE '^[[:space:]]*#' "$RUNS/exp-a-spark.course.conf" | grep -q 7db6dae6; then flunk "E exp-a-spark: no value names the unpaired run 7db6dae6" "found"; else pass "E exp-a-spark: no value names the unpaired run 7db6dae6"; fi
-expect_has "E exp-a-spark: the sample label names export run 77cece8b" "$(grep -E '^SAMPLE_LABEL=' "$RUNS/exp-a-spark.course.conf")" "77cece8b"
+for old_run in 7db6dae6 77cece8b er-repair-20261108T212608Z spark-c-20261109T024139Z; do
+  if grep -vE '^[[:space:]]*#' "$RUNS/exp-a-spark.course.conf" | grep -q "$old_run"; then
+    flunk "E exp-a-spark: no value names the superseded or unpaired run $old_run" "found"
+  else
+    pass "E exp-a-spark: no value names the superseded or unpaired run $old_run"
+  fi
+done
+expect_eq "E exp-a-spark: the sample label names export run e7ca4a95 and the er-exp-a decisions" \
+  "$(grep -E '^SAMPLE_LABEL=' "$RUNS/exp-a-spark.course.conf")" "SAMPLE_LABEL=j09-export-run-v1-e7ca4a95_er-exp-a-20261121T223026Z"
 # WO-15-EA-I-R2 finding 5: the Spark job file that exp-a-spark.course.conf names (written by
 # spark-engineer under WO-15-EA-S3; read here, never edited) passes the strict static check that
 # --execute runs (sc_check_spark_job_config <file> 1), so a broken edit to that file or to
@@ -1555,13 +1568,13 @@ j_problems() {
 # j_list <arg...>: the arguments as a JSON array of strings, encoded by jq -R (one argument per
 # line; the test arguments have no newline), not by the builder's own escaping.
 j_list() { printf '%s\n' "$@" | jq -R . | jq -s -c .; }
-# j_expect <name 1> <name 2> <name 3> <jar s3> <remote jar> <conf s3> <remote conf> <pipeline arg...>:
-# the expected [{Name, ActionOnFailure, Args}], built with j_list.
+# j_expect <name 1> <name 2> <name 3> <jar s3> <remote jar> <conf s3> <remote conf> <fetch s>
+#          <pipeline arg...>: the expected [{Name, ActionOnFailure, Args}], built with j_list.
 j_expect() {
-  local n1="$1" n2="$2" n3="$3" js="$4" rj="$5" cs="$6" rc="$7" a1 a2 a3
-  shift 7
-  a1="$(j_list aws s3 cp --only-show-errors "$js" "$rj")"
-  a2="$(j_list aws s3 cp --only-show-errors "$cs" "$rc")"
+  local n1="$1" n2="$2" n3="$3" js="$4" rj="$5" cs="$6" rc="$7" fs="$8" a1 a2 a3
+  shift 8
+  a1="$(j_list timeout --kill-after=10s "${fs}s" aws s3 cp --only-show-errors "$js" "$rj")"
+  a2="$(j_list timeout --kill-after=10s "${fs}s" aws s3 cp --only-show-errors "$cs" "$rc")"
   a3="$(j_list "$@")"
   jq -n -c --arg n1 "$n1" --arg n2 "$n2" --arg n3 "$n3" --argjson a1 "$a1" --argjson a2 "$a2" --argjson a3 "$a3" \
     '[{Name: $n1, ActionOnFailure: "CANCEL_AND_WAIT", Args: $a1}, {Name: $n2, ActionOnFailure: "CANCEL_AND_WAIT", Args: $a2},
@@ -1626,12 +1639,15 @@ JS_ARGS=(timeout --kill-after=60s 7200s
   --er-decisions s3://example-bucket/raw/spark/er-decisions/tree-sha256=bb --output-root s3://example-bucket/out
   --checkpoint-dir "hdfs:///scholarchain/checkpoints/$JS_TOKEN" --path-benchmarks s3://example-bucket/raw/spark/path-benchmarks/tree-sha256=cc/b.tsv
   --nonce "$JS_NONCE" --code-version git-0123456789ab --snapshot dblp-2025-01)
-lib sc_emr_steps_json "$JH_JAR_S3" "$JH_RJAR" "$JH_CONF_S3" "$JH_RCONF" "${JH_NAMES[@]}" "${JH_ARGS[@]}" > "$JD/hadoop.json"
-lib sc_emr_steps_json "$JS_JAR_S3" "$JS_RJAR" "$JS_CONF_S3" "$JS_RCONF" "${JS_NAMES[@]}" "${JS_ARGS[@]}" > "$JD/spark.json"
+# The fetch timeout the runner passes (its validated AWS_CLI_TIMEOUT_SECONDS; 60 in every
+# infra/runs configuration).
+J_FETCH=60
+lib sc_emr_steps_json "$JH_JAR_S3" "$JH_RJAR" "$JH_CONF_S3" "$JH_RCONF" "$J_FETCH" "${JH_NAMES[@]}" "${JH_ARGS[@]}" > "$JD/hadoop.json"
+lib sc_emr_steps_json "$JS_JAR_S3" "$JS_RJAR" "$JS_CONF_S3" "$JS_RCONF" "$J_FETCH" "${JS_NAMES[@]}" "${JS_ARGS[@]}" > "$JD/spark.json"
 j_old_steps_json "$JH_JAR_S3" "$JH_RJAR" "$JH_CONF_S3" "$JH_RCONF" "${JH_NAMES[@]}" "${JH_ARGS[@]}" > "$JD/hadoop.old.json"
 j_old_steps_json "$JS_JAR_S3" "$JS_RJAR" "$JS_CONF_S3" "$JS_RCONF" "${JS_NAMES[@]}" "${JS_ARGS[@]}" > "$JD/spark.old.json"
-JH_WANT="$(j_expect "${JH_NAMES[@]}" "$JH_JAR_S3" "$JH_RJAR" "$JH_CONF_S3" "$JH_RCONF" "${JH_ARGS[@]}")"
-JS_WANT="$(j_expect "${JS_NAMES[@]}" "$JS_JAR_S3" "$JS_RJAR" "$JS_CONF_S3" "$JS_RCONF" "${JS_ARGS[@]}")"
+JH_WANT="$(j_expect "${JH_NAMES[@]}" "$JH_JAR_S3" "$JH_RJAR" "$JH_CONF_S3" "$JH_RCONF" "$J_FETCH" "${JH_ARGS[@]}")"
+JS_WANT="$(j_expect "${JS_NAMES[@]}" "$JS_JAR_S3" "$JS_RJAR" "$JS_CONF_S3" "$JS_RCONF" "$J_FETCH" "${JS_ARGS[@]}")"
 expect_eq "J the library's SC_EMR_STEP_KEYS is the key list aws-cli/2.39.6 accepts for --steps" \
   "$(lib eval 'printf "%s" "$SC_EMR_STEP_KEYS"')" "$J_CLI_STEP_KEYS"
 for arm in hadoop spark; do
@@ -1645,7 +1661,28 @@ expect_eq "J hadoop: Name, ActionOnFailure, and Args equal the expectation (orde
 expect_eq "J spark: Name, ActionOnFailure, and Args equal the expectation (order included)" \
   "$(jq -c '[.[] | {Name, ActionOnFailure, Args}]' "$JD/spark.json")" "$JS_WANT"
 expect_eq "J hadoop step 1 is byte-identical to the golden line" "$(sed -n 2p "$JD/hadoop.json")" \
-  "{\"Type\":\"CUSTOM_JAR\",\"Name\":\"scholarchain $JH_SHORT 1/3 fetch-jar\",\"ActionOnFailure\":\"CANCEL_AND_WAIT\",\"Jar\":\"command-runner.jar\",\"Args\":[\"aws\",\"s3\",\"cp\",\"--only-show-errors\",\"$JH_JAR_S3\",\"$JH_RJAR\"]},"
+  "{\"Type\":\"CUSTOM_JAR\",\"Name\":\"scholarchain $JH_SHORT 1/3 fetch-jar\",\"ActionOnFailure\":\"CANCEL_AND_WAIT\",\"Jar\":\"command-runner.jar\",\"Args\":[\"timeout\",\"--kill-after=10s\",\"${J_FETCH}s\",\"aws\",\"s3\",\"cp\",\"--only-show-errors\",\"$JH_JAR_S3\",\"$JH_RJAR\"]},"
+expect_eq "J spark step 2 is byte-identical to the golden line" "$(sed -n 3p "$JD/spark.json")" \
+  "{\"Type\":\"CUSTOM_JAR\",\"Name\":\"scholarchain $JS_SHORT 2/3 fetch-job-config\",\"ActionOnFailure\":\"CANCEL_AND_WAIT\",\"Jar\":\"command-runner.jar\",\"Args\":[\"timeout\",\"--kill-after=10s\",\"${J_FETCH}s\",\"aws\",\"s3\",\"cp\",\"--only-show-errors\",\"$JS_CONF_S3\",\"$JS_RCONF\"]},"
+# WO-15-EA-I5: the two fetch steps are bounded (R-P13-SH-AWS-TIMEOUT) and the pipeline step is
+# unchanged: step 3 is byte-identical to the line the pre-I5 builder printed, rebuilt here from
+# its format with the name and Args encoded by jq (j_list).
+for arm in hadoop spark; do
+  expect_eq "J $arm: steps 1 and 2 start with timeout --kill-after=10s ${J_FETCH}s, then aws s3 cp" \
+    "$(jq -c '[.[0:2][] | .Args[0:6]] | unique' "$JD/$arm.json")" \
+    "[[\"timeout\",\"--kill-after=10s\",\"${J_FETCH}s\",\"aws\",\"s3\",\"cp\"]]"
+done
+JH_STEP3="$(printf '{"Type":"CUSTOM_JAR","Name":%s,"ActionOnFailure":"CANCEL_AND_WAIT","Jar":"command-runner.jar","Args":%s}' \
+  "$(printf '%s' "${JH_NAMES[2]}" | jq -R -c .)" "$(j_list "${JH_ARGS[@]}")")"
+JS_STEP3="$(printf '{"Type":"CUSTOM_JAR","Name":%s,"ActionOnFailure":"CANCEL_AND_WAIT","Jar":"command-runner.jar","Args":%s}' \
+  "$(printf '%s' "${JS_NAMES[2]}" | jq -R -c .)" "$(j_list "${JS_ARGS[@]}")")"
+expect_eq "J hadoop step 3 (the pipeline) is byte-identical to the golden line" "$(sed -n 4p "$JD/hadoop.json")" "$JH_STEP3"
+expect_eq "J spark step 3 (the pipeline) is byte-identical to the golden line" "$(sed -n 4p "$JD/spark.json")" "$JS_STEP3"
+for bad in 0 '' 60s -1 '6 0'; do
+  j_out="$(lib sc_emr_steps_json "$JS_JAR_S3" "$JS_RJAR" "$JS_CONF_S3" "$JS_RCONF" "$bad" "${JS_NAMES[@]}" "${JS_ARGS[@]}" 2>&1)" && j_rc=0 || j_rc=$?
+  expect_eq "J a fetch timeout of '$bad' is refused (nonzero rc, the bound's message)" \
+    "$([ "$j_rc" -ne 0 ] && printf 'rc!=0 ')$(printf '%s\n' "$j_out" | grep -c 'is not a positive whole number of seconds' || true)" 'rc!=0 1'
+done
 expect_has "J the quote and backslash of an argument are JSON-escaped" "$(sed -n 4p "$JD/hadoop.json")" '"scholarchain.sample=\"quoted\" back\\slash"'
 # Controls: the pre-repair builder on the same inputs is refused, and only its shape differs.
 for arm in hadoop spark; do
@@ -1653,8 +1690,10 @@ for arm in hadoop spark; do
     "HadoopJarStep (the API shape) is present"
   expect_has "J control: the pre-repair $arm steps.json is refused for the key the CLI named" "$(j_problems "$JD/$arm.old.json")" \
     "step 0: key HadoopJarStep is not accepted by --steps"
-  expect_eq "J the repair keeps every $arm Name, ActionOnFailure, and Args (old .HadoopJarStep.Args vs new .Args)" \
-    "$(jq -c '[.[] | {Name, ActionOnFailure, Args}]' "$JD/$arm.json")" \
+  # WO-15-EA-I5 added the three-word timeout prefix to steps 1 and 2; with it removed, every Name,
+  # ActionOnFailure, and Args is still the pre-repair builder's.
+  expect_eq "J the repair keeps every $arm Name, ActionOnFailure, and Args (old .HadoopJarStep.Args vs new .Args, I5 fetch timeout prefix removed)" \
+    "$(jq -c '[.[] | {Name, ActionOnFailure, Args}] | .[0].Args |= .[3:] | .[1].Args |= .[3:]' "$JD/$arm.json")" \
     "$(jq -c '[.[] | {Name, ActionOnFailure, Args: .HadoopJarStep.Args}]' "$JD/$arm.old.json")"
 done
 # Mutation controls: each rule of j_problems refuses a payload that breaks only that rule.
@@ -1677,9 +1716,13 @@ expect_eq "J hadoop arm: the runner's step names and pipeline arguments go to st
 expect_eq "J spark arm: the runner's step names and pipeline arguments go to steps.json" \
   "$(grep -cF '    "scholarchain $short 3/3 spark-collaboration" "${pipeline_args[@]}" > "$work/steps.json"' "$PIPE_RUNNER")" 1
 expect_eq "J hadoop arm: steps 1 and 2 are named fetch-jar and fetch-conf" \
-  "$(grep -cF '    "scholarchain $short 1/3 fetch-jar" "scholarchain $short 2/3 fetch-conf" \' "$PIPE_RUNNER")" 1
+  "$(grep -cF '    "$cli_timeout" "scholarchain $short 1/3 fetch-jar" "scholarchain $short 2/3 fetch-conf" \' "$PIPE_RUNNER")" 1
 expect_eq "J spark arm: steps 1 and 2 are named fetch-jar and fetch-job-config" \
-  "$(grep -cF '    "scholarchain $short 1/3 fetch-jar" "scholarchain $short 2/3 fetch-job-config" \' "$PIPE_RUNNER")" 1
+  "$(grep -cF '    "$cli_timeout" "scholarchain $short 1/3 fetch-jar" "scholarchain $short 2/3 fetch-job-config" \' "$PIPE_RUNNER")" 1
+expect_eq "J the fetch timeout the runner passes is AWS_CLI_TIMEOUT_SECONDS, validated 10..600" \
+  "$(grep -cxF -e 'cli_timeout="$(sc_cfg AWS_CLI_TIMEOUT_SECONDS)"' -e 'sc_uint AWS_CLI_TIMEOUT_SECONDS "$cli_timeout" 10 600' "$PIPE_RUNNER")" 2
+expect_eq "J pipeline-common.sh: both aws s3 cp step definitions run under timeout (all, bounded)" \
+  "$(grep -vE '^[[:blank:]]*#' "$LIB/pipeline-common.sh" | grep -cE 'sc_emr_step_json .*aws s3 cp' || true) $(grep -cE '^  sc_emr_step_json "\$n[12]" timeout --kill-after=10s "\$\{fetch_s\}s" aws s3 cp ' "$LIB/pipeline-common.sh" || true)" '2 2'
 expect_eq "J run-bounded-pipeline.sh has no HadoopJarStep and no step_json outside comments" \
   "$(grep -vE '^[[:blank:]]*#' "$PIPE_RUNNER" | grep -cE 'HadoopJarStep|step_json' || true)" 0
 expect_eq "J pipeline-common.sh writes HadoopJarStep only in comments" \

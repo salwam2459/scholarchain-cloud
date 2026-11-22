@@ -30,7 +30,13 @@ FAKE_HOME="/c/Users/$FAKE_USER"
 RUNS_ROOT="$FAKE_HOME/fake-runs"
 EV_ROOT="$FAKE_HOME/fake-evidence"
 FAKE_PROFILE=fake-profile-zz
-EXPORT_RUN=run-v1-77cece8b27f457cc792c5a6e6e3ced897dd791ff66defa1144910bb737fba5af
+EXPORT_RUN='run-v1-e7ca4a95dbd29b42cb0cb8eef9820d4a1575b24fa5d5e816a3c923fb647520c9'
+OLD_EXPORT_RUN='run-v1-77cece8b27f457cc792c5a6e6e3ced897dd791ff66defa1144910bb737fba5af'
+# The Spark lineage pins, read from the import tool itself (one place; WO-15-EA-M4-R1).
+pin_of_tool() { sed -n "s/^readonly $1='\\(.*\\)'\$/\\1/p" "$here/import-pipeline-evidence.sh"; }
+PIN_ER="$(pin_of_tool SPARK_ER_DECISIONS)" PIN_BENCH="$(pin_of_tool SPARK_BENCHMARKS)"
+PIN_TREE_H="$(pin_of_tool SPARK_TREE_HADOOP_EXPORT)" PIN_TREE_E="$(pin_of_tool SPARK_TREE_ER_DECISIONS)"
+PIN_TREE_B="$(pin_of_tool SPARK_TREE_BENCHMARKS)"
 # 12-digit EMR memory counter values (data, not account IDs)
 HEAP12=104087945216 PHYS12=287454020608 VIRT12=981906157568
 
@@ -49,13 +55,14 @@ common_conf() {
   printf 'AWS_PROFILE=env:AWS_PROFILE\nEXPECTED_ACCOUNT_ID=env:SCHOLARCHAIN_EXPECTED_ACCOUNT_ID\n'
   printf 'RAW_S3_URI=env:SCHOLARCHAIN_RAW_BUCKET_URI/scholarchain/dev/raw\nARTIFACTS_S3_URI=env:SCHOLARCHAIN_ARTIFACTS_BUCKET_URI/jobs\n'
   printf 'OUTPUT_S3_URI=env:SCHOLARCHAIN_CURATED_BUCKET_URI/scholarchain/dev/%s\nEVIDENCE_ROOT=env:SCHOLARCHAIN_EVIDENCE_ROOT\n' "$1"
+  printf 'EMR_RELEASE_LABEL=emr-7.0.0\nEMR_MAX_INSTANCES=3\nEMR_ALLOWED_INSTANCE_TYPES=m5.xlarge\n'
 }
 { printf 'SYNTHETIC=hadoop\n'; common_conf curated; } > "$r/infra/runs/exp-a-hadoop.course.conf"
 {
   printf 'SYNTHETIC=spark\n'
   printf 'SPARK_LOCAL_HADOOP_EXPORT=env:SCHOLARCHAIN_LOCAL_RUNS_ROOT/%s/output/j09-graph-candidate-export/snapshot=dblp-2026-11-05/run_id=%s\n' "$EXPORT_RUN" "$EXPORT_RUN"
-  printf 'SPARK_LOCAL_ER_DECISIONS=env:SCHOLARCHAIN_LOCAL_RUNS_ROOT/er-repair-20261108T212608Z/decisions-run\n'
-  printf 'SPARK_PATH_BENCHMARKS=env:SCHOLARCHAIN_LOCAL_RUNS_ROOT/spark-c-20261109T024139Z/benchmarks.jsonl\n'
+  printf 'SPARK_LOCAL_ER_DECISIONS=env:SCHOLARCHAIN_LOCAL_RUNS_ROOT/er-exp-a-20261121T223026Z/decisions-run\n'
+  printf 'SPARK_PATH_BENCHMARKS=env:SCHOLARCHAIN_LOCAL_RUNS_ROOT/benchmarks-exp-a-20261121T231441Z/benchmarks.jsonl\n'
   common_conf graph
 } > "$r/infra/runs/exp-a-spark.course.conf"
 git -C "$r" init -q
@@ -87,19 +94,32 @@ T64a=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 # mk_attempt <arm> <dir> <state> [export run dir name] [resolvedConfigSha256 override]
 # Environment knobs: J01_10K / J01_5K (J01 inputRecords), NEW_RUNS (Spark runs-new.txt line count;
 # summary.json is copied only when it is 1, as run-bounded-pipeline.sh does), and the fake globals.
+# WO-15-EA-M4-R1 knobs: CLUSTER (cluster ID), RELEASE (recorded release), INSTANCES, GIT_SHA (summary
+# gitSha), SP_ER and SP_BENCH (Spark decisions and benchmark path suffixes under the runs root), and
+# TREE_H / TREE_E / TREE_B (recorded Spark tree digests); each defaults to the pinned, passing value.
 mk_attempt() {
   local arm="$1" d="$2" st="$3" exp_run="${4:-$EXPORT_RUN}" schema=scholarchain-emr-smoke-run-v1 sub=curated
+  local cl="${CLUSTER:-j-SYNTHETIC0001}" rel="${RELEASE:-emr-7.0.0}" inst="${INSTANCES:-3}" gsha="${GIT_SHA:-$base}"
+  local sp_er="${SP_ER:-$PIN_ER}" sp_bench="${SP_BENCH:-$PIN_BENCH}"
+  local tr_h="${TREE_H:-$PIN_TREE_H}" tr_e="${TREE_E:-$PIN_TREE_E}" tr_b="${TREE_B:-$PIN_TREE_B}"
   [ "$arm" = hadoop ] || { schema=scholarchain-emr-spark-run-v1; sub=graph; }
   local out_uri="s3://$B_CUR/scholarchain/dev/$sub" raw_uri="s3://$B_RAW/scholarchain/dev/raw" art_uri="s3://$B_ART/jobs"
   mkdir -p "$d/steps" "$d/reports" "$d/step-logs/s-${arm}1"
   cp "$r/infra/runs/exp-a-$arm.course.conf" "$d/run-config.conf"
+  # CONF_MATCH=1: the attempt's run-config.conf names its own Spark input suffixes (as the real
+  # earlier attempt's configuration does), so it differs from the committed file.
+  if [ "$arm" = spark ] && [ "${CONF_MATCH:-0}" = 1 ]; then
+    sed -i -e "s#^SPARK_LOCAL_HADOOP_EXPORT=.*#SPARK_LOCAL_HADOOP_EXPORT=env:SCHOLARCHAIN_LOCAL_RUNS_ROOT/$exp_run/output/j09-graph-candidate-export/snapshot=dblp-2026-11-05/run_id=$exp_run#" \
+      -e "s#^SPARK_LOCAL_ER_DECISIONS=.*#SPARK_LOCAL_ER_DECISIONS=env:SCHOLARCHAIN_LOCAL_RUNS_ROOT/$sp_er#" \
+      -e "s#^SPARK_PATH_BENCHMARKS=.*#SPARK_PATH_BENCHMARKS=env:SCHOLARCHAIN_LOCAL_RUNS_ROOT/$sp_bench#" "$d/run-config.conf"
+  fi
   {
-    printf 'ARTIFACTS_S3_URI=%s\nEMR_CLUSTER_ID=j-SYNTHETIC0001\nEVIDENCE_ROOT=%s\nEXPECTED_ACCOUNT_ID=%s\n' "$art_uri" "$EV_ROOT" "$FAKE_ACCT"
+    printf 'ARTIFACTS_S3_URI=%s\nEMR_CLUSTER_ID=%s\nEVIDENCE_ROOT=%s\nEXPECTED_ACCOUNT_ID=%s\n' "$art_uri" "$cl" "$EV_ROOT" "$FAKE_ACCT"
     printf 'OUTPUT_S3_URI=%s\nRAW_S3_URI=%s\n' "$out_uri" "$raw_uri"
     if [ "$arm" = spark ]; then
-      printf 'SPARK_LOCAL_ER_DECISIONS=%s/er-repair-20261108T212608Z/decisions-run\n' "$RUNS_ROOT"
+      printf 'SPARK_LOCAL_ER_DECISIONS=%s/%s\n' "$RUNS_ROOT" "$sp_er"
       printf 'SPARK_LOCAL_HADOOP_EXPORT=%s/%s/output/j09-graph-candidate-export/snapshot=dblp-2026-11-05/run_id=%s\n' "$RUNS_ROOT" "$exp_run" "$exp_run"
-      printf 'SPARK_PATH_BENCHMARKS=%s/spark-c-20261109T024139Z/benchmarks.jsonl\n' "$RUNS_ROOT"
+      printf 'SPARK_PATH_BENCHMARKS=%s/%s\n' "$RUNS_ROOT" "$sp_bench"
     fi
   } | LC_ALL=C sort > "$d/run-config.resolved.txt"
   local rsha; rsha="$(sha_of "$d/run-config.resolved.txt")"
@@ -111,7 +131,7 @@ mk_attempt() {
     if [ "$arm" = spark ]; then
       grep '^SPARK_' "$d/run-config.resolved.txt" | sed 's/=/=SCHOLARCHAIN_LOCAL_RUNS_ROOT=/'
     fi
-    printf 'EMR_CLUSTER_ID=argument=j-SYNTHETIC0001\nevidenceRootUsed=%s\nresolvedSha256=%s\n' "$EV_ROOT" "$rsha"
+    printf 'EMR_CLUSTER_ID=argument=%s\nevidenceRootUsed=%s\nresolvedSha256=%s\n' "$cl" "$EV_ROOT" "$rsha"
   } > "$d/run-config.env.txt"
   printf '[{"Name":"%s main","Args":["spark-submit","%s/scholarchain-%s.jar","--input","%s/dblp-xml/sha256=%s/dblp.xml","--output","%s"]}]\n' \
     "$arm" "$art_uri" "$arm" "$raw_uri" "$SHA10K" "$out_uri" > "$d/steps.json"
@@ -124,14 +144,15 @@ mk_attempt() {
   cat > "$d/run-summary.txt" <<EOF
 schema=$schema
 runId=run:v1:synthetic
-gitSha=$base
+gitSha=$gsha
 configFileSha256=$(sha_of "$d/run-config.conf")
 resolvedConfigSha256=${5:-$rsha}
 evidenceRoot=$EV_ROOT
 region=test-region
 account=$FAKE_ACCT
-clusterId=j-SYNTHETIC0001
-instances=3
+clusterId=$cl
+release=$rel
+instances=$inst
 pipelineStepState=$st
 timedOut=0
 interrupted=0
@@ -141,7 +162,7 @@ EOF
   if [ "$arm" = spark ]; then
     cp "$t/job.conf" "$d/job-config.conf"
     printf 'jobConfigSha256=%s\nhadoopExportTree=%s\nerDecisionsTree=%s\npathBenchmarksTree=%s\nrunDir=%s/spark-collaboration/snapshot=dblp-2026-11-05/run_id=run-v1-%s\n' \
-      "$(sha_of "$t/job.conf")" "$T64a" "$T64a" "$T64a" "$out_uri" "$T64a" >> "$d/run-summary.txt"
+      "$(sha_of "$t/job.conf")" "$tr_h" "$tr_e" "$tr_b" "$out_uri" "$T64a" >> "$d/run-summary.txt"
   else
     printf 'summary=%s/pipeline/snapshot=dblp-2026-11-05/run_id=run-v1-%s/_reports/pipeline.json\n' "$out_uri" "$T64a" >> "$d/run-summary.txt"
   fi
@@ -284,7 +305,7 @@ leaked="$(leak_scan "$raw")"
 grep -qx 'account=<redacted:account-id>' "$raw/hadoop/run-summary.txt" &&
   grep -qx 'RAW_S3_URI=s3://<redacted:bucket-[0-9]*>/scholarchain/dev/raw' "$raw/hadoop/run-config.resolved.txt" &&
   grep -qx 'EVIDENCE_ROOT=SCHOLARCHAIN_EVIDENCE_ROOT=<redacted:local-evidence-root>' "$raw/hadoop/run-config.env.txt" &&
-  grep -qx 'SPARK_LOCAL_ER_DECISIONS=<redacted:local-runs-root>/er-repair-20261108T212608Z/decisions-run' "$raw/spark/run-config.resolved.txt" &&
+  grep -qx 'SPARK_LOCAL_ER_DECISIONS=<redacted:local-runs-root>/er-exp-a-20261121T223026Z/decisions-run' "$raw/spark/run-config.resolved.txt" &&
   ok "placeholders keep the structure (s3:// prefix, object paths, path suffixes)" || ko "placeholders keep the structure"
 gz="$(gzip -dc "$raw/hadoop/step-logs/s-hadoop1/controller.gz" 2>/dev/null || true)"
 grep -q 's3://<redacted:bucket-[0-9]*>/logs/' <<< "$gz" && grep -q 'arn:aws:iam::<redacted:account-id>:role' <<< "$gz" &&
@@ -375,7 +396,7 @@ jq -e '[.checks[] | select(.passed == true) | .name] as $p | ["hadoop.resolved-s
   "spark.resolved-cluster", "hadoop.config-pinned", "spark.config-pinned", "spark.job-config-pinned", "spark.input-pairing", "spark.input-trees",
   "spark.run-directory"]
   | all(. as $n | $p | index($n))' "$rec1" > /dev/null && ok "resolved, pin, pairing, tree, and run-directory checks pass on good evidence" || { ko "resolved, pin, pairing, tree, and run-directory checks pass on good evidence"; jq -c '.checks' "$rec1" 2>/dev/null || true; }
-[ "$(jq -r '.spark.hadoopExportTree' "$t/d1/summary.json")" = "$T64a" ] && [ -n "$(jq -r '.hadoop.resolvedConfigSha256 // empty' "$t/d1/summary.json")" ] &&
+[ "$(jq -r '.spark.hadoopExportTree' "$t/d1/summary.json")" = "$PIN_TREE_H" ] && [ -n "$(jq -r '.hadoop.resolvedConfigSha256 // empty' "$t/d1/summary.json")" ] &&
   ok "derived summary records the resolved digest and Spark input trees" || ko "derived summary records the resolved digest and Spark input trees"
 mk_attempt hadoop "$t/ev/h3/attempt-20261120T120000Z" COMPLETED "" "$T64a"
 mk_attempt spark "$t/ev/s3/attempt-20261120T121000Z" COMPLETED run-v1-7db6dae6synthetic
@@ -384,6 +405,126 @@ rec4="$runs/$(sed -n 's/^run_id=//p' <<< "$out4")/raw/import-record.json"
 grep -q 'outcome=partial' <<< "$out4" && ok "wrong resolved digest or Spark pairing -> outcome partial" || { ko "wrong resolved digest or Spark pairing -> outcome partial"; printf '%s\n' "$out4"; }
 jq -e '[.checks[] | select(.passed == false) | .name] | (index("hadoop.resolved-sha256") != null) and (index("spark.input-pairing") != null)' "$rec4" > /dev/null &&
   ok "resolved-digest mismatch and wrong Spark export are failed checks" || { ko "resolved-digest mismatch and wrong Spark export are failed checks"; jq -c '.checks' "$rec4" 2>/dev/null || true; }
+# ---- case 7P (WO-15-EA-M4-R1): single-input controls. Each control is a COMPLETED Spark-only attempt
+# that differs from a passing Spark-only baseline in ONE input; its failed checks must be exactly the
+# baseline's plus the one named check, and its outcome partial (completed steps, recorded failures).
+failed_names() { jq -c '[.checks[] | select(.passed != true) | .name] | sort' "$1" 2> /dev/null || printf 'unreadable'; }
+spark_only() { # <label> <UTC stamp> [export run]: prints the import record path of a Spark-only import
+  local d="$t/ev/sp-$1/attempt-$2" o
+  mk_attempt spark "$d" COMPLETED "${3:-}"
+  o="$(import --spark-attempt "$d" 2>&1)" || true
+  printf '%s\n' "$runs/$(sed -n 's/^run_id=//p' <<< "$o")/raw/import-record.json"
+}
+# control_case <label> <record> <check expected to fail in addition to the baseline's>
+control_case() {
+  local want; want="$(jq -c --argjson b "$base_failed" --arg n "$3" -n '($b + [$n]) | sort')"
+  [ "$(failed_names "$2")" = "$want" ] && [ "$(jq -r .outcome "$2" 2> /dev/null)" = partial ] &&
+    ok "$1: only $3 is added to the baseline's failed checks; outcome partial" ||
+    { ko "$1: only $3 is added to the baseline's failed checks; outcome partial"; printf 'got %s outcome %s, want %s\n' "$(failed_names "$2")" "$(jq -r .outcome "$2" 2> /dev/null)" "$want"; }
+}
+recb="$(spark_only base 20261120T122000Z)"
+base_failed="$(failed_names "$recb")"
+jq -e '[.checks[] | select(.name == "spark.input-pairing" or .name == "spark.input-trees" or .name == "spark.cluster-profile") | .passed] == [true, true, true]' "$recb" > /dev/null &&
+  ! grep -q 'spark\.' <<< "$base_failed" &&
+  ok "Spark-only baseline: pairing, exact trees, and cluster profile pass; no spark.* check fails" || { ko "Spark-only baseline passes its spark.* checks"; printf '%s\n' "$base_failed"; }
+control_case "export alone is the earlier 77cece8b export" "$(spark_only exp 20261120T122100Z "$OLD_EXPORT_RUN")" spark.input-pairing
+control_case "decisions alone are the earlier er-repair decisions" "$(SP_ER=er-repair-20261108T212608Z/decisions-run spark_only er 20261120T122200Z)" spark.input-pairing
+control_case "benchmarks alone are the earlier chunk C benchmarks" "$(SP_BENCH=spark-c-20261109T024139Z/benchmarks.jsonl spark_only bench 20261120T122300Z)" spark.input-pairing
+control_case "hadoopExportTree alone differs from its pin" "$(TREE_H="$T64a" spark_only th 20261120T122400Z)" spark.input-trees
+control_case "erDecisionsTree alone differs from its pin" "$(TREE_E="$T64a" spark_only te 20261120T122500Z)" spark.input-trees
+control_case "pathBenchmarksTree alone differs from its pin" "$(TREE_B="$T64a" spark_only tb 20261120T122600Z)" spark.input-trees
+control_case "recorded release alone differs from EMR_RELEASE_LABEL" "$(RELEASE=emr-6.15.0 spark_only rel 20261120T122700Z)" spark.cluster-profile
+# The earlier pairing in full, with its own run configuration (the failed first attempt's shape):
+# pairing fails, and so do the committed-config and pin checks, because that configuration is not
+# the committed one.
+rec_old="$(CONF_MATCH=1 SP_ER=er-repair-20261108T212608Z/decisions-run SP_BENCH=spark-c-20261109T024139Z/benchmarks.jsonl spark_only old 20261120T122800Z "$OLD_EXPORT_RUN")"
+want_old="$(jq -c --argjson b "$base_failed" -n '($b + ["spark.input-pairing", "spark.config-committed", "spark.config-pinned"]) | sort')"
+[ "$(failed_names "$rec_old")" = "$want_old" ] && [ "$(jq -r .outcome "$rec_old")" = partial ] &&
+  ok "the earlier pairing in full with its own configuration: pairing, config-committed, config-pinned fail; outcome partial" ||
+  { ko "the earlier pairing in full with its own configuration"; printf 'got %s want %s\n' "$(failed_names "$rec_old")" "$want_old"; }
+# derive: lineage text only for the lineage the run used (finding 3)
+python3 -I "$der" --run-dir "$(dirname "$(dirname "$rec_old")")" > /dev/null 2>&1 || true
+md_old="$r/experiments/exp-a-pipeline-baseline/derived/$(jq -r .runId "$rec_old")/results.md"
+[ -f "$md_old" ] && ! grep -q 'One lineage (human decision' "$md_old" && ! grep -q 'Adjudication used the in-process fake-abstain-all' "$md_old" &&
+  grep -q "did not use the pinned lineage (check spark.input-pairing failed)" "$md_old" &&
+  grep -q "pre-Phase 9 J09 export of Hadoop run 77cece8b" "$md_old" && grep -q "er-repair-20261108T212608Z/decisions-run" "$md_old" &&
+  ok "derive on the earlier-pairing attempt states its own inputs and no new-lineage claim" || { ko "derive on the earlier-pairing attempt states its own inputs and no new-lineage claim"; sed -n '/## Limitations/,$p' "$md_old" 2> /dev/null || true; }
+grep -q 'One lineage (human decision' "$t/d1/results.md" &&
+  grep -q 'kept in the local runs root at er-exp-a-20261121T222946Z, not in imported evidence' "$t/d1/results.md" &&
+  ! grep -q 'did not use the pinned lineage' "$t/d1/results.md" &&
+  ok "derive on the pinned-lineage run states the new-lineage limitations" || { ko "derive on the pinned-lineage run states the new-lineage limitations"; sed -n '/## Limitations/,$p' "$t/d1/results.md" 2> /dev/null || true; }
+# ---- case 7C (WO-15-EA-M4-R1, "Two clusters"): separate clusters with the same pinned profile pass,
+# with a recorded limitation; a profile mismatch between the arms is a failed check.
+CLUSTER=j-SYNTHETICH001 mk_attempt hadoop "$t/ev/hc/attempt-20261120T130000Z" COMPLETED
+CLUSTER=j-SYNTHETICS002 mk_attempt spark "$t/ev/sc/attempt-20261120T131000Z" COMPLETED
+outc="$(import --hadoop-attempt "$t/ev/hc/attempt-20261120T130000Z" --spark-attempt "$t/ev/sc/attempt-20261120T131000Z" 2>&1)" || true
+recc="$runs/$(sed -n 's/^run_id=//p' <<< "$outc")/raw/import-record.json"
+grep -q 'outcome=succeeded' <<< "$outc" && jq -e '(.clusterIds == ["j-SYNTHETICH001", "j-SYNTHETICS002"])
+  and ([.checks[] | select(.name == "one-cluster")] | length == 0)
+  and ([.checks[] | select(.name == "hadoop.cluster-profile" or .name == "spark.cluster-profile" or .name == "cluster-profile-consistent") | .passed] == [true, true, true])
+  and (.limitations | any(test("separate EMR clusters \\(hadoop=j-SYNTHETICH001 spark=j-SYNTHETICS002\\)")))' "$recc" > /dev/null &&
+  ok "two clusters with one pinned profile: succeeded, both IDs kept, separate clusters recorded as a limitation" || { ko "two clusters with one pinned profile: succeeded, both IDs kept, separate clusters recorded as a limitation"; printf '%s\n' "$outc"; jq -c '{c: .clusterIds, l: .limitations, f: .failures}' "$recc" 2> /dev/null || true; }
+jq -e '.limitations | any(test("separate EMR clusters|no AWS/ElasticMapReduce JobFlowId data file for cluster")) | not' "$rec1" > /dev/null &&
+  ok "one cluster with its metrics: no separate-cluster or per-cluster metrics limitation" || ko "one cluster with its metrics: no separate-cluster or per-cluster metrics limitation"
+CLUSTER=j-SYNTHETICS002 mk_attempt spark "$t/ev/sc2/attempt-20261120T131500Z" COMPLETED
+mkdir -p "$t/ev/metrics-h"
+printf '{"MetricDataResults":[{"Id":"m0","Label":"AppsRunning JobFlowId=j-SYNTHETICH001","Values":[1]}]}\n' > "$t/ev/metrics-h/AWS_ElasticMapReduce.JobFlowId-j-SYNTHETICH001.data-1.json"
+outm="$(import --hadoop-attempt "$t/ev/hc/attempt-20261120T130000Z" --spark-attempt "$t/ev/sc2/attempt-20261120T131500Z" --metrics-dir "$t/ev/metrics-h" 2>&1)" || true
+recm="$runs/$(sed -n 's/^run_id=//p' <<< "$outm")/raw/import-record.json"
+grep -q 'outcome=succeeded' <<< "$outm" &&
+  jq -e '(.limitations | any(test("no AWS/ElasticMapReduce JobFlowId data file for cluster j-SYNTHETICS002")))
+    and (.limitations | any(test("for cluster j-SYNTHETICH001")) | not)' "$recm" > /dev/null &&
+  ok "two clusters, metrics for one: the uncovered cluster is a recorded limitation, not a failure" || { ko "two clusters, metrics for one: the uncovered cluster is a recorded limitation"; printf '%s\n' "$outm"; jq -c '.limitations' "$recm" 2> /dev/null || true; }
+mk_attempt spark "$t/ev/sp-prof/attempt-20261120T132000Z" COMPLETED
+sed -i 's/^EMR_MAX_INSTANCES=3$/EMR_MAX_INSTANCES=2/' "$t/ev/sp-prof/attempt-20261120T132000Z/run-config.conf"
+outp="$(import --hadoop-attempt "$t/ev/hc/attempt-20261120T130000Z" --spark-attempt "$t/ev/sp-prof/attempt-20261120T132000Z" 2>&1)" || true
+recp="$runs/$(sed -n 's/^run_id=//p' <<< "$outp")/raw/import-record.json"
+jq -e '[.checks[] | select(.name == "cluster-profile-consistent") | .passed] == [false]
+  and ([.checks[] | select(.name == "spark.cluster-profile") | .passed] == [false])' "$recp" > /dev/null &&
+  ok "pinned profiles that differ between the arms fail cluster-profile-consistent (and 3 > EMR_MAX_INSTANCES 2 fails spark.cluster-profile)" || { ko "pinned profile mismatch between the arms is a failed check"; jq -c '.checks' "$recp" 2> /dev/null || true; }
+# ---- case 7H (WO-15-EA-M4-R1, R2): a Hadoop gitSha outside the commit rule is a failed check whose
+# detail lists the drifted paths (git at import time), its data is kept, and derive quotes that list.
+# The drift commit is made with commit-tree on a separate index, so the fixture's work tree and
+# branch are unchanged: it descends from code.commitSha and adds two paths outside the allowed
+# prefixes and one inside them (experiments/), which must not be listed.
+st_before="$(git -C "$r" status --porcelain; git -C "$r" rev-parse HEAD)"
+export GIT_INDEX_FILE="$t/drift.index"
+git -C "$r" read-tree HEAD
+for p in modules/drift/y.txt scripts/drift.sh experiments/drift-note.txt; do
+  git -C "$r" update-index --add --cacheinfo "100644,$(printf 'drift %s\n' "$p" | git -C "$r" hash-object -w --stdin),$p"
+done
+drift_sha="$(git -C "$r" -c user.name=t -c user.email=t@t.invalid commit-tree "$(git -C "$r" write-tree)" -p HEAD -m drift)"
+unset GIT_INDEX_FILE
+[ "$(git -C "$r" status --porcelain; git -C "$r" rev-parse HEAD)" = "$st_before" ] && [ "$(git -C "$r" rev-parse "$drift_sha^")" = "$(git -C "$r" rev-parse HEAD)" ] &&
+  ok "drift commit made without touching the fixture work tree, index, or HEAD" || ko "drift commit made without touching the fixture work tree, index, or HEAD"
+GIT_SHA="$drift_sha" mk_attempt hadoop "$t/ev/hg/attempt-20261120T133000Z" COMPLETED
+outg="$(import --hadoop-attempt "$t/ev/hg/attempt-20261120T133000Z" --note "spark arm not run (test)" 2>&1)" || true
+recg="$runs/$(sed -n 's/^run_id=//p' <<< "$outg")/raw/import-record.json"
+python3 -I "$der" --run-dir "$(dirname "$(dirname "$recg")")" > /dev/null 2>&1 || true
+md_g="$r/experiments/exp-a-pipeline-baseline/derived/$(jq -r .runId "$recg" 2> /dev/null)/results.md"
+jq -e --arg s "$drift_sha" '[.checks[] | select(.name == "hadoop.commit") | {passed, detail}]
+  == [{passed: false, detail: ("gitSha '"'"'" + $s + "'"'"' does not satisfy the commit rule against code.commitSha " + .code.commitSha + "; descends: yes; drifted paths: modules/drift/y.txt, scripts/drift.sh")}]' "$recg" > /dev/null &&
+  ok "hadoop.commit detail lists exactly the drifted paths outside the allowed prefixes (git at import time)" || { ko "hadoop.commit detail lists exactly the drifted paths"; jq -c '.checks[] | select(.name == "hadoop.commit")' "$recg" 2> /dev/null || true; }
+grep -qF "The Hadoop arm ran at git ${drift_sha:0:12}, which differs from code.commitSha outside the allowed paths (modules/drift/y.txt, scripts/drift.sh); check hadoop.commit is recorded as failed and the data is kept." "$md_g" &&
+  ! grep -q 'One lineage (human decision' "$md_g" && ! grep -q 'run-bounded-pipeline.sh' "$md_g" &&
+  ok "derive quotes the recorded drift list (no constant file list); no Spark lineage text without a Spark arm" || { ko "derive quotes the recorded drift list"; sed -n '/## Limitations/,$p' "$md_g" 2> /dev/null || true; }
+# A gitSha that is not in the repository: the detail says the list is unavailable, and derive says so.
+GIT_SHA=0123456789abcdef0123456789abcdef01234567 mk_attempt hadoop "$t/ev/hg2/attempt-20261120T133500Z" COMPLETED
+outg2="$(import --hadoop-attempt "$t/ev/hg2/attempt-20261120T133500Z" --note "spark arm not run (test)" 2>&1)" || true
+recg2="$runs/$(sed -n 's/^run_id=//p' <<< "$outg2")/raw/import-record.json"
+python3 -I "$der" --run-dir "$(dirname "$(dirname "$recg2")")" > /dev/null 2>&1 || true
+md_g2="$r/experiments/exp-a-pipeline-baseline/derived/$(jq -r .runId "$recg2" 2> /dev/null)/results.md"
+grep -qF "The Hadoop arm ran at git 0123456789ab, which differs from code.commitSha outside the allowed paths (unavailable (a commit is not in the repository))" "$md_g2" &&
+  ok "unknown gitSha: the drift list is reported unavailable, not guessed" || { ko "unknown gitSha: the drift list is reported unavailable"; sed -n '/## Limitations/,$p' "$md_g2" 2> /dev/null || true; }
+# ---- case 7M (WO-15-EA-M4-R1): one place for the pins. The manifest's success criteria name the
+# import tool's lineage and tree pins, and derive.py's lineage token is the tool's export pin.
+pins_ok=1
+for k in SPARK_EXPORT_RUN SPARK_ER_DECISIONS SPARK_BENCHMARKS SPARK_TREE_HADOOP_EXPORT SPARK_TREE_ER_DECISIONS SPARK_TREE_BENCHMARKS; do
+  v="$(pin_of_tool "$k")"
+  [ -n "$v" ] && jq -e --arg v "$v" '[.hypothesis.successCriteria[] | select(contains($v))] | length == 1' "$src/experiments/exp-a-pipeline-baseline/manifest.json" > /dev/null || { pins_ok=0; printf 'manifest criterion does not name %s=%s\n' "$k" "$v"; }
+done
+grep -qx "NEW_LINEAGE_TOKEN = \"$(pin_of_tool SPARK_EXPORT_RUN)\"" "$here/derive.py" || { pins_ok=0; printf 'derive.py NEW_LINEAGE_TOKEN differs from SPARK_EXPORT_RUN\n'; }
+[ "$pins_ok" = 1 ] && ok "manifest criterion, import tool, and derive.py name the same lineage and tree pins" || ko "manifest criterion, import tool, and derive.py name the same lineage and tree pins"
 mkdir -p "$t/ev/metrics-noemr"
 printf '{"MetricDataResults":[]}\n' > "$t/ev/metrics-noemr/AWS_ECS.data-1.json"
 out5="$(import --hadoop-attempt "$t/ev/h3/attempt-20261120T120000Z" --metrics-dir "$t/ev/metrics-noemr" --note "spark arm not run (test)" 2>&1)" || true

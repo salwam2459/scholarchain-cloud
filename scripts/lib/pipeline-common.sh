@@ -936,17 +936,24 @@ sc_emr_step_json() {
     "$(sc_json_str "$name")" "$(sc_json_args "$@")"
 }
 
-# sc_emr_steps_json <jar s3> <remote jar> <conf s3> <remote conf> <name 1> <name 2> <name 3>
-#                   <pipeline arg...>
+# sc_emr_steps_json <jar s3> <remote jar> <conf s3> <remote conf> <fetch timeout s> <name 1>
+#                   <name 2> <name 3> <pipeline arg...>
 # Prints the three-step steps.json of a run, in order: 1 'aws s3 cp' of the jar, 2 'aws s3 cp' of
 # the configuration, 3 the pipeline command (<pipeline arg...>). One step per line, in a JSON array.
+# Steps 1 and 2 run on the cluster (command-runner.jar) and are bounded like every other AWS CLI
+# call (WO-15-EA-I5, R-P13-SH-AWS-TIMEOUT): 'timeout --kill-after=10s <fetch timeout s>s aws s3 cp
+# ...', where the caller passes its validated AWS_CLI_TIMEOUT_SECONDS. 'timeout' is GNU coreutils
+# (/usr/bin/timeout on the Amazon Linux 2023 nodes of EMR 7.x), the same command step 3 already
+# runs under. The pipeline step (3) is passed through unchanged.
 sc_emr_steps_json() {
-  local jar_s3="$1" remote_jar="$2" conf_s3="$3" remote_conf="$4" n1="$5" n2="$6" n3="$7"
-  shift 7
+  local jar_s3="$1" remote_jar="$2" conf_s3="$3" remote_conf="$4" fetch_s="$5" n1="$6" n2="$7" n3="$8"
+  [[ "$fetch_s" =~ ^[1-9][0-9]*$ ]] ||
+    sc_die "sc_emr_steps_json: fetch timeout '$fetch_s' is not a positive whole number of seconds"
+  shift 8
   printf '[\n'
-  sc_emr_step_json "$n1" aws s3 cp --only-show-errors "$jar_s3" "$remote_jar"
+  sc_emr_step_json "$n1" timeout --kill-after=10s "${fetch_s}s" aws s3 cp --only-show-errors "$jar_s3" "$remote_jar"
   printf ',\n'
-  sc_emr_step_json "$n2" aws s3 cp --only-show-errors "$conf_s3" "$remote_conf"
+  sc_emr_step_json "$n2" timeout --kill-after=10s "${fetch_s}s" aws s3 cp --only-show-errors "$conf_s3" "$remote_conf"
   printf ',\n'
   sc_emr_step_json "$n3" "$@"
   printf '\n]\n'

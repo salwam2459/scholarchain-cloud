@@ -3,8 +3,8 @@
 # UNVERIFIED until the human verifies it. Paths are relative to LOCAL_INPUT_ROOT=datasets/downloads,
 # the same form as the Hadoop run's input-manifest.txt. bytes '-' means the dataset manifest records
 # no byte count, so only the sha256 is compared.
-# Hadoop arm only. The Spark arm is an independent baseline on the local J09 export of Hadoop run
-# 77cece8b, er-repair-20261108T212608Z/decisions-run, and spark-c-20261109T024139Z/benchmarks.jsonl;
+# Hadoop arm only. The Spark arm reads the J09 export of the Hadoop arm's EMR run e7ca4a95 (downloaded),
+# er-exp-a-20261121T223026Z/decisions-run, and benchmarks-exp-a-20261121T231441Z/benchmarks.jsonl;
 # those are checked by the import's spark.input-pairing and spark.input-trees checks, not here.
 # Columns (tab-separated): path, sha256, bytes, dataset-manifest location of the value.
 path	sha256	bytes	dataset_manifest_ref

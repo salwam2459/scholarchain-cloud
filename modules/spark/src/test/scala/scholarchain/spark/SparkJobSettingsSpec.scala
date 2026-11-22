@@ -278,6 +278,10 @@ class SparkJobSettingsSpec extends AnyFunSuite {
     assert(s.identityExport == IdentityExportSettings(32, 32, 32, 8))
     assert(s.bridge.measure == SparkJobSettings.SupportedBridgeMeasure)
     assert(s.bridge.sampleSize == 100 && s.bridge.seed == 1L)
+    // Human decision, Phase 15 (WO-15-EA-S4): ER policy er-v2, so identity IDs hash under
+    // er-v2+spark-identity-cluster-v2.
+    assert(s.acceptedErPolicyVersion == "er-v2")
+    assert(s.identityPolicyVersion == "er-v2+spark-identity-cluster-v2")
     // Every other value is the Phase 6 spark-c.conf value, unchanged.
     val expected = SparkJobSettings(
       windows = Vector(
@@ -292,7 +296,8 @@ class SparkJobSettingsSpec extends AnyFunSuite {
       outputPartitions = 4,
       maxRepresentativeWorkIds = 5,
       maxResponsibleWorkIds = 10,
-      acceptedErPolicyVersion = "er-v1",
+      // Human decision, Phase 15 (WO-15-EA-S4): ER policy er-v2.
+      acceptedErPolicyVersion = "er-v2",
       identityMaxIterations = 50,
       checkpointInterval = 1,
       quantileAccuracy = 10000,

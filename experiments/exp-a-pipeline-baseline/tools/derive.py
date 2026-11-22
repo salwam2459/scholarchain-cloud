@@ -20,8 +20,8 @@ WHAT IT DOES
     value depends on), raw/import-record.json, raw/hadoop/** (steps, run-summary.txt, reports/**/counters.json),
     raw/spark/** (steps, run-summary.txt, reports/summary.json), raw/metrics/** (CloudWatch
     get-metric-data exports, AWS/ElasticMapReduce by JobFlowId from archive-evidence.sh
-    --metrics-cluster-id); the two arms are independent baselines (the Spark arm reads the
-    77cece8b J09 export), so the J01 comparison applies to the Hadoop arm only. inputs-j01.tsv has
+    --metrics-cluster-id); the Spark arm reads the J09 export of the Hadoop arm's EMR run e7ca4a95
+    (not J01 output), so the J01 comparison applies to the Hadoop arm only. inputs-j01.tsv has
     one row per DBLP slice of raw/expected-inputs.tsv: a J01 input is that slice when its path holds
     /sha256=<the slice sha256>/ (the EMR staged form <raw uri>/<kind>/sha256=<sha>/<basename>) or,
     for a local run, ends with the slice's prefixes=.../dblp.xml suffix; result is pass (inputRecords
@@ -57,8 +57,8 @@ TASK_COUNTERS = ["MAP_INPUT_RECORDS", "MAP_OUTPUT_RECORDS", "REDUCE_INPUT_RECORD
 SPARK_FIELDS = ["jobs", "stages", "tasks", "inputRecords", "outputRecords", "shuffleReadBytes",
                 "shuffleReadRecords", "shuffleWriteBytes", "shuffleWriteRecords"]
 # records_kept of the two pinned DBLP slices (datasets/dataset-manifest.yaml), keyed by the slice
-# path suffix in expected-inputs.tsv. Hadoop arm only: the Spark arm reads the 77cece8b J09 export,
-# not the Hadoop arm's J01 output.
+# path suffix in expected-inputs.tsv. Hadoop arm only: the Spark arm reads the J09 export of the
+# Hadoop arm's EMR run e7ca4a95, not J01 output.
 SLICE_RECORDS = {"prefixes=journals+conf_n=10000/dblp.xml": 10000, "prefixes=journals_n=5000/dblp.xml": 5000}
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 
@@ -211,6 +211,75 @@ def svg_bars(path, title, unit, items):
     out.append("</svg>")
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(out) + "\n")
+
+
+# Run-specific limitations (WO-15-EA-M4-R1): lineage statements are made only for a run whose import
+# record shows it used that lineage, so deriving the failed 77cece8b attempt never claims the e7ca4a95
+# inputs. The lineage is identified by the import's spark.input-pairing check (passed, and its detail
+# names the e7ca4a95 export the import pins); any other Spark arm is described from its own resolved
+# input paths in raw/spark/run-config.resolved.txt (redacted copy: only the runs root is replaced).
+NEW_LINEAGE_TOKEN = "run-v1-e7ca4a95dbd29b42cb0cb8eef9820d4a1575b24fa5d5e816a3c923fb647520c9"
+OLD_EXPORT_TOKEN = "run-v1-77cece8b27f457cc792c5a6e6e3ced897dd791ff66defa1144910bb737fba5af"
+# The failed <arm>.commit detail written by import-pipeline-evidence.sh (WO-15-EA-M4-R2).
+COMMIT_DETAIL = re.compile(r"^gitSha '([^']*)' does not satisfy the commit rule against code\.commitSha (\S*); "
+                           r"descends: (?:yes|no); drifted paths: (.*)$")
+NEW_LINEAGE_LIMITATIONS = [
+    "One lineage (human decision, WO-15-EA-L1/M4): the Spark arm read the J09 export of the Hadoop arm's EMR run "
+    "run:v1:e7ca4a95 (downloaded to the local runs root), entity-resolution decisions run:v1:c777d56a "
+    "(er-exp-a-20261121T223026Z/decisions-run) computed locally from that run's J06 candidates and J01/J02 works, "
+    "and the path benchmarks benchmarks-exp-a-20261121T231441Z remapped to them, so Spark numbers are downstream "
+    "of the Hadoop arm's output. The download and the local entity-resolution step are not part of the EMR "
+    "measurement. The tree digests in raw/spark/run-summary.txt identify those inputs; checks spark.input-pairing "
+    "and spark.input-trees compare them with the pins.",
+    "Entity-resolution policy er-v2 (given-name guard, Phase 11) has had no fresh gold-set evaluation since "
+    "Phase 11; its only before/after figures come from a biased what-if on the er-v1 gold labels.",
+    "Adjudication used the in-process fake-abstain-all client (model fake:er-adjudicator-fake-v1), so the 500 "
+    "selected pairs are UNRESOLVED; no real model was called.",
+    "The first entity-resolution attempt er-exp-a-20261121T222946Z (nonce 7094417043413de34eae1933cf05ad67) "
+    "failed with rc=2 in 0 s (core refused unset SCHOLARCHAIN_ENVIRONMENT and SCHOLARCHAIN_AWS_REGION) and wrote "
+    "no decisions; it is kept in the local runs root at er-exp-a-20261121T222946Z, not in imported evidence. "
+    "The decisions used are from the second attempt.",
+    "An earlier Spark arm attempt on cluster j-0691913U7LESAC3WADU, on the 77cece8b export with er-v1 decisions, "
+    "failed because that export predates Phase 9 (no author-affiliations table); it is preserved in the "
+    "evidence root and imported as its own failed run, never discarded.",
+    "Comparisons with Phase 6 Spark outputs change three inputs at once (Hadoop lineage 77cece8b to e7ca4a95, "
+    "entity-resolution policy er-v1 to er-v2, identity rule spark-identity-cluster-v1 to v2); every hashed "
+    "researcher ID differs from Phase 6, so Phase 6 numbers are not a like-for-like reference.",
+]
+
+
+def run_limitations(rec, raw, hs, ss):
+    out = []
+    checks = {c.get("name"): c for c in (rec.get("checks") or [])}
+    if os.path.isdir(os.path.join(raw, "spark")):
+        pairing = checks.get("spark.input-pairing")
+        if pairing and pairing.get("passed") is True and NEW_LINEAGE_TOKEN in str(pairing.get("detail")):
+            out += NEW_LINEAGE_LIMITATIONS
+        else:
+            rv = kv_file(os.path.join(raw, "spark", "run-config.resolved.txt"))
+            names = ["SPARK_LOCAL_HADOOP_EXPORT", "SPARK_LOCAL_ER_DECISIONS", "SPARK_PATH_BENCHMARKS"]
+            used = "; ".join("%s=%s" % (k, rv.get(k) or "absent") for k in names)
+            state = "failed" if pairing else "is absent"
+            out.append("This run's Spark arm did not use the pinned lineage (check spark.input-pairing %s); its "
+                       "resolved inputs were: %s. Statements about the pinned lineage (e7ca4a95 export, er-v2 "
+                       "decisions c777d56a, remapped benchmarks) do not apply to it." % (state, used))
+            if OLD_EXPORT_TOKEN in (rv.get("SPARK_LOCAL_HADOOP_EXPORT") or ""):
+                out.append("This Spark attempt read the pre-Phase 9 J09 export of Hadoop run 77cece8b (no "
+                           "author-affiliations table), the cause of the failed first Spark arm attempt; it is "
+                           "preserved in the evidence root and imported as its own failed run.")
+    # Commit rule (WO-15-EA-M4-R2): quote what the import computed with git at import time (its check
+    # detail), never a constant, so the text is exact for whatever code.commitSha the manifest names.
+    for arm, summ in (("hadoop", hs), ("spark", ss)):
+        commit = checks.get("%s.commit" % arm)
+        if commit is None or commit.get("passed") is True:
+            continue
+        m = COMMIT_DETAIL.search(str(commit.get("detail")))
+        sha = (m.group(1) if m else summ.get("gitSha")) or "unknown"
+        paths = m.group(3) if m else "not recorded by the import"
+        out.append("The %s arm ran at git %s, which differs from code.commitSha outside the allowed paths (%s); "
+                   "check %s.commit is recorded as failed and the data is kept." % (
+                       arm.capitalize(), sha[:12], paths, arm))
+    return out
 
 
 def main():
@@ -397,18 +466,13 @@ def main():
         "One run at one capacity on one bounded corpus: a baseline, not a scaling curve; no variance estimate from n=1.",
         "Step durations include YARN scheduling and S3 I/O on a shared cluster; EMR managed scaling may change node count "
         "between or during steps, and the recorded instance count is the CLUSTER-VERIFY value before submission.",
-        "The two arms are independent baselines: the Spark arm reads the local J09 export of Hadoop run 77cece8b with the "
-        "entity-resolution decisions er-repair-20261108T212608Z/decisions-run and the benchmarks of "
-        "spark-c-20261109T024139Z, not the Hadoop arm's EMR output, so Spark numbers are not downstream of the Hadoop "
-        "numbers. The tree digests in raw/spark/run-summary.txt identify those inputs; check spark.input-pairing "
-        "records the resolved paths.",
         "The J01 input-record comparison (inputs-j01.tsv) applies to the Hadoop arm only.",
         "raw/ holds redacted copies (WO-15-EA-M2): the account ID, bucket names, local runs and evidence roots, home "
         "user name, and AWS profile name are replaced by <redacted:...> placeholders before sealing, and "
         "raw/redaction-record.json gives each changed file's original and redacted sha256. The redacted "
         "run-config.resolved.txt no longer hashes to resolvedConfigSha256; the import's resolved-sha256 check ran "
         "against the original file in the evidence root, which stays outside the repository.",
-    ]
+    ] + run_limitations(rec, raw, hs, ss)
 
     # ---- write (replace derived/<runId> as a whole)
     derived_root = os.path.join(exp_root, "derived")

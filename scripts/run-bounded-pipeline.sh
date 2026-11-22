@@ -50,7 +50,8 @@
 #             EMR_ALLOWED_INSTANCE_TYPES, no pending or running steps. Instance groups are read from
 #             'emr describe-cluster' (Cluster.InstanceGroups); an instance-fleet cluster refuses.
 #             A failed AWS CLI read refuses with the CLI's (masked) error, never parsed as 0.
-#   Runtime:  the pipeline step runs under 'timeout STEP_TIMEOUT_MINUTES' on the cluster; the client
+#   Runtime:  the pipeline step runs under 'timeout STEP_TIMEOUT_MINUTES' on the cluster, and the two
+#             fetch steps (jar and configuration) under 'timeout AWS_CLI_TIMEOUT_SECONDS'; the client
 #             cancels every unfinished step at MAX_WALL_MINUTES. The cluster's bootstrap halt
 #             (max_lifetime_minutes in Terraform) is the backstop.
 #   Cost:     EMR_CLUSTER_HOURLY_USD_ESTIMATE * (MAX_WALL_MINUTES + idle timeout) <= COST_BOUND_USD.
@@ -424,12 +425,12 @@ if [ "$pipeline" = hadoop ]; then
   )
   short="${token:7:12}"
   sc_emr_steps_json "$jar_s3" "$remote_jar" "$conf_s3" "$remote_conf" \
-    "scholarchain $short 1/3 fetch-jar" "scholarchain $short 2/3 fetch-conf" \
+    "$cli_timeout" "scholarchain $short 1/3 fetch-jar" "scholarchain $short 2/3 fetch-conf" \
     "scholarchain $short 3/3 hadoop-pipeline-$scope" "${pipeline_args[@]}" > "$work/steps.json"
 
   sc_note "steps (command-runner.jar, ActionOnFailure=CANCEL_AND_WAIT):"
-  sc_note "  1/3 aws s3 cp $jar_s3 $remote_jar"
-  sc_note "  2/3 aws s3 cp $conf_s3 $remote_conf"
+  sc_note "  1/3 timeout --kill-after=10s ${cli_timeout}s aws s3 cp $jar_s3 $remote_jar"
+  sc_note "  2/3 timeout --kill-after=10s ${cli_timeout}s aws s3 cp $conf_s3 $remote_conf"
   sc_note "  3/3 ${pipeline_args[*]:0:9}"
   for ((i = 9; i < ${#pipeline_args[@]}; i += 2)); do
     sc_note "        ${pipeline_args[$i]} ${pipeline_args[$((i + 1))]}"
@@ -558,12 +559,12 @@ else
   )
   short="${nonce:0:12}"
   sc_emr_steps_json "$jar_s3" "$remote_jar" "$conf_s3" "$remote_conf" \
-    "scholarchain $short 1/3 fetch-jar" "scholarchain $short 2/3 fetch-job-config" \
+    "$cli_timeout" "scholarchain $short 1/3 fetch-jar" "scholarchain $short 2/3 fetch-job-config" \
     "scholarchain $short 3/3 spark-collaboration" "${pipeline_args[@]}" > "$work/steps.json"
 
   sc_note "steps (command-runner.jar, ActionOnFailure=CANCEL_AND_WAIT):"
-  sc_note "  1/3 aws s3 cp $jar_s3 $remote_jar"
-  sc_note "  2/3 aws s3 cp $conf_s3 $remote_conf"
+  sc_note "  1/3 timeout --kill-after=10s ${cli_timeout}s aws s3 cp $jar_s3 $remote_jar"
+  sc_note "  2/3 timeout --kill-after=10s ${cli_timeout}s aws s3 cp $conf_s3 $remote_conf"
   sc_note "  3/3 ${pipeline_args[*]:0:4}"
   i=4
   while [ "$i" -lt "${#pipeline_args[@]}" ]; do

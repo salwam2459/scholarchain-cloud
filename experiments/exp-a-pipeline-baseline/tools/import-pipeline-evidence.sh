@@ -13,9 +13,10 @@
 #   <dir> is an attempt directory <EVIDENCE_ROOT>/<token>/attempt-<UTC>/ written by
 #   run-bounded-pipeline.sh. --metrics-dir is the metrics/ directory of an archive-evidence.sh
 #   --gather run (read-only CloudWatch export; for EMR metrics it must be gathered with
-#   --metrics-cluster-id <cluster ID>, which exports AWS/ElasticMapReduce by JobFlowId). The two
-#   arms are independent baselines (the Spark arm reads the 77cece8b J09 export, not the Hadoop
-#   arm's output); both run on one cluster. --note records a failure that left no evidence
+#   --metrics-cluster-id <cluster ID>, which exports AWS/ElasticMapReduce by JobFlowId). The Spark
+#   arm reads the J09 export of the Hadoop arm's EMR run e7ca4a95 (downloaded) with entity-resolution
+#   decisions computed locally from it; the arms may run on separate clusters with the same pinned
+#   profile (human decision WO-15-EA-M4-R1). --note records a failure that left no evidence
 #   (for example "spark run refused before EVIDENCE: <reason>"). At least one attempt or note.
 #   A missing attempt is a recorded failure, never a silent omission.
 #   TEST ONLY: --repo <dir> --no-approval-check skips the gate check and records
@@ -151,12 +152,13 @@
 #     resolvedSha256 (the --approved-resolved-sha256 value; the redacted copy in raw/ no longer
 #     does, which redaction-record.json records) and its EMR_CLUSTER_ID equals clusterId; Spark
 #     only: job-config.conf matches its pin and jobConfigSha256 (original file). Read from the
-#     redacted raw/ copies (structure is kept): the resolved Spark inputs are the 77cece8b export,
-#     the er-repair decisions, and the chunk C benchmarks (path suffixes), and the three tree
-#     digests are recorded; a COMPLETED Spark attempt has exactly one new run directory
+#     redacted raw/ copies (structure is kept): the resolved Spark inputs are the e7ca4a95 export,
+#     the er-exp-a decisions, and the remapped benchmarks (path suffixes), and the three tree
+#     digests equal the gate-recorded pins; a COMPLETED Spark attempt has exactly one new run directory
 #     (runs-new.txt: one run_id=run-v1-<64 hex> line) and a readable reports/summary.json
 #     (spark.run-directory); Hadoop only: pinned inputs (expected-inputs.tsv) match
-#     input-manifest.txt; both summaries name one cluster; instances <= limits.emrMaxCapacityUnits;
+#     input-manifest.txt; each cluster matches its pinned profile (release, max instances) and both
+#     arms pin the same profile, separate clusters are a limitation; instances <= limits.emrMaxCapacityUnits;
 #     step states; timeouts; step durations <= workload.maxWallMinutes; summed cost estimate <=
 #     limits.costBoundUsd.
 #   5 import-record.json (noclobber), the final leak scan (3a), SHA256SUMS over every file.
@@ -1017,12 +1019,18 @@ kv() { [ -f "$1" ] || return 0; sed -n "s/^$2=//p" "$1" | head -n 1; } # <run-su
 lim() { jq -r --arg k "$1" '.limits[$k]' "$M"; }
 pin_of() { jq -r --arg s "$1" '[.dataset.inputs[] | select(.source == $s) | .sha256 // empty] | .[0] // ""' "$M"; } # <repo:path>
 readonly SPARK_JOB_CONF_REL='modules/spark/src/main/resources/config/spark-emr-exp-a.conf'
-readonly SPARK_EXPORT_RUN='run-v1-77cece8b27f457cc792c5a6e6e3ced897dd791ff66defa1144910bb737fba5af'
-readonly SPARK_ER_DECISIONS='er-repair-20261108T212608Z/decisions-run'
-readonly SPARK_BENCHMARKS='spark-c-20261109T024139Z/benchmarks.jsonl'
+readonly SPARK_EXPORT_RUN='run-v1-e7ca4a95dbd29b42cb0cb8eef9820d4a1575b24fa5d5e816a3c923fb647520c9'
+readonly SPARK_ER_DECISIONS='er-exp-a-20261121T223026Z/decisions-run'
+readonly SPARK_BENCHMARKS='benchmarks-exp-a-20261121T231441Z/benchmarks.jsonl'
+# Spark input tree digests (sc_collect_tree in scripts/lib/pipeline-common.sh), recorded at the
+# human gate for the lineage above. The manifest's success criterion names the same values (the
+# schema has no field for local trees); test-tools.sh checks that the two agree (WO-15-EA-M4-R1).
+readonly SPARK_TREE_HADOOP_EXPORT='23647dde871e78a40e05f62b8c5207cccc9227b3fb4d503aa9ca641d5761667f'
+readonly SPARK_TREE_ER_DECISIONS='31f0e6a1355016cd03e2889730f4271b8025dfdec5dcc99321e81a1a1b963aac'
+readonly SPARK_TREE_BENCHMARKS='50c1703e961d47bcf944c694e2cf775be4a4290686b0bb05e07d007be60e6f97'
 max_wall="$(jq -r .workload.maxWallMinutes "$M")"
 mapfile -t cfg_paths < <(jq -r '.workload.runConfigPaths[]' "$M")
-cluster_ids=() cost_sum=0 step_rows='[]'
+cluster_ids=() cluster_profiles=() cluster_by_arm=() cost_sum=0 step_rows='[]'
 for arm in hadoop spark; do
   d="$RAW/$arm" # redacted staged copy (what raw/ will hold)
   idx=0; o="$hadoop"; [ "$arm" = hadoop ] || { idx=1; o="$spark"; } # o: the ORIGINAL attempt directory
@@ -1067,18 +1075,26 @@ for arm in hadoop spark; do
     [ ! -f "$o/job-config.conf" ] || jgot="$(sha256sum "$o/job-config.conf" | cut -c1-64)"
     [ -n "$jgot" ] && [ "$jgot" = "$jpin" ] && [ "$jgot" = "$(kv "$s" jobConfigSha256)" ] && check "spark.job-config-pinned" true "$jgot" ||
       check "spark.job-config-pinned" false "sha256 of job-config.conf '$jgot' vs manifest pin '$jpin' vs jobConfigSha256 '$(kv "$s" jobConfigSha256)'"
-    # Pairing option a (human decision): the 77cece8b J09 export, the er-repair decisions, the chunk C
-    # benchmarks; never the Hadoop arm's EMR output. Values from the resolved list (the redacted copy:
-    # only the local runs root is replaced, so the path suffixes compared here are unchanged).
+    # One lineage (human decision, WO-15-EA-L1/M4): the J09 export of the Hadoop arm's EMR run
+    # e7ca4a95 (downloaded), the er-v2 decisions computed locally from that run, and the benchmarks
+    # remapped to them (WO-15-EA-S4). Values from the resolved list (the redacted copy: only the
+    # local runs root is replaced, so the path suffixes compared here are unchanged). An attempt on
+    # the earlier pairing (77cece8b export, er-repair decisions, chunk C benchmarks) fails this check.
     rv() { kv "$d/run-config.resolved.txt" "$1"; }
     pair_ok=true
     case "$(rv SPARK_LOCAL_HADOOP_EXPORT)" in */"$SPARK_EXPORT_RUN"/output/j09-graph-candidate-export/*) ;; *) pair_ok=false ;; esac
     case "$(rv SPARK_LOCAL_ER_DECISIONS)" in */"$SPARK_ER_DECISIONS") ;; *) pair_ok=false ;; esac
     case "$(rv SPARK_PATH_BENCHMARKS)" in */"$SPARK_BENCHMARKS") ;; *) pair_ok=false ;; esac
     check "spark.input-pairing" "$pair_ok" "export $SPARK_EXPORT_RUN, decisions $SPARK_ER_DECISIONS, benchmarks $SPARK_BENCHMARKS (resolved list)"
-    trees_ok=true
-    for k in hadoopExportTree erDecisionsTree pathBenchmarksTree; do [[ "$(kv "$s" "$k")" =~ ^[0-9a-f]{64}$ ]] || trees_ok=false; done
-    check "spark.input-trees" "$trees_ok" "hadoopExportTree=$(kv "$s" hadoopExportTree) erDecisionsTree=$(kv "$s" erDecisionsTree) pathBenchmarksTree=$(kv "$s" pathBenchmarksTree)"
+    # The recorded tree digests must equal the gate-recorded pins exactly (WO-15-EA-M4-R1).
+    trees_ok=true trees_detail=''
+    for kp in "hadoopExportTree:$SPARK_TREE_HADOOP_EXPORT" "erDecisionsTree:$SPARK_TREE_ER_DECISIONS" \
+              "pathBenchmarksTree:$SPARK_TREE_BENCHMARKS"; do
+      k="${kp%%:*}" want_tree="${kp#*:}" got_tree="$(kv "$s" "${kp%%:*}")"
+      if [ "$got_tree" = "$want_tree" ]; then trees_detail+="$k=$got_tree (pinned) "
+      else trees_ok=false; trees_detail+="$k='$got_tree' != pin $want_tree "; fi
+    done
+    check "spark.input-trees" "$trees_ok" "${trees_detail% }"
   fi
   # state, timeout, interruption
   st="$(kv "$s" pipelineStepState)"
@@ -1103,7 +1119,23 @@ for arm in hadoop spark; do
   inst="$(kv "$s" instances)"
   [[ "$inst" =~ ^[0-9]+$ ]] && [ "$inst" -le "$(lim emrMaxCapacityUnits)" ] && check "$arm.capacity" true "instances=$inst" ||
     check "$arm.capacity" false "instances='$inst' vs emrMaxCapacityUnits=$(lim emrMaxCapacityUnits)"
-  cluster_ids+=("$(kv "$s" clusterId)")
+  # cluster profile (human decision WO-15-EA-M4-R1, "Two clusters"): the arms may run on different
+  # clusters, but each cluster must match the profile pinned in the arm's run configuration (the
+  # ORIGINAL run-config.conf, byte-checked against HEAD and its manifest pin above): the recorded
+  # release equals EMR_RELEASE_LABEL and the recorded instance count is at most EMR_MAX_INSTANCES.
+  # run-summary.txt records no instance type; run-bounded-pipeline.sh CLUSTER-VERIFY refuses any type
+  # outside EMR_ALLOWED_INSTANCE_TYPES before submission, so the type here is the pinned value.
+  p_rel="$(kv "$o/run-config.conf" EMR_RELEASE_LABEL)"; p_types="$(kv "$o/run-config.conf" EMR_ALLOWED_INSTANCE_TYPES)"
+  p_max="$(kv "$o/run-config.conf" EMR_MAX_INSTANCES)"; c_rel="$(kv "$s" release)"; c_id="$(kv "$s" clusterId)"
+  if [ -n "$p_rel" ] && [ -n "$p_types" ] && [[ "$p_max" =~ ^[0-9]+$ ]] && [ "$c_rel" = "$p_rel" ] &&
+     [[ "$inst" =~ ^[0-9]+$ ]] && [ "$inst" -le "$p_max" ]; then
+    check "$arm.cluster-profile" true "cluster $c_id: release $c_rel, instances $inst <= EMR_MAX_INSTANCES $p_max, allowed types $p_types (pinned; enforced by CLUSTER-VERIFY, not recorded)"
+  else
+    check "$arm.cluster-profile" false "cluster '$c_id': release '$c_rel' vs EMR_RELEASE_LABEL '$p_rel', instances '$inst' vs EMR_MAX_INSTANCES '$p_max', EMR_ALLOWED_INSTANCE_TYPES '$p_types'"
+  fi
+  cluster_profiles+=("$p_rel|$p_types|$p_max")
+  cluster_by_arm+=("$arm=$c_id")
+  cluster_ids+=("$c_id")
   c="$(kv "$s" costEstimateUsd)"
   [[ "$c" =~ ^[0-9]+(\.[0-9]+)?$ ]] && cost_sum="$(awk -v a="$cost_sum" -v b="$c" 'BEGIN { printf "%.2f", a + b }')" ||
     failure "COST" "$arm costEstimateUsd unreadable: '$c'"
@@ -1116,7 +1148,19 @@ for arm in hadoop spark; do
        [ -z "$(git -C "$repo" diff --no-renames --name-only "$want" "$run_git" | grep -E '^experiments/_contract/' || true)" ]; then
     check "$arm.commit" true "gitSha $run_git descends from code.commitSha with only experiment or evidence changes"
   else
-    check "$arm.commit" false "gitSha '$run_git' does not satisfy the commit rule against code.commitSha $want"
+    # The detail records WHY, computed with git at import time (WO-15-EA-M4-R2): whether gitSha
+    # descends from code.commitSha, and every path that differs between them outside the allowed
+    # prefixes (plus any experiments/_contract/ path). derive.py quotes this list.
+    if git -C "$repo" merge-base --is-ancestor "$want" "$run_git" 2>/dev/null; then desc=yes; else desc=no; fi
+    if drift="$(git -C "$repo" diff --no-renames --name-only "$want" "$run_git" 2>/dev/null)"; then
+      outside="$(grep -vE '^(experiments/|docs/agent-runs/|releases/)' <<< "$drift" || true)"
+      contract="$(grep -E '^experiments/_contract/' <<< "$drift" || true)"
+      drift="$(printf '%s\n%s\n' "$outside" "$contract" | sed '/^$/d' | LC_ALL=C sort -u | paste -sd, - | sed 's/,/, /g')"
+      [ -n "$drift" ] || drift='none'
+    else
+      drift='unavailable (a commit is not in the repository)'
+    fi
+    check "$arm.commit" false "gitSha '$run_git' does not satisfy the commit rule against code.commitSha $want; descends: $desc; drifted paths: $drift"
   fi
   # step records: timeline durations
   for f in "$d"/steps/*.json; do
@@ -1151,10 +1195,28 @@ if [ -f "$RAW/hadoop/input-manifest.txt" ]; then
     else check "input:$p" false "got sha256 $gsha bytes $gbytes, expected $sha bytes $bytes"; fi
   done < "$RAW/expected-inputs.tsv"
 fi
+# Clusters (human decision WO-15-EA-M4-R1, "Two clusters"): no one-cluster requirement. When both
+# arms are present their pinned profiles must agree (check cluster-profile-consistent); separate
+# clusters are recorded as a limitation, never as a failure. Cluster IDs are kept in clusterIds.
 uniq_clusters="$(printf '%s\n' "${cluster_ids[@]:-}" | sed '/^$/d' | LC_ALL=C sort -u)"
-if [ "${#cluster_ids[@]}" -gt 0 ]; then
-  [ "$(printf '%s\n' "$uniq_clusters" | sed '/^$/d' | wc -l | tr -d ' ')" = 1 ] && check "one-cluster" true "$uniq_clusters" ||
-    check "one-cluster" false "clusters: $(printf '%s ' $uniq_clusters)"
+if [ "${#cluster_profiles[@]}" -ge 2 ]; then
+  n_prof="$(printf '%s\n' "${cluster_profiles[@]}" | LC_ALL=C sort -u | wc -l | tr -d ' ')"
+  [ "$n_prof" = 1 ] && check "cluster-profile-consistent" true "both arms pin release|types|max instances ${cluster_profiles[0]}" ||
+    check "cluster-profile-consistent" false "pinned cluster profiles differ between the arms: $(printf '%s; ' "${cluster_profiles[@]}")"
+fi
+n_clusters="$(printf '%s\n' "$uniq_clusters" | sed '/^$/d' | wc -l | tr -d ' ')"
+if [ "$n_clusters" -gt 1 ]; then
+  jq -nc --arg c "$(printf '%s ' "${cluster_by_arm[@]}")" \
+    '"the arms ran on separate EMR clusters (\($c | rtrimstr(" "))), each checked against its pinned profile (checks <arm>.cluster-profile and cluster-profile-consistent); cluster-level metrics and idle time are per cluster"' \
+    >> "$work/limitations.jsonl"
+fi
+# A JobFlowId metrics export that has no data file for a recorded cluster covers only the others.
+if [ -d "$RAW/metrics" ] && [ -n "$(find "$RAW/metrics" -type f -name 'AWS_ElasticMapReduce.JobFlowId-j-*.data-*.json' -print -quit 2> /dev/null)" ]; then
+  while IFS= read -r cid; do
+    [ -n "$cid" ] || continue
+    [ -n "$(find "$RAW/metrics" -type f -name "AWS_ElasticMapReduce.JobFlowId-$cid.data-*.json" -print -quit 2> /dev/null)" ] ||
+      jq -nc --arg c "$cid" '"the metrics export holds no AWS/ElasticMapReduce JobFlowId data file for cluster \($c); emrClusterMetrics does not cover the arm that ran on it"' >> "$work/limitations.jsonl"
+  done <<< "$uniq_clusters"
 fi
 awk -v a="$cost_sum" -v b="$(lim costBoundUsd)" 'BEGIN { exit !(a + 0 <= b + 0) }' && check "cost-bound" true "estimate sum $cost_sum <= $(lim costBoundUsd)" ||
   check "cost-bound" false "estimate sum $cost_sum > costBoundUsd $(lim costBoundUsd)"
