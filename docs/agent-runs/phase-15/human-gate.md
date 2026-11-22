@@ -85,6 +85,9 @@ The third cluster, j-0122345YEBEVGBBWX8H, idled out after its one execute attemp
 - Spark resolved sha256: 2676cfacd50cc784303c8a7230baa77a16f5fd21fb9895f3f2f5896f50119298
 - Spark input folder digests: unchanged from the first dry run section
 
+Plan reviewed. Course environment, 1 to add, 6 to change, 0 to destroy, 4 to replace. Same shape as the four previous cluster recreations. The 1 add is the emr cluster, recreated for the Spark arm after the fourth cluster idled out while the Spark input lineage was rebuilt. The 4 replace are the three task definitions from the new commit image tag plus the managed scaling policy tied to the old cluster id. The 6 in place changes are the dashboard, the failed apps alarm, the step function iam policy, and three state machines picking up the new cluster id.
+PLAN-APPROVED environment=course plan_sha256=98fe1c2fa84de69b8ba7c75673d2707823cb0dee09309cc546df318c670b43fb git_sha=4a2ae1e745882b6e320bdfcdc4d66083c390f52c approver=salwa approved_on=2026-11-21
+
 ## Experiment A approval, revised Spark arm (exp-a-pipeline-baseline)
 
 The earlier approval of manifest c4ee7edab9192aab8fee2b98ef90ca9313d0fea2bd082bb11ecfb0ba4e8fa0dd is superseded by the approval below. The Spark arm failed on cluster j-0691913U7LESAC3WADU because the 77cece8b export predates Phase 9 (no author-affiliations table), and its input lineage was changed to the e7ca4a95 EMR Hadoop export with fresh er-v2 entity-resolution decisions and remapped path benchmarks. The Hadoop arm, its run config and its evidence are unchanged.
