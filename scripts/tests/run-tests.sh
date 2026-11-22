@@ -76,12 +76,19 @@
 #      variables, GIT_CONFIG_COUNT and the other GIT_* variables, and XDG_CONFIG_HOME, never reach
 #      the throwaway repositories (decoy repositories, object stores included, stay byte-identical;
 #      the throwaway history and objects are its own; controls show each hazard is real)
+#   Q  WO-15-AE-JQ: jq 1.6 compatibility of every literal jq program in scripts/*.sh and
+#      scripts/lib/*.sh, listed by scripts/tests/jq-programs.awk (read as text): no jq variable or
+#      --arg/--argjson/--slurpfile/--rawfile binding named after a jq 1.6 keyword (the reported
+#      '$label' failure), no bare or shorthand keyword object key, every object key of
+#      archive-evidence.sh quoted; every literal program compiled by the installed jq; controls
+#      run the rules on a mutated pre-repair copy, and on jq-1.6 the pre-repair INDEX.json program
+#      is refused with the reported error
 # Not covered here (needs AWS, or executing run-experiment.sh, which only experiment-engineer may
 #   do): the sts, ECS, EMR, S3, and CloudWatch calls; the real AWS CLI stderr text; the trap
 #   sequence of a live run (on_signal, on_exit, write_final_record, seal_run) end to end.
 #
-# Requires: bash 4+, git, jq 1.6+, GNU coreutils (mktemp, sha256sum, stat, cmp, head, seq). The
-#   user's git configuration is not read (GIT_CONFIG_NOSYSTEM, GIT_CONFIG_GLOBAL, HOME), so the
+# Requires: bash 4+, git, jq 1.6+, awk, GNU coreutils (mktemp, sha256sum, stat, cmp, head, seq,
+#   timeout). The user's git configuration is not read (GIT_CONFIG_NOSYSTEM, GIT_CONFIG_GLOBAL, HOME), so the
 #   result does not depend on core.autocrlf, signing, or rename settings outside the test repos.
 #   Before any git call every exported GIT_* variable (GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE,
 #   GIT_OBJECT_DIRECTORY, GIT_ALTERNATE_OBJECT_DIRECTORIES, GIT_COMMON_DIR, GIT_NAMESPACE,
@@ -110,7 +117,7 @@ PIPE_RUNNER="$SCRIPTS/run-bounded-pipeline.sh"
 ARCHIVER="$SCRIPTS/archive-evidence.sh"
 
 [ "${BASH_VERSINFO[0]}" -ge 4 ] || { printf 'REFUSED [scripts-tests] bash 4 or later is required\n' >&2; exit 2; }
-for t in git jq mktemp sha256sum stat cmp head seq; do
+for t in git jq mktemp sha256sum stat cmp head seq awk timeout; do
   command -v "$t" > /dev/null 2>&1 || { printf 'REFUSED [scripts-tests] %s is not installed\n' "$t" >&2; exit 2; }
 done
 for f in "$LIB/pipeline-common.sh" "$LIB/deploy-common.sh" "$LIB/experiment-common.sh" "$RUNNER" "$PIPE_RUNNER" "$ARCHIVER"; do
@@ -2010,6 +2017,126 @@ if [ "$(fingerprint "$DECOY6")" != "$fp6" ]; then pass "M control: an unisolated
 (export GIT_ALTERNATE_OBJECT_DIRECTORIES="$DECOY6/.git/objects"; mkrepo "$work/m7") > /dev/null 2>&1 || true
 if git -C "$work/m7" fsck --no-dangling > /dev/null 2>&1; then flunk "M control: an unisolated GIT_ALTERNATE_OBJECT_DIRECTORIES leaves the throwaway store incomplete" "fsck passed"; else pass "M control: an unisolated GIT_ALTERNATE_OBJECT_DIRECTORIES leaves the throwaway store incomplete"; fi
 expect_has "M the internal mode refuses other arguments" "$(bash "$HERE/run-tests.sh" --bogus 2>&1 || true)" "unexpected arguments"
+
+# ------------------------------------------------------------------ Q
+# WO-15-AE-JQ: jq 1.6 compatibility of every literal jq program in scripts/*.sh and scripts/lib/*.sh
+# (read as text, never executed; jq-programs.awk lists them). The archive-evidence.sh INDEX.json
+# program failed on jq-1.6 with "syntax error, unexpected label, expecting IDENT or __loc__":
+# jq 1.6 lexes a keyword as a keyword even after '$', so '$label' (from '--arg label') does not
+# parse; jq 1.7 accepts it. The static rules below hold for any jq version: no jq variable or
+# binding is named after a jq 1.6 keyword, and no object key is a bare keyword (bare or shorthand);
+# every object key of archive-evidence.sh is a quoted string. Then every literal program is
+# compiled by the installed jq (exit code 3 is a jq compile error); on jq-1.6 a control shows the
+# pre-repair INDEX.json program is refused exactly as reported.
+JQ_AWK="$HERE/jq-programs.awk"
+JQ_KW='def|as|if|then|elif|else|end|reduce|foreach|try|catch|label|import|include|and|or|not|__loc__'
+JQ_FILES=("$SCRIPTS"/*.sh "$LIB"/*.sh)
+jq_records() { LC_ALL=C awk -f "$JQ_AWK" "$1"; }
+# jq_summary <file>: one line per record: L<line> <cmd> <bindings> <program, newlines as \n> or L<line> <cmd> DYN
+jq_summary() {
+  local rec hdr prog kind line cmd spec
+  while IFS= read -r -d $'\x1e' rec; do
+    hdr="${rec%%$'\n'*}"
+    read -r kind line cmd spec <<< "$hdr"
+    if [ "$kind" = @@DYN ]; then printf 'L%s %s DYN\n' "$line" "$cmd"; continue; fi
+    prog="${rec#*$'\n'}"
+    printf 'L%s %s %s %s\n' "$line" "$cmd" "$spec" "${prog//$'\n'/\\n}"
+  done < <(jq_records "$1")
+}
+# jq_findings <file> <label> [strict]: one line per rule violation, '<label>:<line>: <rule>: <text>'.
+# strict: every object key is a quoted string (no bare identifier key, no shorthand {name}).
+jq_findings() {
+  local f="$1" name="$2" strict="${3:-0}" rec hdr prog line cmd spec b m
+  while IFS= read -r -d $'\x1e' rec; do
+    hdr="${rec%%$'\n'*}"
+    case "$hdr" in "@@JQ "*) ;; *) continue ;; esac
+    prog="${rec#*$'\n'}"
+    read -r _ line cmd spec <<< "$hdr"
+    for b in $spec; do
+      [ "$b" = - ] || ! [[ "${b#*:}" =~ ^($JQ_KW)$ ]] || printf '%s:%s: keyword binding: --%s %s\n' "$name" "$line" "${b%%:*}" "${b#*:}"
+    done
+    while IFS= read -r m; do printf '%s:%s: keyword variable: %s\n' "$name" "$line" "$m"; done < <(grep -oE "\\\$($JQ_KW)\\b" <<< "$prog" || true)
+    while IFS= read -r m; do printf '%s:%s: bare keyword key: %s\n' "$name" "$line" "$m"; done < <(grep -oE "(^|[{,])[[:space:]]*($JQ_KW)[[:space:]]*:" <<< "$prog" || true)
+    while IFS= read -r m; do printf '%s:%s: shorthand keyword key: %s\n' "$name" "$line" "$m"; done < <(grep -oE "[{,][[:space:]]*\\\$?($JQ_KW)[[:space:]]*[,}]" <<< "$prog" || true)
+    [ "$strict" = 1 ] || continue
+    while IFS= read -r m; do printf '%s:%s: unquoted key: %s\n' "$name" "$line" "$m"; done < <(grep -oE '(^|[{,])[[:space:]]*[A-Za-z_][A-Za-z0-9_]*[[:space:]]*:' <<< "$prog" || true)
+    while IFS= read -r m; do printf '%s:%s: shorthand key: %s\n' "$name" "$line" "$m"; done < <(grep -oE '[{,][[:space:]]*\$?[A-Za-z_][A-Za-z0-9_]*[[:space:]]*[,}]' <<< "$prog" || true)
+  done < <(jq_records "$f")
+}
+# jq_compile <file> <label>: '<label>:<line>: <first error line>' for each literal program that the
+# installed jq refuses to compile (exit 3). Every $name the program reads is bound to a dummy
+# string ($__loc__ and $ENV excepted); -n and an empty standard input, so nothing is read.
+jq_compile() {
+  local f="$1" name="$2" rec hdr prog line v rc err a
+  while IFS= read -r -d $'\x1e' rec; do
+    hdr="${rec%%$'\n'*}"
+    case "$hdr" in "@@JQ "*) ;; *) continue ;; esac
+    prog="${rec#*$'\n'}"
+    read -r _ line _ <<< "$hdr"
+    a=()
+    while IFS= read -r v; do
+      v="${v#\$}"
+      case "$v" in '' | __loc__ | E''NV) ;; *) a+=(--arg "$v" x) ;; esac
+    done < <(grep -oE '\$[A-Za-z_][A-Za-z0-9_]*' <<< "$prog" | LC_ALL=C sort -u || true)
+    rc=0
+    err="$(timeout 10 jq -n "${a[@]}" "$prog" < /dev/null 2>&1 > /dev/null)" || rc=$?
+    [ "$rc" != 3 ] || printf '%s:%s: %s\n' "$name" "$line" "$(printf '%s\n' "$err" | head -n 1)"
+    [ "$rc" != 124 ] || printf '%s:%s: timed out\n' "$name" "$line"
+  done < <(jq_records "$f")
+}
+
+# The extractor on a fixture with every construct it must handle.
+JQF="$work/jq-fixture.sh"
+{
+  printf '%s\n' '#!/usr/bin/env bash' 'dc_require_tools tar jq cp' "# jq -r '.comment' is a comment"
+  printf '%s\n' 'x="$(jq -c --arg k "$1" --argjson n "$(jq length <<< "$y")" '"'"'{"a": $k}'"'"' f)"'
+  printf '%s\n' "aws_jq -r '.A" "  | .B'" 'jq -r ".dyn.$1" f' "cat <<'EOF'" "jq -r '.heredoc'" 'EOF'
+  printf '%s\n' "if jq -e 'type' f > /dev/null; then :; fi" 'v="$(jq --version 2>/dev/null || true)"'
+  printf '%s\n' "jq -n \\" "  --arg a b \\" "  '[\$a]'" "printf 'jq is text' | jq -R . ; echo jq"
+}  > "$JQF"
+expect_eq "Q extractor: options, nested jq, aws_jq, comments, here-documents, continuations, dynamic programs" \
+  "$(jq_summary "$JQF" | tr '\n' '|')" \
+  'L4 jq - length|L4 jq arg:k argjson:n {"a": $k}|L5 aws_jq - .A\n  | .B|L7 jq DYN|L11 jq - type|L15 jq arg:a [$a]|L16 jq - .|'
+
+JQ_ALL="$(for f in "${JQ_FILES[@]}"; do jq_summary "$f" | sed "s#^#$(basename "$f") #"; done)"
+JQ_N="$(grep -cv ' DYN$' <<< "$JQ_ALL" || true)"
+expect_eq "Q archive-evidence.sh: 5 literal jq programs, none dynamic" \
+  "$(grep -c '^archive-evidence.sh ' <<< "$JQ_ALL") $(grep -c '^archive-evidence.sh .* DYN$' <<< "$JQ_ALL")" "5 0"
+expect_has "Q archive-evidence.sh: the INDEX.json program is found, with its bindings" "$(grep '^archive-evidence.sh ' <<< "$JQ_ALL")" \
+  'jq arg:env arg:lbl arg:git arg:at arg:plan argjson:deployed argjson:sources argjson:bytes {"schema": "scholarchain-evidence-index-v1", "environment": $env, "label": $lbl,'
+if [ "$JQ_N" -ge 200 ]; then pass "Q at least 200 literal jq programs found in scripts/ ($JQ_N)"; else flunk "Q at least 200 literal jq programs found in scripts/" "found $JQ_N"; fi
+printf 'NOTE Q dynamic jq programs (built from expansions, not checked): %s\n' "$(grep ' DYN$' <<< "$JQ_ALL" | cut -d' ' -f1,2 | tr '\n' ' ')"
+
+jq_static="$(for f in "${JQ_FILES[@]}"; do jq_findings "$f" "$(basename "$f")"; done)"
+expect_eq "Q no jq program binds or reads a jq 1.6 keyword variable or uses a bare keyword key (any jq version)" "$jq_static" ""
+expect_eq "Q archive-evidence.sh: every jq object key is a quoted string" "$(jq_findings "$ARCHIVER" archive-evidence.sh 1)" ""
+JQ_VERSION="$(jq --version 2>&1 || true)"
+printf 'NOTE Q installed jq: %s\n' "$JQ_VERSION"
+expect_eq "Q every literal jq program in scripts/ compiles under the installed jq ($JQ_VERSION)" \
+  "$(for f in "${JQ_FILES[@]}"; do jq_compile "$f" "$(basename "$f")"; done)" ""
+
+# Controls: the pre-repair INDEX.json bindings and keys (a mutated copy) are found by each rule.
+JQM="$work/archive-evidence.pre-repair.sh"
+sed -e 's/--arg lbl "\$label"/--arg label "$label"/' -e 's/"label": \$lbl/label: $label/' -e 's/"kind": \$k/kind: $k/' \
+  -e 's/"family": \.family/family/' "$ARCHIVER" > "$JQM"
+expect_eq "Q control: the mutation reintroduced the pre-repair text" \
+  "$(grep -c -e '--arg label "\$label"' -e 'label: \$label' -e 'kind: \$k' -e '{family,' "$JQM")" 4
+jq_m="$(jq_findings "$JQM" pre-repair)"
+expect_has "Q control: --arg label is a keyword binding" "$jq_m" 'keyword binding: --arg label'
+expect_has "Q control: \$label is a keyword variable" "$jq_m" 'keyword variable: $label'
+expect_has "Q control: label: is a bare keyword key" "$jq_m" 'bare keyword key: , label:'
+jq_m="$(jq_findings "$JQM" pre-repair 1)"
+expect_has "Q control (strict): kind: is an unquoted key" "$jq_m" 'unquoted key: {kind:'
+expect_has "Q control (strict): {family} is a shorthand key" "$jq_m" 'shorthand key: {family,'
+jq_m="$(jq_findings "$JQF" fixture)$(printf '%s\n' "jq -n '{if: 1, \$x}'" "jq -n '{(\"a\"): 1} | .a as \$end | \$end'" > "$work/jq-kw.sh"; jq_findings "$work/jq-kw.sh" kw)"
+expect_has "Q control: a bare 'if:' key is found" "$jq_m" 'kw:1: bare keyword key: {if:'
+expect_has "Q control: 'as \$end' is a keyword variable" "$jq_m" 'kw:2: keyword variable: $end'
+if [[ "$JQ_VERSION" == jq-1.6 ]]; then
+  expect_has "Q control (jq-1.6): the pre-repair INDEX.json program is refused as reported" "$(jq_compile "$JQM" pre-repair)" \
+    'syntax error, unexpected label, expecting IDENT or __loc__'
+else
+  printf 'NOTE Q control skipped: the installed jq is %s, not jq-1.6 (the static rules above still apply)\n' "$JQ_VERSION"
+fi
 
 printf 'DONE status=%s passed=%s failed=%s\n' "$([ "$failed" = 0 ] && echo PASSED || echo FAILED)" "$passed" "$failed"
 [ "$failed" = 0 ]
