@@ -516,6 +516,24 @@ python3 -I "$der" --run-dir "$(dirname "$(dirname "$recg2")")" > /dev/null 2>&1 
 md_g2="$r/experiments/exp-a-pipeline-baseline/derived/$(jq -r .runId "$recg2" 2> /dev/null)/results.md"
 grep -qF "The Hadoop arm ran at git 0123456789ab, which differs from code.commitSha outside the allowed paths (unavailable (a commit is not in the repository))" "$md_g2" &&
   ok "unknown gitSha: the drift list is reported unavailable, not guessed" || { ko "unknown gitSha: the drift list is reported unavailable"; sed -n '/## Limitations/,$p' "$md_g2" 2> /dev/null || true; }
+# ---- case 7G (WO-15-EA-M4-R4): gitSha is untrusted evidence. An option-shaped value must not reach
+# git (git diff --output=<file> would overwrite <file> in the --repo), and a pathspec-shaped value
+# must not be read as a path: both fail hadoop.commit with "gitSha is not a 40-hex commit".
+victim="experiments/exp-a-pipeline-baseline/tools/derive.py"
+victim_sha="$(sha_of "$r/$victim")"; tracked_before="$(git -C "$r" ls-files -s | sha256sum | cut -c1-64)"
+n=0
+for bad in "--output=$victim" "scripts"; do
+  n=$((n + 1))
+  GIT_SHA="$bad" mk_attempt hadoop "$t/ev/hbad$n/attempt-20261120T1340${n}0Z" COMPLETED
+  outb="$(import --hadoop-attempt "$t/ev/hbad$n/attempt-20261120T1340${n}0Z" --note "spark arm not run (test)" 2>&1)" || true
+  recb2="$runs/$(sed -n 's/^run_id=//p' <<< "$outb")/raw/import-record.json"
+  jq -e --arg g "$bad" '[.checks[] | select(.name == "hadoop.commit") | {passed, detail}]
+    == [{passed: false, detail: ("gitSha '"'"'" + $g + "'"'"' does not satisfy the commit rule against code.commitSha " + .code.commitSha + "; descends: no; drifted paths: unavailable (gitSha is not a 40-hex commit)")}]' "$recb2" > /dev/null &&
+    ok "gitSha '$bad': hadoop.commit failed, detail says it is not a 40-hex commit" || { ko "gitSha '$bad': hadoop.commit failed, detail says it is not a 40-hex commit"; printf '%s\n' "$outb"; jq -c '.checks[] | select(.name == "hadoop.commit")' "$recb2" 2> /dev/null || true; }
+done
+[ "$(sha_of "$r/$victim")" = "$victim_sha" ] && [ "$(git -C "$r" ls-files -s | sha256sum | cut -c1-64)" = "$tracked_before" ] &&
+  git -C "$r" diff --quiet HEAD -- . ':(exclude)experiments/exp-a-pipeline-baseline/runs' ':(exclude)experiments/exp-a-pipeline-baseline/derived' &&
+  ok "an option-shaped gitSha writes and modifies no file in the --repo" || ko "an option-shaped gitSha writes and modifies no file in the --repo"
 # ---- case 7M (WO-15-EA-M4-R1): one place for the pins. The manifest's success criteria name the
 # import tool's lineage and tree pins, and derive.py's lineage token is the tool's export pin.
 pins_ok=1

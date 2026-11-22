@@ -1139,28 +1139,41 @@ for arm in hadoop spark; do
   c="$(kv "$s" costEstimateUsd)"
   [[ "$c" =~ ^[0-9]+(\.[0-9]+)?$ ]] && cost_sum="$(awk -v a="$cost_sum" -v b="$c" 'BEGIN { printf "%.2f", a + b }')" ||
     failure "COST" "$arm costEstimateUsd unreadable: '$c'"
-  # code: the run's HEAD must satisfy the commit rule against code.commitSha
+  # code: the run's HEAD must satisfy the commit rule against code.commitSha.
+  # gitSha comes from the evidence (untrusted), so it reaches git only after it is 40 lowercase hex
+  # AND resolves to a commit; code.commitSha gets the same treatment (WO-15-EA-M4-R4). Every git
+  # call ends option parsing (--end-of-options) and diff ends revisions with '--', so neither value
+  # can become an option (--output=...) or a pathspec. The failed detail records WHY, computed with
+  # git at import time (WO-15-EA-M4-R2): whether gitSha descends from code.commitSha, and every path
+  # that differs outside the allowed prefixes (plus any experiments/_contract/ path); derive.py
+  # quotes this list.
   run_git="$(kv "$s" gitSha)"; want="$(jq -r .code.commitSha "$M")"
-  if [ "$run_git" = "$want" ]; then
+  commit_failed() { # <descends> <drifted paths>
+    check "$arm.commit" false "gitSha '${run_git:0:64}' does not satisfy the commit rule against code.commitSha ${want:0:64}; descends: $1; drifted paths: $2"
+  }
+  if ! [[ "$run_git" =~ ^[0-9a-f]{40}$ ]]; then
+    commit_failed no 'unavailable (gitSha is not a 40-hex commit)'
+  elif ! [[ "$want" =~ ^[0-9a-f]{40}$ ]]; then
+    commit_failed no 'unavailable (code.commitSha is not a 40-hex commit)'
+  elif [ "$run_git" = "$want" ]; then
     check "$arm.commit" true "gitSha equals code.commitSha"
-  elif git -C "$repo" merge-base --is-ancestor "$want" "$run_git" 2>/dev/null &&
-       [ -z "$(git -C "$repo" diff --no-renames --name-only "$want" "$run_git" | grep -vE '^(experiments/|docs/agent-runs/|releases/)' || true)" ] &&
-       [ -z "$(git -C "$repo" diff --no-renames --name-only "$want" "$run_git" | grep -E '^experiments/_contract/' || true)" ]; then
-    check "$arm.commit" true "gitSha $run_git descends from code.commitSha with only experiment or evidence changes"
+  elif ! v_run="$(git -C "$repo" rev-parse --verify --quiet --end-of-options "$run_git^{commit}" 2>/dev/null)" ||
+       ! v_want="$(git -C "$repo" rev-parse --verify --quiet --end-of-options "$want^{commit}" 2>/dev/null)"; then
+    commit_failed no 'unavailable (a commit is not in the repository)'
   else
-    # The detail records WHY, computed with git at import time (WO-15-EA-M4-R2): whether gitSha
-    # descends from code.commitSha, and every path that differs between them outside the allowed
-    # prefixes (plus any experiments/_contract/ path). derive.py quotes this list.
-    if git -C "$repo" merge-base --is-ancestor "$want" "$run_git" 2>/dev/null; then desc=yes; else desc=no; fi
-    if drift="$(git -C "$repo" diff --no-renames --name-only "$want" "$run_git" 2>/dev/null)"; then
+    if git -C "$repo" merge-base --is-ancestor --end-of-options "$v_want" "$v_run" 2>/dev/null; then desc=yes; else desc=no; fi
+    if drift="$(git -C "$repo" diff --no-renames --name-only --end-of-options "$v_want" "$v_run" -- 2>/dev/null)"; then
       outside="$(grep -vE '^(experiments/|docs/agent-runs/|releases/)' <<< "$drift" || true)"
       contract="$(grep -E '^experiments/_contract/' <<< "$drift" || true)"
       drift="$(printf '%s\n%s\n' "$outside" "$contract" | sed '/^$/d' | LC_ALL=C sort -u | paste -sd, - | sed 's/,/, /g')"
-      [ -n "$drift" ] || drift='none'
+      if [ "$desc" = yes ] && [ -z "$drift" ]; then
+        check "$arm.commit" true "gitSha $run_git descends from code.commitSha with only experiment or evidence changes"
+      else
+        commit_failed "$desc" "${drift:-none}"
+      fi
     else
-      drift='unavailable (a commit is not in the repository)'
+      commit_failed "$desc" 'unavailable (git diff failed)'
     fi
-    check "$arm.commit" false "gitSha '$run_git' does not satisfy the commit rule against code.commitSha $want; descends: $desc; drifted paths: $drift"
   fi
   # step records: timeline durations
   for f in "$d"/steps/*.json; do
