@@ -1,0 +1,107 @@
+{
+  "approvalVerified": true,
+  "checksFailed": 7,
+  "checksPassed": 11,
+  "clusterIds": [
+    "j-0691913U7LESAC3WADU"
+  ],
+  "commitSha": "9ab89ff26c7ef8ea05a07e191eda6e0dd5b7058a",
+  "costBoundUsd": "5.00",
+  "datasetSnapshot": "dblp-2026-11-05",
+  "endedAt": "2026-11-21T21:43:00Z",
+  "estimatedCostUsdSum": "1.08",
+  "experimentId": "exp-a-pipeline-baseline",
+  "failures": 13,
+  "hadoop": {
+    "MAP_INPUT_RECORDS": null,
+    "MAP_OUTPUT_RECORDS": null,
+    "MILLIS_MAPS": null,
+    "MILLIS_REDUCES": null,
+    "NUM_FAILED_MAPS": null,
+    "NUM_FAILED_REDUCES": null,
+    "NUM_KILLED_MAPS": null,
+    "NUM_KILLED_REDUCES": null,
+    "REDUCE_INPUT_RECORDS": null,
+    "REDUCE_OUTPUT_RECORDS": null,
+    "REDUCE_SHUFFLE_BYTES": null,
+    "SPILLED_RECORDS": null,
+    "TOTAL_LAUNCHED_MAPS": null,
+    "TOTAL_LAUNCHED_REDUCES": null,
+    "clusterId": null,
+    "costEstimateUsd": null,
+    "instances": null,
+    "jobs": 0,
+    "resolvedConfigSha256": null,
+    "stepState": null,
+    "stepWallSecondsSum": null
+  },
+  "j01InputParity": [],
+  "limitations": [
+    "CloudWatch EMR metrics are cluster-wide aggregates at the export period over the metric window, not per step and not per arm",
+    "raw/spark/reports/summary.json missing or without stageMetrics; Spark task and shuffle counts are absent",
+    "reference-parity.tsv compares with the Phase 4 local run; Hadoop code changed after Phase 4 (Phases 5, 9, 11), so a difference is information to explain, not a failure"
+  ],
+  "manifestSha256": "a5953594671b521812197f727d7b593d5ac4206570dafb589b6db29a7eca423d",
+  "outcome": "partial",
+  "rawFilesVerified": 47,
+  "redaction": {
+    "filesRedacted": 11,
+    "filesScanned": 43,
+    "placeholderKinds": [
+      "account-id",
+      "bucket-1",
+      "bucket-2",
+      "bucket-3",
+      "local-evidence-root",
+      "local-runs-root"
+    ],
+    "redactedFiles": [
+      "spark/run-config.env.txt",
+      "spark/run-config.resolved.txt",
+      "spark/run-summary.txt",
+      "spark/step-logs/s-00291431QQ6P3O56M0LD/controller.gz",
+      "spark/step-logs/s-00291431QQ6P3O56M0LD/stderr.gz",
+      "spark/step-logs/s-05159511WBZTSUMETKW4/controller.gz",
+      "spark/step-logs/s-058161338O943PMX2V6E/controller.gz",
+      "spark/steps.json",
+      "spark/steps/s-00291431QQ6P3O56M0LD.json",
+      "spark/steps/s-05159511WBZTSUMETKW4.json",
+      "spark/steps/s-058161338O943PMX2V6E.json"
+    ],
+    "resolvedConfigOriginalMatches": [
+      "spark"
+    ],
+    "resolvedConfigRedactedDiffers": [
+      "spark"
+    ]
+  },
+  "referenceParity": {
+    "different": 0,
+    "equal": 0
+  },
+  "region": "us-east-1",
+  "runId": "exp-a-pipeline-baseline.20261121T211814Z.fae3f2d19dde",
+  "spark": {
+    "clusterId": "j-0691913U7LESAC3WADU",
+    "costEstimateUsd": "1.08",
+    "erDecisionsTree": "322974a7ac52493fd9d5171156d6864e02110bc3207a50e6b5d67c9b90f98c16",
+    "groups": 0,
+    "hadoopExportTree": "75af7f3c1714b8aa57a6751719b8c30267c1a61c52c08b7ec9b08c5a27bd41ea",
+    "inputRecords": null,
+    "instances": "3",
+    "jobs": null,
+    "outputRecords": null,
+    "pathBenchmarksTree": "56f38ef886304d76614bfe20f596370330d3def546bb6b260c5cf1f460761572",
+    "resolvedConfigSha256": "2676cfacd50cc784303c8a7230baa77a16f5fd21fb9895f3f2f5896f50119298",
+    "runId": "unknown",
+    "shuffleReadBytes": null,
+    "shuffleReadRecords": null,
+    "shuffleWriteBytes": null,
+    "shuffleWriteRecords": null,
+    "stages": null,
+    "stepState": "FAILED",
+    "stepWallSecondsSum": 24,
+    "tasks": null
+  },
+  "startedAt": "2026-11-21T21:42:26Z"
+}

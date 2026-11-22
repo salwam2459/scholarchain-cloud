@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="286" font-family="sans-serif" font-size="12">
+<text x="10" y="22" font-size="14">Hadoop MAP_INPUT_RECORDS per job (records)</text>
+<text x="252" y="53" text-anchor="end">j01-dblp-extract</text>
+<rect x="260" y="40" width="9" height="18" fill="#4a78a8"/>
+<text x="275" y="53">15000</text>
+<text x="252" y="77" text-anchor="end">j02-source-normalize</text>
+<rect x="260" y="64" width="1" height="18" fill="#4a78a8"/>
+<text x="267" y="77">1395</text>
+<text x="252" y="101" text-anchor="end">j03-exact-identifier-index</text>
+<rect x="260" y="88" width="9" height="18" fill="#4a78a8"/>
+<text x="275" y="101">15727</text>
+<text x="252" y="125" text-anchor="end">j04-exact-identifier-join</text>
+<rect x="260" y="112" width="32" height="18" fill="#4a78a8"/>
+<text x="298" y="125">53342</text>
+<text x="252" y="149" text-anchor="end">j05-blocking-key</text>
+<rect x="260" y="136" width="38" height="18" fill="#4a78a8"/>
+<text x="304" y="149">63027</text>
+<text x="252" y="173" text-anchor="end">j06-candidate-join</text>
+<rect x="260" y="160" width="23" height="18" fill="#4a78a8"/>
+<text x="289" y="173">38626</text>
+<text x="252" y="197" text-anchor="end">j07-publication-team</text>
+<rect x="260" y="184" width="9" height="18" fill="#4a78a8"/>
+<text x="275" y="197">14934</text>
+<text x="252" y="221" text-anchor="end">j08-coauthor-pair-expansion</text>
+<rect x="260" y="208" width="9" height="18" fill="#4a78a8"/>
+<text x="275" y="221">14923</text>
+<text x="252" y="245" text-anchor="end">j09-graph-candidate-export</text>
+<rect x="260" y="232" width="410" height="18" fill="#4a78a8"/>
+<text x="676" y="245">671637</text>
+</svg>

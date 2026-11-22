@@ -1,0 +1,4 @@
+arm	stepId	name	state	startUtc	endUtc	durationSeconds	failure
+spark	s-05159511WBZTSUMETKW4	scholarchain b0380d047bf2 1/3 fetch-jar	COMPLETED	2026-11-21T21:42:26Z	2026-11-21T21:42:28Z	2	
+spark	s-058161338O943PMX2V6E	scholarchain b0380d047bf2 2/3 fetch-job-config	COMPLETED	2026-11-21T21:42:33Z	2026-11-21T21:42:35Z	2	
+spark	s-00291431QQ6P3O56M0LD	scholarchain b0380d047bf2 3/3 spark-collaboration	FAILED	2026-11-21T21:42:40Z	2026-11-21T21:43:00Z	20	stderr (first exception message): Exception in thread "main" java.lang.IllegalStateException: export manifest lists no author-affiliations table (a Hadoop export made before Phase 9); re-run Hadoop J09

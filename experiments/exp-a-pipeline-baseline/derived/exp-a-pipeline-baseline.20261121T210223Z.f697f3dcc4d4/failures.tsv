@@ -1,0 +1,6 @@
+at	step	message
+2026-11-22T18:06:38Z	NOTE	Spark attempt 2 failed on cluster j-072942910AZQLB02A2DX (the human reports a join planning error); this run is partial.
+2026-11-22T18:06:38Z	NOTE	Metrics cap: the CloudWatch metric list for cluster j-0691913U7LESAC3WADU returned 100 metrics, exactly the per-cluster cap of 100, so that list may be truncated; cluster j-072942910AZQLB02A2DX returned 47 metrics. Window 2026-11-21T20:45:00Z..2026-11-22T05:50:00Z, period 60 s.
+2026-11-22T18:06:42Z	CHECK	hadoop.commit: gitSha '2fc031abb6f85904d4bc0947873f1cda8a697b4c' does not satisfy the commit rule against code.commitSha 9ab89ff26c7ef8ea05a07e191eda6e0dd5b7058a; descends: no; drifted paths: infra/runs/exp-a-spark.course.conf, modules/spark/src/main/resources/config/spark-emr-exp-a.conf, modules/spark/src/test/scala/scholarchain/spark/SparkJobSettingsSpec.scala, scripts/lib/pipeline-common.sh, scripts/run-bounded-pipeline.sh, scripts/tests/run-tests.sh
+2026-11-22T18:06:43Z	CHECK	spark.step-state: pipelineStepState=FAILED
+2026-11-22T18:06:45Z	STEPS	spark step s-101701635YREPUC95YHH ended FAILED
