@@ -107,3 +107,6 @@ EXPERIMENT-APPROVED experiment_id=exp-a-pipeline-baseline manifest_sha256=a59535
 ### Recorded after the deploy-engineer Spark dry run on the new cluster (before --execute)
 - Cluster ID: <j-...>
 - Spark resolved sha256: <S>
+
+Plan reviewed. Course environment, 1 to add, 6 to change, 0 to destroy, 4 to replace. Same shape as the five previous cluster recreations. The 1 add is the emr cluster, recreated after the fifth cluster idled out before the Spark execute. The Spark dry run on that cluster passed and confirmed all three input folder digests against the pinned values. The 4 replace are the three task definitions from the new commit image tag plus the managed scaling policy tied to the old cluster id. The 6 in place changes are the dashboard, the failed apps alarm, the step function iam policy, and three state machines picking up the new cluster id.
+PLAN-APPROVED environment=course plan_sha256=b36a308a74d6c3e532ef9f54fced3813ac7fc91f81de482562e59ec4c9c13aab git_sha=7e4ad21bb4f6a804e73776cdaba150a86fb911b7 approver=salwa approved_on=2026-11-21
