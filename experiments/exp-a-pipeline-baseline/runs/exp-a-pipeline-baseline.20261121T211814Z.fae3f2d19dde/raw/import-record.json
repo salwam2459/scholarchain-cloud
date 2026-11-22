@@ -1,0 +1,280 @@
+{
+  "approval": {
+    "approvedOn": "2026-11-21",
+    "approver": "salwa",
+    "gateFile": "docs/agent-runs/phase-15/human-gate.md",
+    "gateFileBlobSha": "16d90124aa72043a23359be4ff49a40ce5413282",
+    "manifestSha256": "a5953594671b521812197f727d7b593d5ac4206570dafb589b6db29a7eca423d",
+    "phase": "phase-15",
+    "status": "approved",
+    "verified": true
+  },
+  "attempts": {
+    "hadoop": "none",
+    "spark": "20261121T211814Z"
+  },
+  "checks": [
+    {
+      "detail": "11 staged files redacted, 43 scanned; placeholder kinds: account-id, bucket-1, bucket-2, bucket-3, local-evidence-root, local-runs-root; record raw/redaction-record.json",
+      "name": "redaction",
+      "passed": true
+    },
+    {
+      "detail": "run-summary.txt present",
+      "name": "spark.summary-present",
+      "passed": true
+    },
+    {
+      "detail": "scholarchain-emr-spark-run-v1",
+      "name": "spark.summary-schema",
+      "passed": true
+    },
+    {
+      "detail": "run-config.conf differs from HEAD:infra/runs/exp-a-spark.course.conf",
+      "name": "spark.config-committed",
+      "passed": false
+    },
+    {
+      "detail": "95d8cdb8907e4728eec19f5c738d24e82bc1540e5ba27010655b731cb0adc53d",
+      "name": "spark.config-sha256",
+      "passed": true
+    },
+    {
+      "detail": "sha256 of run-config.conf '95d8cdb8907e4728eec19f5c738d24e82bc1540e5ba27010655b731cb0adc53d' vs manifest pin '746af99648e74938c7e2cd1ab08f9c96fb5709afacd1672abe31f2911f5f2c32' for infra/runs/exp-a-spark.course.conf",
+      "name": "spark.config-pinned",
+      "passed": false
+    },
+    {
+      "detail": "2676cfacd50cc784303c8a7230baa77a16f5fd21fb9895f3f2f5896f50119298 (original run-config.resolved.txt in the evidence root; raw/ holds the redacted copy)",
+      "name": "spark.resolved-sha256",
+      "passed": true
+    },
+    {
+      "detail": "EMR_CLUSTER_ID=j-0691913U7LESAC3WADU equals clusterId",
+      "name": "spark.resolved-cluster",
+      "passed": true
+    },
+    {
+      "detail": "sha256 of job-config.conf 'b72fbbdeb227f6413abd228158ee216a5ba902f456b0a993be647c0b39d08c7c' vs manifest pin '8fb780264379f0857c442453d7fed172b1cfb39ce143075c7ad9bcbf4e649749' vs jobConfigSha256 'b72fbbdeb227f6413abd228158ee216a5ba902f456b0a993be647c0b39d08c7c'",
+      "name": "spark.job-config-pinned",
+      "passed": false
+    },
+    {
+      "detail": "export run-v1-e7ca4a95dbd29b42cb0cb8eef9820d4a1575b24fa5d5e816a3c923fb647520c9, decisions er-exp-a-20261121T223026Z/decisions-run, benchmarks benchmarks-exp-a-20261121T231441Z/benchmarks.jsonl (resolved list)",
+      "name": "spark.input-pairing",
+      "passed": false
+    },
+    {
+      "detail": "hadoopExportTree='75af7f3c1714b8aa57a6751719b8c30267c1a61c52c08b7ec9b08c5a27bd41ea' != pin 23647dde871e78a40e05f62b8c5207cccc9227b3fb4d503aa9ca641d5761667f erDecisionsTree='322974a7ac52493fd9d5171156d6864e02110bc3207a50e6b5d67c9b90f98c16' != pin 31f0e6a1355016cd03e2889730f4271b8025dfdec5dcc99321e81a1a1b963aac pathBenchmarksTree='56f38ef886304d76614bfe20f596370330d3def546bb6b260c5cf1f460761572' != pin 50c1703e961d47bcf944c694e2cf775be4a4290686b0bb05e07d007be60e6f97",
+      "name": "spark.input-trees",
+      "passed": false
+    },
+    {
+      "detail": "pipelineStepState=FAILED",
+      "name": "spark.step-state",
+      "passed": false
+    },
+    {
+      "detail": "timedOut=0",
+      "name": "spark.not-timed-out",
+      "passed": true
+    },
+    {
+      "detail": "interrupted=0",
+      "name": "spark.not-interrupted",
+      "passed": true
+    },
+    {
+      "detail": "instances=3",
+      "name": "spark.capacity",
+      "passed": true
+    },
+    {
+      "detail": "cluster j-0691913U7LESAC3WADU: release emr-7.0.0, instances 3 <= EMR_MAX_INSTANCES 3, allowed types m5.xlarge (pinned; enforced by CLUSTER-VERIFY, not recorded)",
+      "name": "spark.cluster-profile",
+      "passed": true
+    },
+    {
+      "detail": "gitSha '2fc031abb6f85904d4bc0947873f1cda8a697b4c' does not satisfy the commit rule against code.commitSha 9ab89ff26c7ef8ea05a07e191eda6e0dd5b7058a; descends: no; drifted paths: infra/runs/exp-a-spark.course.conf, modules/spark/src/main/resources/config/spark-emr-exp-a.conf, modules/spark/src/test/scala/scholarchain/spark/SparkJobSettingsSpec.scala, scripts/lib/pipeline-common.sh, scripts/run-bounded-pipeline.sh, scripts/tests/run-tests.sh",
+      "name": "spark.commit",
+      "passed": false
+    },
+    {
+      "detail": "estimate sum 1.08 <= 5.00",
+      "name": "cost-bound",
+      "passed": true
+    }
+  ],
+  "clusterIds": [
+    "j-0691913U7LESAC3WADU"
+  ],
+  "code": {
+    "commitSha": "9ab89ff26c7ef8ea05a07e191eda6e0dd5b7058a",
+    "headShaAtImport": "1cc62081ed152f040f1450322af7e97f41ec76df"
+  },
+  "datasetSnapshot": "dblp-2026-11-05",
+  "endedAt": "2026-11-21T21:43:00Z",
+  "environment": "course",
+  "estimatedCostUsdSum": "1.08",
+  "experimentId": "exp-a-pipeline-baseline",
+  "failures": [
+    {
+      "at": "2026-11-22T18:18:49Z",
+      "message": "Spark attempt 1 (attempt 20261121T211814Z, cluster j-0691913U7LESAC3WADU, steps 2026-11-21T21:42:26Z..21:43:00Z) executed under the superseded manifest c4ee7edab9192aab8fee2b98ef90ca9313d0fea2bd082bb11ecfb0ba4e8fa0dd (approved_on 2026-11-20 in human-gate.md, approval commit fcc8bd6; its code.commitSha d24205a92a6e7d8b2f1f79e42e62d07a46ca45f7), which the approval of 2026-11-21 superseded. It is imported against the current approved manifest a5953594671b521812197f727d7b593d5ac4206570dafb589b6db29a7eca423d, so its config, job-config and lineage checks fail by design. Failure cause: the 77cece8b Hadoop J09 export predates Phase 9 and lacks the author-affiliations table; the spark-collaboration step stderr reports java.lang.IllegalStateException: export manifest lists no author-affiliations table (a Hadoop export made before Phase 9); re-run Hadoop J09",
+      "step": "NOTE"
+    },
+    {
+      "at": "2026-11-22T18:18:49Z",
+      "message": "refused attempt 20261121T055511Z, arm hadoop, cluster j-01761142G7TBZDBNRMEN: refused at the cluster state check (refusal step not recorded in the attempt directory; taken from human-gate.md) before any EMR step was submitted; not imported (human decision); raw evidence preserved in the sealed archive 20261122T175956Z-exp-a-close-p15 (sha256 6fcd793fc5da9c09e615258d19f828a875d2ce0974457883a3cba8d5a70d188c)",
+      "step": "NOTE"
+    },
+    {
+      "at": "2026-11-22T18:18:49Z",
+      "message": "refused attempt 20261121T061600Z, arm hadoop, cluster j-02159413459NV9J89PXO: refused at the cluster state check (refusal step not recorded in the attempt directory; taken from human-gate.md) before any EMR step was submitted; not imported (human decision); raw evidence preserved in the sealed archive 20261122T175956Z-exp-a-close-p15 (sha256 6fcd793fc5da9c09e615258d19f828a875d2ce0974457883a3cba8d5a70d188c)",
+      "step": "NOTE"
+    },
+    {
+      "at": "2026-11-22T18:18:49Z",
+      "message": "refused attempt 20261121T200332Z, arm hadoop, cluster j-0122345YEBEVGBBWX8H: refused at the add-steps payload check, after the create-only S3 staging uploads (refusal step not recorded in the attempt directory; taken from human-gate.md) before any EMR step was submitted; not imported (human decision); raw evidence preserved in the sealed archive 20261122T175956Z-exp-a-close-p15 (sha256 6fcd793fc5da9c09e615258d19f828a875d2ce0974457883a3cba8d5a70d188c)",
+      "step": "NOTE"
+    },
+    {
+      "at": "2026-11-22T18:18:49Z",
+      "message": "no Hadoop attempt was imported",
+      "step": "COPY"
+    },
+    {
+      "at": "2026-11-22T18:18:51Z",
+      "message": "spark.config-committed: run-config.conf differs from HEAD:infra/runs/exp-a-spark.course.conf",
+      "step": "CHECK"
+    },
+    {
+      "at": "2026-11-22T18:18:52Z",
+      "message": "spark.config-pinned: sha256 of run-config.conf '95d8cdb8907e4728eec19f5c738d24e82bc1540e5ba27010655b731cb0adc53d' vs manifest pin '746af99648e74938c7e2cd1ab08f9c96fb5709afacd1672abe31f2911f5f2c32' for infra/runs/exp-a-spark.course.conf",
+      "step": "CHECK"
+    },
+    {
+      "at": "2026-11-22T18:18:52Z",
+      "message": "spark.job-config-pinned: sha256 of job-config.conf 'b72fbbdeb227f6413abd228158ee216a5ba902f456b0a993be647c0b39d08c7c' vs manifest pin '8fb780264379f0857c442453d7fed172b1cfb39ce143075c7ad9bcbf4e649749' vs jobConfigSha256 'b72fbbdeb227f6413abd228158ee216a5ba902f456b0a993be647c0b39d08c7c'",
+      "step": "CHECK"
+    },
+    {
+      "at": "2026-11-22T18:18:52Z",
+      "message": "spark.input-pairing: export run-v1-e7ca4a95dbd29b42cb0cb8eef9820d4a1575b24fa5d5e816a3c923fb647520c9, decisions er-exp-a-20261121T223026Z/decisions-run, benchmarks benchmarks-exp-a-20261121T231441Z/benchmarks.jsonl (resolved list)",
+      "step": "CHECK"
+    },
+    {
+      "at": "2026-11-22T18:18:52Z",
+      "message": "spark.input-trees: hadoopExportTree='75af7f3c1714b8aa57a6751719b8c30267c1a61c52c08b7ec9b08c5a27bd41ea' != pin 23647dde871e78a40e05f62b8c5207cccc9227b3fb4d503aa9ca641d5761667f erDecisionsTree='322974a7ac52493fd9d5171156d6864e02110bc3207a50e6b5d67c9b90f98c16' != pin 31f0e6a1355016cd03e2889730f4271b8025dfdec5dcc99321e81a1a1b963aac pathBenchmarksTree='56f38ef886304d76614bfe20f596370330d3def546bb6b260c5cf1f460761572' != pin 50c1703e961d47bcf944c694e2cf775be4a4290686b0bb05e07d007be60e6f97",
+      "step": "CHECK"
+    },
+    {
+      "at": "2026-11-22T18:18:52Z",
+      "message": "spark.step-state: pipelineStepState=FAILED",
+      "step": "CHECK"
+    },
+    {
+      "at": "2026-11-22T18:18:53Z",
+      "message": "spark.commit: gitSha '2fc031abb6f85904d4bc0947873f1cda8a697b4c' does not satisfy the commit rule against code.commitSha 9ab89ff26c7ef8ea05a07e191eda6e0dd5b7058a; descends: no; drifted paths: infra/runs/exp-a-spark.course.conf, modules/spark/src/main/resources/config/spark-emr-exp-a.conf, modules/spark/src/test/scala/scholarchain/spark/SparkJobSettingsSpec.scala, scripts/lib/pipeline-common.sh, scripts/run-bounded-pipeline.sh, scripts/tests/run-tests.sh",
+      "step": "CHECK"
+    },
+    {
+      "at": "2026-11-22T18:18:53Z",
+      "message": "spark step s-00291431QQ6P3O56M0LD ended FAILED",
+      "step": "STEPS"
+    }
+  ],
+  "importedAt": "2026-11-22T18:18:53Z",
+  "kind": "pipeline-baseline",
+  "limitations": [],
+  "limitsApplied": {
+    "costBoundUsd": "5.00",
+    "costEstimateUsd": "2.16",
+    "durationCapMinutes": 150,
+    "ecsMaxTasks": 0,
+    "emrMaxCapacityUnits": 3,
+    "maxConcurrency": 1,
+    "maxRetries": 0,
+    "modelCallBudget": 0,
+    "requestBudget": 0,
+    "tokenBudget": 0
+  },
+  "manifest": {
+    "path": "experiments/exp-a-pipeline-baseline/manifest.json",
+    "sha256": "a5953594671b521812197f727d7b593d5ac4206570dafb589b6db29a7eca423d"
+  },
+  "outcome": "partial",
+  "redaction": {
+    "filesRedacted": 11,
+    "note": "raw/ holds redacted copies; digest checks ran against the original files in the evidence root, which stay outside the repository",
+    "placeholderKinds": [
+      "account-id",
+      "bucket-1",
+      "bucket-2",
+      "bucket-3",
+      "local-evidence-root",
+      "local-runs-root"
+    ],
+    "record": "redaction-record.json",
+    "sha256": "bd8b13dd38a5cbf468379feb4866ab65c5bd6025ecd837ae3b3e4a7cecbdb8c5"
+  },
+  "region": "us-east-1",
+  "runId": "exp-a-pipeline-baseline.20261121T211814Z.fae3f2d19dde",
+  "schemaVersion": "scholarchain-experiment-pipeline-import-v1",
+  "startedAt": "2026-11-21T21:42:26Z",
+  "steps": [
+    {
+      "arm": "spark",
+      "durationSeconds": 20,
+      "end": "2026-11-21T15:43:00.342000-06:00",
+      "endUtc": "2026-11-21T21:43:00Z",
+      "failure": null,
+      "id": "s-00291431QQ6P3O56M0LD",
+      "name": "scholarchain b0380d047bf2 3/3 spark-collaboration",
+      "start": "2026-11-21T15:42:40.288000-06:00",
+      "startUtc": "2026-11-21T21:42:40Z",
+      "state": "FAILED"
+    },
+    {
+      "arm": "spark",
+      "durationSeconds": 2,
+      "end": "2026-11-21T15:42:28.225000-06:00",
+      "endUtc": "2026-11-21T21:42:28Z",
+      "failure": null,
+      "id": "s-05159511WBZTSUMETKW4",
+      "name": "scholarchain b0380d047bf2 1/3 fetch-jar",
+      "start": "2026-11-21T15:42:26.164000-06:00",
+      "startUtc": "2026-11-21T21:42:26Z",
+      "state": "COMPLETED"
+    },
+    {
+      "arm": "spark",
+      "durationSeconds": 2,
+      "end": "2026-11-21T15:42:35.284000-06:00",
+      "endUtc": "2026-11-21T21:42:35Z",
+      "failure": null,
+      "id": "s-058161338O943PMX2V6E",
+      "name": "scholarchain b0380d047bf2 2/3 fetch-job-config",
+      "start": "2026-11-21T15:42:33.229000-06:00",
+      "startUtc": "2026-11-21T21:42:33Z",
+      "state": "COMPLETED"
+    }
+  ],
+  "timeSource": "EMR step timeline (AWS service clock, UTC); import time from the local clock",
+  "toolVersions": {
+    "bash": "5.1",
+    "importScriptSha256": "0e07faad2123c7d38d5268505fe9f421c8c59ca147ede41ec4be4570519cd50e",
+    "jq": "jq-1.6",
+    "python": "3.10.12"
+  },
+  "workload": {
+    "emrRequestedMaxCapacityUnits": 3,
+    "maxWallMinutes": 60,
+    "partitions": 4,
+    "pipeline": "hadoop-then-spark",
+    "runConfigPaths": [
+      "infra/runs/exp-a-hadoop.course.conf",
+      "infra/runs/exp-a-spark.course.conf"
+    ]
+  }
+}
