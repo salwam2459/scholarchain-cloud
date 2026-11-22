@@ -35,12 +35,24 @@ WHAT IT DOES
   'Field: value' joined by '; ', escaped to one line by escape_text: backslash, tab, CR, LF as \\\\,
   \\t, \\r, \\n; every other control character (Unicode category Cc: U+0000-U+001F, U+007F-U+009F,
   NEL included) as \\xNN; U+2028 and U+2029 as \\u2028 and \\u2029; so str.splitlines() never splits
-  a cell), or 'absent' when none was stored. The same escaping applies to steps.tsv name,
+  a cell), or 'absent' when none was stored. When none was stored for a step that is not COMPLETED
+  (WO-15-EA-CLOSE-5), the cell is instead 'stderr (first exception message): ' and the first line of
+  that step's own sealed raw/<arm>/step-logs/<stepId>/stderr.gz (step ID fully matching
+  s-<1 to 64 letters or digits>) matching a Java/Scala exception header after one log4j prefix is
+  stripped (never a 'Caused by:' line), followed by its message continuation lines, joined by LF. The
+  continuation stops before the first line that is a stack frame (whitespace then 'at '), a
+  'Caused by: ' line, a 'Suppressed: ' line, a '... N more' line, an empty or whitespace-only line,
+  or a log4j-prefixed line, and as soon as the text exceeds 300 characters; the text is then cut at
+  300 characters with ' [truncated at 300 characters]'. A trailing CR is removed from every line; at
+  most 64 MiB decompressed is scanned. Source order: FailureDetails, then stderr, then none. The same
+  escaping applies to steps.tsv name,
   checks.tsv detail, failures.tsv message, and the results.md failure lines, so a tab or a line
   break in recorded text cannot change a table's column count. results.md quotes the cause next to
   each "<arm> step <id> ended <state>" failure and adds one limitation per step that ended FAILED
-  ("no failure cause was recorded by EMR" when none was stored). The text is only quoted, never
-  inferred from step logs. Both the decoded and the escaped form of each quoted value are checked;
+  ("recorded cause: ..." for FailureDetails; "EMR recorded no FailureDetails; stderr (first
+  exception message): ..." for the fallback; "no failure cause was recorded by EMR", with a note when stderr.gz
+  was read but gave no header, the scan cap was reached, or it could not be decompressed). The text
+  is only quoted, never paraphrased. Both the decoded and the escaped form of each quoted value are checked;
   a value holding an unredacted bucket reference (s3://, s3a://, s3n://, arn:aws:s3:::, path-style
   s3[.-]<region>.amazonaws.com/<bucket>, virtual-host <bucket>.s3[.-]...amazonaws.com; anything but
   a <redacted:bucket-N> placeholder), a home path, or an account-context number refuses (exit 2,
@@ -52,6 +64,7 @@ EXIT: 0 written; 2 refused (integrity failure or unusable input).
 """
 
 import argparse
+import gzip
 import hashlib
 import json
 import os
@@ -59,6 +72,7 @@ import re
 import shutil
 import sys
 import tempfile
+import zlib
 
 EXP_ID = "exp-a-pipeline-baseline"
 REDACTION_SCHEMA = "scholarchain-experiment-redaction-v1"
@@ -266,9 +280,41 @@ NEW_LINEAGE_LIMITATIONS = [
 # Step failure causes (WO-15-EA-CLOSE-2). import-pipeline-evidence.sh stores each step's EMR
 # .Status.FailureDetails object unchanged as steps[].failure (null when EMR recorded none), read from
 # the REDACTED staged copy of steps/*.json and covered by its pre-seal scan. derive.py quotes only the
-# fields below, in this order, and adds no value of its own; it never reads step-log stderr.
+# fields below, in this order, and adds no value of its own.
 FAILURE_FIELDS = ["Reason", "Message", "LogFile"]
 NO_CAUSE = "no failure cause was recorded by EMR"
+# Fallback cause (WO-15-EA-CLOSE-5). Source order, fixed: (1) the stored EMR FailureDetails; (2) only
+# for a step that is not COMPLETED and whose stored failure is null, the first Java/Scala exception
+# header in that step's own sealed, redacted raw/<arm>/step-logs/<stepId>/stderr.gz; (3) NO_CAUSE.
+# Rule for (2): the decompressed bytes are read in order, at most STDERR_SCAN_CAP bytes (a capped read
+# drops its last, partial line); each line is decoded as UTF-8 (invalid bytes replaced, so the result
+# is a function of the bytes only), a trailing CR is removed, and one log4j prefix (LOG4J_PREFIX) is
+# stripped. The FIRST line matching EXCEPTION_HEADER is taken: the outermost exception, never a later
+# "Caused by:" line (those do not match the header). An exception message that continues on the next
+# lines (Spark's AnalysisException/SparkException put the plan there) keeps its continuation lines,
+# joined with LF; it stops before the first line matching STACK_END (a stack frame: whitespace then
+# "at "; "Caused by: "; "Suppressed: "; "... N more"; an empty or whitespace-only line) or LOG4J_PREFIX,
+# and once the text exceeds STDERR_CAUSE_MAX characters. The text is cut to
+# STDERR_CAUSE_MAX characters with STDERR_TRUNCATED appended, escaped by escape_text, and labelled
+# STDERR_LABEL so that it is never mistaken for EMR FailureDetails. The leak guard checks the text
+# before truncation (up to STDERR_CAUSE_MAX + STDERR_GUARD_MARGIN characters, so that a value cut at the
+# bound is still seen whole) and the written text, decoded and escaped. When the cap is reached before
+# a header, or stderr.gz cannot be decompressed, the cause is NO_CAUSE with a note saying so; a missing
+# stderr.gz (or an arm or step ID that is not a step-log name) gives NO_CAUSE alone.
+STDERR_LABEL = "stderr (first exception message)"
+STDERR_SCAN_CAP = 64 * 1024 * 1024
+STDERR_CAUSE_MAX = 300
+STDERR_GUARD_MARGIN = 4096
+STDERR_TRUNCATED = " [truncated at %d characters]" % STDERR_CAUSE_MAX
+EXCEPTION_HEADER = re.compile(r'^(Exception in thread "[^"]*" )?([a-zA-Z_$][\w$]*\.)+[A-Z][\w$]*(Exception|Error)(: .*)?$')
+LOG4J_PREFIX = re.compile(r"^(?:\d{2}/\d{2}/\d{2}|\d{4}-\d{2}-\d{2})[ T]\d{2}:\d{2}:\d{2}(?:[.,]\d{1,3})? "
+                          r"(?:\[[^\]]*\] )?(?:TRACE|DEBUG|INFO|WARN|WARNING|ERROR|FATAL|SEVERE) "
+                          r"(?:\[[^\]]*\] )?[^\s:]+: ")
+STACK_END = re.compile(r"^(?:\s+at |\s*Caused by: |\s*Suppressed: |\s*\.\.\. \d+ more|\s*$)")
+STEP_LOG_ID = re.compile(r"s-[A-Za-z0-9]{1,64}")  # used with fullmatch: no trailing newline accepted
+STDERR_NOTE_NONE = "stderr.gz holds no exception line"
+STDERR_NOTE_CAP = "stderr.gz holds no exception line in its first %d MiB (scan cap reached)" % (STDERR_SCAN_CAP >> 20)
+STDERR_NOTE_BAD = "stderr.gz could not be decompressed"
 STEP_ENDED = re.compile(r"^(hadoop|spark) step (\S+) ended (\S+)$")
 # Fail-closed guard for quoted failure text: forms the importer's redaction never leaves behind. A hit
 # means the import record was not redacted as expected, so derive refuses rather than emit it.
@@ -322,10 +368,70 @@ def escape_opt(v):
     return None if v is None else escape_text(v if isinstance(v, str) else str(v))
 
 
-def failure_cause(step):
-    """The recorded EMR failure cause of one import-record step, escaped to one line, or None when the
-    import stored no FailureDetails (or none of Reason, Message, LogFile). Refuses (exit 2) when the
-    quoted text holds a form the importer's redaction would not have left."""
+def leak_guard(text, where):
+    """Refuses (exit 2, the value not printed) when text, decoded or escaped, holds a form the importer's
+    redaction would not have left. Both forms are checked: a line break between a key and a number is a
+    barrier only in the decoded form."""
+    for kind, pat in LEAK_FORMS:
+        if pat.search(text) or pat.search(escape_text(text)):
+            refuse("%s holds an unredacted %s; derived data is built only from redacted raw data (WO-15-EA-M2), "
+                   "so it is not quoted" % (where, kind))
+
+
+def stderr_exception(raw, step):
+    """(text, None) for the first exception header (with its message continuation lines) in the step's
+    own raw/<arm>/step-logs/<stepId>/stderr.gz, already truncated and escaped, or (None, note): note is
+    None when there is no stderr.gz to read, otherwise one of the STDERR_NOTE_* texts."""
+    arm, sid = str(step.get("arm")), str(step.get("id"))
+    if arm not in ("hadoop", "spark") or not STEP_LOG_ID.fullmatch(sid):
+        return None, None
+    path = os.path.join(raw, arm, "step-logs", sid, "stderr.gz")
+    if not os.path.isfile(path) or os.path.islink(path):
+        return None, None
+    try:
+        with open(path, "rb") as fh, gzip.GzipFile(fileobj=fh, mode="rb") as g:
+            data = g.read(STDERR_SCAN_CAP + 1)
+    except (OSError, EOFError, zlib.error):
+        return None, STDERR_NOTE_BAD
+    capped = len(data) > STDERR_SCAN_CAP
+    data = data[:STDERR_SCAN_CAP]
+    lines = data.split(b"\n")
+    if capped:
+        lines = lines[:-1]  # the last line may be cut by the cap
+    where = "raw/%s/step-logs/%s/stderr.gz exception line" % (arm, sid)
+    limit = STDERR_CAUSE_MAX + STDERR_GUARD_MARGIN
+    for i, b in enumerate(lines):
+        line = b.decode("utf-8", "replace")
+        if line.endswith("\r"):
+            line = line[:-1]
+        line = LOG4J_PREFIX.sub("", line, count=1)
+        if not EXCEPTION_HEADER.match(line):
+            continue
+        text = line[:limit]
+        for nb in lines[i + 1:]:
+            if len(text) > STDERR_CAUSE_MAX:
+                break
+            nxt = nb.decode("utf-8", "replace")
+            if nxt.endswith("\r"):
+                nxt = nxt[:-1]
+            if STACK_END.match(nxt) or LOG4J_PREFIX.match(nxt):
+                break
+            text = (text + "\n" + nxt)[:limit]
+        leak_guard(text, where)
+        if len(text) > STDERR_CAUSE_MAX:
+            text = text[:STDERR_CAUSE_MAX] + STDERR_TRUNCATED
+        out = escape_text(text)
+        leak_guard(out, where)
+        return out, None
+    return None, (STDERR_NOTE_CAP if capped else STDERR_NOTE_NONE)
+
+
+def failure_cause(step, raw):
+    """(source, text) for one import-record step: ('emr', the recorded EMR FailureDetails escaped to one
+    line) when the import stored any of Reason, Message, LogFile; otherwise, for a step that is not
+    COMPLETED, ('stderr', the first exception line of its stderr.gz); otherwise (None, note), note None
+    or a STDERR_NOTE_* text. Refuses (exit 2) when quoted text holds a form the importer's redaction
+    would not have left."""
     fd = step.get("failure")
     if isinstance(fd, dict):
         parts = [(k, fd.get(k)) for k in FAILURE_FIELDS if fd.get(k) not in (None, "")]
@@ -334,17 +440,35 @@ def failure_cause(step):
     else:
         parts = [("FailureDetails", fd)]
     if not parts:
-        return None
+        if step.get("state") == "COMPLETED" or fd is not None:
+            return None, None
+        text, note = stderr_exception(raw, step)
+        return ("stderr", text) if text is not None else (None, note)
     for k, v in parts:
-        text = v if isinstance(v, str) else json.dumps(v, sort_keys=True)
-        # Both forms: the decoded value, and the escaped value that is actually written (a line
-        # break between a key and a number is a barrier only in the decoded form).
-        for kind, pat in LEAK_FORMS:
-            if pat.search(text) or pat.search(escape_text(text)):
-                refuse("raw/import-record.json step %s failure %s holds an unredacted %s; derived data is built only "
-                       "from redacted raw data (WO-15-EA-M2), so it is not quoted" % (step.get("id"), k, kind))
-    return "; ".join("%s: %s" % (k, escape_text(v if isinstance(v, str) else json.dumps(v, sort_keys=True)))
-                     for k, v in parts)
+        leak_guard(v if isinstance(v, str) else json.dumps(v, sort_keys=True),
+                   "raw/import-record.json step %s failure %s" % (step.get("id"), k))
+    return "emr", "; ".join("%s: %s" % (k, escape_text(v if isinstance(v, str) else json.dumps(v, sort_keys=True)))
+                            for k, v in parts)
+
+
+def cause_cell(cause):
+    """steps.tsv failure cell for a step that is not COMPLETED."""
+    src, text = cause
+    if src == "emr":
+        return text
+    if src == "stderr":
+        return "%s: %s" % (STDERR_LABEL, text)
+    return None
+
+
+def cause_phrase(cause):
+    """results.md wording for a failed step's cause, naming its source."""
+    src, text = cause
+    if src == "emr":
+        return "recorded cause: %s" % text
+    if src == "stderr":
+        return "EMR recorded no FailureDetails; %s: %s" % (STDERR_LABEL, text)
+    return NO_CAUSE + ("; %s" % text if text else "")
 
 
 def run_limitations(rec, raw, hs, ss):
@@ -424,21 +548,19 @@ def main():
     causes = {}
     for s in steps:
         if s.get("state") != "COMPLETED":
-            causes[(str(s.get("arm")), str(s.get("id")))] = failure_cause(s)
+            causes[(str(s.get("arm")), str(s.get("id")))] = failure_cause(s, raw)
     step_rows = [(s.get("arm"), s.get("id"), escape_opt(s.get("name")), s.get("state"), s.get("startUtc"),
                   s.get("endUtc"), s.get("durationSeconds"),
-                  "" if s.get("state") == "COMPLETED" else causes[(str(s.get("arm")), str(s.get("id")))])
+                  "" if s.get("state") == "COMPLETED" else cause_cell(causes[(str(s.get("arm")), str(s.get("id")))]))
                  for s in steps]
     step_rows.sort(key=lambda r: (str(r[0]), str(r[4]), str(r[1])))
     failed_step_limitations = []
     for r in step_rows:
         if r[3] != "FAILED":
             continue
-        cause = r[7]
         failed_step_limitations.append(
             "The %s arm failed: EMR step %s (%s) ended FAILED; %s." % (
-                str(r[0]).capitalize(), r[1], fmt(r[2]),
-                ("recorded cause: %s" % cause) if cause else NO_CAUSE))
+                str(r[0]).capitalize(), r[1], fmt(r[2]), cause_phrase(causes[(str(r[0]), str(r[1]))])))
 
     # ---- hadoop counters
     hadoop_rows, j01_rows, hadoop_reports = [], [], {}
@@ -633,8 +755,7 @@ def main():
             line = "- %s %s: %s" % (f.get("at"), f.get("step"), escape_opt(f.get("message")))
             m = STEP_ENDED.match(str(f.get("message"))) if f.get("step") == "STEPS" else None
             if m and (m.group(1), m.group(2)) in causes:
-                cause = causes[(m.group(1), m.group(2))]
-                line += " (%s)" % (("recorded cause: %s" % cause) if cause else NO_CAUSE)
+                line += " (%s)" % cause_phrase(causes[(m.group(1), m.group(2))])
             return line
         lines += [failure_line(f) for f in failures] or ["- none recorded"]
         lines += ["", "## Limitations", ""]

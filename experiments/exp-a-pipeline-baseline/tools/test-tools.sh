@@ -142,6 +142,8 @@ mk_attempt() {
   # paths in three slash forms, and the profile name.
   printf 'INFO log uri s3://%s/logs/j-SYNTHETIC0001/steps/s-%s1/\nINFO role arn:aws:iam::%s:role/fake-emr-role\nINFO --profile %s\nINFO cwd %s/fake-work /home/%s/x C:\\\\Users\\\\%s\\\\AppData\\\\fake\n' \
     "$B_LOG" "$arm" "$FAKE_ACCT" "$FAKE_PROFILE" "$FAKE_HOME" "$FAKE_USER" "$FAKE_USER" | gzip -n > "$d/step-logs/s-${arm}1/controller.gz"
+  # STDERR_TEXT (WO-15-EA-CLOSE-5): the step's stderr, gzipped as EMR stores it.
+  [ -z "${STDERR_TEXT:-}" ] || printf '%s' "$STDERR_TEXT" | gzip -n > "$d/step-logs/s-${arm}1/stderr.gz"
   cat > "$d/run-summary.txt" <<EOF
 schema=$schema
 runId=run:v1:synthetic
@@ -345,9 +347,12 @@ jq -e '[.checks[] | select(.passed == true) | .name] | index("hadoop.resolved-sh
 set +e; import --hadoop-attempt "$t/ev/h/attempt-20261120T095900Z" --spark-attempt "$t/ev/s/attempt-20261120T102500Z" > /dev/null 2>&1; rc=$?; set -e
 [ "$rc" = 2 ] && ok "re-import refused (exit 2)" || ko "re-import refused (got $rc)"
 # ---- case 3: --no-approval-check against this checkout is refused
+# The checkout's own runs/ and refused/ (committed imported runs exist since Phase 15) must not change.
+src_state() { ls -A "$src/experiments/exp-a-pipeline-baseline/runs" "$src/experiments/exp-a-pipeline-baseline/refused" 2>&1 || true; }
+src_before="$(src_state)"
 set +e; bash "$src/experiments/exp-a-pipeline-baseline/tools/import-pipeline-evidence.sh" --phase 15 --no-approval-check --note x > /dev/null 2>&1; rc=$?; set -e
 [ "$rc" = 2 ] && ok "approval bypass refused on the real checkout" || ko "approval bypass refused on the real checkout (got $rc)"
-[ ! -e "$src/experiments/exp-a-pipeline-baseline/runs" ] && [ ! -e "$src/experiments/exp-a-pipeline-baseline/refused" ] && ok "real checkout untouched" || ko "real checkout untouched"
+[ "$(src_state)" = "$src_before" ] && ok "real checkout untouched" || ko "real checkout untouched"
 # ---- case 4: failed spark attempt is kept and the run is partial
 mk_attempt spark "$t/ev/s2/attempt-20261120T110000Z" FAILED
 out2="$(import --hadoop-attempt "$t/ev/h/attempt-20261120T095900Z" --spark-attempt "$t/ev/s2/attempt-20261120T110000Z" 2>&1)" || true
@@ -491,6 +496,154 @@ msgE="m1${BS}tm2${BS}r${BS}nm3${BS}u2029m4"
   [ "$(for f in steps.tsv checks.tsv failures.tsv results.md; do split_lines "$dE/$f"; done | sort -u)" = 0 ] &&
   ok "CLOSE-2 tab, line breaks, NEL, and U+2028/U+2029 in step name, check detail, and failure message are escaped; column counts kept" ||
   { ko "CLOSE-2 escaping of step name, check detail, failure message (rc=$rc)"; cat -A "$dE/steps.tsv" "$dE/checks.tsv" "$dE/failures.tsv" 2> /dev/null | head -40 || true; }
+# ---- case 6S (WO-15-EA-CLOSE-5): a FAILED step without FailureDetails takes its cause from the
+# first exception header of its own sealed stderr.gz (log4j prefix stripped, never "Caused by:"),
+# labelled as such; FailureDetails still wins; no header gives the no-cause text with a note.
+S_LINE='java.lang.IllegalStateException: synthetic outer failure'
+STDERR_TEXT=$'26/11/20 10:20:01 INFO SparkContext: Running Spark version 3.5.0-amzn-0\n26/11/20 10:20:02 INFO Synthetic: retries on Exception and Error\n26/11/20 10:20:29 ERROR ApplicationMaster: '"$S_LINE"$'\n\tat scholarchain.Main.run(Main.scala:42)\nCaused by: java.io.IOException: synthetic inner cause\n\tat scholarchain.Inner.call(Inner.scala:7)\nException in thread "main" java.lang.RuntimeException: synthetic later failure\n' \
+  mk_attempt spark "$t/ev/s5/attempt-20261120T113000Z" FAILED
+outS="$(import --hadoop-attempt "$t/ev/h/attempt-20261120T095900Z" --spark-attempt "$t/ev/s5/attempt-20261120T113000Z" 2>&1)" || true
+ridS="$(sed -n 's/^run_id=//p' <<< "$outS")"
+dS="$der_dir/$ridS"
+causeS="stderr (first exception message): $S_LINE"
+grep -q 'outcome=partial' <<< "$outS" && [ -f "$runs/$ridS/raw/spark/step-logs/s-spark1/stderr.gz" ] &&
+  [ "$(jq -c '[.steps[] | select(.arm == "spark") | .failure]' "$runs/$ridS/raw/import-record.json")" = '[null]' ] &&
+  python3 -I "$der" --run-dir "$runs/$ridS" > /dev/null && cp -R "$dS" "$t/dS" &&
+  python3 -I "$der" --run-dir "$runs/$ridS" > /dev/null && diff -r "$t/dS" "$dS" > /dev/null &&
+  [ "$(col "$dS/steps.tsv" spark 8)" = "$causeS" ] && [ "$(awk -F'\t' 'NF != 8' "$dS/steps.tsv" | wc -l | tr -d ' ')" = 0 ] &&
+  grep -qF -- "STEPS: spark step s-spark1 ended FAILED (EMR recorded no FailureDetails; $causeS)" "$dS/results.md" &&
+  grep -qxF -- "- The Spark arm failed: EMR step s-spark1 (spark main) ended FAILED; EMR recorded no FailureDetails; $causeS." "$dS/results.md" &&
+  ! grep -qE 'synthetic (inner cause|later failure)|ERROR ApplicationMaster|recorded cause' "$dS/steps.tsv" "$dS/results.md" &&
+  [ -z "$(leak_scan "$t/dS")" ] &&
+  ok "CLOSE-5 null FailureDetails: the first log4j-prefixed exception line of stderr.gz is the labelled cause in steps.tsv and results.md (byte-identical rerun)" ||
+  { ko "CLOSE-5 stderr fallback cause"; printf '%s\n' "$outS"; cat -A "$dS/steps.tsv" 2> /dev/null || true; grep -n 'FAILED' "$dS/results.md" 2> /dev/null || true; }
+# FailureDetails present: it is quoted, the stderr exception line is not.
+STDERR_TEXT="Exception in thread \"main\" $S_LINE"$'\n' FAIL_DETAILS='{"Reason":"Synthetic reason.","Message":"synthetic message"}' \
+  mk_attempt spark "$t/ev/s6/attempt-20261120T114000Z" FAILED
+outW="$(import --hadoop-attempt "$t/ev/h/attempt-20261120T095900Z" --spark-attempt "$t/ev/s6/attempt-20261120T114000Z" 2>&1)" || true
+ridW="$(sed -n 's/^run_id=//p' <<< "$outW")"
+dW="$der_dir/$ridW"
+[ -f "$runs/$ridW/raw/spark/step-logs/s-spark1/stderr.gz" ] && python3 -I "$der" --run-dir "$runs/$ridW" > /dev/null &&
+  [ "$(col "$dW/steps.tsv" spark 8)" = "Reason: Synthetic reason.; Message: synthetic message" ] &&
+  grep -qxF -- "- The Spark arm failed: EMR step s-spark1 (spark main) ended FAILED; recorded cause: Reason: Synthetic reason.; Message: synthetic message." "$dW/results.md" &&
+  ! grep -qF -e 'stderr (first exception message)' -e 'synthetic outer failure' "$dW/steps.tsv" "$dW/results.md" &&
+  ok "CLOSE-5 FailureDetails present still wins over stderr.gz" ||
+  { ko "CLOSE-5 FailureDetails wins"; printf '%s\n' "$outW"; cat -A "$dW/steps.tsv" 2> /dev/null || true; }
+# stderr_case <n> <gz file>: case 4's run (FAILED Spark step, null FailureDetails) with its stderr.gz
+# replaced by <gz file> and raw/ resealed; sets dS2 (derived dir), rcS (derive exit), errS (stderr).
+stderr_case() {
+  local alt="$t/altS$1/experiments/exp-a-pipeline-baseline/runs/$rid2"
+  mkdir -p "$(dirname "$alt")" && cp -R "$runs/$rid2" "$alt" && chmod -R u+w "$alt"
+  mkdir -p "$alt/raw/spark/step-logs/s-spark1" && cp "$2" "$alt/raw/spark/step-logs/s-spark1/stderr.gz"
+  (cd "$alt/raw" && LC_ALL=C find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum) > "$t/sums" && mv "$t/sums" "$alt/raw/SHA256SUMS"
+  dS2="$t/altS$1/experiments/exp-a-pipeline-baseline/derived/$rid2"
+  set +e; errS="$(python3 -I "$der" --run-dir "$alt" --reference-counters "$r/docs/agent-runs/phase-04/pipeline/counters" 2>&1 > /dev/null)"; rcS=$?; set -e
+}
+# No exception header (a "Caused by:" line and an INFO line naming Exception do not count).
+printf '26/11/20 10:20:01 INFO SparkContext: retries on Exception\nCaused by: java.io.IOException: synthetic inner cause\n\tat x.y(z)\n' | gzip -n > "$t/s-none.gz"
+stderr_case 1 "$t/s-none.gz"
+[ "$rcS" = 0 ] && [ "$(col "$dS2/steps.tsv" spark 8)" = absent ] &&
+  grep -qxF -- "- The Spark arm failed: EMR step s-spark1 (spark main) ended FAILED; no failure cause was recorded by EMR; stderr.gz holds no exception line." "$dS2/results.md" &&
+  grep -qF -- "STEPS: spark step s-spark1 ended FAILED (no failure cause was recorded by EMR; stderr.gz holds no exception line)" "$dS2/results.md" &&
+  ! grep -qF 'stderr (first exception message)' "$dS2/results.md" &&
+  ok "CLOSE-5 stderr.gz without an exception header gives the no-cause text, noting stderr.gz was read" ||
+  { ko "CLOSE-5 stderr.gz without an exception header (rc=$rcS: $errS)"; grep -n 'FAILED' "$dS2/results.md" 2> /dev/null || true; }
+# A forged unredacted bucket in the exception line (header, and a continuation line at the cut) is refused.
+n=1
+for forged in "Exception in thread \"main\" java.io.IOException: cannot read s3://$B_LOG/x|unredacted bucket reference" \
+  "java.lang.IllegalStateException: $(printf 'y%.0s' $(seq 1 250))"$'\n'"see https://$B_VH.s3.us-east-1.amazonaws.com/x|unredacted virtual-host bucket"; do
+  n=$((n + 1))
+  printf '%s\n' "${forged%%|*}" | gzip -n > "$t/s-forged.gz"
+  stderr_case "$n" "$t/s-forged.gz"
+  [ "$rcS" = 2 ] && grep -qF "raw/spark/step-logs/s-spark1/stderr.gz exception line holds an ${forged##*|}" <<< "$errS" &&
+    ! grep -qF -e "$B_LOG" -e "$B_VH" <<< "$errS" && [ ! -e "$t/altS$n/experiments/exp-a-pipeline-baseline/derived" ] &&
+    ok "CLOSE-5 derive refuses a stderr exception line with an ${forged##*|} (exit 2, value not printed, nothing written)" ||
+    ko "CLOSE-5 derive refuses a stderr exception line with an ${forged##*|} (got $rcS: $errS)"
+done
+# Truncation at 300 characters with the marker; a continuation line is kept, joined by an escaped LF.
+long="$(printf 'x%.0s' $(seq 1 400))"
+printf '26/11/20 10:20:29 ERROR ApplicationMaster: org.apache.spark.SparkException: [INTERNAL_ERROR] \nFailure when resolving:\n%s\n\tat a.b(c)\n' "$long" | gzip -n > "$t/s-long.gz"
+stderr_case 4 "$t/s-long.gz"
+wantT="org.apache.spark.SparkException: [INTERNAL_ERROR] \\nFailure when resolving:\\n$(printf 'x%.0s' $(seq 1 225)) [truncated at 300 characters]"
+[ "$rcS" = 0 ] && [ "$(col "$dS2/steps.tsv" spark 8)" = "stderr (first exception message): $wantT" ] &&
+  [ "$(awk -F'\t' 'NF != 8' "$dS2/steps.tsv" | wc -l | tr -d ' ')" = 0 ] &&
+  grep -qxF -- "- The Spark arm failed: EMR step s-spark1 (spark main) ended FAILED; EMR recorded no FailureDetails; stderr (first exception message): $wantT." "$dS2/results.md" &&
+  ok "CLOSE-5 a long exception message is cut at 300 characters with the marker, continuation joined by an escaped LF" ||
+  { ko "CLOSE-5 truncation (rc=$rcS: $errS)"; cat -A "$dS2/steps.tsv" 2> /dev/null || true; }
+# A stderr.gz that cannot be decompressed gives the no-cause text with that note (not a crash).
+printf 'not gzip' > "$t/s-bad.gz"
+stderr_case 5 "$t/s-bad.gz"
+[ "$rcS" = 0 ] && [ "$(col "$dS2/steps.tsv" spark 8)" = absent ] &&
+  grep -qxF -- "- The Spark arm failed: EMR step s-spark1 (spark main) ended FAILED; no failure cause was recorded by EMR; stderr.gz could not be decompressed." "$dS2/results.md" &&
+  ok "CLOSE-5 an undecompressable stderr.gz gives the no-cause text with a note" || ko "CLOSE-5 undecompressable stderr.gz (rc=$rcS: $errS)"
+# The 64 MiB scan cap: a header only after 64 MiB of decompressed bytes is not read; the note says so.
+{ head -c 67108864 /dev/zero | tr '\0' 'a'; printf '\nException in thread "main" java.lang.IllegalStateException: past the cap\n'; } | gzip -n > "$t/s-cap.gz"
+stderr_case 6 "$t/s-cap.gz"
+[ "$rcS" = 0 ] && [ "$(col "$dS2/steps.tsv" spark 8)" = absent ] &&
+  grep -qxF -- "- The Spark arm failed: EMR step s-spark1 (spark main) ended FAILED; no failure cause was recorded by EMR; stderr.gz holds no exception line in its first 64 MiB (scan cap reached)." "$dS2/results.md" &&
+  ! grep -qF 'past the cap' "$dS2/results.md" &&
+  ok "CLOSE-5 a header beyond the 64 MiB scan cap is not read; the no-cause text notes the cap" || ko "CLOSE-5 scan cap (rc=$rcS: $errS)"
+# Stop conditions (review R1): the exception line followed DIRECTLY by each terminator, then a line
+# that a missing terminator rule would keep; only the exception line itself may be quoted.
+S_HEAD='java.lang.IllegalStateException: synthetic stop test'
+n=10
+for stop in 'Caused by: java.io.IOException: synthetic inner|Caused by:' $'\tSuppressed: java.lang.Exception: synthetic suppressed|Suppressed:' \
+  $'\t... 12 more|... N more' '|an empty line' '26/11/20 10:20:30 INFO Synthetic: next log line|a log4j-prefixed line' \
+  $'\tat scholarchain.Main.run(Main.scala:42)|a stack frame'; do
+  n=$((n + 1))
+  printf '%s\n%s\nsynthetic kept only without the stop rule\n' "$S_HEAD" "${stop%%|*}" | gzip -n > "$t/s-stop.gz"
+  stderr_case "$n" "$t/s-stop.gz"
+  [ "$rcS" = 0 ] && [ "$(col "$dS2/steps.tsv" spark 8)" = "stderr (first exception message): $S_HEAD" ] &&
+    ! grep -qF 'synthetic kept only' "$dS2/results.md" &&
+    ok "CLOSE-5 the message stops before ${stop##*|}" ||
+    { ko "CLOSE-5 the message stops before ${stop##*|} (rc=$rcS: $errS)"; cat -A "$dS2/steps.tsv" 2> /dev/null | tail -n 1 || true; }
+done
+# CRLF line ends: the CR is removed from the exception line and from its continuation line.
+printf 'Exception in thread "main" %s\r\ncontinued detail\r\n\tat a.b(c)\r\n' "$S_HEAD" | gzip -n > "$t/s-crlf.gz"
+stderr_case 20 "$t/s-crlf.gz"
+[ "$rcS" = 0 ] && [ "$(col "$dS2/steps.tsv" spark 8)" = "stderr (first exception message): Exception in thread \"main\" $S_HEAD\\ncontinued detail" ] &&
+  ok "CLOSE-5 a CRLF stderr.gz: CR removed from every line, continuation kept" ||
+  { ko "CLOSE-5 CRLF stderr.gz (rc=$rcS: $errS)"; cat -A "$dS2/steps.tsv" 2> /dev/null | tail -n 1 || true; }
+# A truncated gzip stream (EOFError while decompressing): no cause, with the note; nothing quoted.
+printf 'Exception in thread "main" %s\n' "$S_HEAD" | gzip -n > "$t/s-full.gz"
+head -c $(( $(wc -c < "$t/s-full.gz") - 12 )) "$t/s-full.gz" > "$t/s-trunc.gz"
+python3 -I -c 'import gzip, sys
+try:
+    gzip.open(sys.argv[1]).read()
+except EOFError:
+    print("EOFError")' "$t/s-trunc.gz" > "$t/eof.txt" 2>&1 || true
+stderr_case 21 "$t/s-trunc.gz"
+[ "$(cat "$t/eof.txt")" = EOFError ] && [ "$rcS" = 0 ] && [ "$(col "$dS2/steps.tsv" spark 8)" = absent ] &&
+  grep -qxF -- "- The Spark arm failed: EMR step s-spark1 (spark main) ended FAILED; no failure cause was recorded by EMR; stderr.gz could not be decompressed." "$dS2/results.md" &&
+  ! grep -qF 'synthetic stop test' "$dS2/results.md" &&
+  ok "CLOSE-5 a truncated gzip (EOFError) gives the no-cause text with a note" || ko "CLOSE-5 truncated gzip (eof=$(cat "$t/eof.txt"), rc=$rcS: $errS)"
+# An invalid step ID in the record: "s-spark1/../s-evil" would resolve to step-logs/s-evil/stderr.gz,
+# which holds an exception line; it is not read.
+alt="$t/altS22/experiments/exp-a-pipeline-baseline/runs/$rid2"
+mkdir -p "$(dirname "$alt")" && cp -R "$runs/$rid2" "$alt" && chmod -R u+w "$alt"
+jq '(.steps[] | select(.arm == "spark") | .id) = "s-spark1/../s-evil"' "$alt/raw/import-record.json" > "$t/forged.json" && mv "$t/forged.json" "$alt/raw/import-record.json"
+mkdir -p "$alt/raw/spark/step-logs/s-evil" && cp "$t/s-full.gz" "$alt/raw/spark/step-logs/s-evil/stderr.gz"
+(cd "$alt/raw" && LC_ALL=C find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum) > "$t/sums" && mv "$t/sums" "$alt/raw/SHA256SUMS"
+dS2="$t/altS22/experiments/exp-a-pipeline-baseline/derived/$rid2"
+set +e; errS="$(python3 -I "$der" --run-dir "$alt" --reference-counters "$r/docs/agent-runs/phase-04/pipeline/counters" 2>&1 > /dev/null)"; rcS=$?; set -e
+[ "$rcS" = 0 ] && [ "$(col "$dS2/steps.tsv" spark 8)" = absent ] &&
+  grep -qxF -- "- The Spark arm failed: EMR step s-spark1/../s-evil (spark main) ended FAILED; no failure cause was recorded by EMR." "$dS2/results.md" &&
+  ! grep -qF 'synthetic stop test' "$dS2/steps.tsv" "$dS2/results.md" &&
+  ok "CLOSE-5 an invalid step ID (path traversal) reads no stderr.gz" || { ko "CLOSE-5 invalid step ID (rc=$rcS: $errS)"; cat "$dS2/steps.tsv" 2> /dev/null || true; }
+# The step ID must match fully: "s-ABC" plus a trailing newline is refused even when a directory of
+# that exact name exists (unit check on stderr_exception; the valid "s-ABC" is the control).
+u="$t/unit/raw/spark/step-logs"
+mkdir -p "$u/s-ABC" "$u/s-ABC"$'\n'
+cp "$t/s-full.gz" "$u/s-ABC/stderr.gz" && cp "$t/s-full.gz" "$u/s-ABC"$'\n'"/stderr.gz"
+unitS="$(python3 -I -c 'import importlib.util, sys
+spec = importlib.util.spec_from_file_location("derive_under_test", sys.argv[1])
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+print(repr(m.stderr_exception(sys.argv[2], {"arm": "spark", "id": "s-ABC\n"})))
+print(m.stderr_exception(sys.argv[2], {"arm": "spark", "id": "s-ABC"})[0])' "$der" "$t/unit/raw" 2>&1)" || true
+[ "$unitS" = "(None, None)"$'\n'"Exception in thread \"main\" $S_HEAD" ] &&
+  ok "CLOSE-5 a step ID with a trailing newline is refused (fullmatch); the valid ID is read" || { ko "CLOSE-5 step ID fullmatch"; printf '%s\n' "$unitS"; }
+rm -rf "$t"/altS* "$t/unit"
 # ---- case 7 (WO-15-EA-M): resolved-values digest, pins, Spark pairing, CloudWatch by JobFlowId
 rec1="$raw/import-record.json"
 jq -e '[.checks[] | select(.passed == true) | .name] as $p | ["hadoop.resolved-sha256", "spark.resolved-sha256", "hadoop.resolved-cluster",
