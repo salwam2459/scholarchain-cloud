@@ -135,8 +135,9 @@ mk_attempt() {
   } > "$d/run-config.env.txt"
   printf '[{"Name":"%s main","Args":["spark-submit","%s/scholarchain-%s.jar","--input","%s/dblp-xml/sha256=%s/dblp.xml","--output","%s"]}]\n' \
     "$arm" "$art_uri" "$arm" "$raw_uri" "$SHA10K" "$out_uri" > "$d/steps.json"
-  printf '{"Step":{"Id":"s-%s1","Name":"%s main","Config":{"Jar":"command-runner.jar","Args":["%s/scholarchain-%s.jar","%s"]},"Status":{"State":"%s","Timeline":{"StartDateTime":"2026-11-20T10:00:00.000000+00:00","EndDateTime":"2026-11-20T10:20:30.500000+00:00"}}}}\n' \
-    "$arm" "$arm" "$art_uri" "$arm" "$out_uri" "$st" > "$d/steps/s-${arm}1.json"
+  # FAIL_DETAILS (WO-15-EA-CLOSE-2): a JSON object written as the step's Status.FailureDetails.
+  printf '{"Step":{"Id":"s-%s1","Name":"%s main","Config":{"Jar":"command-runner.jar","Args":["%s/scholarchain-%s.jar","%s"]},"Status":{"State":"%s"%s,"Timeline":{"StartDateTime":"2026-11-20T10:00:00.000000+00:00","EndDateTime":"2026-11-20T10:20:30.500000+00:00"}}}}\n' \
+    "$arm" "$arm" "$art_uri" "$arm" "$out_uri" "$st" "${FAIL_DETAILS:+,\"FailureDetails\":$FAIL_DETAILS}" > "$d/steps/s-${arm}1.json"
   # A gzip step log naming a bucket outside the resolved list, an IAM ARN with the account, home
   # paths in three slash forms, and the profile name.
   printf 'INFO log uri s3://%s/logs/j-SYNTHETIC0001/steps/s-%s1/\nINFO role arn:aws:iam::%s:role/fake-emr-role\nINFO --profile %s\nINFO cwd %s/fake-work /home/%s/x C:\\\\Users\\\\%s\\\\AppData\\\\fake\n' \
@@ -390,6 +391,106 @@ rm -f "$alt/raw/redaction-record.json"
 set +e; err="$(python3 -I "$der" --run-dir "$alt" --reference-counters "$r/docs/agent-runs/phase-04/pipeline/counters" 2>&1 > /dev/null)"; rc=$?; set -e
 [ "$rc" = 2 ] && grep -q 'redaction-record.json missing' <<< "$err" && [ ! -e "$t/alt/experiments/exp-a-pipeline-baseline/derived/$rid" ] &&
   ok "derive refuses a sealed raw/ without redaction-record.json" || ko "derive refuses raw/ without the redaction record (got $rc: $err)"
+# ---- case 6F (WO-15-EA-CLOSE-2): a failed step's recorded EMR cause reaches steps.tsv and results.md
+der_dir="$r/experiments/exp-a-pipeline-baseline/derived"
+# col <tsv> <arm> <column number>: that column of the arm's single row
+col() { awk -F'\t' -v a="$2" -v c="$3" 'NR > 1 && $1 == a { print $c }' "$1"; }
+# A completed run: the failure column exists, is empty for every step, and no arm-failed limitation.
+[ "$(head -n 1 "$t/d1/steps.tsv")" = $'arm\tstepId\tname\tstate\tstartUtc\tendUtc\tdurationSeconds\tfailure' ] &&
+  [ "$(awk -F'\t' 'NR > 1 && (NF != 8 || $8 != "")' "$t/d1/steps.tsv" | wc -l | tr -d ' ')" = 0 ] &&
+  [ "$(awk 'NR > 1' "$t/d1/steps.tsv" | wc -l | tr -d ' ')" = 2 ] && ! grep -q 'arm failed: EMR step' "$t/d1/results.md" &&
+  ok "CLOSE-2 completed steps: steps.tsv failure column present and empty; no arm-failed limitation" ||
+  { ko "CLOSE-2 completed steps: empty failure column"; cat "$t/d1/steps.tsv" 2> /dev/null || true; }
+# A FAILED Spark step with FailureDetails (Reason, a Message with a tab and newlines, a LogFile URI
+# naming a bucket that the importer redacts).
+FAIL_DETAILS='{"Reason":"Unknown Error.","Message":"Exception in thread \"main\" java.lang.IllegalStateException: no author-affiliations table\n\tat Main.run(Main.scala:42)\n","LogFile":"s3://'"$B_LOG"'/logs/j-SYNTHETIC0001/steps/s-spark1/stderr.gz"}' \
+  mk_attempt spark "$t/ev/sF/attempt-20261120T111500Z" FAILED
+outF="$(import --hadoop-attempt "$t/ev/h/attempt-20261120T095900Z" --spark-attempt "$t/ev/sF/attempt-20261120T111500Z" 2>&1)" || true
+ridF="$(sed -n 's/^run_id=//p' <<< "$outF")"
+recF="$runs/$ridF/raw/import-record.json"
+# The import stores .Status.FailureDetails unchanged as steps[].failure, from the redacted copy.
+logF="$(jq -r '.steps[] | select(.arm == "spark") | .failure.LogFile' "$recF" 2> /dev/null || true)"
+grep -q 'outcome=partial' <<< "$outF" &&
+  jq -e '[.steps[] | select(.arm == "spark") | .failure | keys] == [["LogFile", "Message", "Reason"]]
+    and ([.steps[] | select(.arm == "hadoop") | .failure] == [null])' "$recF" > /dev/null &&
+  [[ "$logF" =~ ^s3://\<redacted:bucket-[0-9]+\>/logs/j-SYNTHETIC0001/steps/s-spark1/stderr\.gz$ ]] &&
+  ok "CLOSE-2 import stores steps[].failure as the redacted FailureDetails (Reason, Message, LogFile); null for a completed step" ||
+  { ko "CLOSE-2 import stores steps[].failure"; printf '%s\n' "$outF"; jq -c '.steps' "$recF" 2> /dev/null || true; }
+causeF="Reason: Unknown Error.; Message: Exception in thread \"main\" java.lang.IllegalStateException: no author-affiliations table\\n\\tat Main.run(Main.scala:42)\\n; LogFile: $logF"
+python3 -I "$der" --run-dir "$runs/$ridF" > /dev/null && cp -R "$der_dir/$ridF" "$t/dF" &&
+  python3 -I "$der" --run-dir "$runs/$ridF" > /dev/null && diff -r "$t/dF" "$der_dir/$ridF" > /dev/null &&
+  ok "CLOSE-2 derive on a run with a failure cause is byte-identical on rerun" || ko "CLOSE-2 derive on a run with a failure cause is byte-identical on rerun"
+[ "$(col "$t/dF/steps.tsv" spark 8)" = "$causeF" ] && [ "$(col "$t/dF/steps.tsv" spark 4)" = FAILED ] &&
+  [ "$(col "$t/dF/steps.tsv" hadoop 8)" = "" ] && [ "$(awk -F'\t' 'NF != 8' "$t/dF/steps.tsv" | wc -l | tr -d ' ')" = 0 ] &&
+  [ "$(wc -l < "$t/dF/steps.tsv" | tr -d ' ')" = 3 ] &&
+  ok "CLOSE-2 steps.tsv: the failed Spark step carries the escaped cause (tab and newlines escaped, one line); the completed Hadoop step is empty" ||
+  { ko "CLOSE-2 steps.tsv failure column"; cat -A "$t/dF/steps.tsv" 2> /dev/null || true; printf 'want: %s\n' "$causeF"; }
+grep -qF -- "STEPS: spark step s-spark1 ended FAILED (recorded cause: $causeF)" "$t/dF/results.md" &&
+  grep -qxF -- "- The Spark arm failed: EMR step s-spark1 (spark main) ended FAILED; recorded cause: $causeF." "$t/dF/results.md" &&
+  [ "$(grep -c 'arm failed: EMR step' "$t/dF/results.md")" = 1 ] &&
+  ok "CLOSE-2 results.md: the cause next to 'spark step s-spark1 ended FAILED' and in one arm-failed limitation" ||
+  { ko "CLOSE-2 results.md failure cause"; sed -n '/## Failures/,$p' "$t/dF/results.md" 2> /dev/null || true; }
+leaked="$(leak_scan "$t/dF")"
+[ -z "$leaked" ] && ok "CLOSE-2 derived outputs with a quoted failure cause hold no fake value" || ko "CLOSE-2 derived outputs hold no fake value (found: $leaked)"
+# A FAILED Spark step without FailureDetails (case 4's run): no cause is invented.
+python3 -I "$der" --run-dir "$runs/$rid2" > /dev/null || true
+d2="$der_dir/$rid2"
+[ "$(jq -c '[.steps[] | select(.arm == "spark") | .failure]' "$rec2")" = '[null]' ] &&
+  [ "$(col "$d2/steps.tsv" spark 8)" = absent ] && [ "$(col "$d2/steps.tsv" hadoop 8)" = "" ] &&
+  grep -qF -- "STEPS: spark step s-spark1 ended FAILED (no failure cause was recorded by EMR)" "$d2/results.md" &&
+  grep -qxF -- "- The Spark arm failed: EMR step s-spark1 (spark main) ended FAILED; no failure cause was recorded by EMR." "$d2/results.md" &&
+  ! grep -q 'recorded cause' "$d2/results.md" &&
+  ok "CLOSE-2 a failed step without FailureDetails: 'absent' in steps.tsv and 'no failure cause was recorded by EMR' in results.md" ||
+  { ko "CLOSE-2 a failed step without FailureDetails"; cat "$d2/steps.tsv" 2> /dev/null || true; sed -n '/## Failures/,$p' "$d2/results.md" 2> /dev/null || true; }
+# derive never emits an unredacted value from a failure field: a forged, resealed record whose
+# LogFile names a raw bucket or whose Message holds a home path is refused, the value not printed.
+# The last case puts a line break between the key and the number (jq "\n"): the decoded value has a
+# barrier there, the escaped value written to steps.tsv and results.md does not.
+n=0
+for forged in ".LogFile = \"s3://$B_LOG/x\"|unredacted bucket reference" ".Message = \"cwd $FAKE_HOME/w\"|unredacted home path" \
+  ".LogFile = \"arn:aws:s3:::$B_ARN/x\"|unredacted bucket ARN" ".Message = \"caller account $FAKE_LEFTOVER\"|unredacted account-context number" \
+  ".LogFile = \"https://$B_VH.s3.us-east-1.amazonaws.com/x\"|unredacted virtual-host bucket" \
+  ".LogFile = \"https://s3.us-east-1.amazonaws.com/$B_PATH/x\"|unredacted path-style bucket" \
+  ".Message = \"owner:\\n$FAKE_LEFTOVER\"|unredacted account-context number"; do
+  n=$((n + 1)); alt="$t/altF$n/experiments/exp-a-pipeline-baseline/runs/$ridF"
+  mkdir -p "$(dirname "$alt")" && cp -R "$runs/$ridF" "$alt" && chmod -R u+w "$alt"
+  jq "(.steps[] | select(.arm == \"spark\") | .failure) |= (${forged%%|*})" "$alt/raw/import-record.json" > "$t/forged.json" && mv "$t/forged.json" "$alt/raw/import-record.json"
+  (cd "$alt/raw" && LC_ALL=C find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum) > "$t/sums" && mv "$t/sums" "$alt/raw/SHA256SUMS"
+  set +e; err="$(python3 -I "$der" --run-dir "$alt" --reference-counters "$r/docs/agent-runs/phase-04/pipeline/counters" 2>&1 > /dev/null)"; rc=$?; set -e
+  [ "$rc" = 2 ] && grep -qF "holds an ${forged#*|}" <<< "$err" &&
+    ! grep -qF -e "$B_LOG" -e "$FAKE_USER" -e "$B_ARN" -e "$B_VH" -e "$B_PATH" -e "$FAKE_LEFTOVER" <<< "$err" &&
+    [ ! -e "$t/altF$n/experiments/exp-a-pipeline-baseline/derived" ] &&
+    ok "CLOSE-2 derive refuses a failure field with an ${forged#*|} (case $n; exit 2, value not printed, nothing written)" ||
+    ko "CLOSE-2 derive refuses a failure field with an ${forged#*|} ($n; got $rc: $err)"
+done
+# Recorded text with a tab, a line break, NEL (U+0085), and U+2028 in steps.tsv name, checks.tsv
+# detail, and failures.tsv message is escaped: every row keeps the header's column count, and no
+# derived table or results.md line is split by str.splitlines().
+alt="$t/altE/experiments/exp-a-pipeline-baseline/runs/$ridF"
+mkdir -p "$(dirname "$alt")" && cp -R "$runs/$ridF" "$alt" && chmod -R u+w "$alt"
+# NEL is code point 133 and the separators 8232 and 8233 (built with implode, so this file holds
+# only ASCII); BS is one backslash, TAB one tab.
+BS='\' TAB=$'\t'
+jq '([133] | implode) as $nel | ([8232] | implode) as $ls | ([8233] | implode) as $ps
+  | (.steps[] | select(.arm == "hadoop") | .name) = "hadoop\tmain\nx" + $nel + "y" + $ls + "z"
+  | .checks += [{name: "synthetic.escape", passed: false, detail: "d1\td2\nd3\\d4"}]
+  | .failures += [{at: "2026-11-20T00:00:00Z", step: "NOTE", message: ("m1\tm2\r\nm3" + $ps + "m4")}]' "$alt/raw/import-record.json" > "$t/forged.json" &&
+  mv "$t/forged.json" "$alt/raw/import-record.json"
+(cd "$alt/raw" && LC_ALL=C find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum) > "$t/sums" && mv "$t/sums" "$alt/raw/SHA256SUMS"
+dE="$t/altE/experiments/exp-a-pipeline-baseline/derived/$ridF"
+set +e; python3 -I "$der" --run-dir "$alt" --reference-counters "$r/docs/agent-runs/phase-04/pipeline/counters" > /dev/null 2>&1; rc=$?; set -e
+split_lines() { python3 -I -c 'import sys; t = open(sys.argv[1], encoding="utf-8").read(); print(len(t.splitlines()) - t.count("\n"))' "$1"; }
+msgE="m1${BS}tm2${BS}r${BS}nm3${BS}u2029m4"
+[ "$rc" = 0 ] &&
+  [ "$(awk -F'\t' 'NF != 8' "$dE/steps.tsv" | wc -l | tr -d ' ')" = 0 ] && [ "$(wc -l < "$dE/steps.tsv" | tr -d ' ')" = 3 ] &&
+  [ "$(awk -F'\t' 'NF != 3' "$dE/checks.tsv" | wc -l | tr -d ' ')" = 0 ] && [ "$(awk -F'\t' 'NF != 3' "$dE/failures.tsv" | wc -l | tr -d ' ')" = 0 ] &&
+  [ "$(col "$dE/steps.tsv" hadoop 3)" = "hadoop${BS}tmain${BS}nx${BS}x85y${BS}u2028z" ] &&
+  grep -qxF -- "synthetic.escape${TAB}False${TAB}d1${BS}td2${BS}nd3${BS}${BS}d4" "$dE/checks.tsv" &&
+  grep -qxF -- "2026-11-20T00:00:00Z${TAB}NOTE${TAB}$msgE" "$dE/failures.tsv" &&
+  grep -qxF -- "- 2026-11-20T00:00:00Z NOTE: $msgE" "$dE/results.md" &&
+  [ "$(for f in steps.tsv checks.tsv failures.tsv results.md; do split_lines "$dE/$f"; done | sort -u)" = 0 ] &&
+  ok "CLOSE-2 tab, line breaks, NEL, and U+2028/U+2029 in step name, check detail, and failure message are escaped; column counts kept" ||
+  { ko "CLOSE-2 escaping of step name, check detail, failure message (rc=$rc)"; cat -A "$dE/steps.tsv" "$dE/checks.tsv" "$dE/failures.tsv" 2> /dev/null | head -40 || true; }
 # ---- case 7 (WO-15-EA-M): resolved-values digest, pins, Spark pairing, CloudWatch by JobFlowId
 rec1="$raw/import-record.json"
 jq -e '[.checks[] | select(.passed == true) | .name] as $p | ["hadoop.resolved-sha256", "spark.resolved-sha256", "hadoop.resolved-cluster",

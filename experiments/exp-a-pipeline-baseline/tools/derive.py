@@ -30,6 +30,21 @@ WHAT IT DOES
       steps.tsv hadoop-jobs.tsv spark-groups.tsv checks.tsv failures.tsv inputs-j01.tsv
       reference-parity.tsv cloudwatch.tsv summary.json results.md
       plots/step-durations.svg plots/hadoop-records.svg plots/spark-shuffle.svg
+  steps.tsv has a failure column (WO-15-EA-CLOSE-2): empty for a COMPLETED step; otherwise the EMR
+  FailureDetails the import stored as steps[].failure (Reason, Message, LogFile, in that order, as
+  'Field: value' joined by '; ', escaped to one line by escape_text: backslash, tab, CR, LF as \\\\,
+  \\t, \\r, \\n; every other control character (Unicode category Cc: U+0000-U+001F, U+007F-U+009F,
+  NEL included) as \\xNN; U+2028 and U+2029 as \\u2028 and \\u2029; so str.splitlines() never splits
+  a cell), or 'absent' when none was stored. The same escaping applies to steps.tsv name,
+  checks.tsv detail, failures.tsv message, and the results.md failure lines, so a tab or a line
+  break in recorded text cannot change a table's column count. results.md quotes the cause next to
+  each "<arm> step <id> ended <state>" failure and adds one limitation per step that ended FAILED
+  ("no failure cause was recorded by EMR" when none was stored). The text is only quoted, never
+  inferred from step logs. Both the decoded and the escaped form of each quoted value are checked;
+  a value holding an unredacted bucket reference (s3://, s3a://, s3n://, arn:aws:s3:::, path-style
+  s3[.-]<region>.amazonaws.com/<bucket>, virtual-host <bucket>.s3[.-]...amazonaws.com; anything but
+  a <redacted:bucket-N> placeholder), a home path, or an account-context number refuses (exit 2,
+  value not printed, nothing written), so derive never introduces such a value.
   The output is deterministic (sorted rows, no generation timestamp), so a rerun on the same raw
   data is byte-identical; that is the reproducibility check. The output directory is replaced
   as a whole. Raw files are only read.
@@ -248,6 +263,90 @@ NEW_LINEAGE_LIMITATIONS = [
 ]
 
 
+# Step failure causes (WO-15-EA-CLOSE-2). import-pipeline-evidence.sh stores each step's EMR
+# .Status.FailureDetails object unchanged as steps[].failure (null when EMR recorded none), read from
+# the REDACTED staged copy of steps/*.json and covered by its pre-seal scan. derive.py quotes only the
+# fields below, in this order, and adds no value of its own; it never reads step-log stderr.
+FAILURE_FIELDS = ["Reason", "Message", "LogFile"]
+NO_CAUSE = "no failure cause was recorded by EMR"
+STEP_ENDED = re.compile(r"^(hadoop|spark) step (\S+) ended (\S+)$")
+# Fail-closed guard for quoted failure text: forms the importer's redaction never leaves behind. A hit
+# means the import record was not redacted as expected, so derive refuses rather than emit it.
+EMR_SERVICE_USERS = ("hadoop", "yarn", "hdfs", "mapred", "spark", "hive", "livy", "zeppelin", "emr-notebook",
+                     "ec2-user", "ssm-user", "root")
+LEAK_FORMS = [
+    ("bucket reference", re.compile(r"s3[an]?://(?!<redacted:bucket-[0-9]+>)", re.I)),
+    ("bucket ARN", re.compile(r"arn:aws[a-z-]*:s3:::(?!<redacted:bucket-[0-9]+>)", re.I)),
+    # The importer's path-style and virtual-host forms (import-pipeline-evidence.sh BUCKET_REFS); a
+    # placeholder never matches: path-style requires a bucket-name character after the host, and a
+    # virtual-host name must end directly before ".s3", which '>' of a placeholder cannot.
+    ("path-style bucket", re.compile(r"(?<![A-Za-z0-9.-])s3(?:[.-][a-z0-9-]+)*\.amazonaws\.com(?:\.cn)?/"
+                                     r"(?!<redacted:bucket-[0-9]+>)[a-z0-9]", re.I)),
+    ("virtual-host bucket", re.compile(r"(?<![A-Za-z0-9.-])[a-z0-9][a-z0-9.-]{0,62}\.s3[.-](?:[a-z0-9-]+\.)*"
+                                       r"amazonaws\.com", re.I)),
+    ("account-context number", re.compile(r"(?:arn:aws[a-z-]*:[a-z0-9-]*:[a-z0-9-]*:|account|owner)[^0-9\n]{0,40}"
+                                          r"(?<![0-9])[0-9]{12}(?![0-9])", re.I)),
+    ("home path", re.compile(r"[\\/]Users[\\/]+(?!<redacted:)(?!(?:Shared|Public|Default)(?:[\\/\s'\"]|$))", re.I)),
+    ("home path", re.compile(r"[\\/]home[\\/]+(?!(?:%s)(?:[\\/\s'\"]|$))(?!<redacted:)[A-Za-z0-9._-]"
+                             % "|".join(re.escape(u) for u in EMR_SERVICE_USERS))),
+]
+
+
+def escape_text(s):
+    """Deterministic single-line form: backslash, tab, CR, LF escaped as \\\\ \\t \\r \\n; every other
+    category Cc character (U+0000-U+001F, U+007F-U+009F; fixed ranges, independent of the Unicode
+    database version) as \\xNN; U+2028 and U+2029 as \\uNNNN. The result has no character on which
+    str.splitlines() or a TSV reader splits."""
+    out = []
+    for ch in s:
+        o = ord(ch)
+        if ch == "\\":
+            out.append("\\\\")
+        elif ch == "\t":
+            out.append("\\t")
+        elif ch == "\n":
+            out.append("\\n")
+        elif ch == "\r":
+            out.append("\\r")
+        elif o < 0x20 or 0x7f <= o <= 0x9f:
+            out.append("\\x%02x" % o)
+        elif o in (0x2028, 0x2029):
+            out.append("\\u%04x" % o)
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def escape_opt(v):
+    """escape_text for a recorded value; None stays None (written as 'absent')."""
+    return None if v is None else escape_text(v if isinstance(v, str) else str(v))
+
+
+def failure_cause(step):
+    """The recorded EMR failure cause of one import-record step, escaped to one line, or None when the
+    import stored no FailureDetails (or none of Reason, Message, LogFile). Refuses (exit 2) when the
+    quoted text holds a form the importer's redaction would not have left."""
+    fd = step.get("failure")
+    if isinstance(fd, dict):
+        parts = [(k, fd.get(k)) for k in FAILURE_FIELDS if fd.get(k) not in (None, "")]
+    elif fd in (None, ""):
+        parts = []
+    else:
+        parts = [("FailureDetails", fd)]
+    if not parts:
+        return None
+    for k, v in parts:
+        text = v if isinstance(v, str) else json.dumps(v, sort_keys=True)
+        # Both forms: the decoded value, and the escaped value that is actually written (a line
+        # break between a key and a number is a barrier only in the decoded form).
+        for kind, pat in LEAK_FORMS:
+            if pat.search(text) or pat.search(escape_text(text)):
+                refuse("raw/import-record.json step %s failure %s holds an unredacted %s; derived data is built only "
+                       "from redacted raw data (WO-15-EA-M2), so it is not quoted" % (step.get("id"), k, kind))
+    return "; ".join("%s: %s" % (k, escape_text(v if isinstance(v, str) else json.dumps(v, sort_keys=True)))
+                     for k, v in parts)
+
+
 def run_limitations(rec, raw, hs, ss):
     out = []
     checks = {c.get("name"): c for c in (rec.get("checks") or [])}
@@ -320,10 +419,26 @@ def main():
     }
 
     # ---- steps
-    steps = rec.get("steps") or []
-    step_rows = [(s.get("arm"), s.get("id"), s.get("name"), s.get("state"), s.get("startUtc"),
-                  s.get("endUtc"), s.get("durationSeconds")) for s in steps]
+    steps = [s for s in (rec.get("steps") or []) if isinstance(s, dict)]
+    # failure column: empty for a COMPLETED step; for any other state the recorded cause, or 'absent'.
+    causes = {}
+    for s in steps:
+        if s.get("state") != "COMPLETED":
+            causes[(str(s.get("arm")), str(s.get("id")))] = failure_cause(s)
+    step_rows = [(s.get("arm"), s.get("id"), escape_opt(s.get("name")), s.get("state"), s.get("startUtc"),
+                  s.get("endUtc"), s.get("durationSeconds"),
+                  "" if s.get("state") == "COMPLETED" else causes[(str(s.get("arm")), str(s.get("id")))])
+                 for s in steps]
     step_rows.sort(key=lambda r: (str(r[0]), str(r[4]), str(r[1])))
+    failed_step_limitations = []
+    for r in step_rows:
+        if r[3] != "FAILED":
+            continue
+        cause = r[7]
+        failed_step_limitations.append(
+            "The %s arm failed: EMR step %s (%s) ended FAILED; %s." % (
+                str(r[0]).capitalize(), r[1], fmt(r[2]),
+                ("recorded cause: %s" % cause) if cause else NO_CAUSE))
 
     # ---- hadoop counters
     hadoop_rows, j01_rows, hadoop_reports = [], [], {}
@@ -472,7 +587,7 @@ def main():
         "raw/redaction-record.json gives each changed file's original and redacted sha256. The redacted "
         "run-config.resolved.txt no longer hashes to resolvedConfigSha256; the import's resolved-sha256 check ran "
         "against the original file in the evidence root, which stays outside the repository.",
-    ] + run_limitations(rec, raw, hs, ss)
+    ] + failed_step_limitations + run_limitations(rec, raw, hs, ss)
 
     # ---- write (replace derived/<runId> as a whole)
     derived_root = os.path.join(exp_root, "derived")
@@ -480,15 +595,15 @@ def main():
     tmp = tempfile.mkdtemp(prefix=".tmp-", dir=derived_root)
     try:
         os.makedirs(os.path.join(tmp, "plots"))
-        write_tsv(os.path.join(tmp, "steps.tsv"), ["arm", "stepId", "name", "state", "startUtc", "endUtc", "durationSeconds"], step_rows)
+        write_tsv(os.path.join(tmp, "steps.tsv"), ["arm", "stepId", "name", "state", "startUtc", "endUtc", "durationSeconds", "failure"], step_rows)
         write_tsv(os.path.join(tmp, "hadoop-jobs.tsv"), ["job", "hadoopJobId", "reducersConfigured"] + JOB_COUNTERS + TASK_COUNTERS, hadoop_rows)
         write_tsv(os.path.join(tmp, "spark-groups.tsv"), ["jobGroup"] + SPARK_FIELDS, spark_rows)
         write_tsv(os.path.join(tmp, "inputs-j01.tsv"), ["slice", "sha256", "inputRecords", "datasetManifestRecordsKept", "result"], j01_rows)
         write_tsv(os.path.join(tmp, "reference-parity.tsv"), ["job", "counter", "phase04Local", "emr", "result"], parity_rows)
         write_tsv(os.path.join(tmp, "checks.tsv"), ["name", "passed", "detail"],
-                  sorted([c.get("name"), c.get("passed"), c.get("detail")] for c in checks))
+                  sorted([c.get("name"), c.get("passed"), escape_opt(c.get("detail"))] for c in checks))
         write_tsv(os.path.join(tmp, "failures.tsv"), ["at", "step", "message"],
-                  [[f.get("at"), f.get("step"), f.get("message")] for f in failures])
+                  [[f.get("at"), f.get("step"), escape_opt(f.get("message"))] for f in failures])
         write_tsv(os.path.join(tmp, "cloudwatch.tsv"), ["label", "datapoints", "average", "maximum"], cw_rows)
         with open(os.path.join(tmp, "summary.json"), "w", encoding="utf-8", newline="\n") as f:
             json.dump(summary, f, indent=2, sort_keys=True)
@@ -514,7 +629,14 @@ def main():
             v = redaction[k]
             lines.append("| redaction.%s | %s |" % (k, ", ".join(v) if isinstance(v, list) else fmt(v)))
         lines += ["", "## Failures", ""]
-        lines += ["- %s %s: %s" % (f.get("at"), f.get("step"), f.get("message")) for f in failures] or ["- none recorded"]
+        def failure_line(f):
+            line = "- %s %s: %s" % (f.get("at"), f.get("step"), escape_opt(f.get("message")))
+            m = STEP_ENDED.match(str(f.get("message"))) if f.get("step") == "STEPS" else None
+            if m and (m.group(1), m.group(2)) in causes:
+                cause = causes[(m.group(1), m.group(2))]
+                line += " (%s)" % (("recorded cause: %s" % cause) if cause else NO_CAUSE)
+            return line
+        lines += [failure_line(f) for f in failures] or ["- none recorded"]
         lines += ["", "## Limitations", ""]
         lines += ["- %s" % x for x in limitations_fixed + summary["limitations"]]
         lines += ["", "Tables: steps.tsv, hadoop-jobs.tsv, spark-groups.tsv, inputs-j01.tsv, reference-parity.tsv, checks.tsv, "
