@@ -27,7 +27,7 @@ WHAT IT DOES
     for a local run, ends with the slice's prefixes=.../dblp.xml suffix; result is pass (inputRecords
     equals records_kept), FAIL (differs), or absent (no such input); other inputs are 'unexpected';
   3 writes experiments/exp-a-pipeline-baseline/derived/<runId>/:
-      steps.tsv hadoop-jobs.tsv spark-groups.tsv checks.tsv failures.tsv inputs-j01.tsv
+      steps.tsv hadoop-jobs.tsv hadoop-outputs.tsv spark-groups.tsv checks.tsv failures.tsv inputs-j01.tsv
       reference-parity.tsv cloudwatch.tsv summary.json results.md
       plots/step-durations.svg plots/hadoop-records.svg plots/spark-shuffle.svg
   steps.tsv has a failure column (WO-15-EA-CLOSE-2): empty for a COMPLETED step; otherwise the EMR
@@ -57,6 +57,29 @@ WHAT IT DOES
   s3[.-]<region>.amazonaws.com/<bucket>, virtual-host <bucket>.s3[.-]...amazonaws.com; anything but
   a <redacted:bucket-N> placeholder), a home path, or an account-context number refuses (exit 2,
   value not printed, nothing written), so derive never introduces such a value.
+  WO-15-EA-CLOSE-7: hadoop-outputs.tsv and the results.md "Hadoop output records" section report the
+  records written per table and in total from the sealed J09 export manifest
+  (raw/hadoop/reports/<job>/.../_reports/export-manifest.json, tables[].records; byte or file-count
+  fields as extra columns when the manifest has them), next to the same job's EXPORTED_<TABLE> counter,
+  because REDUCE_OUTPUT_RECORDS is 0 by construction (the reducers write only through MultipleOutputs).
+  Without a manifest the table has no rows and the section and the summary row say 'absent'.
+  Every manifest string passes the leak guard and escape_text; every manifest field name must be a
+  plain identifier; extra numeric fields are columns named manifest.<field>; refusals name a
+  category and an ordinal, never the value; counters that are not objects refuse (exit 2).
+  Limitations computed from raw/metrics/ and the import NOTEs: (a) per cluster, listed metrics
+  (<ns>.JobFlowId-<c>.list.json) above exported ones (.selected.json), with the cap an import NOTE
+  records (this run's, else a sibling's with byte-identical raw/metrics/) or else the documented
+  archive-evidence.sh cap of 100, labelled by source; a NextToken in list.json is reported as a list
+  truncated at the CLI page bound (500), never as the full list; (b) one restated line per NOTE
+  starting 'refused attempt', adding only what raw/metrics/ and emr-cluster-ids.txt show for that
+  cluster (a generic line for a NOTE not in the importer's form); (c) a cluster whose
+  metrics/emr-cluster-ids.txt (CRLF stripped, every source entry in a strict form or refused) names more
+  gathered run summaries than this run has arms on it: the arms or attempts covered (this run's steps;
+  other runs' steps from the sealed raw/ of sibling runs/<runId>, each verified against its own
+  SHA256SUMS, free of symbolic links, with its real path at runs/<runId>/raw, and skipped with a
+  reason otherwise; a raw/ of this run with a symbolic link refuses), and a cluster with cloudwatch.tsv rows that this
+  run did not use. The archive window comes from a NOTE of this run, else from a sibling whose
+  raw/metrics/ is byte-identical; datapoint times are from the data files.
   The output is deterministic (sorted rows, no generation timestamp), so a rerun on the same raw
   data is byte-identical; that is the reproducibility check. The output directory is replaced
   as a whole. Raw files are only read.
@@ -145,10 +168,14 @@ def sha256(path):
     return h.hexdigest()
 
 
-def verify_seal(raw):
+def seal_problem(raw):
+    """(None, {relative path: sha256}) when every file under raw/ matches raw/SHA256SUMS exactly (no
+    extra, missing, or changed file); otherwise (message, None)."""
     sums = os.path.join(raw, "SHA256SUMS")
     if not os.path.isfile(sums):
-        refuse("raw/SHA256SUMS missing; the run was never sealed")
+        return "raw/SHA256SUMS missing; the run was never sealed", None
+    if has_symlink(raw):
+        return "raw/ is or contains a symbolic link", None
     listed = {}
     with open(sums, encoding="utf-8") as f:
         for line in f:
@@ -164,11 +191,18 @@ def verify_seal(raw):
             if rel != "SHA256SUMS":
                 present.add(rel)
     if present != set(listed):
-        refuse("raw/ files differ from SHA256SUMS (extra %s, missing %s)"
-               % (sorted(present - set(listed))[:5], sorted(set(listed) - present)[:5]))
+        return ("raw/ files differ from SHA256SUMS (extra %s, missing %s)"
+                % (sorted(present - set(listed))[:5], sorted(set(listed) - present)[:5])), None
     for rel, digest in sorted(listed.items()):
         if sha256(os.path.join(raw, rel)) != digest:
-            refuse("checksum mismatch for raw/%s" % rel)
+            return "checksum mismatch for raw/%s" % rel, None
+    return None, listed
+
+
+def verify_seal(raw):
+    msg, listed = seal_problem(raw)
+    if msg:
+        refuse(msg)
     return len(listed)
 
 
@@ -505,6 +539,549 @@ def run_limitations(rec, raw, hs, ss):
     return out
 
 
+# ---- Hadoop output records (WO-15-EA-CLOSE-7). The Hadoop reducers write only through Hadoop
+# MultipleOutputs (modules/hadoop: ChainCommon, StageCommon, DblpExtractJob; LazyOutputFormat in
+# common/JobDriver), which bypasses the reduce context, so TaskCounter REDUCE_OUTPUT_RECORDS and
+# FileOutputFormatCounter BYTES_WRITTEN are 0 by construction. The records written are read from
+# the J09 export manifest (raw/hadoop/reports/<job>/.../_reports/export-manifest.json,
+# hadoop-export-manifest-v1, tables[].records); J09 fills that field from its own
+# scholarchain.j09 EXPORTED_<TABLE> counter, which hadoop-outputs.tsv shows next to it.
+EXPORT_MANIFEST = "export-manifest.json"
+EXPORT_MANIFEST_SCHEMA = "hadoop-export-manifest-v1"
+OUTPUT_TEXT_FIELDS = ["job", "schemaVersion", "contract", "partitionColumn", "derivedFrom", "path"]
+OUTPUT_TOTAL = "(total)"
+IDENT = re.compile(r"[A-Za-z][A-Za-z0-9_-]{0,63}")  # a manifest field name (fullmatch)
+MANIFEST_PREFIX = "manifest."  # extra numeric manifest fields: never collide with a derived column
+MOS_NOTE = ("REDUCE_OUTPUT_RECORDS is 0 for every Hadoop job in hadoop-jobs.tsv: the reducers write only through "
+            "Hadoop MultipleOutputs (modules/hadoop ChainCommon, StageCommon, DblpExtractJob, with LazyOutputFormat), "
+            "which does not count reduce output records, so the records written are taken from the export manifest.")
+
+
+def counter_token(s):
+    """modules/hadoop Ctr.token: upper case, every character that is not an ASCII letter or digit as '_'."""
+    return "".join(c if (c.isascii() and c.isalnum()) else "_" for c in s.upper())
+
+
+def safe_text(v, where):
+    """A recorded string as written to derived output: leak_guard (where names only a category and an
+    ordinal, never the value), then escape_text."""
+    s = v if isinstance(v, str) else json.dumps(v, sort_keys=True)
+    leak_guard(s, where)
+    out = escape_text(s)
+    leak_guard(out, where)
+    return out
+
+
+def hadoop_outputs(raw):
+    """None when raw/hadoop/reports holds no export manifest; otherwise a dict with the TSV header,
+    the per-table rows, the total row, and the facts results.md states. Every manifest string (path,
+    schemaVersion, table fields, notExported) passes leak_guard and escape_text; every manifest field
+    name must be a plain identifier (IDENT). Extra numeric table fields become columns named
+    'manifest.<field>', so they never collide with a derived column. Refusal messages name a category
+    and an ordinal (manifest N in sorted path order, table M in manifest order), never a value."""
+    reports = os.path.join(raw, "hadoop", "reports")
+    paths = find(reports, EXPORT_MANIFEST)
+    if not paths:
+        return None
+    tables, extra_keys, sources, not_exported, schemas = [], set(), [], [], set()
+    total_counter, counter_seen = 0, False
+    for i, p in enumerate(paths, 1):
+        where = "export manifest %d" % i
+        rel = safe_text(os.path.relpath(p, raw).replace(os.sep, "/"), "%s path" % where)
+        d = load_json(p)
+        if not isinstance(d, dict) or not isinstance(d.get("tables"), list):
+            refuse("%s is unreadable or has no tables list" % where)
+        for k in d:
+            if not isinstance(k, str) or not IDENT.fullmatch(k):
+                refuse("%s has a top-level field name that is not a plain identifier" % where)
+        sources.append(rel)
+        schemas.add("absent" if d.get("schemaVersion") is None else safe_text(d.get("schemaVersion"), "%s schemaVersion" % where))
+        job = os.path.relpath(p, reports).replace(os.sep, "/").split("/", 1)[0]
+        if not IDENT.fullmatch(job):
+            refuse("%s lies under a job directory whose name is not a plain identifier" % where)
+        group = {}
+        cpath = os.path.join(os.path.dirname(p), "counters.json")
+        if os.path.exists(cpath):
+            cnt = load_json(cpath)
+            groups = cnt.get("counters") if isinstance(cnt, dict) else None
+            if not isinstance(groups, dict):
+                refuse("%s: the counters report next to it is unreadable or its counters are not an object" % where)
+            group = groups.get("scholarchain.%s" % job.split("-", 1)[0], {})
+            if not isinstance(group, dict):
+                refuse("%s: the job's scholarchain counter group in the counters report next to it is not an object" % where)
+        if num(group.get("EXPORTED_RECORDS")) is not None:
+            total_counter += num(group.get("EXPORTED_RECORDS"))
+            counter_seen = True
+        for j, t in enumerate(d["tables"], 1):
+            tw = "%s table %d" % (where, j)
+            if not isinstance(t, dict):
+                refuse("%s is not an object" % tw)
+            for k in t:
+                if not isinstance(k, str) or not IDENT.fullmatch(k):
+                    refuse("%s has a field name that is not a plain identifier" % tw)
+            row = {"table": t.get("table"), "records": t.get("records"), "job": job}
+            for k in OUTPUT_TEXT_FIELDS[1:]:
+                row[k] = t.get(k)
+            for k, v in t.items():
+                if k not in row and isinstance(v, (int, float)) and not isinstance(v, bool):
+                    extra_keys.add(k)
+                    row[MANIFEST_PREFIX + k] = v
+            for k in ["table"] + OUTPUT_TEXT_FIELDS[1:]:
+                v = row[k]
+                if v is not None and not (isinstance(v, (int, float)) and not isinstance(v, bool)):
+                    row[k] = safe_text(v, "%s field %s" % (tw, k))
+            r = row["records"]
+            row["records"] = r if isinstance(r, int) and not isinstance(r, bool) and r >= 0 else None
+            row["exportedCounter"] = num(group.get("EXPORTED_%s" % counter_token(str(t.get("table")))))
+            tables.append(row)
+        ne = d.get("notExported")
+        if isinstance(ne, dict):
+            for j, k in enumerate(sorted(ne), 1):
+                if not IDENT.fullmatch(k):
+                    refuse("%s notExported entry %d has a name that is not a plain identifier" % (where, j))
+                v = "%s (%s)" % (k, ne[k]) if isinstance(ne[k], str) else k
+                not_exported.append(safe_text(v, "%s notExported entry %d" % (where, j)))
+    extras = [MANIFEST_PREFIX + k for k in sorted(extra_keys)]
+    header = ["table", "records"] + extras + OUTPUT_TEXT_FIELDS + ["exportedCounter", "counterResult"]
+
+    def result(a, b):
+        return "absent" if a is None or b is None else ("equal" if a == b else "different")
+    tables.sort(key=lambda x: (str(x["table"]), str(x["job"])))
+    rows = [[x["table"], x["records"]] + [num(x.get(k)) for k in extras] + [x.get(k) for k in OUTPUT_TEXT_FIELDS]
+            + [x["exportedCounter"], result(x["records"], x["exportedCounter"])] for x in tables]
+    recs = [x["records"] for x in tables]
+    total = sum(recs) if recs and all(isinstance(v, int) for v in recs) else None
+    tcount = total_counter if counter_seen else None
+    total_extras = []
+    for k in extras:
+        vals = [x.get(k) for x in tables]
+        total_extras.append(sum(vals) if vals and all(isinstance(v, (int, float)) for v in vals) else None)
+    total_row = [OUTPUT_TOTAL, total] + total_extras + [""] * len(OUTPUT_TEXT_FIELDS) + [tcount, result(total, tcount)]
+    return {"header": header, "rows": rows, "total_row": total_row, "total": total, "totalCounter": tcount,
+            "sources": sources, "schemas": sorted(schemas), "extras": extras, "notExported": not_exported,
+            "tables": [(x["table"], x["records"]) for x in tables],
+            "jobs": sorted({x["job"] for x in tables})}
+
+
+def outputs_section(ho, hadoop_reports):
+    """results.md lines for the Hadoop output records section (every manifest value already passed
+    safe_text in hadoop_outputs)."""
+    lines = ["## Hadoop output records", ""]
+    if ho is None:
+        return lines + ["absent", ""]
+    lines.append("Source: %s (schemaVersion %s). Records written per table, as the manifest records them; "
+                 "hadoop-outputs.tsv holds the table with the job's EXPORTED_<TABLE> counter next to each value." % (
+                     ", ".join("raw/%s" % s for s in ho["sources"]), ", ".join(ho["schemas"])))
+    lines.append("")
+    lines += ["- %s: %s" % (fmt(t), fmt(n)) for t, n in ho["tables"]]
+    tr = ho["total_row"]
+    lines.append("- total: %s (EXPORTED_RECORDS counter: %s, %s)" % (fmt(ho["total"]), fmt(ho["totalCounter"]), tr[-1]))
+    lines.append("")
+    lines.append("Byte and file counts: %s." % (", ".join(ho["extras"]) if ho["extras"] else "the manifest records none"))
+    if ho["notExported"]:
+        lines.append("Not exported, per the manifest: %s." % "; ".join(ho["notExported"]))
+    reduce_out = [num(((r.get("counters") or {}).get(HADOOP_TASK) or {}).get("REDUCE_OUTPUT_RECORDS"))
+                  for r in hadoop_reports.values() if isinstance(r.get("counters") or {}, dict)
+                  and isinstance((r.get("counters") or {}).get(HADOOP_TASK) or {}, dict)]
+    if reduce_out and len(reduce_out) == len(hadoop_reports) and all(v == 0 for v in reduce_out):
+        lines.append(MOS_NOTE)
+    others = sorted(j for j in hadoop_reports if j not in ho["jobs"])
+    if others:
+        lines.append("Jobs without an output manifest in raw/ (records written not recorded): %s." % ", ".join(
+            safe_text(j, "Hadoop job name") for j in others))
+    return lines + [""]
+
+
+# ---- CloudWatch coverage limitations (WO-15-EA-CLOSE-7). Computed from raw/metrics/ (the
+# archive-evidence.sh export: <ns>.JobFlowId-<cluster>.{list,selected,data-N}.json and
+# emr-cluster-ids.txt), the run's own steps and run-summary.txt cluster IDs, and the import NOTEs.
+# The cap is the one an import NOTE records ("per-cluster cap of N"), of this run or of a sibling
+# whose raw/metrics/ is byte-identical; otherwise the bound that scripts/archive-evidence.sh
+# documents (dc_cw_export_dimension default), labelled as such.
+CLUSTER_RE = re.compile(r"j-[A-Za-z0-9]{1,64}")
+UTC_RE = r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z"
+RUN_ID_RE = re.compile(r"%s\.[0-9]{8}T[0-9]{6}Z\.[0-9a-f]{12}" % re.escape(EXP_ID))
+# An emr-cluster-ids.txt source entry: 'argument' or a relative run-summary.txt path of plain segments.
+ID_SOURCE_RE = re.compile(r"argument|(?:[A-Za-z0-9_][A-Za-z0-9._=-]{0,63}/){1,8}run-summary\.txt")
+METRIC_FILE = re.compile(r"^AWS_ElasticMapReduce\.JobFlowId-(j-[A-Za-z0-9]{1,64})\.(list|selected|data-[0-9]+)\.json$")
+NOTE_WINDOW = re.compile(r"\bWindow (%s)\.\.(%s)" % (UTC_RE, UTC_RE))
+NOTE_CAP = re.compile(r"\bper-cluster cap of ([0-9]{1,4})\b")
+NOTE_ATTEMPT = re.compile(r"\b(Hadoop|Spark) attempt ([0-9]{1,3})\b[^.;]*?\bcluster (j-[A-Za-z0-9]{1,64})\b")
+DOCUMENTED_METRIC_CAP = 100
+DOCUMENTED_CAP_SOURCE = ("the cap is not recorded in raw/; 100 is the per-cluster bound documented in "
+                         "scripts/archive-evidence.sh (--metrics-cluster-id, at most 100 metrics per cluster)")
+# dc_cw_export_dimension (scripts/lib/deploy-common.sh) lists with --max-items 500; a NextToken in the
+# saved list means the CLI stopped at that bound.
+LIST_PAGE_BOUND = 500
+REFUSED_NOTE = re.compile(r"^refused attempt ([0-9]{8}T[0-9]{6}Z), arm (hadoop|spark), cluster (j-[A-Za-z0-9]{1,64}): refused at (.+?)"
+                          r"(?: \(([^()]*)\))? before any EMR step was submitted; not imported \(([^()]*)\); "
+                          r"raw evidence preserved in the sealed archive (\S+) \(sha256 ([0-9a-f]{64})\)$")
+REFUSED_GENERIC = "An import note records a refused attempt in a form this tool does not parse; the note is listed under Failures."
+
+
+def to_utc(s):
+    """An ISO 8601 timestamp with an offset as YYYY-MM-DDTHH:MM:SSZ, or None."""
+    import datetime
+    try:
+        d = datetime.datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if d.tzinfo is None:
+        return None
+    return d.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def notes(rec):
+    return [str(f.get("message")) for f in (rec.get("failures") or []) if isinstance(f, dict) and f.get("step") == "NOTE"]
+
+
+def metric_clusters(raw):
+    """({cluster: {"listed": [names] or None, "listTruncated": bool, "selected": [names] or None,
+    "span": (first, last) or None, "rows": n, "files": bool, "inIds": bool, "sources": [entries]}},
+    has emr-cluster-ids.txt) from raw/metrics/. Refuses (exit 2) on an emr-cluster-ids.txt line that
+    is not '<cluster ID> <source>[,<source>...]' with every source matching ID_SOURCE_RE."""
+    mdir = os.path.join(raw, "metrics")
+    out = {}
+    if not os.path.isdir(mdir):
+        return out, False
+
+    def entry(c):
+        return out.setdefault(c, {"listed": None, "listTruncated": False, "selected": None, "stamps": [], "rows": 0,
+                                  "files": False, "inIds": False, "sources": []})
+    for n in sorted(os.listdir(mdir)):
+        m = METRIC_FILE.match(n)
+        if not m:
+            continue
+        c, kind = m.group(1), m.group(2)
+        d = load_json(os.path.join(mdir, n))
+        e = entry(c)
+        e["files"] = True
+
+        def names(ms):
+            # One identity per metric: its name and every dimension other than JobFlowId (EMR lists
+            # one metric per JobId, so names alone repeat).
+            out_names = []
+            for x in ms:
+                dims = [dm for dm in (x.get("Dimensions") or []) if isinstance(dm, dict)] if isinstance(x, dict) else []
+                if not any(dm.get("Name") == "JobFlowId" and str(dm.get("Value")) == c for dm in dims):
+                    continue
+                rest = sorted("%s=%s" % (dm.get("Name"), dm.get("Value")) for dm in dims if dm.get("Name") != "JobFlowId")
+                out_names.append(" ".join([str(x.get("MetricName"))] + rest))
+            return sorted(out_names)
+        if kind == "list":
+            e["listed"] = names(d.get("Metrics") or []) if isinstance(d, dict) else []
+            e["listTruncated"] = isinstance(d, dict) and d.get("NextToken") not in (None, "")
+        elif kind == "selected":
+            e["selected"] = names(d) if isinstance(d, list) else []
+        else:
+            for res in (d or {}).get("MetricDataResults") or [] if isinstance(d, dict) else []:
+                ts = [to_utc(x) for x in res.get("Timestamps") or []] if isinstance(res, dict) else []
+                ts = [x for x in ts if x]
+                e["stamps"] += ts
+                if ts:
+                    e["rows"] += 1
+    ids = os.path.join(mdir, "emr-cluster-ids.txt")
+    has_ids = os.path.isfile(ids)
+    if has_ids:
+        with open(ids, encoding="utf-8", newline="") as f:
+            for ln, line in enumerate(f, 1):
+                line = line.rstrip("\r\n")
+                if not line.strip():
+                    continue
+                parts = line.split(" ")
+                if len(parts) != 2 or not CLUSTER_RE.fullmatch(parts[0]):
+                    refuse("raw/metrics/emr-cluster-ids.txt line %d is not '<cluster ID> <sources>'" % ln)
+                srcs = parts[1].split(",")
+                if not all(ID_SOURCE_RE.fullmatch(s) for s in srcs):
+                    refuse("raw/metrics/emr-cluster-ids.txt line %d has a source entry not in the expected form" % ln)
+                e = entry(parts[0])
+                e["inIds"] = True
+                e["sources"] = sorted(safe_text(s, "emr-cluster-ids.txt source") for s in srcs)
+    for e in out.values():
+        e["span"] = (min(e["stamps"]), max(e["stamps"])) if e["stamps"] else None
+        del e["stamps"]
+    return out, has_ids
+
+
+def arm_usage(raw, rec):
+    """[{arm, cluster, start, end, label}] for each arm of this run with a run-summary.txt cluster ID
+    and step times. The label is 'Hadoop attempt N' / 'Spark attempt N' when one of the run's NOTEs
+    names that arm's attempt number on that cluster, otherwise 'the Hadoop arm' / 'the Spark arm'."""
+    out = []
+    for arm in ("hadoop", "spark"):
+        summ = kv_file(os.path.join(raw, arm, "run-summary.txt"))
+        c = summ.get("clusterId") or ""
+        if not CLUSTER_RE.fullmatch(c):
+            continue
+        st = [s for s in (rec.get("steps") or []) if isinstance(s, dict) and s.get("arm") == arm]
+        starts = sorted(str(s.get("startUtc")) for s in st if re.fullmatch(UTC_RE, str(s.get("startUtc"))))
+        ends = sorted(str(s.get("endUtc")) for s in st if re.fullmatch(UTC_RE, str(s.get("endUtc"))))
+        label = "the %s arm" % arm.capitalize()
+        for n in notes(rec):
+            m = NOTE_ATTEMPT.search(n)
+            if m and m.group(1).lower() == arm and m.group(3) == c:
+                label = "%s attempt %s" % (m.group(1), m.group(2))
+                break
+        out.append({"arm": arm, "cluster": c, "start": starts[0] if starts else None,
+                    "end": ends[-1] if ends else None, "label": label})
+    return out
+
+
+def has_symlink(path):
+    """True when path, or any directory or file under it, is a symbolic link."""
+    if os.path.islink(path):
+        return True
+    for root, dirs, files in os.walk(path):
+        for n in dirs + files:
+            if os.path.islink(os.path.join(root, n)):
+                return True
+    return False
+
+
+SIB_NOT_RUN_ID = "a directory under runs/ whose name is not a run ID of this experiment"
+SIB_NO_RAW = "has no raw/ directory"
+SIB_LINK = "its directory or raw/ is, contains, or resolves through a symbolic link outside runs/<runId>/raw"
+SIB_SEAL = "its raw/ does not verify against its SHA256SUMS"
+SIB_RECORD = "its import record is unreadable or names another run"
+
+
+class Siblings(object):
+    """The other entries of this experiment's runs/, read only on demand. A sibling is used only when
+    its name is a run ID, its raw/ exists, nothing in it is a symbolic link and its real path is
+    runs/<runId>/raw, raw/ verifies against its own SHA256SUMS, and its import record names its
+    directory; otherwise it is skipped with the reason, stated as a limitation."""
+
+    def __init__(self, run_dir):
+        self.run_dir, self.loaded, self.items, self.skipped, self.used = run_dir, False, [], [], set()
+
+    def all(self):
+        if not self.loaded:
+            self.loaded = True
+            root = os.path.dirname(self.run_dir)
+            me = os.path.basename(self.run_dir)
+            for n in sorted(os.listdir(root)):
+                if n == me:
+                    continue
+                if not RUN_ID_RE.fullmatch(n):
+                    self.skipped.append((None, SIB_NOT_RUN_ID))
+                    continue
+                sdir = os.path.join(root, n)
+                sraw = os.path.join(sdir, "raw")
+                if os.path.islink(sdir) or os.path.islink(sraw):
+                    self.skipped.append((n, SIB_LINK))
+                    continue
+                if not os.path.isdir(sraw):
+                    self.skipped.append((n, SIB_NO_RAW))
+                    continue
+                if (has_symlink(sraw) or
+                        os.path.realpath(sraw) != os.path.join(os.path.realpath(root), n, "raw")):
+                    self.skipped.append((n, SIB_LINK))
+                    continue
+                msg, listed = seal_problem(sraw)
+                if msg:
+                    self.skipped.append((n, SIB_SEAL))
+                    continue
+                rec = load_json(os.path.join(sraw, "import-record.json"))
+                if not isinstance(rec, dict) or rec.get("runId") != n:
+                    self.skipped.append((n, SIB_RECORD))
+                    continue
+                metrics = {k: v for k, v in listed.items() if k.replace(os.sep, "/").startswith("metrics/")}
+                self.items.append({"runId": n, "raw": sraw, "rec": rec, "usage": arm_usage(sraw, rec), "metrics": metrics})
+        return self.items
+
+
+def note_from(rec, own_metrics, sibs, pattern):
+    """(match, run ID or None) for the first NOTE matching pattern: this run's (run ID None), else a
+    sibling's whose raw/metrics/ is byte-identical to this run's (the same archive export)."""
+    for n in notes(rec):
+        m = pattern.search(n)
+        if m:
+            return m, None
+    if own_metrics:
+        for s in sibs.all():
+            if s["metrics"] == own_metrics:
+                for n in notes(s["rec"]):
+                    m = pattern.search(n)
+                    if m:
+                        sibs.used.add(s["runId"])
+                        return m, s["runId"]
+    return None, None
+
+
+def recorded_in(rid, this_run_id):
+    if rid is None:
+        return "recorded in the import record of run %s (this run)" % this_run_id
+    return "recorded in the import record of run %s, whose raw/metrics/ is byte-identical to this run's" % rid
+
+
+def overlaps(u, lo, hi):
+    return u["start"] is not None and u["end"] is not None and u["start"] <= hi and u["end"] >= lo
+
+
+def who(u, run_id=None):
+    where = "this run" if run_id is None else "run %s, from its sealed raw/" % run_id
+    return "%s (%s, steps %s..%s)" % (u["label"], where, fmt(u["start"]), fmt(u["end"]))
+
+
+def join_and(xs):
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
+
+
+def cloudwatch_limitations(raw, rec, run_dir, own_metrics, clusters, has_ids):
+    """(limitation lines, per-cluster summary, sibling run IDs used, skipped sibling lines)."""
+    run_id = os.path.basename(run_dir)
+    usage = arm_usage(raw, rec)
+    sibs = Siblings(run_dir)
+    out, summ = [], []
+    memo = {}
+
+    def cap():
+        if "cap" not in memo:
+            m, rid = note_from(rec, own_metrics, sibs, NOTE_CAP)
+            memo["cap"] = (int(m.group(1)), "the cap is the one %s" % recorded_in(rid, run_id)) if m else (
+                DOCUMENTED_METRIC_CAP, DOCUMENTED_CAP_SOURCE)
+        return memo["cap"]
+
+    def window():
+        if "win" not in memo:
+            m, rid = note_from(rec, own_metrics, sibs, NOTE_WINDOW)
+            memo["win"] = (m.group(1), m.group(2), recorded_in(rid, run_id)) if m else None
+        return memo["win"]
+    for c in sorted(clusters):
+        e = clusters[c]
+        listed, selected, trunc = e["listed"], e["selected"], e["listTruncated"]
+        info = {"clusterId": c, "listed": None if listed is None else len(listed), "listTruncated": trunc,
+                "exported": None if selected is None else len(selected), "cap": None,
+                "datapointsFrom": e["span"][0] if e["span"] else None, "datapointsTo": e["span"][1] if e["span"] else None,
+                "usedByThisRun": sorted(u["arm"] for u in usage if u["cluster"] == c), "alsoCovers": []}
+        if listed is not None and selected is not None and (len(listed) > len(selected) or trunc):
+            cap_n, cap_src = cap()
+            info["cap"] = cap_n
+            rest = list(selected)
+            missing = []
+            for x in listed:
+                if x in rest:
+                    rest.remove(x)
+                else:
+                    missing.append(x)
+            if trunc:
+                head = ("The CloudWatch metric list for %s was truncated at the CLI page bound of %d (list.json carries a "
+                        "NextToken, so it is not the full list); the saved page had %d metrics and %d were exported "
+                        "(per-cluster cap %d); %d of the saved page were not exported, and metrics beyond the page are "
+                        "unknown" % (c, LIST_PAGE_BOUND, len(listed), len(selected), cap_n, len(listed) - len(selected)))
+            else:
+                head = ("The CloudWatch metric list for %s had %d metrics and %d were exported (per-cluster cap %d); %d were "
+                        "not exported" % (c, len(listed), len(selected), cap_n, len(listed) - len(selected)))
+            line = head
+            if missing and len(missing) <= 10:
+                line += " (%s)" % ", ".join(safe_text(x, "metric identity") for x in missing)
+            line += ". Source: raw/metrics/AWS_ElasticMapReduce.JobFlowId-%s.list.json and .selected.json; %s." % (c, cap_src)
+            lst = "saved list page" if trunc else "sealed list"
+            for n in notes(rec):
+                m = re.search(r"\bcluster %s returned ([0-9]+) metrics" % re.escape(c), n)
+                if m and int(m.group(1)) != len(listed):
+                    if int(m.group(1)) == len(selected):
+                        line += (" The import record's metrics note says the list returned %s metrics; that is the "
+                                 "exported count, the %s holds %d." % (m.group(1), lst, len(listed)))
+                    else:
+                        line += (" The import record's metrics note says the list returned %s metrics; the %s holds %d "
+                                 "and %d were exported." % (m.group(1), lst, len(listed), len(selected)))
+                    break
+            leak_guard(line, "metric cap limitation")
+            out.append(line)
+        if not has_ids:
+            summ.append(info)
+            continue
+        mine = [u for u in usage if u["cluster"] == c]
+        summaries = [s for s in e["sources"] if s.endswith("run-summary.txt")]
+        span = e["span"]
+        shared = bool(mine) and len(summaries) > len(mine)
+        unused = not mine and e["rows"] > 0
+        w = window() if (shared or unused) else None
+        lo, hi = (w[0], w[1]) if w else (span if span else (None, None))
+        others = []
+        if lo is not None and (shared or unused):
+            for s in sibs.all():
+                for u in s["usage"]:
+                    if u["cluster"] == c and overlaps(u, lo, hi):
+                        others.append((s["runId"], u))
+        where = []
+        if w:
+            where.append("archive window %s..%s, %s" % (w[0], w[1], w[2]))
+        if span:
+            where.append("datapoints %s..%s in raw/metrics/" % span)
+        where_txt = "; ".join(where) if where else "no window or datapoint time recorded"
+        if shared:
+            parts = sorted([(u["start"] or "", who(u), u["label"]) for u in mine] +
+                           [(u["start"] or "", who(u, rid), u["label"]) for rid, u in others])
+            for rid, _u in others:
+                sibs.used.add(rid)
+            unknown = len(summaries) - len(parts)
+            descs, labels = [p[1] for p in parts], [p[2] for p in parts]
+            if unknown > 0:
+                descs.append("%d other gathered run summary%s that no imported run's raw/ identifies"
+                             % (unknown, "" if unknown == 1 else "s"))
+                labels.append("the other run%s" % ("" if unknown == 1 else "s"))
+            line = ("The CloudWatch window for cluster %s (%s) covers more than one arm or attempt: %s; "
+                    "metrics/emr-cluster-ids.txt names the cluster from %d gathered run summaries (%s). The metrics for "
+                    "that cluster mix %s and cannot be split between them." % (
+                        c, where_txt, join_and(descs), len(summaries), ", ".join(summaries), join_and(labels)))
+            leak_guard(line, "shared window limitation")
+            out.append(line)
+            info["alsoCovers"] = sorted("%s %s" % (rid, u["arm"]) for rid, u in others)
+        elif unused:
+            for rid, _u in others:
+                sibs.used.add(rid)
+            line = ("cloudwatch.tsv contains rows for %s, a cluster this run did not use (no arm of this run ran on it); "
+                    "they come from the shared archive export (metrics/emr-cluster-ids.txt: %s; %s)" % (
+                        c, ", ".join(e["sources"]) or "no source recorded", where_txt))
+            if others:
+                line += " and describe %s" % join_and([who(u, rid) for rid, u in sorted(others, key=lambda x: (str(x[1]["start"]), x[0]))])
+            line += ". Those rows do not describe this run."
+            leak_guard(line, "unused cluster limitation")
+            out.append(line)
+            info["alsoCovers"] = sorted("%s %s" % (rid, u["arm"]) for rid, u in others)
+        summ.append(info)
+    skipped = []
+    for n, why in sibs.skipped:
+        if n is None:
+            skipped.append("%s%s was ignored for the CloudWatch coverage statements." % (SIB_NOT_RUN_ID[0].upper(), SIB_NOT_RUN_ID[1:]))
+        else:
+            skipped.append("Sibling run %s was not consulted for the CloudWatch coverage statements: %s." % (n, why))
+    return out + skipped, summ, sorted(sibs.used), skipped
+
+
+def refused_limitations(rec, clusters, has_ids):
+    """One limitation per import NOTE that starts with 'refused attempt', restated from its fields with
+    no fact added, plus what this run's raw/metrics/ shows for that cluster (checked here). A NOTE not
+    in the importer's form gets REFUSED_GENERIC (the note itself is listed under Failures)."""
+    out = []
+    for i, n in enumerate(notes(rec), 1):
+        if not n.startswith("refused attempt"):
+            continue
+        m = REFUSED_NOTE.match(n)
+        if not m:
+            out.append(REFUSED_GENERIC)
+            continue
+        aid, arm, c, where, src, why, arch, sha = m.groups()
+        w = "refused attempt note %d" % i
+        where, why, arch = safe_text(where, w), safe_text(why, w), safe_text(arch, w)
+        line = ("Attempt %s (%s arm, cluster %s) was refused at %s, before any EMR step was submitted, and was not "
+                "imported (%s); its raw evidence is preserved in the sealed archive %s (sha256 %s)." % (
+                    aid, arm.capitalize(), c, where, why, arch, sha))
+        if src:
+            line += " Source of the refusal point: %s." % safe_text(src, w)
+        e = clusters.get(c) or {}
+        line += " raw/metrics/ holds %s for cluster %s" % ("metrics" if e.get("files") else "no metrics", c)
+        if has_ids:
+            line += ", and metrics/emr-cluster-ids.txt %s it." % ("names" if e.get("inIds") else "does not name")
+        else:
+            line += "; raw/metrics/ has no emr-cluster-ids.txt."
+        leak_guard(line, w)
+        out.append(line)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run-dir", required=True)
@@ -519,7 +1096,11 @@ def main():
         refuse("--run-dir must be experiments/%s/runs/<runId>" % EXP_ID)
     repo = os.path.dirname(os.path.dirname(exp_root))
     ref_dir = a.reference_counters or os.path.join(repo, "docs", "agent-runs", "phase-04", "pipeline", "counters")
-    n_files = verify_seal(raw)
+    seal_msg, sealed = seal_problem(raw)
+    if seal_msg:
+        refuse(seal_msg)
+    n_files = len(sealed)
+    own_metrics = {k: v for k, v in sealed.items() if k.replace(os.sep, "/").startswith("metrics/")}
 
     rec = load_json(os.path.join(raw, "import-record.json"))
     if not isinstance(rec, dict) or rec.get("runId") != run_id:
@@ -568,11 +1149,18 @@ def main():
     if slices is None:
         limitations.append("raw/expected-inputs.tsv missing; J01 inputs are matched by the local prefixes= suffix only")
         slices = [("dblp-xml-slices/*/" + k, "absent", k, n) for k, n in sorted(SLICE_RECORDS.items())]
-    for p in find(os.path.join(raw, "hadoop", "reports"), "counters.json"):
+    for ci, p in enumerate(find(os.path.join(raw, "hadoop", "reports"), "counters.json"), 1):
         d = load_json(p)
         if not isinstance(d, dict) or "job" not in d:
             limitations.append("unreadable Hadoop counters report: %s" % os.path.relpath(p, raw))
             continue
+        # WO-15-EA-CLOSE-7 review: counters that are not objects refuse cleanly (ordinal, no value).
+        cg = d.get("counters")
+        if cg is not None and not isinstance(cg, dict):
+            refuse("Hadoop counters report %d (sorted path order): its counters are not an object" % ci)
+        for gi, g in enumerate(sorted(cg or {}), 1):
+            if not isinstance(cg[g], dict):
+                refuse("Hadoop counters report %d (sorted path order): counter group %d is not an object" % (ci, gi))
         hadoop_reports[d["job"]] = d
     for job in sorted(hadoop_reports):
         d = hadoop_reports[job]
@@ -653,8 +1241,13 @@ def main():
         limitations.append("CloudWatch EMR metrics are cluster-wide aggregates at the export period over the metric window, "
                            "not per step and not per arm")
 
+    # ---- Hadoop output records and CloudWatch coverage (WO-15-EA-CLOSE-7)
+    ho = hadoop_outputs(raw)
+    m_clusters, m_has_ids = metric_clusters(raw)
+    cw_lims, cw_clusters, sib_used, sib_skipped = cloudwatch_limitations(raw, rec, run_dir, own_metrics, m_clusters, m_has_ids)
+
     # ---- summaries
-    hs, ss = kv_file(os.path.join(raw, "hadoop", "run-summary.txt")), kv_file(os.path.join(raw, "spark", "run-summary.txt"))
+    hs, ss =kv_file(os.path.join(raw, "hadoop", "run-summary.txt")), kv_file(os.path.join(raw, "spark", "run-summary.txt"))
     def total(rows, i):
         vals = [r[i] for r in rows if isinstance(r[i], (int, float))]
         return sum(vals) if vals else None
@@ -678,8 +1271,13 @@ def main():
         "hadoop": {"stepState": hs.get("pipelineStepState"), "stepWallSecondsSum": wall["hadoop"],
                    "instances": hs.get("instances"), "costEstimateUsd": hs.get("costEstimateUsd"),
                    "clusterId": hs.get("clusterId"), "resolvedConfigSha256": hs.get("resolvedConfigSha256"),
-                   "jobs": len(hadoop_rows),
+                   "jobs": len(hadoop_rows), "outputRecords": None if ho is None else ho["total"],
                    **{k: total(hadoop_rows, hi[k]) for k in JOB_COUNTERS + TASK_COUNTERS}},
+        "hadoopOutputs": None if ho is None else {
+            "source": ho["sources"], "totalRecords": ho["total"], "exportedRecordsCounter": ho["totalCounter"],
+            "tables": {str(t): n for t, n in ho["tables"]}},
+        "cloudwatchClusters": cw_clusters,
+        "siblingRunsUsed": sib_used, "siblingRunsSkipped": sib_skipped,
         "spark": {"stepState": ss.get("pipelineStepState"), "stepWallSecondsSum": wall["spark"],
                   "instances": ss.get("instances"), "costEstimateUsd": ss.get("costEstimateUsd"),
                   "clusterId": ss.get("clusterId"), "resolvedConfigSha256": ss.get("resolvedConfigSha256"),
@@ -709,7 +1307,7 @@ def main():
         "raw/redaction-record.json gives each changed file's original and redacted sha256. The redacted "
         "run-config.resolved.txt no longer hashes to resolvedConfigSha256; the import's resolved-sha256 check ran "
         "against the original file in the evidence root, which stays outside the repository.",
-    ] + failed_step_limitations + run_limitations(rec, raw, hs, ss)
+    ] + failed_step_limitations + run_limitations(rec, raw, hs, ss) + cw_lims + refused_limitations(rec, m_clusters, m_has_ids)
 
     # ---- write (replace derived/<runId> as a whole)
     derived_root = os.path.join(exp_root, "derived")
@@ -727,6 +1325,10 @@ def main():
         write_tsv(os.path.join(tmp, "failures.tsv"), ["at", "step", "message"],
                   [[f.get("at"), f.get("step"), escape_opt(f.get("message"))] for f in failures])
         write_tsv(os.path.join(tmp, "cloudwatch.tsv"), ["label", "datapoints", "average", "maximum"], cw_rows)
+        if ho is None:
+            write_tsv(os.path.join(tmp, "hadoop-outputs.tsv"), ["table", "records"], [])
+        else:
+            write_tsv(os.path.join(tmp, "hadoop-outputs.tsv"), ho["header"], ho["rows"] + [ho["total_row"]])
         with open(os.path.join(tmp, "summary.json"), "w", encoding="utf-8", newline="\n") as f:
             json.dump(summary, f, indent=2, sort_keys=True)
             f.write("\n")
@@ -738,7 +1340,11 @@ def main():
                  [(r[0], r[si["shuffleWriteBytes"]]) for r in spark_rows])
         lines = ["# Experiment A results: %s" % run_id, "",
                  "Generated by tools/derive.py from the sealed raw/ of this run (%d files verified against SHA256SUMS)." % n_files,
-                 "Every number below is copied from raw data; nothing is estimated here except where labelled.", "",
+                 "Every number below is copied from raw data; nothing is estimated here except where labelled."]
+        if sib_used:
+            lines.append("The CloudWatch coverage limitations also read the sealed raw/ of sibling run%s %s of this experiment "
+                         "(each verified against its own SHA256SUMS)." % ("" if len(sib_used) == 1 else "s", ", ".join(sib_used)))
+        lines += ["",
                  "## Summary", "",
                  "| Field | Value |", "|---|---|"]
         for k in ["outcome", "approvalVerified", "commitSha", "clusterIds", "region", "datasetSnapshot", "startedAt", "endedAt",
@@ -750,7 +1356,8 @@ def main():
         for k in sorted(redaction):
             v = redaction[k]
             lines.append("| redaction.%s | %s |" % (k, ", ".join(v) if isinstance(v, list) else fmt(v)))
-        lines += ["", "## Failures", ""]
+        lines += [""] + outputs_section(ho, hadoop_reports)
+        lines += ["## Failures", ""]
         def failure_line(f):
             line = "- %s %s: %s" % (f.get("at"), f.get("step"), escape_opt(f.get("message")))
             m = STEP_ENDED.match(str(f.get("message"))) if f.get("step") == "STEPS" else None
@@ -760,8 +1367,8 @@ def main():
         lines += [failure_line(f) for f in failures] or ["- none recorded"]
         lines += ["", "## Limitations", ""]
         lines += ["- %s" % x for x in limitations_fixed + summary["limitations"]]
-        lines += ["", "Tables: steps.tsv, hadoop-jobs.tsv, spark-groups.tsv, inputs-j01.tsv, reference-parity.tsv, checks.tsv, "
-                  "failures.tsv, cloudwatch.tsv. Plots: plots/*.svg.", ""]
+        lines += ["", "Tables: steps.tsv, hadoop-jobs.tsv, hadoop-outputs.tsv, spark-groups.tsv, inputs-j01.tsv, "
+                  "reference-parity.tsv, checks.tsv, failures.tsv, cloudwatch.tsv. Plots: plots/*.svg.", ""]
         with open(os.path.join(tmp, "results.md"), "w", encoding="utf-8", newline="\n") as f:
             f.write("\n".join(lines))
         dest = os.path.join(derived_root, run_id)

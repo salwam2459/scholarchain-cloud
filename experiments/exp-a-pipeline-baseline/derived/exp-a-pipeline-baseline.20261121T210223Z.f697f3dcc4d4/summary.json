@@ -2,6 +2,36 @@
   "approvalVerified": true,
   "checksFailed": 2,
   "checksPassed": 41,
+  "cloudwatchClusters": [
+    {
+      "alsoCovers": [
+        "exp-a-pipeline-baseline.20261121T211814Z.fae3f2d19dde spark"
+      ],
+      "cap": 100,
+      "clusterId": "j-0691913U7LESAC3WADU",
+      "datapointsFrom": "2026-11-21T20:56:00Z",
+      "datapointsTo": "2026-11-21T22:16:00Z",
+      "exported": 100,
+      "listTruncated": false,
+      "listed": 102,
+      "usedByThisRun": [
+        "hadoop"
+      ]
+    },
+    {
+      "alsoCovers": [],
+      "cap": null,
+      "clusterId": "j-072942910AZQLB02A2DX",
+      "datapointsFrom": "2026-11-22T04:39:00Z",
+      "datapointsTo": "2026-11-22T05:44:00Z",
+      "exported": 47,
+      "listTruncated": false,
+      "listed": 47,
+      "usedByThisRun": [
+        "spark"
+      ]
+    }
+  ],
   "clusterIds": [
     "j-0691913U7LESAC3WADU",
     "j-072942910AZQLB02A2DX"
@@ -32,9 +62,34 @@
     "costEstimateUsd": "1.08",
     "instances": "3",
     "jobs": 9,
+    "outputRecords": 672529,
     "resolvedConfigSha256": "e1491b5d20b4c2dbae0e0cf3a870a75a400abe52f5336256a4737c14fda785ee",
     "stepState": "COMPLETED",
     "stepWallSecondsSum": 784
+  },
+  "hadoopOutputs": {
+    "exportedRecordsCounter": 672529,
+    "source": [
+      "hadoop/reports/j09-graph-candidate-export/snapshot=dblp-2026-11-05/run_id=run-v1-e7ca4a95dbd29b42cb0cb8eef9820d4a1575b24fa5d5e816a3c923fb647520c9/_reports/export-manifest.json"
+    ],
+    "tables": {
+      "abstracts": 194,
+      "author-affiliations": 892,
+      "author-mentions": 54787,
+      "author-paper": 53391,
+      "exact-matches": 23230,
+      "institutions": 405,
+      "match-candidates": 384514,
+      "orcid-profiles": 199,
+      "pair-candidates": 109129,
+      "source-extras": 394,
+      "teams": 14923,
+      "topics": 160,
+      "venues": 49,
+      "work-links": 14934,
+      "works": 15328
+    },
+    "totalRecords": 672529
   },
   "j01InputParity": [
     "pass",
@@ -108,6 +163,10 @@
   },
   "region": "us-east-1",
   "runId": "exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4",
+  "siblingRunsSkipped": [],
+  "siblingRunsUsed": [
+    "exp-a-pipeline-baseline.20261121T211814Z.fae3f2d19dde"
+  ],
   "spark": {
     "clusterId": "j-072942910AZQLB02A2DX",
     "costEstimateUsd": "1.08",

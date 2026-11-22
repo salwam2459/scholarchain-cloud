@@ -1176,6 +1176,233 @@ set +e; import --hadoop-attempt "$t/ev/h-m4p4/attempt-20261122T110000Z" --metric
 [ "$rc" = 2 ] && [ "$(refused_count)" = "$rbefore" ] && ok "M4-7 a refusal before the evidence is read (re-import) writes no refusal record" ||
   ko "M4-7 refusal before the evidence is read (rc=$rc)"
 
+# ---- CLOSE-7 (WO-15-EA-CLOSE-7): Hadoop output records from the export manifest; CloudWatch metric
+# cap, refused-attempt, shared-window, and unused-cluster limitations; determinism. Two sibling runs
+# are forged from case 1's import and resealed in their own experiments tree: X keeps only the
+# Hadoop arm (cluster j-SYNTHETIC0001, an export manifest, a NOTE with the cap and the window); Y keeps
+# only the Spark arm, later, on the same cluster (a "Spark attempt 1" NOTE, three refused-attempt
+# NOTEs of the importer's form, no cap or window NOTE). Both hold the same metrics/ export: three
+# listed and two selected metrics for j-SYNTHETIC0001, datapoints for j-SYNTHETIC0002 (used by
+# neither run), and emr-cluster-ids.txt naming j-SYNTHETIC0001 from two gathered run summaries.
+c7="$t/c7/experiments/exp-a-pipeline-baseline"
+ridX=exp-a-pipeline-baseline.20261120T095900Z.c70000000001 ridY=exp-a-pipeline-baseline.20261120T102500Z.c70000000002
+reseal() { (cd "$1" && LC_ALL=C find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum) > "$t/sums" && mv "$t/sums" "$1/SHA256SUMS"; }
+c7_metrics() { # <raw dir>
+  local md="$1/metrics" s=AWS_ElasticMapReduce.JobFlowId
+  rm -rf "$md"; mkdir -p "$md"
+  printf '{"Metrics":[{"Namespace":"AWS/ElasticMapReduce","MetricName":"AppsRunning","Dimensions":[{"Name":"JobFlowId","Value":"j-SYNTHETIC0001"}]},{"Namespace":"AWS/ElasticMapReduce","MetricName":"HDFSBytesRead","Dimensions":[{"Name":"JobFlowId","Value":"j-SYNTHETIC0001"},{"Name":"JobId","Value":"job_1_0001"}]},{"Namespace":"AWS/ElasticMapReduce","MetricName":"HDFSBytesRead","Dimensions":[{"Name":"JobFlowId","Value":"j-SYNTHETIC0001"},{"Name":"JobId","Value":"job_1_0002"}]}]}\n' > "$md/$s-j-SYNTHETIC0001.list.json"
+  printf '[{"Namespace":"AWS/ElasticMapReduce","MetricName":"AppsRunning","Dimensions":[{"Name":"JobFlowId","Value":"j-SYNTHETIC0001"}]},{"Namespace":"AWS/ElasticMapReduce","MetricName":"HDFSBytesRead","Dimensions":[{"Name":"JobFlowId","Value":"j-SYNTHETIC0001"},{"Name":"JobId","Value":"job_1_0001"}]}]\n' > "$md/$s-j-SYNTHETIC0001.selected.json"
+  printf '{"MetricDataResults":[{"Id":"m0","Label":"AppsRunning Average JobFlowId=j-SYNTHETIC0001","Timestamps":["2026-11-20T04:45:00-06:00","2026-11-20T03:55:00-06:00"],"Values":[1,0]}],"Messages":[]}\n' > "$md/$s-j-SYNTHETIC0001.data-1.json"
+  printf '{"Metrics":[{"Namespace":"AWS/ElasticMapReduce","MetricName":"AppsRunning","Dimensions":[{"Name":"JobFlowId","Value":"j-SYNTHETIC0002"}]}]}\n' > "$md/$s-j-SYNTHETIC0002.list.json"
+  printf '[{"Namespace":"AWS/ElasticMapReduce","MetricName":"AppsRunning","Dimensions":[{"Name":"JobFlowId","Value":"j-SYNTHETIC0002"}]}]\n' > "$md/$s-j-SYNTHETIC0002.selected.json"
+  printf '{"MetricDataResults":[{"Id":"m0","Label":"AppsRunning Average JobFlowId=j-SYNTHETIC0002","Timestamps":["2026-11-20T12:00:00+00:00"],"Values":[2]}],"Messages":[]}\n' > "$md/$s-j-SYNTHETIC0002.data-1.json"
+  printf 'j-SYNTHETIC0001 argument,pipeline/1/run-summary.txt,pipeline/2/run-summary.txt\nj-SYNTHETIC0002 argument,pipeline/3/run-summary.txt\n' > "$md/emr-cluster-ids.txt"
+}
+REFUSED_A='refused attempt 20261120T050000Z, arm hadoop, cluster j-SYNTHREFUSED1: refused at the cluster state check (refusal step not recorded in the attempt directory; taken from human-gate.md) before any EMR step was submitted; not imported (human decision); raw evidence preserved in the sealed archive 20261120T120000Z-synthetic (sha256 '"$T64a"')'
+REFUSED_B='refused attempt 20261120T051000Z, arm hadoop, cluster j-SYNTHREFUSED2: refused at the cluster state check (refusal step not recorded in the attempt directory; taken from human-gate.md) before any EMR step was submitted; not imported (human decision); raw evidence preserved in the sealed archive 20261120T120000Z-synthetic (sha256 '"$T64a"')'
+REFUSED_C='refused attempt 20261120T052000Z, arm hadoop, cluster j-SYNTHREFUSED3: refused at the add-steps payload check, after the create-only S3 staging uploads (refusal step not recorded in the attempt directory; taken from human-gate.md) before any EMR step was submitted; not imported (human decision); raw evidence preserved in the sealed archive 20261120T120000Z-synthetic (sha256 '"$T64a"')'
+c7_build() { # <experiments/exp-a tree>: writes runs X and Y
+  local root="$1" x="$1/runs/$ridX" y="$1/runs/$ridY" ex
+  rm -rf "$root"; mkdir -p "$root/runs"
+  cp -R "$runs/$rid" "$x" && cp -R "$runs/$rid" "$y" && chmod -R u+w "$x" "$y"
+  # X: the Hadoop arm only, with an export manifest and the J09 counters next to it.
+  rm -rf "$x/raw/spark"
+  jq --arg id "$ridX" '.runId = $id | .steps |= map(select(.arm == "hadoop"))
+    | .failures += [{at: "2026-11-20T12:00:00Z", step: "NOTE", message: "Metrics cap: the CloudWatch metric list for cluster j-SYNTHETIC0001 returned 2 metrics, exactly the per-cluster cap of 2, so that list may be truncated. Window 2026-11-20T09:50:00Z..2026-11-20T11:00:00Z, period 60 s."}]' \
+    "$x/raw/import-record.json" > "$t/c7.json" && mv "$t/c7.json" "$x/raw/import-record.json"
+  ex="$x/raw/hadoop/reports/j09-graph-candidate-export/snapshot=s/run_id=t/_reports"
+  mkdir -p "$ex"
+  printf '{"schemaVersion":"hadoop-export-manifest-v1","tables":[{"table":"works","path":"export/works","schemaVersion":"work-record-v1","contract":"core","partitionColumn":"source","records":7},{"table":"pair-candidates","path":"export/pair-candidates","schemaVersion":"mention-pair-candidate-v1","contract":"core","partitionColumn":"year","records":5,"bytes":1234}],"notExported":{"match-decisions":"none yet"}}\n' > "$ex/export-manifest.json"
+  printf '{"schemaVersion":"hadoop-counters-report-v1","job":"j09-graph-candidate-export","hadoopJobId":"job_1_0009","reducers":4,"counters":{"org.apache.hadoop.mapreduce.TaskCounter":{"MAP_INPUT_RECORDS":12,"REDUCE_OUTPUT_RECORDS":0},"scholarchain.j09":{"EXPORTED_RECORDS":12,"EXPORTED_WORKS":7,"EXPORTED_PAIR_CANDIDATES":5}}}\n' > "$ex/counters.json"
+  # Y: the Spark arm only, 10:30..10:40 on the same cluster, with the attempt NOTE and three refusals.
+  rm -rf "$y/raw/hadoop"
+  jq --arg id "$ridY" --arg a "$REFUSED_A" --arg b "$REFUSED_B" --arg c "$REFUSED_C" '.runId = $id
+    | .steps |= map(select(.arm == "spark") | .startUtc = "2026-11-20T10:30:00Z" | .endUtc = "2026-11-20T10:40:00Z")
+    | .failures += [{at: "2026-11-20T12:00:00Z", step: "NOTE", message: "Spark attempt 1 (attempt 20261120T102500Z, cluster j-SYNTHETIC0001, steps 2026-11-20T10:30:00Z..10:40:00Z) synthetic note"},
+                    {at: "2026-11-20T12:00:00Z", step: "NOTE", message: $a}, {at: "2026-11-20T12:00:00Z", step: "NOTE", message: $b},
+                    {at: "2026-11-20T12:00:00Z", step: "NOTE", message: $c}]' \
+    "$y/raw/import-record.json" > "$t/c7.json" && mv "$t/c7.json" "$y/raw/import-record.json"
+  for d in "$x" "$y"; do
+    jq --arg id "$(basename "$d")" '.runId = $id' "$d/raw/redaction-record.json" > "$t/c7.json" && mv "$t/c7.json" "$d/raw/redaction-record.json"
+    c7_metrics "$d/raw"; reseal "$d/raw"
+  done
+}
+c7_derive() { # <tree> <run ID>: derive exit code
+  local rc; set +e; python3 -I "$der" --run-dir "$1/runs/$2" --reference-counters "$r/docs/agent-runs/phase-04/pipeline/counters" > /dev/null 2> "$t/c7.err"; rc=$?; set -e; return "$rc"
+}
+c7_build "$c7"
+c7_derive "$c7" "$ridX" && c7_derive "$c7" "$ridY" && ok "CLOSE-7 derive runs on both forged sibling runs" ||
+  { ko "CLOSE-7 derive runs on both forged sibling runs"; cat "$t/c7.err"; }
+dX="$c7/derived/$ridX" dY="$c7/derived/$ridY"
+# 1 Output records per table and in total from the export manifest, with the counter next to each.
+[ "$(head -n 1 "$dX/hadoop-outputs.tsv" 2> /dev/null)" = $'table\trecords\tmanifest.bytes\tjob\tschemaVersion\tcontract\tpartitionColumn\tderivedFrom\tpath\texportedCounter\tcounterResult' ] &&
+  grep -qxF $'pair-candidates\t5\t1234\tj09-graph-candidate-export\tmention-pair-candidate-v1\tcore\tyear\tabsent\texport/pair-candidates\t5\tequal' "$dX/hadoop-outputs.tsv" &&
+  grep -qxF $'works\t7\tabsent\tj09-graph-candidate-export\twork-record-v1\tcore\tsource\tabsent\texport/works\t7\tequal' "$dX/hadoop-outputs.tsv" &&
+  [ "$(tail -n 1 "$dX/hadoop-outputs.tsv")" = $'(total)\t12\tabsent\t\t\t\t\t\t\t12\tequal' ] &&
+  [ "$(wc -l < "$dX/hadoop-outputs.tsv" | tr -d ' ')" = 4 ] &&
+  ok "CLOSE-7 hadoop-outputs.tsv: records per table and in total from the export manifest, bytes column, counter next to each" ||
+  { ko "CLOSE-7 hadoop-outputs.tsv from the export manifest"; cat -A "$dX/hadoop-outputs.tsv" 2> /dev/null || true; }
+grep -qxF '| hadoop.outputRecords | 12 |' "$dX/results.md" && grep -qxF -- '- works: 7' "$dX/results.md" &&
+  grep -qxF -- '- pair-candidates: 5' "$dX/results.md" && grep -qxF -- '- total: 12 (EXPORTED_RECORDS counter: 12, equal)' "$dX/results.md" &&
+  grep -qxF 'Not exported, per the manifest: match-decisions (none yet).' "$dX/results.md" &&
+  [ "$(jq -r '.hadoop.outputRecords' "$dX/summary.json")" = 12 ] &&
+  ok "CLOSE-7 results.md: summary row hadoop.outputRecords 12 and the per-table section" ||
+  { ko "CLOSE-7 results.md output records"; sed -n '/## Hadoop output records/,/## Failures/p' "$dX/results.md" 2> /dev/null || true; }
+# 2 No manifest: 'absent' and nothing else.
+[ "$(sed -n '/^## Hadoop output records$/,/^## Failures$/p' "$dY/results.md")" = $'## Hadoop output records\n\nabsent\n\n## Failures' ] &&
+  grep -qxF '| hadoop.outputRecords | absent |' "$dY/results.md" && [ "$(cat "$dY/hadoop-outputs.tsv")" = $'table\trecords' ] &&
+  [ "$(jq -r '.hadoop.outputRecords' "$dY/summary.json")" = null ] &&
+  ok "CLOSE-7 without an export manifest the section and the summary row say 'absent' and nothing else; no table rows" ||
+  { ko "CLOSE-7 absent export manifest"; sed -n '/## Hadoop output records/,/## Failures/p' "$dY/results.md" 2> /dev/null || true; cat "$dY/hadoop-outputs.tsv" 2> /dev/null || true; }
+# 3 Metric cap: listed above exported, cap from the NOTE (X) or the documented 100 (Y), named.
+capX='- The CloudWatch metric list for j-SYNTHETIC0001 had 3 metrics and 2 were exported (per-cluster cap 2); 1 were not exported (HDFSBytesRead JobId=job_1_0002). Source: raw/metrics/AWS_ElasticMapReduce.JobFlowId-j-SYNTHETIC0001.list.json and .selected.json; the cap is the one recorded in the import record of run '"$ridX"' (this run). The import record'"'"'s metrics note says the list returned 2 metrics; that is the exported count, the sealed list holds 3.'
+capY='- The CloudWatch metric list for j-SYNTHETIC0001 had 3 metrics and 2 were exported (per-cluster cap 2); 1 were not exported (HDFSBytesRead JobId=job_1_0002). Source: raw/metrics/AWS_ElasticMapReduce.JobFlowId-j-SYNTHETIC0001.list.json and .selected.json; the cap is the one recorded in the import record of run '"$ridX"', whose raw/metrics/ is byte-identical to this run'"'"'s.'
+grep -qxF -- "$capX" "$dX/results.md" && grep -qxF -- "$capY" "$dY/results.md" &&
+  [ "$(grep -c 'CloudWatch metric list for j-SYNTHETIC0002' "$dX/results.md")" = 0 ] &&
+  ok "CLOSE-7 metric-cap limitation: listed 3, exported 2, the unexported metric named; cap from the NOTE or the labelled documented cap" ||
+  { ko "CLOSE-7 metric-cap limitation"; grep 'metric list' "$dX/results.md" "$dY/results.md" || true; }
+# 4 Refused attempts: one reworded limitation per 'refused attempt' NOTE.
+refC='- Attempt 20261120T052000Z (Hadoop arm, cluster j-SYNTHREFUSED3) was refused at the add-steps payload check, after the create-only S3 staging uploads, before any EMR step was submitted, and was not imported (human decision); its raw evidence is preserved in the sealed archive 20261120T120000Z-synthetic (sha256 '"$T64a"'). Source of the refusal point: refusal step not recorded in the attempt directory; taken from human-gate.md. raw/metrics/ holds no metrics for cluster j-SYNTHREFUSED3, and metrics/emr-cluster-ids.txt does not name it.'
+[ "$(sed -n '/^## Limitations$/,$p' "$dY/results.md" | grep -c '^- Attempt [0-9]*T[0-9]*Z (Hadoop arm, cluster j-SYNTHREFUSED[123]) was refused at ')" = 3 ] && grep -qxF -- "$refC" "$dY/results.md" &&
+  ! sed -n '/^## Limitations$/,$p' "$dY/results.md" | grep -q '^- refused attempt' &&
+  ! grep -q 'not part of this run' "$dY/results.md" && [ "$(grep -c 'was refused at' "$dX/results.md")" = 0 ] &&
+  ok "CLOSE-7 refused-attempt NOTEs become three reworded limitations (not quoted raw); none in a run without them" ||
+  { ko "CLOSE-7 refused-attempt limitations"; sed -n '/## Limitations/,$p' "$dY/results.md" 2> /dev/null || true; }
+# 5 Shared window: both runs name both arms (X from Y's sealed raw/ and back), the window source,
+# and the unused cluster in Y (which neither run used: no attribution).
+mix='The metrics for that cluster mix the Hadoop arm and Spark attempt 1 and cannot be split between them.'
+grep -qF -- "- The CloudWatch window for cluster j-SYNTHETIC0001 (archive window 2026-11-20T09:50:00Z..2026-11-20T11:00:00Z, recorded in the import record of run $ridX (this run); datapoints 2026-11-20T09:55:00Z..2026-11-20T10:45:00Z in raw/metrics/) covers more than one arm or attempt: the Hadoop arm (this run, steps " "$dX/results.md" &&
+  grep -qF -- "and Spark attempt 1 (run $ridY, from its sealed raw/, steps 2026-11-20T10:30:00Z..2026-11-20T10:40:00Z); metrics/emr-cluster-ids.txt names the cluster from 2 gathered run summaries (pipeline/1/run-summary.txt, pipeline/2/run-summary.txt). $mix" "$dX/results.md" &&
+  grep -qF -- "archive window 2026-11-20T09:50:00Z..2026-11-20T11:00:00Z, recorded in the import record of run $ridX, whose raw/metrics/ is byte-identical to this run's" "$dY/results.md" &&
+  grep -qF -- "the Hadoop arm (run $ridX, from its sealed raw/, steps " "$dY/results.md" && grep -qF -- "and Spark attempt 1 (this run, steps 2026-11-20T10:30:00Z..2026-11-20T10:40:00Z)" "$dY/results.md" &&
+  grep -qF -- "$mix" "$dY/results.md" &&
+  grep -qF -- "- cloudwatch.tsv contains rows for j-SYNTHETIC0002, a cluster this run did not use" "$dY/results.md" &&
+  grep -qF -- "- cloudwatch.tsv contains rows for j-SYNTHETIC0002, a cluster this run did not use" "$dX/results.md" &&
+  grep -qxF "The CloudWatch coverage limitations also read the sealed raw/ of sibling run $ridY of this experiment (each verified against its own SHA256SUMS)." "$dX/results.md" &&
+  ok "CLOSE-7 shared-window limitation in both runs (Hadoop arm and Spark attempt 1, window source named) and the unused-cluster line" ||
+  { ko "CLOSE-7 shared-window limitation"; grep -h 'CloudWatch window\|cloudwatch.tsv contains\|sibling' "$dX/results.md" "$dY/results.md" || true; }
+# Without the sibling's verified raw/ the other attempt is only counted, never named, and the skip is said.
+chmod -R u+w "$c7/runs/$ridY"; printf 'x' >> "$c7/runs/$ridY/raw/spark/run-summary.txt"
+c7_derive "$c7" "$ridX" &&
+  grep -qF -- "the Hadoop arm (this run, steps " "$dX/results.md" &&
+  grep -qF -- "and 1 other gathered run summary that no imported run's raw/ identifies; " "$dX/results.md" &&
+  grep -qF -- "mix the Hadoop arm and the other run and cannot be split between them." "$dX/results.md" &&
+  ! grep -q 'Spark attempt 1' "$dX/results.md" &&
+  grep -qxF -- "- Sibling run $ridY was not consulted for the CloudWatch coverage statements: its raw/ does not verify against its SHA256SUMS." "$dX/results.md" &&
+  ok "CLOSE-7 a sibling whose raw/ fails its seal is not used: the other attempt is counted, not named, and the skip is a limitation" ||
+  { ko "CLOSE-7 tampered sibling"; grep -h 'CloudWatch window\|Sibling' "$dX/results.md" || true; cat "$t/c7.err"; }
+# 6 Determinism: a rebuilt tree derives byte-identical outputs, twice in a row.
+c7_build "$c7"; c7_derive "$c7" "$ridX" && c7_derive "$c7" "$ridY" && cp -R "$c7/derived" "$t/c7d1" &&
+  c7_derive "$c7" "$ridY" && c7_derive "$c7" "$ridX" && diff -r "$t/c7d1" "$c7/derived" > /dev/null &&
+  c7_build "$t/c7b/experiments/exp-a-pipeline-baseline" && c7_derive "$t/c7b/experiments/exp-a-pipeline-baseline" "$ridX" &&
+  c7_derive "$t/c7b/experiments/exp-a-pipeline-baseline" "$ridY" && diff -r "$t/c7d1" "$t/c7b/experiments/exp-a-pipeline-baseline/derived" > /dev/null &&
+  ok "CLOSE-7 derive is byte-identical on rerun, in either order, and in a second tree" || ko "CLOSE-7 derive is byte-identical on rerun"
+leaked="$(leak_scan "$c7/derived")"
+[ -z "$leaked" ] && ok "CLOSE-7 derived outputs hold no fake value" || ko "CLOSE-7 derived outputs hold no fake value (found: $leaked)"
+# ---- CLOSE-7-R1 (review findings). Each variant rebuilds X and Y in its own tree, changes X (or Y),
+# reseals, and derives. vX/vY/vE: X's raw, Y's raw, X's export-manifest.json in the current variant.
+c7v=0
+c7_var() { c7v=$((c7v + 1)); vroot="$t/c7v$c7v/experiments/exp-a-pipeline-baseline"; c7_build "$vroot"
+  vX="$vroot/runs/$ridX/raw" vY="$vroot/runs/$ridY/raw" vE="$vroot/runs/$ridX/raw/hadoop/reports/j09-graph-candidate-export/snapshot=s/run_id=t/_reports/export-manifest.json"; }
+jq_inplace() { local f="${*: -1}"; jq "${@:1:$#-1}" "$f" > "$t/c7j.json" && mv "$t/c7j.json" "$f"; } # [jq args...] <filter> <file>
+# refused_case_c7 <label> <expected stderr text> <value that must not be printed>: X refused, exit 2,
+# no traceback, the value not in stderr, nothing written for X.
+refused_c7() {
+  reseal "$vX"; local rc=0; c7_derive "$vroot" "$ridX" || rc=$?
+  if [ "$rc" = 2 ] && grep -qF -- "$2" "$t/c7.err" && ! grep -q Traceback "$t/c7.err" && ! grep -qF -- "$3" "$t/c7.err" &&
+    [ ! -e "$vroot/derived/$ridX" ]; then ok "$1"; else ko "$1 (rc=$rc)"; cat "$t/c7.err"; fi
+}
+# MAJOR: a schemaVersion with a newline and a table string with a tab are escaped to one line; a
+# field name with a tab, a field name holding an unredacted bucket, and a value holding one refuse.
+c7_var; jq_inplace '.schemaVersion = "v1\nINJECTED" | .tables[0].contract = "co\tre"' "$vE"; reseal "$vX"
+c7_derive "$vroot" "$ridX" && dV="$vroot/derived/$ridX" &&
+  grep -qF 'json (schemaVersion v1\nINJECTED). Records written' "$dV/results.md" && ! grep -qx 'INJECTED.*' "$dV/results.md" &&
+  grep -qF $'\tco\\tre\t' "$dV/hadoop-outputs.tsv" && [ "$(awk -F'\t' 'NF != 11' "$dV/hadoop-outputs.tsv" | wc -l | tr -d ' ')" = 0 ] &&
+  ok "CLOSE-7-R1 manifest schemaVersion with a newline and a table value with a tab are escaped (one line, column count kept)" ||
+  { ko "CLOSE-7-R1 manifest text escaping"; cat "$t/c7.err"; grep -n 'schemaVersion' "$dV/results.md" 2> /dev/null || true; }
+c7_var; jq_inplace '.tables[0] += {"by\ttes": 3}' "$vE"
+refused_c7 "CLOSE-7-R1 a manifest field name with a tab refuses (exit 2; category and ordinal only)" \
+  "export manifest 1 table 1 has a field name that is not a plain identifier" 'by'
+c7_var; jq_inplace --arg k "s3://$B_LOG/x" '.tables[0] += {($k): 3}' "$vE"
+refused_c7 "CLOSE-7-R1 a manifest field name holding an s3:// bucket refuses, the bucket not printed" \
+  "export manifest 1 table 1 has a field name that is not a plain identifier" "$B_LOG"
+c7_var; jq_inplace --arg k "s3://$B_LOG/x" '.tables[1].path = $k' "$vE"
+refused_c7 "CLOSE-7-R1 a manifest value holding an s3:// bucket refuses, the bucket not printed" \
+  "export manifest 1 table 2 field path holds an unredacted bucket reference" "$B_LOG"
+c7_var; jq_inplace --arg k "s3://$B_LOG/x" '.schemaVersion = $k' "$vE"
+refused_c7 "CLOSE-7-R1 a manifest schemaVersion holding an s3:// bucket refuses, the bucket not printed" \
+  "export manifest 1 schemaVersion holds an unredacted bucket reference" "$B_LOG"
+c7_var; jq_inplace --arg k "s3://$B_LOG/x" '.notExported[$k] = "x"' "$vE"
+refused_c7 "CLOSE-7-R1 a notExported name that is not a plain identifier refuses, the value not printed" \
+  "export manifest 1 notExported entry 2 has a name that is not a plain identifier" "$B_LOG"
+# MINOR 2: counters that are not an object refuse cleanly.
+c7_var; jq_inplace '.counters = [1, 2]' "$(dirname "$vE")/counters.json"
+refused_c7 "CLOSE-7-R1 a counters report whose counters are not an object refuses cleanly (exit 2, no traceback)" \
+  "Hadoop counters report 2 (sorted path order): its counters are not an object" 'zz-none'
+c7_var; jq_inplace '.counters["scholarchain.j09"] = "x"' "$(dirname "$vE")/counters.json"
+refused_c7 "CLOSE-7-R1 a scholarchain counter group that is not an object refuses cleanly" \
+  "Hadoop counters report 2 (sorted path order): counter group 2 is not an object" 'zz-none'
+# MINOR 3: an extra numeric field named like a derived column gets its own prefixed column.
+c7_var; jq_inplace '.tables[0] += {"exportedCounter": 99, "counterResult": 1}' "$vE"; reseal "$vX"
+c7_derive "$vroot" "$ridX" && dV="$vroot/derived/$ridX" &&
+  [ "$(head -n 1 "$dV/hadoop-outputs.tsv")" = $'table\trecords\tmanifest.bytes\tmanifest.counterResult\tmanifest.exportedCounter\tjob\tschemaVersion\tcontract\tpartitionColumn\tderivedFrom\tpath\texportedCounter\tcounterResult' ] &&
+  grep -qxF $'works\t7\tabsent\t1\t99\tj09-graph-candidate-export\twork-record-v1\tcore\tsource\tabsent\texport/works\t7\tequal' "$dV/hadoop-outputs.tsv" &&
+  ok "CLOSE-7-R1 extra manifest fields named like derived columns become manifest.<name> columns; derived columns unchanged" ||
+  { ko "CLOSE-7-R1 extra field collision"; cat "$t/c7.err"; cat "$dV/hadoop-outputs.tsv" 2> /dev/null || true; }
+# MINOR 4 and 5: a NextToken makes the list a truncated page; a note count that is neither the listed
+# nor the exported count is stated neutrally.
+c7_var; jq_inplace '.NextToken = "synthetic-token"' "$vX/metrics/AWS_ElasticMapReduce.JobFlowId-j-SYNTHETIC0001.list.json"
+jq_inplace '(.failures[] | select(.step == "NOTE" and (.message | startswith("Metrics cap"))) | .message) |= sub("returned 2 metrics"; "returned 7 metrics")' "$vX/import-record.json"
+reseal "$vX"
+c7_derive "$vroot" "$ridX" && dV="$vroot/derived/$ridX" &&
+  grep -qF -- "- The CloudWatch metric list for j-SYNTHETIC0001 was truncated at the CLI page bound of 500 (list.json carries a NextToken, so it is not the full list); the saved page had 3 metrics and 2 were exported (per-cluster cap 2); 1 of the saved page were not exported, and metrics beyond the page are unknown (HDFSBytesRead JobId=job_1_0002)." "$dV/results.md" &&
+  grep -qF -- "The import record's metrics note says the list returned 7 metrics; the saved list page holds 3 and 2 were exported." "$dV/results.md" &&
+  ! grep -q 'that is the exported count' "$dV/results.md" && ! grep -q 'list for j-SYNTHETIC0001 had 3 metrics' "$dV/results.md" &&
+  ok "CLOSE-7-R1 a NextToken is reported as a truncated page, and a note count matching neither number is stated neutrally" ||
+  { ko "CLOSE-7-R1 NextToken and neutral note count"; cat "$t/c7.err"; grep 'metric list' "$dV/results.md" 2> /dev/null || true; }
+# MINOR 7: CRLF in emr-cluster-ids.txt is stripped; a source entry outside the strict form refuses.
+c7_var; sed -i 's/$/\r/' "$vX/metrics/emr-cluster-ids.txt"; reseal "$vX"
+c7_derive "$vroot" "$ridX" && dV="$vroot/derived/$ridX" &&
+  grep -qF "names the cluster from 2 gathered run summaries (pipeline/1/run-summary.txt, pipeline/2/run-summary.txt). The metrics" "$dV/results.md" &&
+  ! grep -q $'\r' "$dV/results.md" && grep -qF 'metrics/emr-cluster-ids.txt: argument, pipeline/3/run-summary.txt;' "$dV/results.md" &&
+  ok "CLOSE-7-R1 CRLF line ends in emr-cluster-ids.txt are stripped" || { ko "CLOSE-7-R1 CRLF in emr-cluster-ids.txt"; cat "$t/c7.err"; }
+c7_var; printf 'j-SYNTHETIC0001 argument,../%s/run-summary.txt\n' "$B_LOG" > "$vX/metrics/emr-cluster-ids.txt"
+refused_c7 "CLOSE-7-R1 an emr-cluster-ids.txt source entry outside the strict form refuses, the entry not printed" \
+  "raw/metrics/emr-cluster-ids.txt line 1 has a source entry not in the expected form" "$B_LOG"
+# MINOR 6 and 10: the generic refused fallback (a note not in the importer's form) adds nothing.
+c7_var; jq_inplace '.failures += [{at: "2026-11-20T12:00:00Z", step: "NOTE", message: "refused attempt in an unknown form"}]' "$vY/import-record.json"
+reseal "$vY"; c7_derive "$vroot" "$ridY" &&
+  grep -qxF -- "- An import note records a refused attempt in a form this tool does not parse; the note is listed under Failures." "$vroot/derived/$ridY/results.md" &&
+  [ "$(grep -c '^- Attempt .* was refused at ' "$vroot/derived/$ridY/results.md")" = 3 ] &&
+  ok "CLOSE-7-R1 a refused-attempt note not in the importer's form gets the generic line, the parsed ones are unchanged" ||
+  { ko "CLOSE-7-R1 generic refused fallback"; cat "$t/c7.err"; }
+# MINOR 8 and 10: sibling entries that are not used, each with its reason: a name that is not a run ID,
+# a run directory without raw/, a symbolic link to Y, and a copy of Y whose record names Y.
+c7_var
+sib_a=exp-a-pipeline-baseline.20261120T000000Z.c7000000000a sib_b=exp-a-pipeline-baseline.20261120T000000Z.c7000000000b
+sib_c=exp-a-pipeline-baseline.20261120T000000Z.c7000000000c
+mkdir -p "$vroot/runs/not-a-run" "$vroot/runs/$sib_a"
+ln -s "$vroot/runs/$ridY" "$vroot/runs/$sib_b"
+cp -R "$vroot/runs/$ridY" "$vroot/runs/$sib_c"
+c7_derive "$vroot" "$ridX" && dV="$vroot/derived/$ridX" &&
+  grep -qxF -- "- A directory under runs/ whose name is not a run ID of this experiment was ignored for the CloudWatch coverage statements." "$dV/results.md" &&
+  grep -qxF -- "- Sibling run $sib_a was not consulted for the CloudWatch coverage statements: has no raw/ directory." "$dV/results.md" &&
+  grep -qxF -- "- Sibling run $sib_b was not consulted for the CloudWatch coverage statements: its directory or raw/ is, contains, or resolves through a symbolic link outside runs/<runId>/raw." "$dV/results.md" &&
+  grep -qxF -- "- Sibling run $sib_c was not consulted for the CloudWatch coverage statements: its import record is unreadable or names another run." "$dV/results.md" &&
+  grep -qF -- "and Spark attempt 1 (run $ridY, from its sealed raw/" "$dV/results.md" && ! grep -qF "run $sib_c, from" "$dV/results.md" &&
+  [ "$(jq -c '.siblingRunsUsed' "$dV/summary.json")" = "[\"$ridY\"]" ] &&
+  ok "CLOSE-7-R1 siblings: a non-run-ID name, no raw/, a symbolic link, and a record naming another run are skipped with their reasons" ||
+  { ko "CLOSE-7-R1 sibling skips"; cat "$t/c7.err"; grep -h 'Sibling\|runs/ whose' "$dV/results.md" 2> /dev/null || true; }
+# A sibling whose raw/ holds a symbolic link (to a file inside it) is skipped; this run's own raw/ with one refuses.
+c7_var; chmod -R u+w "$vY"; ln -s "$vY/import-record.json" "$vY/spark/link.json"
+c7_derive "$vroot" "$ridX" &&
+  grep -qxF -- "- Sibling run $ridY was not consulted for the CloudWatch coverage statements: its directory or raw/ is, contains, or resolves through a symbolic link outside runs/<runId>/raw." "$vroot/derived/$ridX/results.md" &&
+  ok "CLOSE-7-R1 a sibling whose raw/ contains a symbolic link is not used" || { ko "CLOSE-7-R1 sibling with a symbolic link inside raw/"; cat "$t/c7.err"; }
+c7_var; ln -s "$vX/import-record.json" "$vX/hadoop/link.json"
+rc=0; c7_derive "$vroot" "$ridX" || rc=$?
+[ "$rc" = 2 ] && grep -qF 'raw/ is or contains a symbolic link' "$t/c7.err" &&
+  ok "CLOSE-7-R1 this run's raw/ with a symbolic link refuses (exit 2)" || { ko "CLOSE-7-R1 own raw/ symbolic link (rc=$rc)"; cat "$t/c7.err"; }
+
 leaked=''; for d in "$runs"/*/raw; do leaked="$leaked$(leak_scan "$d")"; done
 [ -z "$leaked" ] && ok "no fake value in any imported raw/ of this test" || ko "no fake value in any imported raw/ (found: $leaked)"
 

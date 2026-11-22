@@ -2,6 +2,36 @@
   "approvalVerified": true,
   "checksFailed": 7,
   "checksPassed": 11,
+  "cloudwatchClusters": [
+    {
+      "alsoCovers": [
+        "exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4 hadoop"
+      ],
+      "cap": 100,
+      "clusterId": "j-0691913U7LESAC3WADU",
+      "datapointsFrom": "2026-11-21T20:56:00Z",
+      "datapointsTo": "2026-11-21T22:16:00Z",
+      "exported": 100,
+      "listTruncated": false,
+      "listed": 102,
+      "usedByThisRun": [
+        "spark"
+      ]
+    },
+    {
+      "alsoCovers": [
+        "exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4 spark"
+      ],
+      "cap": null,
+      "clusterId": "j-072942910AZQLB02A2DX",
+      "datapointsFrom": "2026-11-22T04:39:00Z",
+      "datapointsTo": "2026-11-22T05:44:00Z",
+      "exported": 47,
+      "listTruncated": false,
+      "listed": 47,
+      "usedByThisRun": []
+    }
+  ],
   "clusterIds": [
     "j-0691913U7LESAC3WADU"
   ],
@@ -31,10 +61,12 @@
     "costEstimateUsd": null,
     "instances": null,
     "jobs": 0,
+    "outputRecords": null,
     "resolvedConfigSha256": null,
     "stepState": null,
     "stepWallSecondsSum": null
   },
+  "hadoopOutputs": null,
   "j01InputParity": [],
   "limitations": [
     "CloudWatch EMR metrics are cluster-wide aggregates at the export period over the metric window, not per step and not per arm",
@@ -81,6 +113,10 @@
   },
   "region": "us-east-1",
   "runId": "exp-a-pipeline-baseline.20261121T211814Z.fae3f2d19dde",
+  "siblingRunsSkipped": [],
+  "siblingRunsUsed": [
+    "exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4"
+  ],
   "spark": {
     "clusterId": "j-0691913U7LESAC3WADU",
     "costEstimateUsd": "1.08",
