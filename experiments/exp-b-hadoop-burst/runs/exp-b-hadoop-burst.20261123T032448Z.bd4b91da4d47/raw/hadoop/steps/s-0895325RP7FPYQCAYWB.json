@@ -1,0 +1,63 @@
+{
+    "Step": {
+        "Id": "s-0895325RP7FPYQCAYWB",
+        "Name": "scholarchain 7e82c48674e4 3/3 hadoop-pipeline-full",
+        "Config": {
+            "Jar": "command-runner.jar",
+            "Properties": {},
+            "Args": [
+                "timeout",
+                "--kill-after=60s",
+                "3000s",
+                "hadoop",
+                "jar",
+                "/home/hadoop/scholarchain/run-v1-7e82c48674e4b16031623948b9a9f26fe3d8baeeeb04354111bfdccb8c0fb41a/scholarchain-hadoop-0.1.0.jar",
+                "scholarchain.hadoop.jobs.HadoopPipeline",
+                "-conf",
+                "/home/hadoop/scholarchain/run-v1-7e82c48674e4b16031623948b9a9f26fe3d8baeeeb04354111bfdccb8c0fb41a/exp-b-burst.xml",
+                "-D",
+                "scholarchain.hadoop.pipeline.scope=full",
+                "-D",
+                "scholarchain.run-id=run:v1:7e82c48674e4b16031623948b9a9f26fe3d8baeeeb04354111bfdccb8c0fb41a",
+                "-D",
+                "scholarchain.snapshot=dblp-2026-11-05",
+                "-D",
+                "scholarchain.hadoop.output-root=s3://<redacted:bucket-2>/scholarchain/dev/curated",
+                "-D",
+                "scholarchain.hadoop.snapshot.openalex=openalex-api-2026-11-06",
+                "-D",
+                "scholarchain.hadoop.snapshot.crossref=crossref-api-2026-11-06",
+                "-D",
+                "scholarchain.hadoop.snapshot.orcid=orcid-api-2026-11-06",
+                "-D",
+                "scholarchain.hadoop.dblp.input=s3://<redacted:bucket-3>/scholarchain/dev/raw/dblp-xml/sha256=196a0b139dbc9af70f35aba7897341faa002b7475615e26a431e244f0779c3f4/dblp.xml,s3://<redacted:bucket-3>/scholarchain/dev/raw/dblp-xml/sha256=ba0b1d7989b7f26c4a1518a4f5142605cbe5a7829a3718138c2f56b4614d4744/dblp.xml",
+                "-D",
+                "scholarchain.hadoop.dblp.dtd=s3://<redacted:bucket-3>/scholarchain/dev/raw/dblp-dtd/sha256=2d864498f9eef9298662df11e3874171ff24cd4a21ab5974f1369c90acdb1ef6/dblp.dtd",
+                "-D",
+                "scholarchain.hadoop.j02.openalex.input=s3://<redacted:bucket-3>/scholarchain/dev/raw/openalex/sha256=35e013013aa89b88a6d41b30ad2bcbfaea39b5b0e10a7f0539545edba62e02e3/works.jsonl,s3://<redacted:bucket-3>/scholarchain/dev/raw/openalex/sha256=8dd1bd360361803a042d6e52f44c56f128656b0092135c8eaf85e6c4ada5d38b/works.jsonl",
+                "-D",
+                "scholarchain.hadoop.j02.crossref.input=s3://<redacted:bucket-3>/scholarchain/dev/raw/crossref/sha256=6a3a6158e5ab1800e373406a655fe49a1bed352b2583b6851c73cfa7daa5e40d/works.jsonl,s3://<redacted:bucket-3>/scholarchain/dev/raw/crossref/sha256=e526c481fe8b4cd176b13cbd1dd2a59eadca0a6aa04f17a6f02241b918d5b7c4/works.jsonl",
+                "-D",
+                "scholarchain.hadoop.j02.orcid.input=s3://<redacted:bucket-3>/scholarchain/dev/raw/orcid/sha256=0b97a2be8c0510f39021b4b5c195c422967764d0c4a6282159631755d78f81fa/orcid-minimized.jsonl,s3://<redacted:bucket-3>/scholarchain/dev/raw/orcid/sha256=31a526e671e3474d89e08b00c5b562ddc5e9f92afaba5f6589f97e566671c637/orcid-minimized.jsonl",
+                "-D",
+                "scholarchain.hadoop.j02.doi-requests.input=s3://<redacted:bucket-3>/scholarchain/dev/raw/doi-requests/sha256=d07dd07307b0e5e2568bb16063e7a4ca75076d07c9f1f1285b5ec71ab016e4a5/dois.tsv,s3://<redacted:bucket-3>/scholarchain/dev/raw/doi-requests/sha256=bca807e6d74c7ea21443231db653cad92cb3373f73c2a2f696564817bf648e5f/dois.tsv",
+                "-D",
+                "scholarchain.hadoop.j02.fetch-status.openalex.input=s3://<redacted:bucket-3>/scholarchain/dev/raw/status-openalex/sha256=1cb5bbbc68d9917c4a2677becc3a46e9cbc1fa0615b37aa75173ff347097d0f4/status.tsv,s3://<redacted:bucket-3>/scholarchain/dev/raw/status-openalex/sha256=fb081916354a9389bfb818ea32b98a47e17e762f42c613e9dc135ae16eece499/status.tsv",
+                "-D",
+                "scholarchain.hadoop.j02.fetch-status.crossref.input=s3://<redacted:bucket-3>/scholarchain/dev/raw/status-crossref/sha256=5224c59f1cce8be8cec9284d85e98bfb3ad30da0c77a77c6203d808ecfb066ec/status.tsv,s3://<redacted:bucket-3>/scholarchain/dev/raw/status-crossref/sha256=faf84fcfe6c8a91c8bf7b12a2b7eabd8e175b05080f84c686333e660ca2c611c/status.tsv",
+                "-D",
+                "scholarchain.hadoop.j02.fetch-status.orcid.input=s3://<redacted:bucket-3>/scholarchain/dev/raw/status-orcid/sha256=15190cc73c4c160a71c78c737a83eafdc891e6fdce226ebf8b59d417290f262f/status.tsv,s3://<redacted:bucket-3>/scholarchain/dev/raw/status-orcid/sha256=d8d4e64f8c1b81ccbe6cc621dd3d5891110799d1bf2a0a7ec9e44e7e5bed970c/status.tsv"
+            ]
+        },
+        "ActionOnFailure": "CANCEL_AND_WAIT",
+        "Status": {
+            "State": "COMPLETED",
+            "StateChangeReason": {},
+            "Timeline": {
+                "CreationDateTime": "2026-11-22T21:26:17.621000-06:00",
+                "StartDateTime": "2026-11-22T21:27:05.260000-06:00",
+                "EndDateTime": "2026-11-22T22:12:51.465000-06:00"
+            }
+        }
+    }
+}

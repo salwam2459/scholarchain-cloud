@@ -1,0 +1,46 @@
+name	passed	detail
+capacity.addresses-redacted	True	every list-instances address field is empty or a <redacted:ip-N>/<redacted:dns-N> placeholder
+capacity.config	True	schema, settings, and clusterId as configured
+capacity.group-profile	True	every group m5.xlarge; MASTER and CORE ON_DEMAND; TASK SPOT
+capacity.instance-bound	True	no snapshot above 4 requested or 4 running instances in total (45 snapshots)
+capacity.instance-groups	True	header ok, 135 rows in 45 snapshots, 0 malformed rows; snapshots recorded 45 minus 0 failed snapshot reads
+capacity.list-instances	True	steps-end: 1 pages, 3 instances; post-run: 1 pages, 3 instances
+capacity.policy	True	MinimumCapacityUnits 2, MaximumCapacityUnits 3, MaximumOnDemandCapacityUnits 2, MaximumCoreCapacityUnits 2 (expected 2,3,2,2); UnitType Instances
+capacity.present	True	capacity/ present in the Hadoop attempt
+capacity.record-complete	True	complete=1, no errors.txt, both instance lists, window not interrupted, runner rc not 2
+cost-bound	True	estimate 1.45 <= 2.50
+hadoop.capacity	True	instances=3 <= emrMaxCapacityUnits 4
+hadoop.cluster-not-a	True	cluster j-0143207BXQ2VJZ9N3KO is none of Experiment A's clusters (j-0691913U7LESAC3WADU j-072942910AZQLB02A2DX)
+hadoop.cluster-one-run	True	cluster 'j-0143207BXQ2VJZ9N3KO' appears in no other imported B run
+hadoop.cluster-profile	True	cluster j-0143207BXQ2VJZ9N3KO: release emr-7.0.0, instances 3 <= EMR_MAX_INSTANCES 4, allowed types m5.xlarge
+hadoop.commit	False	gitSha '4fcfba664b932cdb826018ac4ca3b86cc4e51196' does not satisfy the commit rule against code.commitSha 5d8bbdbf67b42abb198104c064a5996ee623565b; descends: no; drifted paths: infra/terraform/environments/course/main.tf, infra/terraform/environments/course/providers.tf, infra/terraform/environments/prod/main.tf, infra/terraform/environments/prod/providers.tf, infra/terraform/modules/emr/main.tf, infra/terraform/modules/emr/variables.tf, infra/terraform/modules/identity/main.tf, infra/terraform/modules/identity/outputs.tf, infra/terraform/modules/identity/variables.tf, infra/terraform/modules/identity/versions.tf, infra/terraform/modules/stack/main.tf, infra/terraform/modules/stack/versions.tf
+hadoop.conf-xml	True	confSha256 and configDigest equal 62a52f2ae2d38167940489b2570810c1ee2d49838f10d50be02e73769b9912fd (HEAD:modules/hadoop/conf/exp-b-burst.xml, the manifest pin)
+hadoop.config-committed	True	run-config.conf equals HEAD:infra/runs/exp-b-hadoop.course.conf
+hadoop.config-pinned	True	sha256 equals the manifest pin for infra/runs/exp-b-hadoop.course.conf and 1f852055388baf38e831cd0261632ccae198adaf0bbb41ee8642b7f19ec152f7
+hadoop.config-sha256	True	1f852055388baf38e831cd0261632ccae198adaf0bbb41ee8642b7f19ec152f7
+hadoop.cost-estimate	True	costEstimateUsd 1.45 (formula 0.97 x (60 + 1800 / 60) / 60 = 1.4550) <= limits.costEstimateUsd 1.46, COST_BOUND_USD 2.50, limits.costBoundUsd 2.50
+hadoop.exported-counters	True	every exportedCounter result is equal (15 tables and the total)
+hadoop.input-digest	True	input-manifest.txt sha256 ca8a34e80907b72da189816c0ac9a2043687286154800084ec904435fdfd12be equals inputDigest and A's pinned input manifest
+hadoop.j01-input-records	True	prefixes=journals+conf_n=10000/dblp.xml inputRecords=10000 expected 10000; prefixes=journals_n=5000/dblp.xml inputRecords=5000 expected 5000
+hadoop.not-interrupted	True	interrupted=0
+hadoop.not-timed-out	True	timedOut=0
+hadoop.output-parity	True	all 15 J09 export tables and the total (672529 records) equal A's pinned hadoop-outputs
+hadoop.reducers-16	False	j01-dblp-extract reducers=16 launched-killed-failed=15 (FAIL); j02-source-normalize reducers=16 launched-killed-failed=15 (FAIL); j03-exact-identifier-index reducers=16 launched-killed-failed=15 (FAIL); j04-exact-identifier-join reducers=16 launched-killed-failed=16; j05-blocking-key reducers=16 launched-killed-failed=16; j06-candidate-join reducers=16 launched-killed-failed=15 (FAIL); j07-publication-team reducers=16 launched-killed-failed=15 (FAIL); j08-coauthor-pair-expansion reducers=16 launched-killed-failed=15 (FAIL); j09-graph-candidate-export reducers=16 launched-killed-failed=15 (FAIL)
+hadoop.resolved-cluster	True	EMR_CLUSTER_ID=j-0143207BXQ2VJZ9N3KO equals clusterId
+hadoop.resolved-sha256	True	bfdba45a57d2f3896d4b965080e1c167a9f3124641f7553c977d96a92195019f (original run-config.resolved.txt in the evidence root; raw/ holds the redacted copy)
+hadoop.snapshot	True	snapshot=dblp-2026-11-05
+hadoop.step-state	True	COMPLETED
+hadoop.summary-present	True	run-summary.txt present
+hadoop.summary-schema	True	scholarchain-emr-smoke-run-v1
+input:dblp-xml-slices/dblp-sha256=8868153cf225c407/prefixes=journals+conf_n=10000/dblp.dtd	True	sha256 and bytes match
+input:dblp-xml-slices/dblp-sha256=8868153cf225c407/prefixes=journals+conf_n=10000/dblp.xml	True	sha256 and bytes match
+input:dblp-xml-slices/dblp-sha256=8868153cf225c407/prefixes=journals_n=5000/dblp.xml	True	sha256 and bytes match
+input:subsets/dblp-sha256=196a0b139dbc9af7/n=100_rule=9d2f24e6cc/crossref/works.jsonl	True	sha256 and bytes match
+input:subsets/dblp-sha256=196a0b139dbc9af7/n=100_rule=9d2f24e6cc/openalex/works.jsonl	True	sha256 and bytes match
+input:subsets/dblp-sha256=196a0b139dbc9af7/n=100_rule=9d2f24e6cc/orcid/orcid-minimized.jsonl	True	sha256 and bytes match
+input:subsets/dblp-sha256=196a0b139dbc9af7/n=100_rule=9d2f24e6cc/slice/dois.tsv	True	sha256 and bytes match
+input:subsets/dblp-sha256=ba0b1d7989b7f26c/n=100_rule=c4c6598ef8/crossref/works.jsonl	True	sha256 and bytes match
+input:subsets/dblp-sha256=ba0b1d7989b7f26c/n=100_rule=c4c6598ef8/openalex/works.jsonl	True	sha256 and bytes match
+input:subsets/dblp-sha256=ba0b1d7989b7f26c/n=100_rule=c4c6598ef8/orcid/orcid-minimized.jsonl	True	sha256 and bytes match
+input:subsets/dblp-sha256=ba0b1d7989b7f26c/n=100_rule=c4c6598ef8/slice/dois.tsv	True	sha256 and bytes match
+redaction	True	25 staged files redacted, 52 scanned; placeholder families: account-id, bucket-N, dns-N, ip-N, local-evidence-root; 3 IP addresses and 3 DNS names; record raw/redaction-record.json

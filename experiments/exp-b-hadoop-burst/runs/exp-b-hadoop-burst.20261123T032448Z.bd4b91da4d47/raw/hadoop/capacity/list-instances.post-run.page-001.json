@@ -1,0 +1,76 @@
+{
+    "Instances": [
+        {
+            "Id": "ci-0127106RW6KH7VEU5KE",
+            "Ec2InstanceId": "i-0a69ef8af0c21fc5a",
+            "PublicDnsName": "",
+            "PrivateDnsName": "<redacted:dns-1>",
+            "PrivateIpAddress": "<redacted:ip-1>",
+            "Status": {
+                "State": "RUNNING",
+                "StateChangeReason": {},
+                "Timeline": {
+                    "CreationDateTime": "2026-11-22T21:16:53.308000-06:00",
+                    "ReadyDateTime": "2026-11-22T21:20:30.231000-06:00"
+                }
+            },
+            "InstanceGroupId": "ig-029249022WJD0BBPNJN7",
+            "Market": "ON_DEMAND",
+            "InstanceType": "m5.xlarge",
+            "EbsVolumes": [
+                {
+                    "Device": "/dev/sdb",
+                    "VolumeId": "vol-06557902d7f338cec"
+                }
+            ]
+        },
+        {
+            "Id": "ci-0824328201Z8UXICBJ30",
+            "Ec2InstanceId": "i-0f8a516d204f631e4",
+            "PublicDnsName": "",
+            "PrivateDnsName": "<redacted:dns-2>",
+            "PrivateIpAddress": "<redacted:ip-2>",
+            "Status": {
+                "State": "RUNNING",
+                "StateChangeReason": {},
+                "Timeline": {
+                    "CreationDateTime": "2026-11-22T21:16:53.314000-06:00",
+                    "ReadyDateTime": "2026-11-22T21:19:31.774000-06:00"
+                }
+            },
+            "InstanceGroupId": "ig-03210423RCFPDVL024KC",
+            "Market": "ON_DEMAND",
+            "InstanceType": "m5.xlarge",
+            "EbsVolumes": [
+                {
+                    "Device": "/dev/sdb",
+                    "VolumeId": "vol-0ad476d0246949c10"
+                }
+            ]
+        },
+        {
+            "Id": "ci-0586407FRAKX2F78EV6",
+            "Ec2InstanceId": "i-09d3902fbf678be30",
+            "PublicDnsName": "",
+            "PrivateDnsName": "<redacted:dns-3>",
+            "PrivateIpAddress": "<redacted:ip-3>",
+            "Status": {
+                "State": "RUNNING",
+                "StateChangeReason": {},
+                "Timeline": {
+                    "CreationDateTime": "2026-11-22T21:22:02.614000-06:00",
+                    "ReadyDateTime": "2026-11-22T21:24:08.588000-06:00"
+                }
+            },
+            "InstanceGroupId": "ig-029249022WJD0BBPNJN7",
+            "Market": "ON_DEMAND",
+            "InstanceType": "m5.xlarge",
+            "EbsVolumes": [
+                {
+                    "Device": "/dev/sdb",
+                    "VolumeId": "vol-0c50284a147161ad3"
+                }
+            ]
+        }
+    ]
+}

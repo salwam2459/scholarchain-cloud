@@ -1,0 +1,3 @@
+utc	phase	groupType	groupId	field	from	to	kind
+2026-11-23T03:29:56Z	steps	TASK	ig-0857426XWNX8PBDL3FM	requested	0	1	scale-out-requested
+2026-11-23T04:13:26Z	post-window	TASK	ig-0857426XWNX8PBDL3FM	requested	1	0	scale-in-requested

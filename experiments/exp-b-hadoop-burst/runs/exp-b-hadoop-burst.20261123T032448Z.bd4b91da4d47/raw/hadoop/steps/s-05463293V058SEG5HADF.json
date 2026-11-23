@@ -1,0 +1,31 @@
+{
+    "Step": {
+        "Id": "s-05463293V058SEG5HADF",
+        "Name": "scholarchain 7e82c48674e4 2/3 fetch-conf",
+        "Config": {
+            "Jar": "command-runner.jar",
+            "Properties": {},
+            "Args": [
+                "timeout",
+                "--kill-after=10s",
+                "60s",
+                "aws",
+                "s3",
+                "cp",
+                "--only-show-errors",
+                "s3://<redacted:bucket-1>/jobs/hadoop/conf-sha256=62a52f2ae2d38167940489b2570810c1ee2d49838f10d50be02e73769b9912fd/exp-b-burst.xml",
+                "/home/hadoop/scholarchain/run-v1-7e82c48674e4b16031623948b9a9f26fe3d8baeeeb04354111bfdccb8c0fb41a/exp-b-burst.xml"
+            ]
+        },
+        "ActionOnFailure": "CANCEL_AND_WAIT",
+        "Status": {
+            "State": "COMPLETED",
+            "StateChangeReason": {},
+            "Timeline": {
+                "CreationDateTime": "2026-11-22T21:26:17.621000-06:00",
+                "StartDateTime": "2026-11-22T21:26:58.153000-06:00",
+                "EndDateTime": "2026-11-22T21:27:00.252000-06:00"
+            }
+        }
+    }
+}

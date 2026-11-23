@@ -1,0 +1,1785 @@
+{
+    "MetricDataResults": [
+        {
+            "Id": "m0_average",
+            "Label": "TaskNodesPending Average JobFlowId=j-0143207BXQ2VJZ9N3KO",
+            "Timestamps": [
+                "2026-11-22T22:08:00-06:00",
+                "2026-11-22T22:03:00-06:00",
+                "2026-11-22T21:58:00-06:00",
+                "2026-11-22T21:53:00-06:00",
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m0_sum",
+            "Label": "TaskNodesPending Sum JobFlowId=j-0143207BXQ2VJZ9N3KO",
+            "Timestamps": [
+                "2026-11-22T22:08:00-06:00",
+                "2026-11-22T22:03:00-06:00",
+                "2026-11-22T21:58:00-06:00",
+                "2026-11-22T21:53:00-06:00",
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m0_minimum",
+            "Label": "TaskNodesPending Minimum JobFlowId=j-0143207BXQ2VJZ9N3KO",
+            "Timestamps": [
+                "2026-11-22T22:08:00-06:00",
+                "2026-11-22T22:03:00-06:00",
+                "2026-11-22T21:58:00-06:00",
+                "2026-11-22T21:53:00-06:00",
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m0_maximum",
+            "Label": "TaskNodesPending Maximum JobFlowId=j-0143207BXQ2VJZ9N3KO",
+            "Timestamps": [
+                "2026-11-22T22:08:00-06:00",
+                "2026-11-22T22:03:00-06:00",
+                "2026-11-22T21:58:00-06:00",
+                "2026-11-22T21:53:00-06:00",
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m0_samplecount",
+            "Label": "TaskNodesPending SampleCount JobFlowId=j-0143207BXQ2VJZ9N3KO",
+            "Timestamps": [
+                "2026-11-22T22:08:00-06:00",
+                "2026-11-22T22:03:00-06:00",
+                "2026-11-22T21:58:00-06:00",
+                "2026-11-22T21:53:00-06:00",
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m1_average",
+            "Label": "HDFSBytesWritten Average JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0004",
+            "Timestamps": [
+                "2026-11-22T21:53:00-06:00",
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m1_sum",
+            "Label": "HDFSBytesWritten Sum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0004",
+            "Timestamps": [
+                "2026-11-22T21:53:00-06:00",
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m1_minimum",
+            "Label": "HDFSBytesWritten Minimum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0004",
+            "Timestamps": [
+                "2026-11-22T21:53:00-06:00",
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m1_maximum",
+            "Label": "HDFSBytesWritten Maximum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0004",
+            "Timestamps": [
+                "2026-11-22T21:53:00-06:00",
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m1_samplecount",
+            "Label": "HDFSBytesWritten SampleCount JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0004",
+            "Timestamps": [
+                "2026-11-22T21:53:00-06:00",
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m2_average",
+            "Label": "TotalMapTasks Average JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0002",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                14.0,
+                14.0,
+                14.0,
+                14.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m2_sum",
+            "Label": "TotalMapTasks Sum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0002",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                14.0,
+                14.0,
+                14.0,
+                14.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m2_minimum",
+            "Label": "TotalMapTasks Minimum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0002",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                14.0,
+                14.0,
+                14.0,
+                14.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m2_maximum",
+            "Label": "TotalMapTasks Maximum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0002",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                14.0,
+                14.0,
+                14.0,
+                14.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m2_samplecount",
+            "Label": "TotalMapTasks SampleCount JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0002",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m3_average",
+            "Label": "TotalReduceTasks Average JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0001",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                16.0,
+                16.0,
+                16.0,
+                16.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m3_sum",
+            "Label": "TotalReduceTasks Sum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0001",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                16.0,
+                16.0,
+                16.0,
+                16.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m3_minimum",
+            "Label": "TotalReduceTasks Minimum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0001",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                16.0,
+                16.0,
+                16.0,
+                16.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m3_maximum",
+            "Label": "TotalReduceTasks Maximum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0001",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                16.0,
+                16.0,
+                16.0,
+                16.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m3_samplecount",
+            "Label": "TotalReduceTasks SampleCount JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0001",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m4_average",
+            "Label": "TotalMapTasks Average JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0004",
+            "Timestamps": [
+                "2026-11-22T21:53:00-06:00",
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                16.0,
+                16.0,
+                16.0,
+                16.0,
+                16.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m4_sum",
+            "Label": "TotalMapTasks Sum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0004",
+            "Timestamps": [
+                "2026-11-22T21:53:00-06:00",
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                16.0,
+                16.0,
+                16.0,
+                16.0,
+                16.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m4_minimum",
+            "Label": "TotalMapTasks Minimum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0004",
+            "Timestamps": [
+                "2026-11-22T21:53:00-06:00",
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                16.0,
+                16.0,
+                16.0,
+                16.0,
+                16.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m4_maximum",
+            "Label": "TotalMapTasks Maximum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0004",
+            "Timestamps": [
+                "2026-11-22T21:53:00-06:00",
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                16.0,
+                16.0,
+                16.0,
+                16.0,
+                16.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m4_samplecount",
+            "Label": "TotalMapTasks SampleCount JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0004",
+            "Timestamps": [
+                "2026-11-22T21:53:00-06:00",
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m5_average",
+            "Label": "HDFSBytesRead Average JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0001",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                436.0,
+                436.0,
+                436.0,
+                436.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m5_sum",
+            "Label": "HDFSBytesRead Sum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0001",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                436.0,
+                436.0,
+                436.0,
+                436.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m5_minimum",
+            "Label": "HDFSBytesRead Minimum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0001",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                436.0,
+                436.0,
+                436.0,
+                436.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m5_maximum",
+            "Label": "HDFSBytesRead Maximum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0001",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                436.0,
+                436.0,
+                436.0,
+                436.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m5_samplecount",
+            "Label": "HDFSBytesRead SampleCount JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0001",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m6_average",
+            "Label": "HDFSBytesRead Average JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0004",
+            "Timestamps": [
+                "2026-11-22T21:53:00-06:00",
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                4528.0,
+                4528.0,
+                4528.0,
+                4528.0,
+                4528.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m6_sum",
+            "Label": "HDFSBytesRead Sum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0004",
+            "Timestamps": [
+                "2026-11-22T21:53:00-06:00",
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                4528.0,
+                4528.0,
+                4528.0,
+                4528.0,
+                4528.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m6_minimum",
+            "Label": "HDFSBytesRead Minimum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0004",
+            "Timestamps": [
+                "2026-11-22T21:53:00-06:00",
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                4528.0,
+                4528.0,
+                4528.0,
+                4528.0,
+                4528.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m6_maximum",
+            "Label": "HDFSBytesRead Maximum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0004",
+            "Timestamps": [
+                "2026-11-22T21:53:00-06:00",
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                4528.0,
+                4528.0,
+                4528.0,
+                4528.0,
+                4528.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m6_samplecount",
+            "Label": "HDFSBytesRead SampleCount JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0004",
+            "Timestamps": [
+                "2026-11-22T21:53:00-06:00",
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m7_average",
+            "Label": "S3BytesRead Average JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0001",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                7938829.0,
+                7938829.0,
+                7938829.0,
+                7938829.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m7_sum",
+            "Label": "S3BytesRead Sum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0001",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                7938829.0,
+                7938829.0,
+                7938829.0,
+                7938829.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m7_minimum",
+            "Label": "S3BytesRead Minimum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0001",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                7938829.0,
+                7938829.0,
+                7938829.0,
+                7938829.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m7_maximum",
+            "Label": "S3BytesRead Maximum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0001",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                7938829.0,
+                7938829.0,
+                7938829.0,
+                7938829.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m7_samplecount",
+            "Label": "S3BytesRead SampleCount JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0001",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m8_average",
+            "Label": "TotalReduceTasks Average JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0002",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                16.0,
+                16.0,
+                16.0,
+                16.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m8_sum",
+            "Label": "TotalReduceTasks Sum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0002",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                16.0,
+                16.0,
+                16.0,
+                16.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m8_minimum",
+            "Label": "TotalReduceTasks Minimum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0002",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                16.0,
+                16.0,
+                16.0,
+                16.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m8_maximum",
+            "Label": "TotalReduceTasks Maximum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0002",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                16.0,
+                16.0,
+                16.0,
+                16.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m8_samplecount",
+            "Label": "TotalReduceTasks SampleCount JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0002",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m9_average",
+            "Label": "TotalMapTasks Average JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0003",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                16.0,
+                16.0,
+                16.0,
+                16.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m9_sum",
+            "Label": "TotalMapTasks Sum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0003",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                16.0,
+                16.0,
+                16.0,
+                16.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m9_minimum",
+            "Label": "TotalMapTasks Minimum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0003",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                16.0,
+                16.0,
+                16.0,
+                16.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m9_maximum",
+            "Label": "TotalMapTasks Maximum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0003",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                16.0,
+                16.0,
+                16.0,
+                16.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m9_samplecount",
+            "Label": "TotalMapTasks SampleCount JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0003",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m10_average",
+            "Label": "S3BytesWritten Average JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0001",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                10334349.0,
+                10334349.0,
+                10334349.0,
+                10334349.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m10_sum",
+            "Label": "S3BytesWritten Sum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0001",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                10334349.0,
+                10334349.0,
+                10334349.0,
+                10334349.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m10_minimum",
+            "Label": "S3BytesWritten Minimum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0001",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                10334349.0,
+                10334349.0,
+                10334349.0,
+                10334349.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m10_maximum",
+            "Label": "S3BytesWritten Maximum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0001",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                10334349.0,
+                10334349.0,
+                10334349.0,
+                10334349.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m10_samplecount",
+            "Label": "S3BytesWritten SampleCount JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0001",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m11_average",
+            "Label": "HDFSBytesWritten Average JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0003",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m11_sum",
+            "Label": "HDFSBytesWritten Sum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0003",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m11_minimum",
+            "Label": "HDFSBytesWritten Minimum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0003",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m11_maximum",
+            "Label": "HDFSBytesWritten Maximum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0003",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m11_samplecount",
+            "Label": "HDFSBytesWritten SampleCount JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0003",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m12_average",
+            "Label": "TotalReduceTasks Average JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0003",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                16.0,
+                16.0,
+                16.0,
+                16.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m12_sum",
+            "Label": "TotalReduceTasks Sum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0003",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                16.0,
+                16.0,
+                16.0,
+                16.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m12_minimum",
+            "Label": "TotalReduceTasks Minimum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0003",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                16.0,
+                16.0,
+                16.0,
+                16.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m12_maximum",
+            "Label": "TotalReduceTasks Maximum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0003",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                16.0,
+                16.0,
+                16.0,
+                16.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m12_samplecount",
+            "Label": "TotalReduceTasks SampleCount JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0003",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m13_average",
+            "Label": "S3BytesWritten Average JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0003",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                5552556.0,
+                5552556.0,
+                5552556.0,
+                5552556.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m13_sum",
+            "Label": "S3BytesWritten Sum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0003",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                5552556.0,
+                5552556.0,
+                5552556.0,
+                5552556.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m13_minimum",
+            "Label": "S3BytesWritten Minimum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0003",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                5552556.0,
+                5552556.0,
+                5552556.0,
+                5552556.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m13_maximum",
+            "Label": "S3BytesWritten Maximum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0003",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                5552556.0,
+                5552556.0,
+                5552556.0,
+                5552556.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m13_samplecount",
+            "Label": "S3BytesWritten SampleCount JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0003",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m14_average",
+            "Label": "HDFSBytesWritten Average JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0002",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m14_sum",
+            "Label": "HDFSBytesWritten Sum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0002",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m14_minimum",
+            "Label": "HDFSBytesWritten Minimum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0002",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m14_maximum",
+            "Label": "HDFSBytesWritten Maximum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0002",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m14_samplecount",
+            "Label": "HDFSBytesWritten SampleCount JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0002",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m15_average",
+            "Label": "S3BytesWritten Average JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0004",
+            "Timestamps": [
+                "2026-11-22T21:53:00-06:00",
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                3679621.0,
+                3679621.0,
+                3679621.0,
+                3679621.0,
+                3198013.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m15_sum",
+            "Label": "S3BytesWritten Sum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0004",
+            "Timestamps": [
+                "2026-11-22T21:53:00-06:00",
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                3679621.0,
+                3679621.0,
+                3679621.0,
+                3679621.0,
+                3198013.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m15_minimum",
+            "Label": "S3BytesWritten Minimum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0004",
+            "Timestamps": [
+                "2026-11-22T21:53:00-06:00",
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                3679621.0,
+                3679621.0,
+                3679621.0,
+                3679621.0,
+                3198013.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m15_maximum",
+            "Label": "S3BytesWritten Maximum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0004",
+            "Timestamps": [
+                "2026-11-22T21:53:00-06:00",
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                3679621.0,
+                3679621.0,
+                3679621.0,
+                3679621.0,
+                3198013.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m15_samplecount",
+            "Label": "S3BytesWritten SampleCount JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0004",
+            "Timestamps": [
+                "2026-11-22T21:53:00-06:00",
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m16_average",
+            "Label": "S3BytesRead Average JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0003",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                5684216.0,
+                5684216.0,
+                5684216.0,
+                5684216.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m16_sum",
+            "Label": "S3BytesRead Sum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0003",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                5684216.0,
+                5684216.0,
+                5684216.0,
+                5684216.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m16_minimum",
+            "Label": "S3BytesRead Minimum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0003",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                5684216.0,
+                5684216.0,
+                5684216.0,
+                5684216.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m16_maximum",
+            "Label": "S3BytesRead Maximum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0003",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                5684216.0,
+                5684216.0,
+                5684216.0,
+                5684216.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m16_samplecount",
+            "Label": "S3BytesRead SampleCount JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0003",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m17_average",
+            "Label": "HDFSBytesWritten Average JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0001",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m17_sum",
+            "Label": "HDFSBytesWritten Sum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0001",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m17_minimum",
+            "Label": "HDFSBytesWritten Minimum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0001",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m17_maximum",
+            "Label": "HDFSBytesWritten Maximum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0001",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m17_samplecount",
+            "Label": "HDFSBytesWritten SampleCount JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0001",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m18_average",
+            "Label": "HDFSBytesRead Average JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0002",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                3140.0,
+                3140.0,
+                3140.0,
+                3140.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m18_sum",
+            "Label": "HDFSBytesRead Sum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0002",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                3140.0,
+                3140.0,
+                3140.0,
+                3140.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m18_minimum",
+            "Label": "HDFSBytesRead Minimum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0002",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                3140.0,
+                3140.0,
+                3140.0,
+                3140.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m18_maximum",
+            "Label": "HDFSBytesRead Maximum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0002",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                3140.0,
+                3140.0,
+                3140.0,
+                3140.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m18_samplecount",
+            "Label": "HDFSBytesRead SampleCount JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0002",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m19_average",
+            "Label": "S3BytesRead Average JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0002",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                7186304.0,
+                7186304.0,
+                7186304.0,
+                7186304.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m19_sum",
+            "Label": "S3BytesRead Sum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0002",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                7186304.0,
+                7186304.0,
+                7186304.0,
+                7186304.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m19_minimum",
+            "Label": "S3BytesRead Minimum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0002",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                7186304.0,
+                7186304.0,
+                7186304.0,
+                7186304.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m19_maximum",
+            "Label": "S3BytesRead Maximum JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0002",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                7186304.0,
+                7186304.0,
+                7186304.0,
+                7186304.0
+            ],
+            "StatusCode": "Complete"
+        },
+        {
+            "Id": "m19_samplecount",
+            "Label": "S3BytesRead SampleCount JobFlowId=j-0143207BXQ2VJZ9N3KO,JobId=job_1795403960599_0002",
+            "Timestamps": [
+                "2026-11-22T21:48:00-06:00",
+                "2026-11-22T21:43:00-06:00",
+                "2026-11-22T21:38:00-06:00",
+                "2026-11-22T21:33:00-06:00"
+            ],
+            "Values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "StatusCode": "Complete"
+        }
+    ],
+    "Messages": []
+}

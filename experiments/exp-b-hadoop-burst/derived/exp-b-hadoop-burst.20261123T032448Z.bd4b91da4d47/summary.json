@@ -1,0 +1,151 @@
+{
+  "approvalVerified": true,
+  "baseline": {
+    "jobsCompared": 9,
+    "outputParity": true
+  },
+  "capacity": {
+    "capacityComplete": true,
+    "events": {
+      "scale-in-released": 0,
+      "scale-in-requested": 1,
+      "scale-out-provisioned": 0,
+      "scale-out-requested": 1,
+      "spot-reclaimed": 0,
+      "total": 2
+    },
+    "firstStepStartUtc": "2026-11-23T03:26:48Z",
+    "instances": 3,
+    "latestStepEndUtc": "2026-11-23T04:12:51Z",
+    "peakRequested": 4,
+    "peakRunning": 3,
+    "rows": 135,
+    "scaleIn": {
+      "coreReleasedRow": null,
+      "instanceEndLatencySeconds": [],
+      "instanceEnds": [],
+      "outcome": "no-scale-in-within-window",
+      "passed": false,
+      "releaseLatencySeconds": null,
+      "releasedRow": null,
+      "taskReleasedRow": null
+    },
+    "scaleOut": {
+      "coreLossRow": null,
+      "coreScaleOutRow": null,
+      "outcome": "spot-not-granted",
+      "passed": false,
+      "provisionLatencySeconds": null,
+      "provisionedAfterStepsEndRow": null,
+      "provisionedRow": null,
+      "requestLatencySeconds": 188,
+      "requestRow": "2026-11-23T03:29:56Z",
+      "runningRowBoundUtc": "2026-11-23T04:13:26Z",
+      "stepsEndTaskInstances": [],
+      "taskReadyLatencySeconds": null,
+      "taskRequestNotGrantedRow": "2026-11-23T03:29:56Z",
+      "via": []
+    },
+    "snapshots": 45,
+    "spotReclaimed": [],
+    "windowEndUtc": "2026-11-23T04:32:51Z",
+    "windowStartUtc": "2026-11-23T04:12:51Z"
+  },
+  "checksFailed": 2,
+  "checksPassed": 43,
+  "clusterIds": [
+    "j-0143207BXQ2VJZ9N3KO"
+  ],
+  "clusterIsA": false,
+  "commitSha": "5d8bbdbf67b42abb198104c064a5996ee623565b",
+  "costBoundUsd": "2.50",
+  "criteria": {
+    "capacity-record": {
+      "outcome": "complete",
+      "result": "pass"
+    },
+    "scale-in": {
+      "outcome": "no-scale-in-within-window",
+      "result": "FAIL"
+    },
+    "scale-out": {
+      "outcome": "spot-not-granted",
+      "result": "FAIL"
+    },
+    "scaling-bounds": {
+      "outcome": "as-approved",
+      "result": "pass"
+    },
+    "spot-interruption": {
+      "outcome": "none",
+      "result": "pass"
+    }
+  },
+  "datasetSnapshot": "dblp-2026-11-05",
+  "endedAt": "2026-11-23T04:12:51Z",
+  "errata": [
+    "Erratum (manifest successCriteria[4], output parity with A): the manifest says '16 tables', but A's pinned a-hadoop-outputs table (experiments/exp-a-pipeline-baseline/derived/.../hadoop-outputs.tsv) has 15 J09 export tables plus a (total) row; output-parity.tsv compares those 15 tables and the total (16 rows). The manifest text is left as approved; the comparison itself is unchanged."
+  ],
+  "estimatedCostUsdSum": "1.45",
+  "experimentId": "exp-b-hadoop-burst",
+  "failures": 4,
+  "hadoop": {
+    "MAP_INPUT_RECORDS": 888611,
+    "MAP_OUTPUT_RECORDS": 2099594,
+    "MILLIS_MAPS": 8903745,
+    "MILLIS_REDUCES": 2793142,
+    "NUM_FAILED_MAPS": null,
+    "NUM_FAILED_REDUCES": null,
+    "NUM_KILLED_MAPS": 7,
+    "NUM_KILLED_REDUCES": 9,
+    "REDUCE_INPUT_RECORDS": 2084672,
+    "REDUCE_OUTPUT_RECORDS": 0,
+    "REDUCE_SHUFFLE_BYTES": 373868087,
+    "SPILLED_RECORDS": 4169344,
+    "TOTAL_LAUNCHED_MAPS": 680,
+    "TOTAL_LAUNCHED_REDUCES": 146,
+    "clusterId": "j-0143207BXQ2VJZ9N3KO",
+    "costEstimateUsd": "1.45",
+    "instances": "3",
+    "jobs": 9,
+    "outputRecords": 672529,
+    "reducersConfigured": [
+      16
+    ],
+    "stepState": "COMPLETED",
+    "stepWallSecondsSum": 2753
+  },
+  "interpretation": [
+    "Interpretation (successCriteria[6]): 'a CORE row shows requested or running different from 2' is read as above 2; a CORE row below 2 is a capacity loss, recorded in the evidence, not a scale-out.",
+    "Interpretation (successCriteria[6]): the TASK request row must be taken after the submission snapshot and strictly before the latest step EndDateTime (E).",
+    "Interpretation (successCriteria[6]): the later TASK running-1 row must be taken no later than the steps-end snapshot (that snapshot included); a running row first seen in the post-run window does not count.",
+    "Interpretation (successCriteria[6]): the CORE scale-out path rests on the instance-groups.tsv rows only, because the list-instances clause names the task instance.",
+    "Interpretation (successCriteria[7]): when both the TASK and the CORE group scale out, both must return (TASK to 0/0 with the task instance ending in the window, CORE to 2/2) for scale-in to pass."
+  ],
+  "j01InputParity": [
+    "pass",
+    "pass"
+  ],
+  "limitations": [
+    "CloudWatch EMR metrics are cluster-wide aggregates at the export period, not per step; they corroborate, never replace, the recorded capacity rows"
+  ],
+  "manifestSha256": "7d9e19d7c2d0966f8432c0fae51b29fb369ff656706a76f3caeb1a240404578d",
+  "outcome": "partial",
+  "rawFilesVerified": 56,
+  "redaction": {
+    "dnsNames": 3,
+    "filesRedacted": 25,
+    "filesScanned": 52,
+    "ipAddresses": 3,
+    "placeholderFamilies": [
+      "account-id",
+      "bucket-N",
+      "dns-N",
+      "ip-N",
+      "local-evidence-root"
+    ]
+  },
+  "region": "us-east-1",
+  "runId": "exp-b-hadoop-burst.20261123T032448Z.bd4b91da4d47",
+  "startedAt": "2026-11-23T03:26:48Z"
+}

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="152" font-family="sans-serif" font-size="12">
+<text x="10" y="22" font-size="14">Instance lifetimes (creation to end; darker from ready)</text>
+<text x="194" y="52" text-anchor="end">CORE ON_DEMAND ci-0127106RW6KH7VEU5KE</text>
+<rect x="200.0" y="40" width="600.0" height="16" fill="#c9d6e8"/>
+<rect x="228.6" y="40" width="571.4" height="16" fill="#4a78a8"/>
+<text x="194" y="76" text-anchor="end">MASTER ON_DEMAND ci-0824328201Z8UXICBJ30</text>
+<rect x="200.0" y="64" width="600.0" height="16" fill="#c9d6e8"/>
+<rect x="220.8" y="64" width="579.2" height="16" fill="#4a78a8"/>
+<text x="194" y="100" text-anchor="end">CORE ON_DEMAND ci-0586407FRAKX2F78EV6</text>
+<rect x="240.7" y="88" width="559.3" height="16" fill="#c9d6e8"/>
+<rect x="257.3" y="88" width="542.7" height="16" fill="#4a78a8"/>
+<line x1="278.3" y1="36" x2="278.3" y2="122" stroke="#888"/>
+<line x1="642.0" y1="36" x2="642.0" y2="122" stroke="#888"/>
+<line x1="800.0" y1="36" x2="800.0" y2="122" stroke="#888"/>
+</svg>

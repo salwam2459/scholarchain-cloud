@@ -1,0 +1,138 @@
+{
+  "schemaVersion": "hadoop-export-manifest-v1",
+  "runId": "run:v1:7e82c48674e4b16031623948b9a9f26fe3d8baeeeb04354111bfdccb8c0fb41a",
+  "snapshot": "dblp-2026-11-05",
+  "recordSnapshots": [
+    "crossref-api-2026-11-06",
+    "dblp-2026-11-05",
+    "openalex-api-2026-11-06",
+    "orcid-api-2026-11-06"
+  ],
+  "format": "JSON lines, one record per line; codec per outputCodec",
+  "tables": [
+    {
+      "table": "works",
+      "path": "export/works",
+      "schemaVersion": "work-record-v1",
+      "contract": "core",
+      "partitionColumn": "source",
+      "records": 15328
+    },
+    {
+      "table": "author-mentions",
+      "path": "export/author-mentions",
+      "schemaVersion": "author-mention-v1",
+      "contract": "core",
+      "partitionColumn": "source",
+      "records": 54787
+    },
+    {
+      "table": "venues",
+      "path": "export/venues",
+      "schemaVersion": "venue-v1",
+      "contract": "core",
+      "partitionColumn": "namespace",
+      "records": 49
+    },
+    {
+      "table": "institutions",
+      "path": "export/institutions",
+      "schemaVersion": "institution-v1",
+      "contract": "core",
+      "partitionColumn": "namespace",
+      "records": 405
+    },
+    {
+      "table": "topics",
+      "path": "export/topics",
+      "schemaVersion": "topic-v1",
+      "contract": "core",
+      "partitionColumn": "namespace",
+      "records": 160
+    },
+    {
+      "table": "teams",
+      "path": "export/teams",
+      "schemaVersion": "mention-publication-team-v1",
+      "contract": "core",
+      "partitionColumn": "year",
+      "records": 14923
+    },
+    {
+      "table": "author-paper",
+      "path": "export/author-paper",
+      "schemaVersion": "author-paper-v1",
+      "contract": "core",
+      "partitionColumn": "year",
+      "records": 53391
+    },
+    {
+      "table": "pair-candidates",
+      "path": "export/pair-candidates",
+      "schemaVersion": "mention-pair-candidate-v1",
+      "contract": "core",
+      "partitionColumn": "year",
+      "records": 109129
+    },
+    {
+      "table": "work-links",
+      "path": "export/work-links",
+      "schemaVersion": "dblp-work-links-v1",
+      "contract": "hadoop-local",
+      "partitionColumn": "source",
+      "records": 14934
+    },
+    {
+      "table": "source-extras",
+      "path": "export/source-extras",
+      "schemaVersion": "source-work-extras-v1",
+      "contract": "hadoop-local",
+      "partitionColumn": "source",
+      "records": 394
+    },
+    {
+      "table": "abstracts",
+      "path": "export/abstracts",
+      "schemaVersion": "source-abstract-v1",
+      "contract": "hadoop-local",
+      "partitionColumn": "source",
+      "records": 194
+    },
+    {
+      "table": "orcid-profiles",
+      "path": "export/orcid-profiles",
+      "schemaVersion": "orcid-profile-v1",
+      "contract": "core",
+      "partitionColumn": "source",
+      "records": 199
+    },
+    {
+      "table": "exact-matches",
+      "path": "export/exact-matches",
+      "schemaVersion": "exact-match-v1",
+      "contract": "hadoop-local",
+      "partitionColumn": "kind",
+      "records": 23230
+    },
+    {
+      "table": "match-candidates",
+      "path": "export/match-candidates",
+      "schemaVersion": "hadoop-match-candidate-v1",
+      "contract": "core",
+      "partitionColumn": "kind",
+      "records": 384514
+    },
+    {
+      "table": "author-affiliations",
+      "path": "export/author-affiliations",
+      "schemaVersion": "author-affiliation-v1",
+      "contract": "core",
+      "partitionColumn": "source",
+      "records": 892,
+      "derivedFrom": "source-extras"
+    }
+  ],
+  "notExported": {
+    "match-decisions": "entity resolution has produced no MatchDecision yet (Phase 5 or later)"
+  }
+}

@@ -1,0 +1,6 @@
+criterion	outcome	result	evidence
+scale-out	spot-not-granted	FAIL	TASK request 2026-11-23T03:29:56Z TASK ig-0857426XWNX8PBDL3FM requested 1 running 0 never reached running >= 1 by the steps-end snapshot (spot-not-granted)
+scale-in	no-scale-in-within-window	FAIL	no TASK or CORE scale-out before the latest step end, so no added capacity could be released
+spot-interruption	none	pass	no SPOT instance ended before the latest step end or names a Spot interruption
+scaling-bounds	as-approved	pass	policy 2,3,2,2; peak requested 4, peak running 3 (bound 4); 0 rows off the m5.xlarge ON_DEMAND/SPOT profile
+capacity-record	complete	pass	complete=1, no errors.txt, runner rc not 2

@@ -1,0 +1,229 @@
+{
+  "schemaVersion": "hadoop-counters-report-v1",
+  "job": "j02-source-normalize",
+  "runId": "run:v1:7e82c48674e4b16031623948b9a9f26fe3d8baeeeb04354111bfdccb8c0fb41a",
+  "snapshot": "dblp-2026-11-05",
+  "hadoopJobId": "job_1795403960599_0002",
+  "jobRoot": "s3://<redacted:bucket-2>/scholarchain/dev/curated/j02-source-normalize/snapshot=dblp-2026-11-05/run_id=run-v1-7e82c48674e4b16031623948b9a9f26fe3d8baeeeb04354111bfdccb8c0fb41a",
+  "reducers": 16,
+  "partitioner": "scholarchain.hadoop.common.TaggedKeyPartitioner",
+  "intermediateCodec": "org.apache.hadoop.io.compress.DefaultCodec",
+  "outputCodec": "org.apache.hadoop.io.compress.GzipCodec",
+  "inputs": {
+    "openalex": [
+      "s3://<redacted:bucket-3>/scholarchain/dev/raw/openalex/sha256=35e013013aa89b88a6d41b30ad2bcbfaea39b5b0e10a7f0539545edba62e02e3/works.jsonl",
+      "s3://<redacted:bucket-3>/scholarchain/dev/raw/openalex/sha256=8dd1bd360361803a042d6e52f44c56f128656b0092135c8eaf85e6c4ada5d38b/works.jsonl"
+    ],
+    "crossref": [
+      "s3://<redacted:bucket-3>/scholarchain/dev/raw/crossref/sha256=6a3a6158e5ab1800e373406a655fe49a1bed352b2583b6851c73cfa7daa5e40d/works.jsonl",
+      "s3://<redacted:bucket-3>/scholarchain/dev/raw/crossref/sha256=e526c481fe8b4cd176b13cbd1dd2a59eadca0a6aa04f17a6f02241b918d5b7c4/works.jsonl"
+    ],
+    "orcid": [
+      "s3://<redacted:bucket-3>/scholarchain/dev/raw/orcid/sha256=0b97a2be8c0510f39021b4b5c195c422967764d0c4a6282159631755d78f81fa/orcid-minimized.jsonl",
+      "s3://<redacted:bucket-3>/scholarchain/dev/raw/orcid/sha256=31a526e671e3474d89e08b00c5b562ddc5e9f92afaba5f6589f97e566671c637/orcid-minimized.jsonl"
+    ],
+    "doi-requests": [
+      "s3://<redacted:bucket-3>/scholarchain/dev/raw/doi-requests/sha256=d07dd07307b0e5e2568bb16063e7a4ca75076d07c9f1f1285b5ec71ab016e4a5/dois.tsv",
+      "s3://<redacted:bucket-3>/scholarchain/dev/raw/doi-requests/sha256=bca807e6d74c7ea21443231db653cad92cb3373f73c2a2f696564817bf648e5f/dois.tsv"
+    ],
+    "status-openalex": [
+      "s3://<redacted:bucket-3>/scholarchain/dev/raw/status-openalex/sha256=1cb5bbbc68d9917c4a2677becc3a46e9cbc1fa0615b37aa75173ff347097d0f4/status.tsv",
+      "s3://<redacted:bucket-3>/scholarchain/dev/raw/status-openalex/sha256=fb081916354a9389bfb818ea32b98a47e17e762f42c613e9dc135ae16eece499/status.tsv"
+    ],
+    "status-crossref": [
+      "s3://<redacted:bucket-3>/scholarchain/dev/raw/status-crossref/sha256=5224c59f1cce8be8cec9284d85e98bfb3ad30da0c77a77c6203d808ecfb066ec/status.tsv",
+      "s3://<redacted:bucket-3>/scholarchain/dev/raw/status-crossref/sha256=faf84fcfe6c8a91c8bf7b12a2b7eabd8e175b05080f84c686333e660ca2c611c/status.tsv"
+    ],
+    "status-orcid": [
+      "s3://<redacted:bucket-3>/scholarchain/dev/raw/status-orcid/sha256=15190cc73c4c160a71c78c737a83eafdc891e6fdce226ebf8b59d417290f262f/status.tsv",
+      "s3://<redacted:bucket-3>/scholarchain/dev/raw/status-orcid/sha256=d8d4e64f8c1b81ccbe6cc621dd3d5891110799d1bf2a0a7ec9e44e7e5bed970c/status.tsv"
+    ]
+  },
+  "snapshots": {
+    "run": "dblp-2026-11-05",
+    "openalex": "openalex-api-2026-11-06",
+    "crossref": "crossref-api-2026-11-06",
+    "orcid": "orcid-api-2026-11-06"
+  },
+  "outputs": [
+    "works",
+    "author-mentions",
+    "source-extras",
+    "abstracts",
+    "orcid-profiles",
+    "doi-requests",
+    "fetch-gaps",
+    "venues",
+    "institutions",
+    "topics",
+    "rejects/schema=hadoop-stage-reject-v1"
+  ],
+  "joinHazards": {
+    "returnedDoiDiffersFromRequested": {
+      "openalex": 35,
+      "crossref": 2,
+      "handling": "joined on requested_doi (WorkRecord.doi); returned DOI kept in source-extras"
+    },
+    "requestedButNotFetched": {
+      "openalexMiss": 3,
+      "crossrefMiss": 3,
+      "handling": "written to fetch-gaps/; J03 counts requested DOIs without a source record"
+    },
+    "orcidDiscarded": {
+      "errorTooLarge": 1,
+      "handling": "written to fetch-gaps/; no profile is produced for that iD"
+    }
+  },
+  "counters": {
+    "Shuffle Errors": {
+      "BAD_ID": 0,
+      "CONNECTION": 0,
+      "IO_ERROR": 0,
+      "WRONG_LENGTH": 0,
+      "WRONG_MAP": 0,
+      "WRONG_REDUCE": 0
+    },
+    "org.apache.hadoop.mapreduce.FileSystemCounter": {
+      "FILE_BYTES_READ": 547649,
+      "FILE_BYTES_WRITTEN": 10362422,
+      "FILE_LARGE_READ_OPS": 0,
+      "FILE_READ_OPS": 0,
+      "FILE_WRITE_OPS": 0,
+      "HDFS_BYTES_READ": 3140,
+      "HDFS_BYTES_READ_EC": 0,
+      "HDFS_BYTES_WRITTEN": 0,
+      "HDFS_LARGE_READ_OPS": 0,
+      "HDFS_READ_OPS": 14,
+      "HDFS_WRITE_OPS": 0,
+      "S3_BYTES_READ": 7186304,
+      "S3_BYTES_WRITTEN": 731892,
+      "S3_LARGE_READ_OPS": 0,
+      "S3_READ_OPS": 0,
+      "S3_WRITE_OPS": 0
+    },
+    "org.apache.hadoop.mapreduce.JobCounter": {
+      "DATA_LOCAL_MAPS": 14,
+      "MB_MILLIS_MAPS": 506219520,
+      "MB_MILLIS_REDUCES": 761954304,
+      "MILLIS_MAPS": 164785,
+      "MILLIS_REDUCES": 124016,
+      "NUM_KILLED_REDUCES": 1,
+      "SLOTS_MILLIS_MAPS": 506219520,
+      "SLOTS_MILLIS_REDUCES": 761954304,
+      "TOTAL_LAUNCHED_MAPS": 14,
+      "TOTAL_LAUNCHED_REDUCES": 16,
+      "VCORES_MILLIS_MAPS": 164785,
+      "VCORES_MILLIS_REDUCES": 124016
+    },
+    "org.apache.hadoop.mapreduce.TaskCounter": {
+      "COMBINE_INPUT_RECORDS": 0,
+      "COMBINE_OUTPUT_RECORDS": 0,
+      "COMMITTED_HEAP_BYTES": 12595494912,
+      "CPU_MILLISECONDS": 133510,
+      "FAILED_SHUFFLE": 0,
+      "GC_TIME_MILLIS": 1902,
+      "MAP_INPUT_RECORDS": 1395,
+      "MAP_OUTPUT_BYTES": 4191174,
+      "MAP_OUTPUT_MATERIALIZED_BYTES": 603453,
+      "MAP_OUTPUT_RECORDS": 2292,
+      "MAP_PHYSICAL_MEMORY_BYTES_MAX": 689303552,
+      "MAP_VIRTUAL_MEMORY_BYTES_MAX": 4560117760,
+      "MERGED_MAP_OUTPUTS": 224,
+      "PHYSICAL_MEMORY_BYTES": 15691239424,
+      "REDUCE_INPUT_GROUPS": 1407,
+      "REDUCE_INPUT_RECORDS": 2292,
+      "REDUCE_OUTPUT_RECORDS": 0,
+      "REDUCE_PHYSICAL_MEMORY_BYTES_MAX": 472276992,
+      "REDUCE_SHUFFLE_BYTES": 603453,
+      "REDUCE_VIRTUAL_MEMORY_BYTES_MAX": 7238938624,
+      "SHUFFLED_MAPS": 224,
+      "SPILLED_RECORDS": 4584,
+      "SPLIT_RAW_BYTES": 3140,
+      "VIRTUAL_MEMORY_BYTES": 179199664128
+    },
+    "org.apache.hadoop.mapreduce.lib.input.FileInputFormatCounter": {
+      "BYTES_READ": 7186304
+    },
+    "org.apache.hadoop.mapreduce.lib.output.FileOutputFormatCounter": {
+      "BYTES_WRITTEN": 0
+    },
+    "scholarchain.j02": {
+      "ABSTRACTS_EMITTED": 194,
+      "ACCEPTED_CROSSREF": 197,
+      "ACCEPTED_DOI_REQUEST": 200,
+      "ACCEPTED_FETCH_GAP": 7,
+      "ACCEPTED_OPENALEX": 197,
+      "ACCEPTED_ORCID": 199,
+      "ACCEPTED_RECORDS": 800,
+      "BLANK_LINES": 0,
+      "CONFLICT_KEYS": 0,
+      "CROSSREF_ABSTRACT_KEPT": 0,
+      "CROSSREF_DOI_MISMATCH_REQUESTED_USED": 2,
+      "CROSSREF_INSTITUTION_DROPPED": 0,
+      "CROSSREF_NO_AUTHORS": 0,
+      "CROSSREF_OPENALEX_AUTHOR_ID_INVALID_DROPPED": 0,
+      "CROSSREF_ORCID_INVALID_DROPPED": 0,
+      "CROSSREF_PROFILE_WORK_DOI_INVALID_DROPPED": 0,
+      "CROSSREF_RETURNED_DOI_MISSING": 0,
+      "CROSSREF_TOPIC_DROPPED": 0,
+      "CROSSREF_VENUE_MISSING": 0,
+      "CROSSREF_YEAR_MISSING": 0,
+      "DUPLICATE_RECORDS": 0,
+      "ENTITY_NAME_VARIANTS": 1,
+      "FETCH_GAP_CROSSREF_MISS": 3,
+      "FETCH_GAP_OPENALEX_MISS": 3,
+      "FETCH_GAP_ORCID_ERROR_TOO_LARGE": 1,
+      "FETCH_OK": 593,
+      "HEADER_ROW": 2,
+      "INPUT_CROSSREF": 197,
+      "INPUT_DOI_REQUESTS": 202,
+      "INPUT_OPENALEX": 197,
+      "INPUT_ORCID": 199,
+      "INPUT_RECORDS": 1395,
+      "INPUT_STATUS_CROSSREF": 200,
+      "INPUT_STATUS_OPENALEX": 200,
+      "INPUT_STATUS_ORCID": 200,
+      "INSTITUTIONS_EMITTED": 405,
+      "MAP_ACCEPTED": 800,
+      "MAP_REJECTED": 0,
+      "MENTIONS_CROSSREF": 698,
+      "MENTIONS_OPENALEX": 698,
+      "MERGED_REQUESTED_DOIS": 0,
+      "OPENALEX_ABSTRACT_KEPT": 194,
+      "OPENALEX_DOI_MISMATCH_REQUESTED_USED": 35,
+      "OPENALEX_INSTITUTION_DROPPED": 0,
+      "OPENALEX_NO_AUTHORS": 0,
+      "OPENALEX_OPENALEX_AUTHOR_ID_INVALID_DROPPED": 0,
+      "OPENALEX_ORCID_INVALID_DROPPED": 0,
+      "OPENALEX_PROFILE_WORK_DOI_INVALID_DROPPED": 0,
+      "OPENALEX_RETURNED_DOI_MISSING": 0,
+      "OPENALEX_TOPIC_DROPPED": 0,
+      "OPENALEX_VENUE_MISSING": 1,
+      "OPENALEX_YEAR_MISSING": 0,
+      "ORCID_ABSTRACT_KEPT": 0,
+      "ORCID_DOI_MISMATCH_REQUESTED_USED": 0,
+      "ORCID_INSTITUTION_DROPPED": 0,
+      "ORCID_NO_AUTHORS": 0,
+      "ORCID_OPENALEX_AUTHOR_ID_INVALID_DROPPED": 0,
+      "ORCID_ORCID_INVALID_DROPPED": 0,
+      "ORCID_PROFILE_WORK_DOI_INVALID_DROPPED": 2,
+      "ORCID_RETURNED_DOI_MISSING": 0,
+      "ORCID_TOPIC_DROPPED": 0,
+      "ORCID_VENUE_MISSING": 0,
+      "ORCID_YEAR_MISSING": 0,
+      "REJECTED_RECORDS": 0,
+      "REJECT_DUPLICATE_KEY_CONFLICT": 0,
+      "REJECT_MALFORMED_JSON": 0,
+      "REJECT_MALFORMED_ROW": 0,
+      "REJECT_MISSING_AUTHOR_NAME": 0,
+      "REJECT_MISSING_KEY": 0,
+      "REJECT_MISSING_TITLE": 0,
+      "REJECT_ORCID_MISMATCH": 0,
+      "REJECT_OVERSIZE_RECORD": 0,
+      "REJECT_SCHEMA_FAILURE": 0,
+      "REJECT_UNSUPPORTED_ENVELOPE": 0,
+      "TOPICS_EMITTED": 160,
+      "VENUES_EMITTED": 42
+    }
+  }
+}
