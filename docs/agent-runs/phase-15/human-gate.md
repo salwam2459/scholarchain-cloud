@@ -115,3 +115,21 @@ PLAN-APPROVED environment=course plan_sha256=b36a308a74d6c3e532ef9f54fced3813ac7
 - Cluster ID: j-072942910AZQLB02A2DX
 - Spark resolved sha256: 481e976a237db24f86cc65b81b3cd77c38323ac520b7c3d56566496a977b1cf1
 - Input folder digests confirmed by the dry run on the fifth cluster, j-01872673UB2RO9VA0EJY, which idled out before execute: hadoop-export 23647dde871e78a40e05f62b8c5207cccc9227b3fb4d503aa9ca641d5761667f, er-decisions 31f0e6a1355016cd03e2889730f4271b8025dfdec5dcc99321e81a1a1b963aac, path-benchmarks 50c1703e961d47bcf944c694e2cf775be4a4290686b0bb05e07d007be60e6f97
+
+Plan reviewed. Course environment, 2 to add, 6 to change, 0 to destroy, 4 to replace. The 2 adds are the emr cluster, recreated for Experiment B after the sixth cluster idled out, and the Spot task group at bid 0.20, created by spot_task_enabled. The 4 replace are the managed scaling policy, with maximum on demand going from 3 to 2 and the ceiling staying at 3, plus the three task definitions from the new commit image tag. The 6 in place changes are the dashboard, the failed apps alarm, the step function iam policy, and three state machines picking up the new cluster id.
+PLAN-APPROVED environment=course plan_sha256=b9c2498581375541660d319941933db6397d54adbbe253cfdb4711f300e4966e git_sha=5f3246cdc5848569482dc0ed7ec8f67bad0a3252 approver=salwa approved_on=2026-11-22
+
+## Experiment B approval (exp-b-hadoop-burst)
+
+EXPERIMENT-APPROVED experiment_id=exp-b-hadoop-burst manifest_sha256=d67b609770f8ef404edd0cc366a9a92827cf9d8af4b1646f794fbe152d1728c0 approver=salwa approved_on=2026-11-22 cost_bound_usd=2.50
+
+- code.commitSha: 6dcd6ccdd273e9fd713216b4b257d027b9871b8b
+- Pinned checksums:
+  - infra/runs/exp-b-hadoop.course.conf: 1f852055388baf38e831cd0261632ccae198adaf0bbb41ee8642b7f19ec152f7
+  - modules/hadoop/conf/exp-b-burst.xml: 62a52f2ae2d38167940489b2570810c1ee2d49838f10d50be02e73769b9912fd
+  - infra/terraform/environments/course/course.tfvars: 4ef07f5871d5c14cae7c0cab8817d2202eaf4c67d9bf45bbf3d5391ed73d3c4f
+  - Experiment A input manifest (experiments/exp-a-pipeline-baseline/runs/exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4/raw/hadoop/input-manifest.txt): ca8a34e80907b72da189816c0ac9a2043687286154800084ec904435fdfd12be
+
+### Recorded after the deploy-engineer Hadoop dry run on the new cluster (before --execute)
+- Cluster ID: <j-...>
+- Hadoop resolved sha256: <H>
