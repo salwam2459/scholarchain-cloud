@@ -155,3 +155,5 @@ PLAN-APPROVED environment=course plan_sha256=e936f743696ffbd393bd1e24029965d6c5c
 The earlier approval of manifest d67b609770f8ef404edd0cc366a9a92827cf9d8af4b1646f794fbe152d1728c0 covered attempt one. The manifest was updated for attempt two after the Spot role fix (code.commitSha 5d8bbdbf67b42abb198104c064a5996ee623565b, limitation 11 recording attempt one as spot-not-granted). This approval is recorded after attempt two ran on j-0728104168HI78QOZS5V.
 
 EXPERIMENT-APPROVED experiment_id=exp-b-hadoop-burst manifest_sha256=7d9e19d7c2d0966f8432c0fae51b29fb369ff656706a76f3caeb1a240404578d approver=salwa approved_on=2026-11-23 cost_bound_usd=2.50
+
+Decision, 2026-11-23: Experiment B attempt one (j-0143207BXQ2VJZ9N3KO, archive 20261123T045420Z-exp-b-a1-p15) is imported under the approval that covered it, manifest_sha256=d67b609770f8ef404edd0cc366a9a92827cf9d8af4b1646f794fbe152d1728c0 with code.commitSha 6dcd6ccdd273e9fd713216b4b257d027b9871b8b, not under the attempt two approval. The importer gets an option to verify a superseded approval recorded above before the import.
