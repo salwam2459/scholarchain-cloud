@@ -1,0 +1,358 @@
+# Phase 15 results: data pipeline and elasticity experiments
+
+Owner: experiment-engineer. Work order WO-15-R1. Written 2026-11-23 at HEAD `47489d7` (main). Every
+number below is copied from a repository file, a sealed archive, or a command output quoted in an
+experiment-engineer report of this phase; each one names its source. Paths are relative to the
+repository root. `A1`, `A2`, `B1` and `B2` abbreviate the run IDs below. This file reports; it does
+not re-derive anything.
+
+## 1. Header
+
+| Field | Value | Source |
+|---|---|---|
+| Phase | 15 (spec: `docs/course/spec.md`, "Phase 15: run the data pipeline and elasticity experiments") | `docs/course/spec.md` lines 2000-2069 |
+| Region | us-east-1 (all four runs) | `region` in each `derived/<run>/summary.json` |
+| Dataset snapshot | dblp-2026-11-05 | `dataset.snapshot` in both manifests; `datasetSnapshot` in each A `summary.json`; `hadoop.snapshot` check in each B `checks.tsv` |
+| Environment | course | `target.environment` in both manifests |
+
+Manifests and approvals (human gate: `docs/agent-runs/phase-15/human-gate.md`):
+
+| Experiment | Manifest | Approved canonical sha256 (current) | Gate line | Superseded approval |
+|---|---|---|---|---|
+| A | `experiments/exp-a-pipeline-baseline/manifest.json` (code.commitSha `9ab89ff26c7ef8ea05a07e191eda6e0dd5b7058a`) | `a5953594671b521812197f727d7b593d5ac4206570dafb589b6db29a7eca423d` | line 95 (approved_on 2026-11-21, cost_bound_usd 5.00) | `c4ee7edab9192aab8fee2b98ef90ca9313d0fea2bd082bb11ecfb0ba4e8fa0dd`, line 21 (2026-11-20; approval commit fcc8bd6, per A2's NOTE) |
+| B | `experiments/exp-b-hadoop-burst/manifest.json` (code.commitSha `5d8bbdbf67b42abb198104c064a5996ee623565b`) | `7d9e19d7c2d0966f8432c0fae51b29fb369ff656706a76f3caeb1a240404578d` | line 157 (approved_on 2026-11-23, cost_bound_usd 2.50) | `d67b609770f8ef404edd0cc366a9a92827cf9d8af4b1646f794fbe152d1728c0`, line 124 (2026-11-22; approval commit 575932c; code.commitSha `6dcd6ccdd273e9fd713216b4b257d027b9871b8b`) |
+
+Runs (step windows from each run's `derived/<run>/steps.tsv`; gitSha from `raw/<arm>/run-summary.txt`):
+
+| Run | Arm | Cluster | Step window (UTC) | gitSha of the arm | Outcome |
+|---|---|---|---|---|---|
+| A1 `exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4` | hadoop | j-0691913U7LESAC3WADU | 2026-11-21T21:03:21Z .. 21:16:35Z | 2fc031abb6f85904d4bc0947873f1cda8a697b4c | partial |
+| A1 (same run) | spark | j-072942910AZQLB02A2DX | 2026-11-22T05:08:15Z .. 05:12:37Z | 5ef17aec94989861522df755afe676060db992b4 | (spark step FAILED) |
+| A2 `exp-a-pipeline-baseline.20261121T211814Z.fae3f2d19dde` | spark | j-0691913U7LESAC3WADU | 2026-11-21T21:42:26Z .. 21:43:00Z | 2fc031abb6f85904d4bc0947873f1cda8a697b4c | partial |
+| B1 `exp-b-hadoop-burst.20261123T032448Z.bd4b91da4d47` | hadoop | j-0143207BXQ2VJZ9N3KO | 2026-11-23T03:26:48Z .. 04:12:51Z | 4fcfba664b932cdb826018ac4ca3b86cc4e51196 | partial |
+| B2 `exp-b-hadoop-burst.20261123T144255Z.019d29e6c024` | hadoop | j-0728104168HI78QOZS5V | 2026-11-23T14:43:40Z .. 15:13:46Z | a54170633e2ec9d1d1dcc6b4daf999e11b33a82a | partial |
+
+Commits of record: B tools merged `dd30a7c`; A address limitation `683ed56`; attempt-one attribution
+decisions `c0cb194` and `90f8c59`; B1 imported `2d969cc`; B2 imported `47489d7`.
+
+## 2. Experiment A (Hadoop and Spark baseline)
+
+Sources: `experiments/exp-a-pipeline-baseline/derived/<run>/summary.json`, `results.md`,
+`steps.tsv`, `checks.tsv`, `failures.tsv`.
+
+**A1** (`derived/exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4/`). Outcome partial; checks
+passed 41, failed 2 (`summary.json` checksPassed, checksFailed); 5 failures.
+- Hadoop arm COMPLETED on 3 instances: 9 jobs, MAP_INPUT_RECORDS 888611, 672529 output records,
+  TOTAL_LAUNCHED_MAPS 187, TOTAL_LAUNCHED_REDUCES 37, NUM_KILLED_MAPS 6, NUM_KILLED_REDUCES 6,
+  REDUCE_SHUFFLE_BYTES 305711685. Step wall time: 784 s summed, 780 s for hadoop-pipeline-full.
+  J01 input parity: pass, pass. Source: `summary.json` hadoop.*, j01InputParity, and `steps.tsv`.
+- Reference parity with the Phase 4 local run: 352 equal, 8 different (information only, see the
+  limitations). Source: `summary.json` referenceParity.
+- Spark arm FAILED on j-072942910AZQLB02A2DX after 248 s with an
+  `org.apache.spark.SparkException: [INTERNAL_ERROR]` join resolution error. Spark groups 0, so
+  there are no shuffle figures. Source: `steps.tsv` row spark-collaboration.
+- Failed checks: `hadoop.commit` (gitSha 2fc031ab does not descend from 9ab89ff2) and
+  `spark.step-state`. Source: `checks.tsv`.
+- Estimated cost: 2.16 against a cost bound of 5.00; 1.08 per arm (`summary.json`).
+
+**A2** (`derived/exp-a-pipeline-baseline.20261121T211814Z.fae3f2d19dde/`, Spark attempt 1).
+Outcome partial; checks 11 passed, 7 failed; 13 failures.
+- The spark-collaboration step FAILED after 20 s with `java.lang.IllegalStateException: export
+  manifest lists no author-affiliations table`. Source: `steps.tsv`.
+- The run executed under the superseded A manifest c4ee7eda…, so its commit, config, job-config and
+  lineage checks fail by design. The failing checks are `spark.commit`, `spark.config-committed`,
+  `spark.config-pinned`, `spark.job-config-pinned`, `spark.input-pairing`, `spark.input-trees` and
+  `spark.step-state`. Source: `checks.tsv`, and `failures.tsv` row 2 (the NOTE).
+- The run records three refused Hadoop attempts: 20261121T055511Z (j-01761142G7TBZDBNRMEN) and
+  20261121T061600Z (j-02159413459NV9J89PXO), both refused at the cluster state check, and
+  20261121T200332Z (j-0122345YEBEVGBBWX8H), refused at the add-steps payload check. Source:
+  `failures.tsv` rows 3-5 and `results.md` lines 107-109.
+- Estimated cost: 1.08.
+
+A limitations (each in the `## Limitations` section of the A `results.md` files, A1 from line 107,
+A2 from line 93):
+- The cost is the run script's estimate, not billed cost (A1 line 109).
+- One run at one capacity on one bounded corpus: a baseline, not a scaling curve (A1 line 110).
+- raw/ holds redacted copies.
+- CloudWatch coverage. A1's import NOTE records that cluster j-0691913U7LESAC3WADU returned 100
+  metrics, exactly the per-cluster cap, so that list may be truncated (A1 `results.md` line 102).
+- The address line (WO-15-EA-L1). A1 raw holds at least 326 private VPC IPv4 address occurrences
+  and at least 4724 internal EC2 host name occurrences; A2 at least 2 and 19. They are present and
+  unredacted in the committed raw step logs; the human accepted them as is, and B's import tooling
+  redacts them, or refuses the import where it cannot. Source: A1 `results.md` line 125, A2 line
+  111, and `summary.json` unredactedAddresses.
+
+## 3. Experiment B (Hadoop burst, 16 reducers, Spot task group)
+
+Sources: `experiments/exp-b-hadoop-burst/derived/<run>/scaling.tsv`, `capacity-timeline.tsv`,
+`scale-events.tsv`, `instances.tsv`, `summary.json`, `checks.tsv`, `baseline-comparison.tsv`,
+`output-parity.tsv`, `results.md`.
+
+### B1: attempt one, the Spot role failure (`derived/exp-b-hadoop-burst.20261123T032448Z.bd4b91da4d47/`)
+
+The steps COMPLETED: hadoop-pipeline-full took 2746 s (`steps.tsv`). Outputs are 672529 records;
+output parity and J01 parity pass (`summary.json`).
+
+| Criterion | Outcome | Result | Cited row |
+|---|---|---|---|
+| scale-out | spot-not-granted | FAIL | `scaling.tsv` line 2. TASK ig-0857426XWNX8PBDL3FM requested 1, running 0 from 2026-11-23T03:29:56Z (`capacity-timeline.tsv` line 16); it never reached running 1 by the steps-end snapshot at 04:13:26Z (line 108). |
+| scale-in | no-scale-in-within-window | FAIL | `scaling.tsv` line 3 |
+| spot-interruption | none | pass | `scaling.tsv` line 4 |
+| scaling-bounds | as-approved | pass | `scaling.tsv` line 5: policy 2,3,2,2; peak requested 4, peak running 3 |
+| capacity-record | complete | pass | `scaling.tsv` line 6 |
+
+The cause is recorded in B1's first NOTE (`failures.tsv`, `results.md` Failures): the account lacked
+the AWSServiceRoleForEC2Spot service-linked role. The fix is commit 5d8bbdbf; the gate records it at
+line 146 and in manifest limitation 11.
+
+B1 was imported against the current manifest 7d9e19d7… through the note path, as the human decided
+(gate, end of file, commit 90f8c59). Consequences:
+- `hadoop.commit` fails by design (gitSha 4fcfba66 descends from 6dcd6ccd, not from 5d8bbdbf).
+- `hadoop.reducers-16` also fails (section 4.5).
+- 43 checks pass and 2 fail (`summary.json`).
+
+### B2: attempt two, scale-out and scale-in observed (`derived/exp-b-hadoop-burst.20261123T144255Z.019d29e6c024/`)
+
+The steps COMPLETED: hadoop-pipeline-full took 1792 s (`steps.tsv`). 44 checks pass and 1 fails
+(`hadoop.reducers-16`).
+
+| Criterion | Outcome | Result | Cited row |
+|---|---|---|---|
+| scale-out | scale-out (via TASK) | pass | `scaling.tsv` line 2. Request row 14:46:57Z, provisioned row 14:51:30Z; the steps-end list shows instance ci-0671539SZSIB3QXEH68, created 14:47:50Z and ready 14:50:41Z. |
+| scale-in | scale-in | pass | `scaling.tsv` line 3. TASK back to requested 0, running 0 at 15:17:13Z; the instance ended 15:16:29Z. |
+| spot-interruption | none | pass | `scaling.tsv` line 4 |
+| scaling-bounds | as-approved | pass | `scaling.tsv` line 5: policy 2,3,2,2; peak requested 4, peak running 4, bound 4; every row m5.xlarge, MASTER and CORE ON_DEMAND, TASK SPOT |
+| capacity-record | complete | pass | `scaling.tsv` line 6 |
+
+Capacity timeline, TASK group ig-002307428EEM7OUSOWUW (`capacity-timeline.tsv`; times UTC,
+2026-11-23):
+
+| TASK requested/running | First row | Last row | Rows | Lines | Human's record |
+|---|---|---|---|---|---|
+| 0/0 | 14:43:30Z (submission) | 14:45:50Z | 3 | before 16 | |
+| 1/0 | 14:46:57Z | 14:50:21Z | 4 | 16-28 | requested 1 at 14:46:57Z |
+| 1/1 | 14:51:30Z | 15:12:57Z | 20 | 32-108 | running 1 from 14:51:30Z through 15:12:57Z |
+| 0/1 | 15:14:08Z (steps-end) | 15:16:11Z | 3 | 112-120 | requested 0 at steps end 15:14:08Z |
+| 0/0 | 15:17:13Z | 15:33:39Z | 17 | 124-188 | running 0 from 15:17:13Z |
+
+Every derived time equals the human's record.
+
+Scale events (`scale-events.tsv` lines 2-6):
+- line 2: CORE running 1 to 2 at 14:44:42Z. The CORE group was at requested 2, running 1 in the
+  submission snapshot, so this is neither a scale-out nor a loss under the interpretation lines;
+- lines 3-6: TASK requested 0 to 1, running 0 to 1, requested 1 to 0, running 1 to 0, at the times
+  in the table above.
+
+The instance appears in both the steps-end and post-run lists (`instances.tsv` line 5, seenIn
+`post-run,steps-end`). The raw list pages are `runs/<B2>/raw/hadoop/capacity/list-instances.steps-end.page-001.json`
+and `list-instances.post-run.page-001.json`.
+
+Latencies (`summary.json` capacity.scaleOut and capacity.scaleIn):
+
+| Interval | Seconds |
+|---|---|
+| First step start to the request row | 197 |
+| Request row to the provisioned row | 273 |
+| Task instance creation to ready (from the list) | 171 |
+| Latest step end to the released row | 207 |
+| Latest step end to the instance end | 163 |
+
+CloudWatch corroboration (`cloudwatch.tsv`):
+- line 47: ContainerPending Average for j-0728104168HI78QOZS5V, 66 datapoints, average 65.8613,
+  maximum 646.9167;
+- line 52: ContainerPendingRatio, average 6.7034.
+
+Output parity and cost:
+- All 16 rows of `output-parity.tsv` (15 tables plus the total) equal A's; 672529 records.
+- costEstimateUsd 1.45, within the 2.50 bound (`summary.json`).
+- Failures: 2 NOTEs (the metrics cap, and the approval recorded after the run) plus the
+  `hadoop.reducers-16` check (`failures.tsv`).
+
+### B versus A (descriptive only)
+
+`baseline-comparison.tsv` in each B derived directory compares B with A's pinned A1 tables. The
+manifest limitations (6) and (7) and the B1 `results.md` limitation line 135 (B2 line 134) set the terms: one
+run each (n=1), and B differs from A in more than partitioning (the Spot group, the capacity calls, a
+different cluster, a jar from a later commit). The table therefore supports no speed claim.
+
+As derived (B2 `baseline-comparison.tsv`):
+- Configured reducers: 4 for A, 16 for B, per job.
+- TOTAL_LAUNCHED_REDUCES: 16 or 17 for B against 4 or 5 for A.
+- REDUCE_SHUFFLE_BYTES B/A ratios: 1.0088 to 1.3261.
+- hadoop-pipeline-full step wall time: 780 s for A, 1792 s for B (ratio 2.2974). For B1 it is 2746 s
+  (ratio 3.5205).
+
+## 4. Gate check (`docs/course/spec.md` lines 2063-2069)
+
+### 4.1 "At least one scale-out and one scale-in event are shown": met
+
+B2 shows one TASK scale-out and one scale-in, in recorded rows and in the EMR list-instances timeline:
+- `scaling.tsv` lines 2-3;
+- `capacity-timeline.tsv` lines 16, 32, 112 and 124;
+- `scale-events.tsv` lines 3-6;
+- `instances.tsv` line 5 (steps-end and post-run).
+
+B1 shows none (spot-not-granted). It is reported as its own run, not hidden.
+
+### 4.2 "Metrics use synchronized timestamps": partly met
+
+Clock of each source:
+- Capacity rows (`raw/hadoop/capacity/instance-groups.tsv`, utc column): written by the runner from
+  its local clock in UTC.
+- EMR step timeline (`raw/hadoop/steps/*.json`): the AWS service clock, printed with a local offset
+  (-06:00). The importer converts it to UTC with `date -u`, giving `import-record.json` steps
+  startUtc and endUtc.
+- list-instances CreationDateTime, ReadyDateTime and EndDateTime: the AWS service clock, with an
+  offset. derive.py converts them to UTC epoch seconds (`to_epoch`) and writes UTC in `instances.tsv`.
+- Each B `import-record.json` states its source in the field timeSource: "EMR step timeline and
+  capacity snapshot times (AWS service clock and the runner clock, UTC)".
+- CloudWatch AWS/ElasticMapReduce: exported at a 60 s period. `cloudwatch.tsv` keeps only the
+  label, datapoint count, average and maximum. derive.py does not align CloudWatch timestamps with
+  the capacity rows; it uses CloudWatch only as corroboration.
+
+Consistency check in B2: the AWS-clock events precede the runner rows that observe them. The
+instance was ready at 14:50:41Z, before the running-1 row at 14:51:30Z, and ended at 15:16:29Z,
+before the 0/0 row at 15:17:13Z (`instances.tsv` line 5; `capacity-timeline.tsv` lines 32, 124).
+
+Limits:
+- The runner host's clock synchronization (for example NTP status) is not recorded in the repository.
+- Capacity rows have the snapshot cadence as their resolution: snapshotSeconds 60, taken at 30 s
+  step polls (`raw/hadoop/capacity/capacity-config.txt`; B `results.md` limitation lines).
+- CloudWatch has a 60 s period.
+- Both B CloudWatch exports hit the 100-metric per-cluster cap: 102 metrics listed, 100 exported.
+  B1 and B2 `failures.tsv` NOTE rows; B1 `results.md` line 128, B2 line 127. A1's export also
+  returned exactly 100 (A1 `results.md` line 102).
+
+### 4.3 "Raw experiment data is preserved": met, with stated exceptions
+
+- **Run seals.** Each run's `raw/SHA256SUMS` verifies with `sha256sum -c --quiet` (command output
+  quoted in section 7): A1 72 files, A2 47, B1 56, B2 54.
+- **Sealed archives** in the evidence root, outside the repository. Each was verified by tar
+  sha256, its `.tar.gz.sha256` file, and the archive `SHA256SUMS`:
+  - 20261122T175956Z-exp-a-close-p15: `6fcd793fc5da9c09e615258d19f828a875d2ce0974457883a3cba8d5a70d188c`
+    (SHA256SUMS of 104 entries OK);
+  - 20261123T045420Z-exp-b-a1-p15: `8649563a8e79b8c3450f64f72a5fca4825d9b79b13ab67c218aca8d760dc0808`
+    (53 entries; its pipeline/1 equals B1's attempt directory);
+  - 20261123T183629Z-exp-b-a2-p15: `0aebd054b18f9e67598889243fefb9ebdefa7f58edd2e43cb7fe6ba9fdc0f289`
+    (51 entries, 15 metric files; its pipeline/1 equals B2's attempt directory).
+- **Redaction records.** Each run has `raw/redaction-record.json` giving the original and redacted
+  sha256 of every changed file:
+  - B1: 25 of 52 files redacted;
+  - B2: 24 of 50 files redacted;
+  - families in both: account-id, bucket-N, dns-N, ip-N, local-evidence-root.
+- **Write-once.** raw/ is write-once by tool and by git. The importers never overwrite a run
+  directory, and runs are committed (B1 `2d969cc`, B2 `47489d7`). The importers' `chmod -R a-w` has
+  no effect on the DrvFs checkout under /mnt/c (the directories show drwxrwxrwx), so integrity rests
+  on SHA256SUMS and git, not file modes.
+- **Accepted exception.** A's raw step logs keep private VPC IPv4 addresses and internal EC2 host
+  names; the human accepted them as is (A1 `results.md` line 125, A2 line 111).
+
+### 4.4 "Costs and limits are stated": met
+
+- **Formula.** The estimate is the run script's: hourly estimate × (MAX_WALL_MINUTES + idle timeout
+  / 60) / 60, with inputs from `raw/<arm>/run-config.conf`.
+  - A, per arm: 0.72 × (60 + 1800 / 60) / 60 = 1.08 (A1 sum 2.16, A2 1.08).
+  - B, per run: 0.97 × (60 + 1800 / 60) / 60 = 1.455, printed as 1.45 (B1 1.45, B2 1.45).
+  - Source: `summary.json` estimatedCostUsdSum and hadoop.costEstimateUsd; the B `hadoop.cost-estimate`
+    check row in `checks.tsv`.
+- **It is an estimate, not billed cost.** The A and B `results.md` limitations say so: A1 line 109,
+  B1 line 134, B2 line 133.
+- **Bounds.** Gate cost_bound_usd: A 5.00 (line 95), B 2.50 (line 157). Manifest limits:
+  - A: costBoundUsd 5.00, costEstimateUsd 2.16, emrMaxCapacityUnits 3, durationCapMinutes 150;
+  - B: costBoundUsd 2.50, costEstimateUsd 1.46, emrMaxCapacityUnits 4, durationCapMinutes 90,
+    maxWallMinutes 60.
+- **EMR capacity bounds.** For B: managed scaling 2,3,2,2 (`raw/hadoop/capacity/managed-scaling-policy.submission.json`,
+  check `capacity.policy`); instance bound 4 (`capacity.instance-bound`); EMR_MAX_INSTANCES 4 in
+  `run-config.conf`. For A: EMR_MAX_INSTANCES 3.
+
+### 4.5 "Failures are reported, not edited out of existence": met
+
+Failures recorded in this phase:
+- **B1 Spot role failure.** spot-not-granted; its own run (section 3).
+- **`hadoop.reducers-16` fails in both B runs.** Manifest criterion [3] requires TOTAL_LAUNCHED_REDUCES
+  − NUM_KILLED_REDUCES − NUM_FAILED_REDUCES = 16 for every job. Every job has 16 configured reducers
+  and NUM_FAILED_REDUCES is 0 or absent. Counts from each B `hadoop-jobs.tsv` (columns
+  TOTAL_LAUNCHED_REDUCES and NUM_KILLED_REDUCES) and the `hadoop.reducers-16` row in `checks.tsv`:
+
+  | Job | B1 launched/killed → net | B2 launched/killed → net |
+  |---|---|---|
+  | j01 | 16/1 → 15 FAIL | 16/1 → 15 FAIL |
+  | j02 | 16/1 → 15 FAIL | 16/1 → 15 FAIL |
+  | j03 | 16/1 → 15 FAIL | 16/1 → 15 FAIL |
+  | j04 | 17/1 → 16 | 16/1 → 15 FAIL |
+  | j05 | 17/1 → 16 | 17/1 → 16 |
+  | j06 | 16/1 → 15 FAIL | 16/2 → 14 FAIL |
+  | j07 | 16/1 → 15 FAIL | 16/1 → 15 FAIL |
+  | j08 | 16/1 → 15 FAIL | 16/1 → 15 FAIL |
+  | j09 | 16/1 → 15 FAIL | 17/1 → 16 |
+
+  The raw files cannot show whether the killed reduce attempts were speculative. No B step log
+  contains "speculat" or a reduce attempt ID; the only kill lines are the job-counter summaries
+  ("Killed reduce tasks=N"); the JobCounter group has no speculative counter. The criterion was not
+  changed.
+- **`hadoop.commit` on B1, by design.** It was imported against the current manifest (B1 NOTE 1).
+- **A failures.** Both Spark arms FAILED (section 2). The A1 `hadoop.commit` failed. The A2
+  by-design checks failed. Three refused A attempts are recorded in A2's failures.
+- **Metric caps.** A1, B1 and B2 (section 4.2).
+- **Approvals recorded after B2 ran.** The gate says so at line 155; B2's NOTE records it.
+- **Idle-out cluster recreations.** The gate records them: j-01761142G7TBZDBNRMEN (line 55),
+  j-02159413459NV9J89PXO (line 67), j-0122345YEBEVGBBWX8H (line 79), j-01872673UB2RO9VA0EJY
+  (line 117), and the plan rows at lines 40, 52, 64, 76, 88, 111 and 119. For B, j-0140413126UCCMV1P7W4
+  idled out before execute, replaced by j-0728104168HI78QOZS5V (line 150).
+
+### Overall
+
+- **The full set of B success criteria is not met.** Criterion [3] ("Partitioning applied")
+  fails in both B runs (`hadoop.reducers-16`), and B1 also fails [6] and [7].
+- **In B2, every other manifest criterion is met.** Each has a passing check or criterion row:
+  - [0] completion: `hadoop.step-state`, `hadoop.not-timed-out`, `hadoop.not-interrupted`;
+  - [1] inputs: `hadoop.input-digest`, `hadoop.j01-input-records`, the `input:` rows;
+  - [2] configuration: `hadoop.config-pinned`, `hadoop.conf-xml`, `hadoop.resolved-sha256`. The
+    resolved digest ba9dafb2… equals the gate's line 151;
+  - [4] output parity: `hadoop.output-parity`, `hadoop.exported-counters`;
+  - [5] to [9]: `scaling.tsv` lines 2-6;
+  - [11] cost: `hadoop.cost-estimate`, `cost-bound`;
+  - [12] one cluster per run: `hadoop.cluster-not-a`, `hadoop.cluster-one-run`, `hadoop.cluster-profile`;
+  - [10]: rows cited; CloudWatch present, with the cap recorded;
+  - [13]: every attempt imported.
+- **The spec gate item 4.1 is met by B2 regardless of [3].** [3] concerns the configured partition
+  count, not the scaling evidence.
+
+## 5. Experiments C, D, E and F: not run
+
+| Experiment | Status | Verifiable facts | Reason not run |
+|---|---|---|---|
+| C embedding backlog | not run | `experiments/` holds no C manifest (only `_contract`, `exp-a-pipeline-baseline`, `exp-b-hadoop-burst`, `README.md`). The gate has no EXPERIMENT-APPROVED line for C. `infra/terraform` defines one ECS service, `api` (`modules/compute/main.tf:300`), with scaling policies only for it (lines 354-381). No embedding-worker ECS service and no SQS-backlog scaling policy exist. Embedding ingestion is a Step Functions workflow (`infra/terraform/README.md:29`). | reason not recorded in the repository; human to state |
+| D query load | not run | No D manifest under `experiments/`; only the contract example `experiments/_contract/examples/query-load.pending.json`. No EXPERIMENT-APPROVED line for D. The `api` ECS service has CPU and request scaling policies (`modules/compute/main.tf:363`, `:381`). | reason not recorded in the repository; human to state |
+| E retrieval modes | not run | No E manifest under `experiments/`. No EXPERIMENT-APPROVED line for E. OpenSearch is not implemented (`infra/terraform/README.md:202-207`); S3 Vectors indexes exist (`modules/vectors/main.tf:80`, `:96`). | reason not recorded in the repository; human to state |
+| F failure and recovery | not run | No F manifest under `experiments/`. No EXPERIMENT-APPROVED line for F. An events SQS queue with a dead-letter queue exists (`modules/workflow/main.tf:435`, `:443`). | reason not recorded in the repository; human to state |
+
+## 6. Limitations
+
+- n=1 per run. B1 did not scale, so B has one run with scaling evidence (B2). No variance estimate
+  is possible.
+- B versus A is confounded (manifest limitation (7)). The comparison is descriptive and supports no
+  speed claim.
+- Timing resolution is about 60 s plus one poll (manifest limitation (10)).
+- CloudWatch exports are capped at 100 metrics per cluster, and A1, B1 and B2 hit the cap. CloudWatch
+  values are cluster-wide aggregates at a 60 s period, and derive.py does not time-align them.
+- The runner host clock synchronization is not recorded.
+- Costs are estimates at list prices with the Spot bid ceiling, not billed cost.
+- `hadoop.reducers-16` fails because of the manifest formula; whether the killed reduce attempts
+  were speculative cannot be shown from raw.
+- B1 and A2 were imported against superseded approvals through the note path, so their commit,
+  config and lineage checks fail by design.
+- A raw keeps unredacted private addresses (accepted by the human).
+- raw/ file modes are not enforced on DrvFs.
+- Experiments C to F were not run; Phase 15 shows EMR elasticity only. The spec's other scaling
+  rules (embedding workers, retrievers, rank and synthesis, DynamoDB, Step Functions and SQS) have no
+  experiment evidence in this phase.
+- B manifest erratum: the manifest says "16 tables" for output parity; A has 15 tables plus a total
+  (B1 `results.md` line 139, B2 line 138).
+- B interpretation lines: the reading of criteria [6] and [7] that derive.py applies is stated in B1
+  `results.md` lines 140-144 (B2 lines 139-143) and in `summary.json` interpretation.
+
+## 7. Verification of cited paths
+
+Every path cited above was checked with a script that tests each one; the command and its output
+are quoted in the experiment-engineer report of WO-15-R1.
