@@ -1,6 +1,7 @@
 # Phase 15 results: data pipeline and elasticity experiments
 
-Owner: experiment-engineer. Work order WO-15-R1. Written 2026-11-23 at HEAD `47489d7` (main). Every
+Owner: experiment-engineer. Work order WO-15-R1, written 2026-11-23 at HEAD `47489d7` (main); amended
+by WO-15-R2 (human close decisions) and WO-15-R3 (code-review fixes), both based on commit `95d4dfb`. Every
 number below is copied from a repository file, a sealed archive, or a command output quoted in an
 experiment-engineer report of this phase; each one names its source. Paths are relative to the
 repository root. `A1`, `A2`, `B1` and `B2` abbreviate the run IDs below. This file reports; it does
@@ -74,8 +75,10 @@ A2 from line 93):
 - The cost is the run script's estimate, not billed cost (A1 line 109).
 - One run at one capacity on one bounded corpus: a baseline, not a scaling curve (A1 line 110).
 - raw/ holds redacted copies.
-- CloudWatch coverage. A1's import NOTE records that cluster j-0691913U7LESAC3WADU returned 100
-  metrics, exactly the per-cluster cap, so that list may be truncated (A1 `results.md` line 102).
+- CloudWatch coverage. A1's CloudWatch export for cluster j-0691913U7LESAC3WADU was truncated: 102
+  metrics were listed and 100 exported (per-cluster cap 100). The 2 not exported are HDFSBytesRead
+  JobId=job_1795294490677_0007 and HDFSBytesWritten JobId=job_1795294490677_0005 (A1 `results.md`
+  line 122, A2 line 104).
 - The address line (WO-15-EA-L1). A1 raw holds at least 326 private VPC IPv4 address occurrences
   and at least 4724 internal EC2 host name occurrences; A2 at least 2 and 19. They are present and
   unredacted in the committed raw step logs; the human accepted them as is, and B's import tooling
@@ -205,7 +208,8 @@ Clock of each source:
 - list-instances CreationDateTime, ReadyDateTime and EndDateTime: the AWS service clock, with an
   offset. derive.py converts them to UTC epoch seconds (`to_epoch`) and writes UTC in `instances.tsv`.
 - Each B `import-record.json` states its source in the field timeSource: "EMR step timeline and
-  capacity snapshot times (AWS service clock and the runner clock, UTC)".
+  capacity snapshot times (AWS service clock and the runner clock, UTC); import time from the local
+  clock" (B1 `raw/import-record.json` line 398, B2 line 395).
 - CloudWatch AWS/ElasticMapReduce: exported at a 60 s period. `cloudwatch.tsv` keeps only the
   label, datapoint count, average and maximum. derive.py does not align CloudWatch timestamps with
   the capacity rows; it uses CloudWatch only as corroboration.
@@ -220,8 +224,10 @@ Limits:
   step polls (`raw/hadoop/capacity/capacity-config.txt`; B `results.md` limitation lines).
 - CloudWatch has a 60 s period.
 - Both B CloudWatch exports hit the 100-metric per-cluster cap: 102 metrics listed, 100 exported.
-  B1 and B2 `failures.tsv` NOTE rows; B1 `results.md` line 128, B2 line 127. A1's export also
-  returned exactly 100 (A1 `results.md` line 102).
+  B1 and B2 `failures.tsv` NOTE rows; B1 `results.md` line 128, B2 line 127. A1's export was
+  truncated the same way: 102 metrics listed, 100 exported; the 2 not exported are HDFSBytesRead
+  JobId=job_1795294490677_0007 and HDFSBytesWritten JobId=job_1795294490677_0005 (A1 `results.md`
+  line 122).
 
 ### 4.3 "Raw experiment data is preserved": met, with stated exceptions
 
@@ -289,12 +295,19 @@ Failures recorded in this phase:
   The raw files cannot show whether the killed reduce attempts were speculative. No B step log
   contains "speculat" or a reduce attempt ID; the only kill lines are the job-counter summaries
   ("Killed reduce tasks=N"); the JobCounter group has no speculative counter. The criterion was not
-  changed.
+  changed. Human decision (section 8): it stays a failed success criterion in both B attempts, with
+  the cause recorded as killed attempts that the raw logs cannot classify. It is not relaxed, not
+  rerun, and kept separate from the spec gate.
 - **`hadoop.commit` on B1, by design.** It was imported against the current manifest (B1 NOTE 1).
 - **A failures.** Both Spark arms FAILED (section 2). The A1 `hadoop.commit` failed. The A2
   by-design checks failed. Three refused A attempts are recorded in A2's failures.
 - **Metric caps.** A1, B1 and B2 (section 4.2).
-- **Approvals recorded after B2 ran.** The gate says so at line 155; B2's NOTE records it.
+- **Approvals recorded after B2 ran.** The gate says so at line 155; B2's NOTE records it. The
+  human accepted this as recorded (section 8). The approvals that gated the execute were in the gate before the run: the plan (PLAN-APPROVED, gate
+  line 149), the config checksum (1f852055…, line 128) and the resolved digest (ba9dafb2…, line 151). The manifest
+  approval line followed because deploy.sh rejects experiments/ changes on top of a planned commit.
+  The human's explanation is in the uncommitted extension of gate line 155. Gate line 137 records
+  that "deploy.sh accepts only docs/agent-runs/ or releases/ changes on top of a planned commit".
 - **Idle-out cluster recreations.** The gate records them: j-01761142G7TBZDBNRMEN (line 55),
   j-02159413459NV9J89PXO (line 67), j-0122345YEBEVGBBWX8H (line 79), j-01872673UB2RO9VA0EJY
   (line 117), and the plan rows at lines 40, 52, 64, 76, 88, 111 and 119. For B, j-0140413126UCCMV1P7W4
@@ -303,7 +316,8 @@ Failures recorded in this phase:
 ### Overall
 
 - **The full set of B success criteria is not met.** Criterion [3] ("Partitioning applied")
-  fails in both B runs (`hadoop.reducers-16`), and B1 also fails [6] and [7].
+  fails in both B runs (`hadoop.reducers-16`), and B1 also fails [6] and [7]. Per the human's
+  decision, [3] stays a recorded failure (section 8).
 - **In B2, every other manifest criterion is met.** Each has a passing check or criterion row:
   - [0] completion: `hadoop.step-state`, `hadoop.not-timed-out`, `hadoop.not-interrupted`;
   - [1] inputs: `hadoop.input-digest`, `hadoop.j01-input-records`, the `input:` rows;
@@ -322,10 +336,12 @@ Failures recorded in this phase:
 
 | Experiment | Status | Verifiable facts | Reason not run |
 |---|---|---|---|
-| C embedding backlog | not run | `experiments/` holds no C manifest (only `_contract`, `exp-a-pipeline-baseline`, `exp-b-hadoop-burst`, `README.md`). The gate has no EXPERIMENT-APPROVED line for C. `infra/terraform` defines one ECS service, `api` (`modules/compute/main.tf:300`), with scaling policies only for it (lines 354-381). No embedding-worker ECS service and no SQS-backlog scaling policy exist. Embedding ingestion is a Step Functions workflow (`infra/terraform/README.md:29`). | reason not recorded in the repository; human to state |
-| D query load | not run | No D manifest under `experiments/`; only the contract example `experiments/_contract/examples/query-load.pending.json`. No EXPERIMENT-APPROVED line for D. The `api` ECS service has CPU and request scaling policies (`modules/compute/main.tf:363`, `:381`). | reason not recorded in the repository; human to state |
-| E retrieval modes | not run | No E manifest under `experiments/`. No EXPERIMENT-APPROVED line for E. OpenSearch is not implemented (`infra/terraform/README.md:202-207`); S3 Vectors indexes exist (`modules/vectors/main.tf:80`, `:96`). | reason not recorded in the repository; human to state |
-| F failure and recovery | not run | No F manifest under `experiments/`. No EXPERIMENT-APPROVED line for F. An events SQS queue with a dead-letter queue exists (`modules/workflow/main.tf:435`, `:443`). | reason not recorded in the repository; human to state |
+| C embedding backlog | not run | `experiments/` holds no C manifest (only `_contract`, `exp-a-pipeline-baseline`, `exp-b-hadoop-burst`, `README.md`). The gate has no EXPERIMENT-APPROVED line for C. `infra/terraform` defines one ECS service, `api` (`modules/compute/main.tf:300`), with scaling policies only for it (lines 354-381). No embedding-worker ECS service and no SQS-backlog scaling policy exist. Embedding ingestion is a Step Functions workflow (`infra/terraform/README.md:29`). Pointers for the reason: Phase 8 chose "Manifest driven batch queue design instead of SQS" (`docs/agent-runs/phase-08/human-gate.md:35`; `docs/agent-runs/phase-08/prompt.md:33`); the code describes "The bounded, manifest-driven embedding work queue (no SQS)" (`modules/storage/src/main/scala/scholarchain/storage/embedding/EmbeddingQueue.scala:44`); `infra/terraform/README.md:250` states "The application uses no SQS queue (Phase 8 human decision 2)"; `git grep` finds no SQS client (`SqsClient`, `ReceiveMessage`) under `modules/`. Note: the repository records an in-code, manifest-driven embedding work queue; what it records as absent is an SQS queue. | no SQS consumer exists in the deployed application, Phase 8 recorded that the code uses no queue, so the embedding backlog cannot be observed without new application code and Terraform. |
+| D query load | not run | No D manifest under `experiments/`; only the contract example `experiments/_contract/examples/query-load.pending.json`. No EXPERIMENT-APPROVED line for D. The `api` ECS service has CPU and request scaling policies (`modules/compute/main.tf:363`, `:381`). Pointers for the reason: `api_service_enabled = false` (`infra/terraform/environments/course/course.tfvars:59`, commented at lines 50-58 as off for cost); in the git history of that file the setting has only ever been added as `false`. Neptune is off (`neptune.enabled = false`, `course.tfvars:92`). The deadline and the effort estimate are not recorded in the repository. | the API service was never enabled in the course environment, and D needs the live serving path with Neptune, DynamoDB, S3 Vectors and the LLM. Standing it up was estimated at days and was deprioritized to protect phases 16 and 17 before the November 25 deadline. |
+| E retrieval modes | not run | No E manifest under `experiments/`. No EXPERIMENT-APPROVED line for E. OpenSearch is not implemented (`infra/terraform/README.md:202-207`); S3 Vectors indexes exist (`modules/vectors/main.tf:80`, `:96`). The serving path facts are as for D (`course.tfvars:59`, `:92`). | same serving path requirement as D. |
+| F failure and recovery | not run | No F manifest under `experiments/`. No EXPERIMENT-APPROVED line for F. An events SQS queue with a dead-letter queue exists (`modules/workflow/main.tf:435`, `:443`), with a redrive policy (line 451, maxReceiveCount line 453), an event retry policy (line 494), and a Step Functions Retry on States.ALL for the EMR terminate step (line 148); `infra/terraform/README.md:250-251` documents that the `pipeline-events` queue and its DLQ carry EventBridge workflow events only. The approval of an F design (a Step Functions transient failure) was not found in the repository. | the design was approved as a Step Functions transient failure but not built, deprioritized for time. The deployed retry and dead letter configuration is documented in its place. |
+
+Overall (human, verbatim): solo project under the deadline, scope cut to the phase gate on November 21. (This scope decision is not recorded elsewhere in the repository.)
 
 ## 6. Limitations
 
@@ -338,21 +354,49 @@ Failures recorded in this phase:
   values are cluster-wide aggregates at a 60 s period, and derive.py does not time-align them.
 - The runner host clock synchronization is not recorded.
 - Costs are estimates at list prices with the Spot bid ceiling, not billed cost.
-- `hadoop.reducers-16` fails because of the manifest formula; whether the killed reduce attempts
-  were speculative cannot be shown from raw.
+- `hadoop.reducers-16` fails in both B attempts; the cause is killed attempts that the raw logs
+  cannot classify as speculative or not. By the human's decision it stays a failed criterion, is
+  not relaxed, and is not rerun (section 8).
 - B1 and A2 were imported against superseded approvals through the note path, so their commit,
   config and lineage checks fail by design.
 - A raw keeps unredacted private addresses (accepted by the human).
 - raw/ file modes are not enforced on DrvFs.
+- The spec's Experiment B is "Hadoop and Spark burst" (`docs/course/spec.md` lines 2019-2022), but
+  B ran the Hadoop arm only (B manifest `workload.pipeline` "hadoop", `manifest.json` line 309). No
+  Spark arm succeeded in Phase 15 (A1 and A2 `summary.json` spark.stepState FAILED), so there is no
+  successful Spark baseline and no Spark burst.
 - Experiments C to F were not run; Phase 15 shows EMR elasticity only. The spec's other scaling
   rules (embedding workers, retrievers, rank and synthesis, DynamoDB, Step Functions and SQS) have no
   experiment evidence in this phase.
 - B manifest erratum: the manifest says "16 tables" for output parity; A has 15 tables plus a total
   (B1 `results.md` line 139, B2 line 138).
 - B interpretation lines: the reading of criteria [6] and [7] that derive.py applies is stated in B1
-  `results.md` lines 140-144 (B2 lines 139-143) and in `summary.json` interpretation.
+  `results.md` lines 140-144 (B2 lines 139-143) and in `summary.json` interpretation. The human
+  confirmed the running-row reading (section 8).
 
 ## 7. Verification of cited paths
 
 Every path cited above was checked with a script that tests each one; the command and its output
-are quoted in the experiment-engineer report of WO-15-R1.
+are quoted in the experiment-engineer reports of WO-15-R1 and WO-15-R2.
+
+## 8. Human close decisions (2026-11-23)
+
+Recorded verbatim, attributed to the human architect (relayed in work order WO-15-R2). None of these
+decisions changes a scored result in a derived file.
+
+1. Reducer criterion (section 4.5): "Reducer criterion: keep it as a failed success criterion in
+   both B attempts, cause recorded as killed attempts that the raw logs cannot classify as
+   speculative or not. Do not relax the criterion and do not rerun. It is separate from the spec
+   gate and stays that way."
+2. Running-row reading (B `results.md` interpretation lines; B2 `capacity-timeline.tsv` lines 32-112):
+   "Running row reading: confirmed. A Spot node that is running by the steps end snapshot counts,
+   and attempt two's node was running from 14:51:30Z through steps end, so the reading is
+   conservative."
+3. Approval timing (gate line 155, with the human's uncommitted explanation added to that line):
+   "Approval timing: accepted as recorded. The human approvals that gated the execute, the plan,
+   the config checksum and the resolved digest, were in the gate before the run. The manifest
+   approval line followed because deploy.sh rejects experiments/ changes on top of a planned
+   commit."
+   The gate lines it refers to are line 149 (PLAN-APPROVED), line 128 (config checksum) and line 151
+   (resolved digest). Gate line 137 records that "deploy.sh accepts only docs/agent-runs/ or
+   releases/ changes on top of a planned commit".
