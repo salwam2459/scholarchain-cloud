@@ -1,0 +1,6 @@
+criterion	outcome	result	evidence
+scale-out	scale-out	pass	TASK request 2026-11-23T14:46:57Z TASK ig-002307428EEM7OUSOWUW requested 1 running 0; provisioned 2026-11-23T14:51:30Z TASK ig-002307428EEM7OUSOWUW requested 1 running 1; steps-end list-instances task instance ci-0671539SZSIB3QXEH68 created 2026-11-23T14:47:50Z ready 2026-11-23T14:50:41Z
+scale-in	scale-in	pass	TASK released 2026-11-23T15:17:13Z TASK ig-002307428EEM7OUSOWUW requested 0 running 0; ci-0671539SZSIB3QXEH68 ended 2026-11-23T15:16:29Z
+spot-interruption	none	pass	no SPOT instance ended before the latest step end or names a Spot interruption
+scaling-bounds	as-approved	pass	policy 2,3,2,2; peak requested 4, peak running 4 (bound 4); 0 rows off the m5.xlarge ON_DEMAND/SPOT profile
+capacity-record	complete	pass	complete=1, no errors.txt, runner rc not 2

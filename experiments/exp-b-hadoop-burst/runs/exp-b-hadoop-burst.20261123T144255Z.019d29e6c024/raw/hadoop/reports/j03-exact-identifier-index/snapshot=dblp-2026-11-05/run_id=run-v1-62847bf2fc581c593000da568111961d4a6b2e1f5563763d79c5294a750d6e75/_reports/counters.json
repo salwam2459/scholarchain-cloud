@@ -1,0 +1,167 @@
+{
+  "schemaVersion": "hadoop-counters-report-v1",
+  "job": "j03-exact-identifier-index",
+  "runId": "run:v1:62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75",
+  "snapshot": "dblp-2026-11-05",
+  "hadoopJobId": "job_1795444788931_0005",
+  "jobRoot": "s3://<redacted:bucket-2>/scholarchain/dev/curated/j03-exact-identifier-index/snapshot=dblp-2026-11-05/run_id=run-v1-62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75",
+  "reducers": 16,
+  "partitioner": "scholarchain.hadoop.common.TaggedKeyPartitioner",
+  "intermediateCodec": "org.apache.hadoop.io.compress.DefaultCodec",
+  "outputCodec": "org.apache.hadoop.io.compress.GzipCodec",
+  "inputs": {
+    "works": [
+      "s3://<redacted:bucket-2>/scholarchain/dev/curated/j01-dblp-extract/snapshot=dblp-2026-11-05/run_id=run-v1-62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75/works",
+      "s3://<redacted:bucket-2>/scholarchain/dev/curated/j02-source-normalize/snapshot=dblp-2026-11-05/run_id=run-v1-62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75/works"
+    ],
+    "orcid-profiles": [
+      "s3://<redacted:bucket-2>/scholarchain/dev/curated/j02-source-normalize/snapshot=dblp-2026-11-05/run_id=run-v1-62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75/orcid-profiles"
+    ],
+    "doi-requests": [
+      "s3://<redacted:bucket-2>/scholarchain/dev/curated/j02-source-normalize/snapshot=dblp-2026-11-05/run_id=run-v1-62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75/doi-requests"
+    ]
+  },
+  "maxPostings": 1000,
+  "outputs": [
+    "index",
+    "conflicts",
+    "oversize-identifiers",
+    "rejects/schema=hadoop-stage-reject-v1"
+  ],
+  "requestedDoiMatchRates": {
+    "requested": 200,
+    "openalex": 0.985,
+    "crossref": 0.985,
+    "dblpWork": 1,
+    "missingBoth": 3
+  },
+  "largestIdentifierGroup": {
+    "identifier": "orcid|0000-0001-8274-9688",
+    "postings": 64,
+    "oversize": false
+  },
+  "counters": {
+    "Shuffle Errors": {
+      "BAD_ID": 0,
+      "CONNECTION": 0,
+      "IO_ERROR": 0,
+      "WRONG_LENGTH": 0,
+      "WRONG_MAP": 0,
+      "WRONG_REDUCE": 0
+    },
+    "org.apache.hadoop.mapreduce.FileSystemCounter": {
+      "FILE_BYTES_READ": 1745050,
+      "FILE_BYTES_WRITTEN": 33337585,
+      "FILE_LARGE_READ_OPS": 0,
+      "FILE_READ_OPS": 0,
+      "FILE_WRITE_OPS": 0,
+      "HDFS_BYTES_READ": 23344,
+      "HDFS_BYTES_READ_EC": 0,
+      "HDFS_BYTES_WRITTEN": 0,
+      "HDFS_LARGE_READ_OPS": 0,
+      "HDFS_READ_OPS": 80,
+      "HDFS_WRITE_OPS": 0,
+      "S3_BYTES_READ": 5966058,
+      "S3_BYTES_WRITTEN": 2075582,
+      "S3_LARGE_READ_OPS": 0,
+      "S3_READ_OPS": 0,
+      "S3_WRITE_OPS": 0
+    },
+    "org.apache.hadoop.mapreduce.JobCounter": {
+      "DATA_LOCAL_MAPS": 80,
+      "MB_MILLIS_MAPS": 2847065088,
+      "MB_MILLIS_REDUCES": 1893537792,
+      "MILLIS_MAPS": 926779,
+      "MILLIS_REDUCES": 308193,
+      "NUM_KILLED_MAPS": 1,
+      "NUM_KILLED_REDUCES": 1,
+      "SLOTS_MILLIS_MAPS": 2847065088,
+      "SLOTS_MILLIS_REDUCES": 1893537792,
+      "TOTAL_LAUNCHED_MAPS": 80,
+      "TOTAL_LAUNCHED_REDUCES": 16,
+      "VCORES_MILLIS_MAPS": 926779,
+      "VCORES_MILLIS_REDUCES": 308193
+    },
+    "org.apache.hadoop.mapreduce.TaskCounter": {
+      "COMBINE_INPUT_RECORDS": 0,
+      "COMBINE_OUTPUT_RECORDS": 0,
+      "COMMITTED_HEAP_BYTES": 46219132928,
+      "CPU_MILLISECONDS": 410950,
+      "FAILED_SHUFFLE": 0,
+      "GC_TIME_MILLIS": 8825,
+      "MAP_INPUT_RECORDS": 15727,
+      "MAP_OUTPUT_BYTES": 11380560,
+      "MAP_OUTPUT_MATERIALIZED_BYTES": 2039739,
+      "MAP_OUTPUT_RECORDS": 43366,
+      "MAP_PHYSICAL_MEMORY_BYTES_MAX": 717094912,
+      "MAP_VIRTUAL_MEMORY_BYTES_MAX": 4561088512,
+      "MERGED_MAP_OUTPUTS": 1280,
+      "PHYSICAL_MEMORY_BYTES": 56736915456,
+      "REDUCE_INPUT_GROUPS": 38014,
+      "REDUCE_INPUT_RECORDS": 43366,
+      "REDUCE_OUTPUT_RECORDS": 0,
+      "REDUCE_PHYSICAL_MEMORY_BYTES_MAX": 522772480,
+      "REDUCE_SHUFFLE_BYTES": 2039739,
+      "REDUCE_VIRTUAL_MEMORY_BYTES_MAX": 7250587648,
+      "SHUFFLED_MAPS": 1280,
+      "SPILLED_RECORDS": 86732,
+      "SPLIT_RAW_BYTES": 23344,
+      "VIRTUAL_MEMORY_BYTES": 479229177856
+    },
+    "org.apache.hadoop.mapreduce.lib.input.FileInputFormatCounter": {
+      "BYTES_READ": 5966058
+    },
+    "org.apache.hadoop.mapreduce.lib.output.FileOutputFormatCounter": {
+      "BYTES_WRITTEN": 0
+    },
+    "scholarchain.j03": {
+      "BLANK_LINES": 0,
+      "CONFLICT_IDENTIFIERS": 0,
+      "CROSS_SOURCE_IDENTIFIERS": 509,
+      "DUPLICATE_POSTINGS": 0,
+      "IDENTIFIERS": 38014,
+      "INDEX_ENTRIES": 38014,
+      "INDEX_ENTRIES_ARXIV": 5,
+      "INDEX_ENTRIES_DBLP_KEY": 14934,
+      "INDEX_ENTRIES_DOI": 13805,
+      "INDEX_ENTRIES_OPENALEX_AUTHOR": 638,
+      "INDEX_ENTRIES_OPENALEX_WORK": 197,
+      "INDEX_ENTRIES_ORCID": 8435,
+      "INPUT_DOI_REQUESTS": 200,
+      "INPUT_ORCID_PROFILES": 199,
+      "INPUT_RECORDS": 15727,
+      "INPUT_WORKS": 15328,
+      "INVALID_IDENTIFIER_ARXIV": 0,
+      "INVALID_IDENTIFIER_DBLP_KEY": 0,
+      "INVALID_IDENTIFIER_DOI": 0,
+      "INVALID_IDENTIFIER_OPENALEX_AUTHOR": 0,
+      "INVALID_IDENTIFIER_OPENALEX_WORK": 0,
+      "INVALID_IDENTIFIER_ORCID": 0,
+      "MAP_ACCEPTED": 15727,
+      "MAP_REJECTED": 0,
+      "OVERSIZE_IDENTIFIER_GROUP": 0,
+      "POSTINGS_ARXIV": 5,
+      "POSTINGS_DBLP_KEY": 14934,
+      "POSTINGS_DOI": 14399,
+      "POSTINGS_EMITTED": 43366,
+      "POSTINGS_OPENALEX_AUTHOR": 664,
+      "POSTINGS_OPENALEX_WORK": 197,
+      "POSTINGS_ORCID": 13167,
+      "PROFILES_WITH_MENTIONS": 199,
+      "REJECTED_RECORDS": 0,
+      "REJECT_DUPLICATE_KEY_CONFLICT": 0,
+      "REJECT_MISSING_KEY": 0,
+      "REJECT_MIXED_SOURCE_TEAM": 0,
+      "REJECT_SCHEMA_FAILURE": 0,
+      "REJECT_SNAPSHOT_MISMATCH": 0,
+      "REQUESTED_BY_SEVERAL_DBLP_KEYS": 0,
+      "REQUESTED_DOIS": 200,
+      "REQUESTED_MISSING_BOTH": 3,
+      "REQUESTED_MISSING_CROSSREF": 3,
+      "REQUESTED_MISSING_OPENALEX": 3,
+      "REQUESTED_WITH_CROSSREF": 197,
+      "REQUESTED_WITH_DBLP_WORK": 200,
+      "REQUESTED_WITH_OPENALEX": 197
+    }
+  }
+}

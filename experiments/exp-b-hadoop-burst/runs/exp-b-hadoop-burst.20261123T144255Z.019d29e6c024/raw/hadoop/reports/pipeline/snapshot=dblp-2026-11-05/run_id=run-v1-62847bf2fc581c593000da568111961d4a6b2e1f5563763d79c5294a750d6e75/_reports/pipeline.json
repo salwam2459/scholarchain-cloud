@@ -1,0 +1,61 @@
+{
+  "schemaVersion": "hadoop-pipeline-summary-v1",
+  "runId": "run:v1:62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75",
+  "snapshot": "dblp-2026-11-05",
+  "jobs": [
+    {
+      "job": "j01-dblp-extract",
+      "jobRoot": "s3://<redacted:bucket-2>/scholarchain/dev/curated/j01-dblp-extract/snapshot=dblp-2026-11-05/run_id=run-v1-62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75",
+      "countersReport": "s3://<redacted:bucket-2>/scholarchain/dev/curated/j01-dblp-extract/snapshot=dblp-2026-11-05/run_id=run-v1-62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75/_reports/counters.json",
+      "reused": false
+    },
+    {
+      "job": "j02-source-normalize",
+      "jobRoot": "s3://<redacted:bucket-2>/scholarchain/dev/curated/j02-source-normalize/snapshot=dblp-2026-11-05/run_id=run-v1-62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75",
+      "countersReport": "s3://<redacted:bucket-2>/scholarchain/dev/curated/j02-source-normalize/snapshot=dblp-2026-11-05/run_id=run-v1-62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75/_reports/counters.json",
+      "reused": false
+    },
+    {
+      "job": "j07-publication-team",
+      "jobRoot": "s3://<redacted:bucket-2>/scholarchain/dev/curated/j07-publication-team/snapshot=dblp-2026-11-05/run_id=run-v1-62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75",
+      "countersReport": "s3://<redacted:bucket-2>/scholarchain/dev/curated/j07-publication-team/snapshot=dblp-2026-11-05/run_id=run-v1-62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75/_reports/counters.json",
+      "reused": false
+    },
+    {
+      "job": "j08-coauthor-pair-expansion",
+      "jobRoot": "s3://<redacted:bucket-2>/scholarchain/dev/curated/j08-coauthor-pair-expansion/snapshot=dblp-2026-11-05/run_id=run-v1-62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75",
+      "countersReport": "s3://<redacted:bucket-2>/scholarchain/dev/curated/j08-coauthor-pair-expansion/snapshot=dblp-2026-11-05/run_id=run-v1-62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75/_reports/counters.json",
+      "reused": false
+    },
+    {
+      "job": "j03-exact-identifier-index",
+      "jobRoot": "s3://<redacted:bucket-2>/scholarchain/dev/curated/j03-exact-identifier-index/snapshot=dblp-2026-11-05/run_id=run-v1-62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75",
+      "countersReport": "s3://<redacted:bucket-2>/scholarchain/dev/curated/j03-exact-identifier-index/snapshot=dblp-2026-11-05/run_id=run-v1-62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75/_reports/counters.json",
+      "reused": false
+    },
+    {
+      "job": "j04-exact-identifier-join",
+      "jobRoot": "s3://<redacted:bucket-2>/scholarchain/dev/curated/j04-exact-identifier-join/snapshot=dblp-2026-11-05/run_id=run-v1-62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75",
+      "countersReport": "s3://<redacted:bucket-2>/scholarchain/dev/curated/j04-exact-identifier-join/snapshot=dblp-2026-11-05/run_id=run-v1-62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75/_reports/counters.json",
+      "reused": false
+    },
+    {
+      "job": "j05-blocking-key",
+      "jobRoot": "s3://<redacted:bucket-2>/scholarchain/dev/curated/j05-blocking-key/snapshot=dblp-2026-11-05/run_id=run-v1-62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75",
+      "countersReport": "s3://<redacted:bucket-2>/scholarchain/dev/curated/j05-blocking-key/snapshot=dblp-2026-11-05/run_id=run-v1-62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75/_reports/counters.json",
+      "reused": false
+    },
+    {
+      "job": "j06-candidate-join",
+      "jobRoot": "s3://<redacted:bucket-2>/scholarchain/dev/curated/j06-candidate-join/snapshot=dblp-2026-11-05/run_id=run-v1-62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75",
+      "countersReport": "s3://<redacted:bucket-2>/scholarchain/dev/curated/j06-candidate-join/snapshot=dblp-2026-11-05/run_id=run-v1-62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75/_reports/counters.json",
+      "reused": false
+    },
+    {
+      "job": "j09-graph-candidate-export",
+      "jobRoot": "s3://<redacted:bucket-2>/scholarchain/dev/curated/j09-graph-candidate-export/snapshot=dblp-2026-11-05/run_id=run-v1-62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75",
+      "countersReport": "s3://<redacted:bucket-2>/scholarchain/dev/curated/j09-graph-candidate-export/snapshot=dblp-2026-11-05/run_id=run-v1-62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75/_reports/counters.json",
+      "reused": false
+    }
+  ]
+}

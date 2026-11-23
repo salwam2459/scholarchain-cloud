@@ -1,0 +1,5 @@
+instanceId	ec2InstanceId	groupId	groupType	market	instanceType	state	stateChangeCode	spotSignal	creationUtc	readyUtc	endUtc	readyLatencySeconds	lifetimeSeconds	seenIn
+ci-02955683F25FG8X7WYD6	i-0a86bb9e4322ac5a2	ig-05069493O5HKWFGC1VRB	CORE	ON_DEMAND	m5.xlarge	RUNNING	absent	no	2026-11-23T14:37:24Z	2026-11-23T14:40:30Z	absent	186	absent	post-run,steps-end
+ci-09679715I5FAOB2VPWN	i-095ba590da88dbdd8	ig-03084801CK70M7HE2XS2	MASTER	ON_DEMAND	m5.xlarge	RUNNING	absent	no	2026-11-23T14:37:24Z	2026-11-23T14:39:52Z	absent	148	absent	post-run,steps-end
+ci-01874763858MT0YVYW1B	i-0a426a77de7ac5466	ig-05069493O5HKWFGC1VRB	CORE	ON_DEMAND	m5.xlarge	RUNNING	absent	no	2026-11-23T14:42:31Z	2026-11-23T14:44:37Z	absent	126	absent	post-run,steps-end
+ci-0671539SZSIB3QXEH68	i-05cf53a121dd689e6	ig-002307428EEM7OUSOWUW	TASK	SPOT	m5.xlarge	TERMINATED	absent	no	2026-11-23T14:47:50Z	2026-11-23T14:50:41Z	2026-11-23T15:16:29Z	171	1719	post-run,steps-end

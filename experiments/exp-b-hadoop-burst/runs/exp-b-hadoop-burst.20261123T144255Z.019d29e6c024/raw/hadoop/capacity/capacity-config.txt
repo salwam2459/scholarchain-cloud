@@ -1,0 +1,16 @@
+schema=scholarchain-emr-capacity-v1
+clusterId=j-0728104168HI78QOZS5V
+startedAt=2026-11-23T14:43:30Z
+snapshotSeconds=60
+maxSnapshots=90
+postRunSeconds=1200
+pageItems=50
+maxPages=4
+windowStart=1795446826
+windowStartSource=emr-step-end
+windowInterrupted=0
+endedAt=2026-11-23T15:33:47Z
+snapshots=47
+errors=0
+instanceLists=2
+complete=1

@@ -1,0 +1,119 @@
+{
+  "schemaVersion": "hadoop-counters-report-v1",
+  "job": "j06-candidate-join",
+  "runId": "run:v1:62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75",
+  "snapshot": "dblp-2026-11-05",
+  "hadoopJobId": "job_1795444788931_0008",
+  "jobRoot": "s3://<redacted:bucket-2>/scholarchain/dev/curated/j06-candidate-join/snapshot=dblp-2026-11-05/run_id=run-v1-62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75",
+  "reducers": 16,
+  "partitioner": "scholarchain.hadoop.common.TaggedKeyPartitioner",
+  "intermediateCodec": "org.apache.hadoop.io.compress.DefaultCodec",
+  "outputCodec": "org.apache.hadoop.io.compress.GzipCodec",
+  "inputs": {
+    "blocks": [
+      "s3://<redacted:bucket-2>/scholarchain/dev/curated/j05-blocking-key/snapshot=dblp-2026-11-05/run_id=run-v1-62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75/blocks"
+    ]
+  },
+  "featureVersion": "hadoop-candidate-features-v1",
+  "outputs": [
+    "candidates",
+    "rejects/schema=hadoop-stage-reject-v1"
+  ],
+  "decisions": "none: candidates carry features only; thresholds and outcomes belong to entity resolution",
+  "counters": {
+    "Shuffle Errors": {
+      "BAD_ID": 0,
+      "CONNECTION": 0,
+      "IO_ERROR": 0,
+      "WRONG_LENGTH": 0,
+      "WRONG_MAP": 0,
+      "WRONG_REDUCE": 0
+    },
+    "org.apache.hadoop.mapreduce.FileSystemCounter": {
+      "FILE_BYTES_READ": 102322895,
+      "FILE_BYTES_WRITTEN": 315746437,
+      "FILE_LARGE_READ_OPS": 0,
+      "FILE_READ_OPS": 0,
+      "FILE_WRITE_OPS": 0,
+      "HDFS_BYTES_READ": 9392,
+      "HDFS_BYTES_READ_EC": 0,
+      "HDFS_BYTES_WRITTEN": 0,
+      "HDFS_LARGE_READ_OPS": 0,
+      "HDFS_READ_OPS": 32,
+      "HDFS_WRITE_OPS": 0,
+      "S3_BYTES_READ": 20108515,
+      "S3_BYTES_WRITTEN": 46784509,
+      "S3_LARGE_READ_OPS": 0,
+      "S3_READ_OPS": 0,
+      "S3_WRITE_OPS": 0
+    },
+    "org.apache.hadoop.mapreduce.JobCounter": {
+      "DATA_LOCAL_MAPS": 32,
+      "MB_MILLIS_MAPS": 1443059712,
+      "MB_MILLIS_REDUCES": 1903319040,
+      "MILLIS_MAPS": 469746,
+      "MILLIS_REDUCES": 309785,
+      "NUM_KILLED_MAPS": 1,
+      "NUM_KILLED_REDUCES": 2,
+      "SLOTS_MILLIS_MAPS": 1443059712,
+      "SLOTS_MILLIS_REDUCES": 1903319040,
+      "TOTAL_LAUNCHED_MAPS": 32,
+      "TOTAL_LAUNCHED_REDUCES": 16,
+      "VCORES_MILLIS_MAPS": 469746,
+      "VCORES_MILLIS_REDUCES": 309785
+    },
+    "org.apache.hadoop.mapreduce.TaskCounter": {
+      "COMBINE_INPUT_RECORDS": 0,
+      "COMBINE_OUTPUT_RECORDS": 0,
+      "COMMITTED_HEAP_BYTES": 28045213696,
+      "CPU_MILLISECONDS": 545890,
+      "FAILED_SHUFFLE": 0,
+      "GC_TIME_MILLIS": 7320,
+      "MAP_INPUT_RECORDS": 38626,
+      "MAP_OUTPUT_BYTES": 1052255782,
+      "MAP_OUTPUT_MATERIALIZED_BYTES": 198582602,
+      "MAP_OUTPUT_RECORDS": 863181,
+      "MAP_PHYSICAL_MEMORY_BYTES_MAX": 1018183680,
+      "MAP_VIRTUAL_MEMORY_BYTES_MAX": 4560039936,
+      "MERGED_MAP_OUTPUTS": 512,
+      "PHYSICAL_MEMORY_BYTES": 35161755648,
+      "REDUCE_INPUT_GROUPS": 384514,
+      "REDUCE_INPUT_RECORDS": 863181,
+      "REDUCE_OUTPUT_RECORDS": 0,
+      "REDUCE_PHYSICAL_MEMORY_BYTES_MAX": 1183346688,
+      "REDUCE_SHUFFLE_BYTES": 198582602,
+      "REDUCE_VIRTUAL_MEMORY_BYTES_MAX": 7245676544,
+      "SHUFFLED_MAPS": 512,
+      "SPILLED_RECORDS": 1726362,
+      "SPLIT_RAW_BYTES": 9392,
+      "VIRTUAL_MEMORY_BYTES": 261159030784
+    },
+    "org.apache.hadoop.mapreduce.lib.input.FileInputFormatCounter": {
+      "BYTES_READ": 20108515
+    },
+    "org.apache.hadoop.mapreduce.lib.output.FileOutputFormatCounter": {
+      "BYTES_WRITTEN": 0
+    },
+    "scholarchain.j06": {
+      "BLANK_LINES": 0,
+      "CANDIDATES": 384514,
+      "CANDIDATES_MENTION": 368495,
+      "CANDIDATES_WORK": 16019,
+      "CROSS_SOURCE_CANDIDATES": 10750,
+      "DUPLICATE_PAIRS": 478667,
+      "INPUT_BLOCKS": 38626,
+      "INPUT_RECORDS": 38626,
+      "MAP_ACCEPTED": 38626,
+      "MAP_REJECTED": 0,
+      "PAIRS_FROM_BLOCKS": 863181,
+      "REJECTED_RECORDS": 0,
+      "REJECT_DUPLICATE_KEY_CONFLICT": 0,
+      "REJECT_MISSING_KEY": 0,
+      "REJECT_MIXED_SOURCE_TEAM": 0,
+      "REJECT_OVERSIZE_BLOCK": 0,
+      "REJECT_SCHEMA_FAILURE": 0,
+      "REJECT_SNAPSHOT_MISMATCH": 0,
+      "SAME_WORK_PAIRS_SKIPPED": 766
+    }
+  }
+}

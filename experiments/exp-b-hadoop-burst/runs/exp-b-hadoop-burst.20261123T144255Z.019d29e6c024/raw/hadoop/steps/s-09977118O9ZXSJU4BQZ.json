@@ -1,0 +1,31 @@
+{
+    "Step": {
+        "Id": "s-09977118O9ZXSJU4BQZ",
+        "Name": "scholarchain 62847bf2fc58 1/3 fetch-jar",
+        "Config": {
+            "Jar": "command-runner.jar",
+            "Properties": {},
+            "Args": [
+                "timeout",
+                "--kill-after=10s",
+                "60s",
+                "aws",
+                "s3",
+                "cp",
+                "--only-show-errors",
+                "s3://<redacted:bucket-1>/jobs/hadoop/git=a54170633e2e/jar-sha256=84027dffb6b352907cd03381ce0ce6a35bbcbae4bd78966e7c00b733e6c6dc52/scholarchain-hadoop-0.1.0.jar",
+                "/home/hadoop/scholarchain/run-v1-62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75/scholarchain-hadoop-0.1.0.jar"
+            ]
+        },
+        "ActionOnFailure": "CANCEL_AND_WAIT",
+        "Status": {
+            "State": "COMPLETED",
+            "StateChangeReason": {},
+            "Timeline": {
+                "CreationDateTime": "2026-11-23T08:43:32.243000-06:00",
+                "StartDateTime": "2026-11-23T08:43:40.374000-06:00",
+                "EndDateTime": "2026-11-23T08:43:42.681000-06:00"
+            }
+        }
+    }
+}

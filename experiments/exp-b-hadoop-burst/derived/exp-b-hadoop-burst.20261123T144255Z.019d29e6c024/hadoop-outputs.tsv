@@ -1,0 +1,17 @@
+table	records	job	schemaVersion	contract	partitionColumn	derivedFrom	path	exportedCounter	counterResult
+abstracts	194	j09-graph-candidate-export	source-abstract-v1	hadoop-local	source	absent	export/abstracts	194	equal
+author-affiliations	892	j09-graph-candidate-export	author-affiliation-v1	core	source	source-extras	export/author-affiliations	892	equal
+author-mentions	54787	j09-graph-candidate-export	author-mention-v1	core	source	absent	export/author-mentions	54787	equal
+author-paper	53391	j09-graph-candidate-export	author-paper-v1	core	year	absent	export/author-paper	53391	equal
+exact-matches	23230	j09-graph-candidate-export	exact-match-v1	hadoop-local	kind	absent	export/exact-matches	23230	equal
+institutions	405	j09-graph-candidate-export	institution-v1	core	namespace	absent	export/institutions	405	equal
+match-candidates	384514	j09-graph-candidate-export	hadoop-match-candidate-v1	core	kind	absent	export/match-candidates	384514	equal
+orcid-profiles	199	j09-graph-candidate-export	orcid-profile-v1	core	source	absent	export/orcid-profiles	199	equal
+pair-candidates	109129	j09-graph-candidate-export	mention-pair-candidate-v1	core	year	absent	export/pair-candidates	109129	equal
+source-extras	394	j09-graph-candidate-export	source-work-extras-v1	hadoop-local	source	absent	export/source-extras	394	equal
+teams	14923	j09-graph-candidate-export	mention-publication-team-v1	core	year	absent	export/teams	14923	equal
+topics	160	j09-graph-candidate-export	topic-v1	core	namespace	absent	export/topics	160	equal
+venues	49	j09-graph-candidate-export	venue-v1	core	namespace	absent	export/venues	49	equal
+work-links	14934	j09-graph-candidate-export	dblp-work-links-v1	hadoop-local	source	absent	export/work-links	14934	equal
+works	15328	j09-graph-candidate-export	work-record-v1	core	source	absent	export/works	15328	equal
+(total)	672529							672529	equal

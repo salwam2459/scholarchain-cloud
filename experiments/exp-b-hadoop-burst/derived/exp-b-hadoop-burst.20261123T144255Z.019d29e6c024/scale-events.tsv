@@ -1,0 +1,6 @@
+utc	phase	groupType	groupId	field	from	to	kind
+2026-11-23T14:44:42Z	steps	CORE	ig-05069493O5HKWFGC1VRB	running	1	2	scale-out-provisioned
+2026-11-23T14:46:57Z	steps	TASK	ig-002307428EEM7OUSOWUW	requested	0	1	scale-out-requested
+2026-11-23T14:51:30Z	steps	TASK	ig-002307428EEM7OUSOWUW	running	0	1	scale-out-provisioned
+2026-11-23T15:14:08Z	post-window	TASK	ig-002307428EEM7OUSOWUW	requested	1	0	scale-in-requested
+2026-11-23T15:17:13Z	post-window	TASK	ig-002307428EEM7OUSOWUW	running	1	0	scale-in-released

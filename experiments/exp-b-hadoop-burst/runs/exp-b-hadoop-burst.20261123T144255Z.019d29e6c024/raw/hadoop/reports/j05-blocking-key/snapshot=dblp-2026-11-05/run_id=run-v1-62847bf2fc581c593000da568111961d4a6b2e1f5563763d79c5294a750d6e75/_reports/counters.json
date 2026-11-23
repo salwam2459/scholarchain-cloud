@@ -1,0 +1,137 @@
+{
+  "schemaVersion": "hadoop-counters-report-v1",
+  "job": "j05-blocking-key",
+  "runId": "run:v1:62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75",
+  "snapshot": "dblp-2026-11-05",
+  "hadoopJobId": "job_1795444788931_0007",
+  "jobRoot": "s3://<redacted:bucket-2>/scholarchain/dev/curated/j05-blocking-key/snapshot=dblp-2026-11-05/run_id=run-v1-62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75",
+  "reducers": 16,
+  "partitioner": "scholarchain.hadoop.common.TaggedKeyPartitioner",
+  "intermediateCodec": "org.apache.hadoop.io.compress.DefaultCodec",
+  "outputCodec": "org.apache.hadoop.io.compress.GzipCodec",
+  "inputs": {
+    "works": [
+      "s3://<redacted:bucket-2>/scholarchain/dev/curated/j04-exact-identifier-join/snapshot=dblp-2026-11-05/run_id=run-v1-62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75/unmatched/works"
+    ],
+    "mentions": [
+      "s3://<redacted:bucket-2>/scholarchain/dev/curated/j04-exact-identifier-join/snapshot=dblp-2026-11-05/run_id=run-v1-62847bf2fc581c593000da568111961d4a6b2e1f5563763d79c5294a750d6e75/unmatched/mentions"
+    ]
+  },
+  "maxBlockSize": 200,
+  "maxCoauthorKeys": 5,
+  "outputs": [
+    "blocks",
+    "oversize-blocks",
+    "rejects/schema=hadoop-stage-reject-v1"
+  ],
+  "largestBlockingGroup": {
+    "blockKey": "M0|wang|y",
+    "size": 175,
+    "oversize": false
+  },
+  "oversizePolicy": "a key above max-size is counted, recorded in oversize-blocks/, and not expanded; members are compared through their narrower level-1 keys",
+  "counters": {
+    "Shuffle Errors": {
+      "BAD_ID": 0,
+      "CONNECTION": 0,
+      "IO_ERROR": 0,
+      "WRONG_LENGTH": 0,
+      "WRONG_MAP": 0,
+      "WRONG_REDUCE": 0
+    },
+    "org.apache.hadoop.mapreduce.FileSystemCounter": {
+      "FILE_BYTES_READ": 47381790,
+      "FILE_BYTES_WRITTEN": 112939735,
+      "FILE_LARGE_READ_OPS": 0,
+      "FILE_READ_OPS": 0,
+      "FILE_WRITE_OPS": 0,
+      "HDFS_BYTES_READ": 9584,
+      "HDFS_BYTES_READ_EC": 0,
+      "HDFS_BYTES_WRITTEN": 0,
+      "HDFS_LARGE_READ_OPS": 0,
+      "HDFS_READ_OPS": 32,
+      "HDFS_WRITE_OPS": 0,
+      "S3_BYTES_READ": 14564358,
+      "S3_BYTES_WRITTEN": 20111772,
+      "S3_LARGE_READ_OPS": 0,
+      "S3_READ_OPS": 0,
+      "S3_WRITE_OPS": 0
+    },
+    "org.apache.hadoop.mapreduce.JobCounter": {
+      "DATA_LOCAL_MAPS": 32,
+      "MB_MILLIS_MAPS": 1489241088,
+      "MB_MILLIS_REDUCES": 1320474624,
+      "MILLIS_MAPS": 484779,
+      "MILLIS_REDUCES": 214921,
+      "NUM_KILLED_MAPS": 1,
+      "NUM_KILLED_REDUCES": 1,
+      "SLOTS_MILLIS_MAPS": 1489241088,
+      "SLOTS_MILLIS_REDUCES": 1320474624,
+      "TOTAL_LAUNCHED_MAPS": 32,
+      "TOTAL_LAUNCHED_REDUCES": 17,
+      "VCORES_MILLIS_MAPS": 484779,
+      "VCORES_MILLIS_REDUCES": 214921
+    },
+    "org.apache.hadoop.mapreduce.TaskCounter": {
+      "COMBINE_INPUT_RECORDS": 0,
+      "COMBINE_OUTPUT_RECORDS": 0,
+      "COMMITTED_HEAP_BYTES": 24045944832,
+      "CPU_MILLISECONDS": 341330,
+      "FAILED_SHUFFLE": 0,
+      "GC_TIME_MILLIS": 5345,
+      "MAP_INPUT_RECORDS": 63027,
+      "MAP_OUTPUT_BYTES": 186560342,
+      "MAP_OUTPUT_MATERIALIZED_BYTES": 50723293,
+      "MAP_OUTPUT_RECORDS": 341880,
+      "MAP_PHYSICAL_MEMORY_BYTES_MAX": 714575872,
+      "MAP_VIRTUAL_MEMORY_BYTES_MAX": 4559732736,
+      "MERGED_MAP_OUTPUTS": 512,
+      "PHYSICAL_MEMORY_BYTES": 29427744768,
+      "REDUCE_INPUT_GROUPS": 229490,
+      "REDUCE_INPUT_RECORDS": 341880,
+      "REDUCE_OUTPUT_RECORDS": 0,
+      "REDUCE_PHYSICAL_MEMORY_BYTES_MAX": 704933888,
+      "REDUCE_SHUFFLE_BYTES": 50723293,
+      "REDUCE_VIRTUAL_MEMORY_BYTES_MAX": 7241207808,
+      "SHUFFLED_MAPS": 512,
+      "SPILLED_RECORDS": 683760,
+      "SPLIT_RAW_BYTES": 9584,
+      "VIRTUAL_MEMORY_BYTES": 261155553280
+    },
+    "org.apache.hadoop.mapreduce.lib.input.FileInputFormatCounter": {
+      "BYTES_READ": 14564358
+    },
+    "org.apache.hadoop.mapreduce.lib.output.FileOutputFormatCounter": {
+      "BYTES_WRITTEN": 0
+    },
+    "scholarchain.j05": {
+      "BLANK_LINES": 0,
+      "BLOCKS_EMITTED": 38626,
+      "BLOCKS_MENTION": 37153,
+      "BLOCKS_WORK": 1473,
+      "BLOCK_KEYS": 229490,
+      "BLOCK_KEYS_EMITTED": 341880,
+      "BLOCK_MEMBERS_EMITTED": 151016,
+      "DUPLICATE_MEMBERS": 0,
+      "INPUT_MENTIONS": 48290,
+      "INPUT_RECORDS": 63027,
+      "INPUT_WORKS": 14737,
+      "LEVEL0_KEYS": 62964,
+      "LEVEL1_KEYS": 278916,
+      "MAP_ACCEPTED": 63027,
+      "MAP_REJECTED": 0,
+      "MEMBERS_WITHOUT_KEY": 63,
+      "OVERSIZE_BLOCK": 0,
+      "OVERSIZE_BLOCK_MEMBERS": 0,
+      "OVERSIZE_BLOCK_MENTION": 0,
+      "OVERSIZE_BLOCK_WORK": 0,
+      "REJECTED_RECORDS": 0,
+      "REJECT_DUPLICATE_KEY_CONFLICT": 0,
+      "REJECT_MISSING_KEY": 0,
+      "REJECT_MIXED_SOURCE_TEAM": 0,
+      "REJECT_SCHEMA_FAILURE": 0,
+      "REJECT_SNAPSHOT_MISMATCH": 0,
+      "SINGLETON_BLOCKS": 190864
+    }
+  }
+}

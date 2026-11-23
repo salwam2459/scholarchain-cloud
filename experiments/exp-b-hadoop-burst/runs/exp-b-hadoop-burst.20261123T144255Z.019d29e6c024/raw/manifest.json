@@ -1,0 +1,314 @@
+{
+  "approval": {
+    "approvedOn": "2026-11-23",
+    "approver": "salwa",
+    "manifestSha256": "7d9e19d7c2d0966f8432c0fae51b29fb369ff656706a76f3caeb1a240404578d",
+    "phase": "phase-15",
+    "status": "approved"
+  },
+  "code": {
+    "commitSha": "5d8bbdbf67b42abb198104c064a5996ee623565b",
+    "loadGeneratorPaths": []
+  },
+  "dataset": {
+    "datasetManifestPath": "datasets/dataset-manifest.yaml",
+    "inputs": [
+      {
+        "name": "expected-inputs",
+        "sha256": "4eafe38c7c0d54ff490b5d07e19ba4d5e5d0a60c68a2d556cf9fc8a453b27b80",
+        "source": "repo:experiments/exp-b-hadoop-burst/expected-inputs.tsv"
+      },
+      {
+        "name": "hadoop-run-config",
+        "sha256": "1f852055388baf38e831cd0261632ccae198adaf0bbb41ee8642b7f19ec152f7",
+        "source": "repo:infra/runs/exp-b-hadoop.course.conf"
+      },
+      {
+        "name": "hadoop-conf-xml",
+        "sha256": "62a52f2ae2d38167940489b2570810c1ee2d49838f10d50be02e73769b9912fd",
+        "source": "repo:modules/hadoop/conf/exp-b-burst.xml"
+      },
+      {
+        "name": "course-tfvars",
+        "sha256": "4ef07f5871d5c14cae7c0cab8817d2202eaf4c67d9bf45bbf3d5391ed73d3c4f",
+        "source": "repo:infra/terraform/environments/course/course.tfvars"
+      },
+      {
+        "name": "a-hadoop-input-manifest",
+        "sha256": "ca8a34e80907b72da189816c0ac9a2043687286154800084ec904435fdfd12be",
+        "source": "repo:experiments/exp-a-pipeline-baseline/runs/exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4/raw/hadoop/input-manifest.txt"
+      },
+      {
+        "name": "a-steps-baseline",
+        "sha256": "afade7e8c4e77cd0cf1d734b97d87e1cb4f1a10de563e223b13ffef553049939",
+        "source": "repo:experiments/exp-a-pipeline-baseline/derived/exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4/steps.tsv"
+      },
+      {
+        "name": "a-hadoop-jobs-baseline",
+        "sha256": "75fa36aefe35c30aadb9d3855b6c59021c7d415a3b0d523f4ef25dbce22facb2",
+        "source": "repo:experiments/exp-a-pipeline-baseline/derived/exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4/hadoop-jobs.tsv"
+      },
+      {
+        "name": "a-hadoop-outputs",
+        "sha256": "1b11513d11a24d19eddf87748e70f6f90318ed75e04c90acf88d54cf63febed9",
+        "source": "repo:experiments/exp-a-pipeline-baseline/derived/exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4/hadoop-outputs.tsv"
+      }
+    ],
+    "snapshot": "dblp-2026-11-05"
+  },
+  "experimentId": "exp-b-hadoop-burst",
+  "hypothesis": {
+    "nullHypothesis": "No scale-out is observed while the steps run (the task group never reaches requested 1 and running 1 and no core count changes), or no scale-in is observed after the steps end within the 20-minute post-run window, or the Hadoop arm does not reach COMPLETED within maxWallMinutes. A Spot request that is not granted, or a Spot node reclaimed, is recorded as such and counts against the gate; it is never hidden or retried.",
+    "statement": "With 16 reducers per job (exp-b-burst.xml) instead of A's 4, J01 to J09 on the same bounded corpus queue more reduce containers than the 2 core nodes run at once, so EMR managed scaling (min 2, max 3 core and task units, at most 2 on demand, at most 2 core; 1 primary not counted) adds the Spot task node while the steps run (scale-out: task group requested and running 0 to 1, or a core count change) and releases it after the steps end, within the 20-minute post-run window (scale-in). Copy of A's Hadoop arm except: partitions 16, the Spot task group (course.tfvars spot_task_enabled), cost estimate 0.97 USD/h, EMR_MAX_INSTANCES 4, CAPACITY_* keys. One cluster per run. No claim is made about speed. Limitations: (1) scaling units excluding the primary is inferred from A's evidence (1 primary + 2 core), not checked against AWS docs; (2) B's maximum is one Spot node above A's capacity, so any effect is small; (3) the local LocalJobRunner run matched A's records but says nothing about EMR timing; (4) the idle margin is exact (1200 + 5 x 60 + 300 = 1800), with no slack; (5) capacity/list-instances pages hold IP addresses and DNS names that an import must redact, and the only importer is A's (it hardcodes exp-a-pipeline-baseline and knows no capacity/), so B needs its own import step (gap, not yet built); (6) one run, n=1; (7) B versus A differs in more than partitioning: the Spot group, the capacity-recording calls, a different cluster, and a jar built at a later commit; (8) the committed exp-a, smoke and Spark example configs (EMR_MAX_INSTANCES=3) are now refused by the instance bound on this cluster, so A cannot be rerun from its pinned configs; (9) EMR CloudWatch data may be coarser than 60 s; (10) the snapshot cadence bounds the timing resolution of every scaling event to about 60 s plus one poll; (11) attempt one (j-0143207BXQ2VJZ9N3KO): steps COMPLETED but no Spot node ran (AWSServiceRoleForEC2Spot missing), outcome spot-not-granted, its own run; fixed in 5d8bbdbf.",
+    "successCriteria": [
+      "Completion: the Hadoop run-summary.txt shows pipelineStepState=COMPLETED, timedOut=0, interrupted=0, every step record ends COMPLETED, and each step's EMR timeline duration (EndDateTime minus StartDateTime) is at most maxWallMinutes (60). A failed, timed-out or interrupted run is recorded with its cause and fails this criterion.",
+      "Inputs identical to A: the run's input-manifest.txt has sha256 ca8a34e80907b72da189816c0ac9a2043687286154800084ec904435fdfd12be, equal to the pinned a-hadoop-input-manifest and to inputDigest in run-summary.txt; every row of experiments/exp-b-hadoop-burst/expected-inputs.tsv appears in it with the same sha256 and byte count; J01 counters report inputRecords 10000 and 5000 for the two DBLP slices; snapshot is dblp-2026-11-05.",
+      "Configuration pinned: the staged run-config.conf is byte-identical to infra/runs/exp-b-hadoop.course.conf at HEAD and its sha256 1f852055388baf38e831cd0261632ccae198adaf0bbb41ee8642b7f19ec152f7 equals configFileSha256 and the value passed as --approved-config-sha256; confSha256 and configDigest equal 62a52f2ae2d38167940489b2570810c1ee2d49838f10d50be02e73769b9912fd (exp-b-burst.xml); the resolved digest printed by the dry run is the one the human approved and passed as --approved-resolved-sha256.",
+      "Partitioning applied: every job J01 to J09 reports 16 configured reducers and TOTAL_LAUNCHED_REDUCES minus NUM_KILLED_REDUCES minus NUM_FAILED_REDUCES equals 16 (absent counts as 0). Any job with another count fails this criterion.",
+      "Output parity with A: every J09 export table record count in B equals the count of the same table in A's pinned a-hadoop-outputs table (16 tables), and every exportedCounter result is equal. Partitioning may change file counts, never record counts; any difference is a recorded failure.",
+      "Scaling bounds as approved: capacity/managed-scaling-policy.submission.json shows MinimumCapacityUnits 2, MaximumCapacityUnits 3, MaximumOnDemandCapacityUnits 2 and MaximumCoreCapacityUnits 2 (course.tfvars sha256 4ef07f5871d5c14cae7c0cab8817d2202eaf4c67d9bf45bbf3d5391ed73d3c4f); no instance-groups.tsv row shows more than 4 requested or 4 running instances in total; every group is m5.xlarge; primary and core are ON_DEMAND and the task group is SPOT. A different policy is a recorded deviation, and no scaling result is then attributed to B's bounds.",
+      "Scale-out observed (spec gate, part 1): at least one capacity/instance-groups.tsv row taken after step submission and before the latest step EndDateTime shows the TASK group with requested 1 (requested capacity), and a later row shows it with running 1 (provisioned capacity), or a CORE row shows requested or running different from 2; the steps-end list-instances pages show the task instance with its CreationDateTime and ReadyDateTime. If the task group is requested but never running, the outcome is spot-not-granted; if no row shows a request, the outcome is no-scale-out; both fail this criterion and are reported, never hidden.",
+      "Scale-in observed (spec gate, part 2): after the latest step EndDateTime and before the end of the 20-minute post-run window, an instance-groups.tsv row shows the TASK group back to requested 0 and running 0 (or the core count back to 2), and the post-run list-instances pages show the task instance with an EndDateTime inside that window (released capacity). Otherwise the outcome is no-scale-in-within-window, recorded and failing this criterion.",
+      "Spot interruption is a result: a task instance that ends before the latest step EndDateTime, or whose StateChangeReason names a Spot interruption or capacity shortage, is recorded as spot-reclaimed with its times, and the run is not repeated to hide it.",
+      "Capacity record complete: capacity/capacity-config.txt shows complete=1, there is no capacity/errors.txt, and the runner exit code is not 2 (capacity record incomplete). An incomplete record is a recorded failure; whatever rows exist are still reported.",
+      "Recorded metrics, not intent: every scale-out and scale-in claim cites the instance-groups.tsv rows (UTC, group ID, requested, running) and list-instances timelines that show it; CloudWatch AWS/ElasticMapReduce data exported by archive-evidence.sh --gather with --metrics-namespace AWS/ElasticMapReduce, --metrics-period 60 and --metrics-cluster-id set to the recorded cluster ID, over a window from step submission to the end of the post-run window, corroborates them when present. Missing or coarser CloudWatch data is a recorded limitation, not a failure.",
+      "Cost: costEstimateUsd in run-summary.txt is 0.97 x (60 + 1800 / 60) / 60 = 1.455, printed by the runner as 1.45, at most COST_BOUND_USD 2.50 and at most limits.costBoundUsd; limits.costEstimateUsd 1.46 is the same value rounded up to the cent.",
+      "One cluster per run: the recorded clusterId is not A's j-0691913U7LESAC3WADU, appears in exactly one B run, and its release is emr-7.0.0 with a recorded instance count at most EMR_MAX_INSTANCES 4.",
+      "Every attempt, including failed, timed-out, refused-after-evidence, spot-not-granted or interrupted attempts, is imported as its own run with its outcome and failures, by a B import step that redacts the account ID, bucket names, local roots, profile, and the IP addresses and DNS names in capacity/list-instances pages before anything is written under raw/. Until that import step exists no B evidence is imported into the repository."
+    ]
+  },
+  "kind": "pipeline-burst",
+  "limits": {
+    "costBoundUsd": "2.50",
+    "costEstimateUsd": "1.46",
+    "durationCapMinutes": 90,
+    "ecsMaxTasks": 0,
+    "emrMaxCapacityUnits": 4,
+    "maxConcurrency": 1,
+    "maxRetries": 0,
+    "modelCallBudget": 0,
+    "requestBudget": 0,
+    "tokenBudget": 0
+  },
+  "metrics": [
+    {
+      "description": "Per EMR step and for the pipeline: EndDateTime minus StartDateTime from the describe-step records; compared with A's Hadoop run (a-steps-baseline, 780 s for hadoop-pipeline-full).",
+      "name": "stepWallSeconds",
+      "source": "runner",
+      "statistics": [
+        "value",
+        "sum",
+        "maximum"
+      ],
+      "unit": "seconds"
+    },
+    {
+      "description": "Per Hadoop job J01 to J09: MAP_INPUT_RECORDS and, for J01, inputs[].inputRecords per DBLP slice, from each job's _reports/counters.json.",
+      "name": "hadoopInputRecords",
+      "source": "pipeline-counters",
+      "statistics": [
+        "value",
+        "sum"
+      ],
+      "unit": "records"
+    },
+    {
+      "description": "Per Hadoop job: MAP_OUTPUT_RECORDS, REDUCE_INPUT_RECORDS and REDUCE_OUTPUT_RECORDS, and per J09 export table the record count, compared table by table with a-hadoop-outputs.",
+      "name": "hadoopOutputRecords",
+      "source": "pipeline-counters",
+      "statistics": [
+        "value",
+        "sum"
+      ],
+      "unit": "records"
+    },
+    {
+      "description": "Per Hadoop job: TOTAL_LAUNCHED_MAPS and TOTAL_LAUNCHED_REDUCES from JobCounter plus the configured reducer count (16), compared with A's (4) in a-hadoop-jobs-baseline.",
+      "name": "hadoopTasks",
+      "source": "pipeline-counters",
+      "statistics": [
+        "value",
+        "sum"
+      ],
+      "unit": "tasks"
+    },
+    {
+      "description": "Per Hadoop job: REDUCE_SHUFFLE_BYTES from TaskCounter, compared with A's in a-hadoop-jobs-baseline.",
+      "name": "hadoopShuffleBytes",
+      "source": "pipeline-counters",
+      "statistics": [
+        "value",
+        "sum"
+      ],
+      "unit": "bytes"
+    },
+    {
+      "description": "Per Hadoop job: NUM_FAILED_MAPS, NUM_FAILED_REDUCES, NUM_KILLED_MAPS and NUM_KILLED_REDUCES, reported even when zero or absent. Attempts killed by a Spot reclaim are counted here as well.",
+      "name": "hadoopFailedTaskAttempts",
+      "source": "pipeline-counters",
+      "statistics": [
+        "value",
+        "sum"
+      ],
+      "unit": "count"
+    },
+    {
+      "description": "Requested capacity over time: RequestedInstanceCount per instance group (PRIMARY, CORE, TASK) and in total, per row of capacity/instance-groups.tsv (UTC, label, group ID, type, market, instance type), taken before submission, every 60 s while the steps run, at the steps' end, and every 60 s in the 20-minute post-run window.",
+      "name": "capacityRequestedUnits",
+      "source": "runner",
+      "statistics": [
+        "value",
+        "minimum",
+        "maximum"
+      ],
+      "unit": "capacity-units"
+    },
+    {
+      "description": "Provisioned capacity over time: RunningInstanceCount and Status.State per instance group and in total, from the same capacity/instance-groups.tsv rows.",
+      "name": "capacityRunningUnits",
+      "source": "runner",
+      "statistics": [
+        "value",
+        "minimum",
+        "maximum"
+      ],
+      "unit": "capacity-units"
+    },
+    {
+      "description": "Per instance from the steps-end and post-run list-instances pages: CreationDateTime, ReadyDateTime and EndDateTime (released capacity), ready latency (ReadyDateTime minus CreationDateTime), lifetime, market and StateChangeReason code. Addresses and DNS names are never derived.",
+      "name": "instanceLifetimeSeconds",
+      "source": "runner",
+      "statistics": [
+        "value",
+        "maximum"
+      ],
+      "unit": "seconds"
+    },
+    {
+      "description": "From the first step StartDateTime to the first instance-groups.tsv row with TASK requested 1, and from that row to the first row with TASK running 1 (or the task instance ReadyDateTime). Resolution is the snapshot cadence; absent when no scale-out was observed.",
+      "name": "scaleOutLatencySeconds",
+      "source": "runner",
+      "statistics": [
+        "value"
+      ],
+      "unit": "seconds"
+    },
+    {
+      "description": "From the latest step EndDateTime to the first instance-groups.tsv row with TASK requested 0 and running 0, and to the task instance EndDateTime. Absent when no scale-in was observed within the post-run window.",
+      "name": "scaleInLatencySeconds",
+      "source": "runner",
+      "statistics": [
+        "value"
+      ],
+      "unit": "seconds"
+    },
+    {
+      "description": "Number of scale-out and of scale-in events, each a change of requested or running count of a CORE or TASK group between consecutive instance-groups.tsv rows, labelled with the outcome: scale-out, scale-in, spot-not-granted, spot-reclaimed, no-scale-out, or no-scale-in-within-window.",
+      "name": "scaleEvents",
+      "source": "runner",
+      "statistics": [
+        "count"
+      ],
+      "unit": "count"
+    },
+    {
+      "description": "MinimumCapacityUnits, MaximumCapacityUnits, MaximumOnDemandCapacityUnits and MaximumCoreCapacityUnits from capacity/managed-scaling-policy.submission.json, read once before add-steps.",
+      "name": "managedScalingPolicy",
+      "source": "runner",
+      "statistics": [
+        "value"
+      ],
+      "unit": "capacity-units"
+    },
+    {
+      "description": "Instance count recorded by CLUSTER-VERIFY (sum of RequestedInstanceCount over instance groups, primary included) of the cluster passed with --cluster-id. limits.emrMaxCapacityUnits counts instances with the primary included, as in A; managed scaling units exclude the primary (3).",
+      "name": "emrInstances",
+      "source": "runner",
+      "statistics": [
+        "value",
+        "maximum"
+      ],
+      "unit": "capacity-units"
+    },
+    {
+      "description": "AWS/ElasticMapReduce ContainerPending with JobFlowId equal to the recorded cluster ID at a 60 s period, over step submission to the end of the post-run window; compared with A's 300 s export (a coarser period, a recorded limitation).",
+      "name": "emrContainerPending",
+      "source": "cloudwatch",
+      "statistics": [
+        "average",
+        "maximum"
+      ],
+      "unit": "count"
+    },
+    {
+      "description": "Other AWS/ElasticMapReduce cluster metrics in the export, for example YARNMemoryAvailablePercentage, AppsRunning, and node or unit counts when the export captured any, at a 60 s period for the same window.",
+      "name": "emrClusterMetrics",
+      "source": "cloudwatch",
+      "statistics": [
+        "average",
+        "maximum"
+      ],
+      "unit": "percent"
+    },
+    {
+      "description": "Number of EMR steps that did not end COMPLETED plus every failure the import records (missing evidence, checksum mismatch, timeout, interruption, incomplete capacity record, failed success criterion).",
+      "name": "failures",
+      "source": "runner",
+      "statistics": [
+        "count"
+      ],
+      "unit": "count"
+    },
+    {
+      "description": "costEstimateUsd from run-summary.txt: EMR_CLUSTER_HOURLY_USD_ESTIMATE 0.97 x (MAX_WALL_MINUTES 60 + idle timeout 1800 s / 60) / 60 = 1.455, printed as 1.45. An estimate at list prices with the Spot bid ceiling, not billed cost.",
+      "name": "estimatedCostUsd",
+      "source": "runner",
+      "statistics": [
+        "value"
+      ],
+      "unit": "usd"
+    },
+    {
+      "description": "Per job and for the pipeline, B divided by A for stepWallSeconds, launched tasks and shuffle bytes, from A's pinned derived tables (run exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4). Descriptive only, n=1 each, confounded as listed in the limitations.",
+      "name": "baselineDelta",
+      "source": "pipeline-counters",
+      "statistics": [
+        "value"
+      ],
+      "unit": "ratio"
+    }
+  ],
+  "outputs": {
+    "derivedPath": "experiments/exp-b-hadoop-burst/derived/",
+    "metrics": {
+      "cloudwatchNamespaces": [
+        "AWS/ElasticMapReduce"
+      ],
+      "localPathTemplate": "experiments/exp-b-hadoop-burst/runs/${RUN_ID}/raw/metrics/",
+      "periodSeconds": 60,
+      "s3PrefixTemplate": "s3://${SCHOLARCHAIN_ARTIFACTS_BUCKET}/evidence/experiments/${EXPERIMENT_ID}/runs/${RUN_ID}/metrics/"
+    },
+    "rawResults": {
+      "localPathTemplate": "experiments/exp-b-hadoop-burst/runs/${RUN_ID}/raw/",
+      "s3PrefixTemplate": "s3://${SCHOLARCHAIN_ARTIFACTS_BUCKET}/evidence/experiments/${EXPERIMENT_ID}/runs/${RUN_ID}/raw/"
+    }
+  },
+  "owner": "experiment-engineer",
+  "schemaVersion": "scholarchain-experiment-manifest-v1",
+  "target": {
+    "accountIdFrom": "SCHOLARCHAIN_EXPECTED_ACCOUNT_ID",
+    "awsProfileFrom": "AWS_PROFILE",
+    "environment": "course",
+    "regionFrom": "AWS_REGION"
+  },
+  "title": "Experiment B: Hadoop burst arm (16 reducers) with a Spot task group under EMR managed scaling, capacity recorded over time",
+  "workload": {
+    "emrRequestedMaxCapacityUnits": 4,
+    "maxWallMinutes": 60,
+    "partitions": 16,
+    "pipeline": "hadoop",
+    "runConfigPaths": [
+      "infra/runs/exp-b-hadoop.course.conf"
+    ]
+  }
+}

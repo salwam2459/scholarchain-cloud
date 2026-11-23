@@ -1,0 +1,103 @@
+{
+    "Instances": [
+        {
+            "Id": "ci-02955683F25FG8X7WYD6",
+            "Ec2InstanceId": "i-0a86bb9e4322ac5a2",
+            "PublicDnsName": "",
+            "PrivateDnsName": "<redacted:dns-1>",
+            "PrivateIpAddress": "<redacted:ip-1>",
+            "Status": {
+                "State": "RUNNING",
+                "StateChangeReason": {},
+                "Timeline": {
+                    "CreationDateTime": "2026-11-23T08:37:24.867000-06:00",
+                    "ReadyDateTime": "2026-11-23T08:40:30.896000-06:00"
+                }
+            },
+            "InstanceGroupId": "ig-05069493O5HKWFGC1VRB",
+            "Market": "ON_DEMAND",
+            "InstanceType": "m5.xlarge",
+            "EbsVolumes": [
+                {
+                    "Device": "/dev/sdb",
+                    "VolumeId": "vol-0f436d4ad34b49463"
+                }
+            ]
+        },
+        {
+            "Id": "ci-09679715I5FAOB2VPWN",
+            "Ec2InstanceId": "i-095ba590da88dbdd8",
+            "PublicDnsName": "",
+            "PrivateDnsName": "<redacted:dns-2>",
+            "PrivateIpAddress": "<redacted:ip-2>",
+            "Status": {
+                "State": "RUNNING",
+                "StateChangeReason": {},
+                "Timeline": {
+                    "CreationDateTime": "2026-11-23T08:37:24.876000-06:00",
+                    "ReadyDateTime": "2026-11-23T08:39:52.616000-06:00"
+                }
+            },
+            "InstanceGroupId": "ig-03084801CK70M7HE2XS2",
+            "Market": "ON_DEMAND",
+            "InstanceType": "m5.xlarge",
+            "EbsVolumes": [
+                {
+                    "Device": "/dev/sdb",
+                    "VolumeId": "vol-07497ae41e8d63f03"
+                }
+            ]
+        },
+        {
+            "Id": "ci-01874763858MT0YVYW1B",
+            "Ec2InstanceId": "i-0a426a77de7ac5466",
+            "PublicDnsName": "",
+            "PrivateDnsName": "<redacted:dns-3>",
+            "PrivateIpAddress": "<redacted:ip-3>",
+            "Status": {
+                "State": "RUNNING",
+                "StateChangeReason": {},
+                "Timeline": {
+                    "CreationDateTime": "2026-11-23T08:42:31.878000-06:00",
+                    "ReadyDateTime": "2026-11-23T08:44:37.072000-06:00"
+                }
+            },
+            "InstanceGroupId": "ig-05069493O5HKWFGC1VRB",
+            "Market": "ON_DEMAND",
+            "InstanceType": "m5.xlarge",
+            "EbsVolumes": [
+                {
+                    "Device": "/dev/sdb",
+                    "VolumeId": "vol-04685ecbff39c2b98"
+                }
+            ]
+        },
+        {
+            "Id": "ci-0671539SZSIB3QXEH68",
+            "Ec2InstanceId": "i-05cf53a121dd689e6",
+            "PublicDnsName": "",
+            "PrivateDnsName": "<redacted:dns-4>",
+            "PrivateIpAddress": "<redacted:ip-4>",
+            "Status": {
+                "State": "TERMINATED",
+                "StateChangeReason": {
+                    "Message": "Instance group was resized."
+                },
+                "Timeline": {
+                    "CreationDateTime": "2026-11-23T08:47:50.726000-06:00",
+                    "ReadyDateTime": "2026-11-23T08:50:41.925000-06:00",
+                    "EndDateTime": "2026-11-23T09:16:29.882000-06:00"
+                }
+            },
+            "InstanceGroupId": "ig-002307428EEM7OUSOWUW",
+            "Market": "SPOT",
+            "InstanceType": "m5.xlarge",
+            "EbsVolumes": [
+                {
+                    "Device": "/dev/sdb",
+                    "VolumeId": "vol-08cef8e7fe4c27a5b"
+                }
+            ]
+        }
+    ]
+}
