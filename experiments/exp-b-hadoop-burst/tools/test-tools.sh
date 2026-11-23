@@ -1,0 +1,461 @@
+#!/usr/bin/env bash
+# test-tools.sh - AWS-free self-test of the Experiment B import step (import-pipeline-evidence.sh,
+# lib/redactor.py), the stand-in generator (make-stand-in-attempt.py), and derive.py, on SYNTHETIC
+# stand-in attempts, inside throwaway git repositories under mktemp -d. Nothing in this checkout is
+# written. Owner: experiment-engineer. Work order WO-15-EB-5. Needs bash 4+, git, jq 1.6+, sha256sum,
+# gzip, python3 3.8+.
+# The stand-in attempts are built from Experiment A's committed, redacted raw evidence with FAKE values
+# (make-stand-in-attempt.py --print-fakes lists them: 123456789012 is the AWS documentation example
+# account; 10.0.x.x and 54.10.20.x are fake addresses). No real value is used, read, or printed.
+# USAGE: bash experiments/exp-b-hadoop-burst/tools/test-tools.sh   (exit 0 = all cases pass)
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+src="$(cd "$here/../../.." && pwd)"
+t="$(mktemp -d)"
+[ "${KEEP_TMP:-0}" = 1 ] || trap 'chmod -R u+w "$t" 2>/dev/null || true; rm -rf -- "$t"' EXIT
+pass=0 fail=0
+ok() { printf 'PASS %s\n' "$1"; pass=$((pass + 1)); }
+ko() { printf 'FAIL %s\n' "$1"; fail=$((fail + 1)); }
+gen="$here/make-stand-in-attempt.py"
+A_RAW="$src/experiments/exp-a-pipeline-baseline/runs/exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4/raw"
+eval "$(python3 -I "$gen" --print-fakes | sed -n 's/^\([A-Z0-9_]*\)=\(.*\)$/\1='"'"'\2'"'"'/p')"
+FAKE_VALUES=("$FAKE_ACCT" "$B_ART" "$B_CUR" "$B_RAW" "$FAKE_USER" "$FAKE_PROFILE" "$IP_M" "$IP_C1" "$IP_C2" "$IP_T" "$IP_X" "$IP_E"
+  "$PIP_M" "$PIP_C1" "$PIP_C2" "$PIP_T" "$PIP_X" "$DNS_M" "$DNS_C1" "$DNS_C2" "$DNS_T" "$DNS_X" "$PDNS_M" "$PDNS_C1" "$PDNS_C2"
+  "$PDNS_T" "$PDNS_X" "ip-10-0-1-22" "10-0-1-40")
+
+# ---- throwaway repository: the contract, B (manifest, inputs, tools), every path the manifest
+# references (copied from this checkout's working tree), A's import records (cluster IDs), and a gate.
+r0="$t/repo0"
+mkdir -p "$r0/experiments" "$r0/docs/agent-runs/phase-15"
+cp -R "$src/experiments/_contract" "$r0/experiments/"
+mkdir -p "$r0/experiments/exp-b-hadoop-burst/tools/lib"
+cp "$src/experiments/exp-b-hadoop-burst/manifest.json" "$src/experiments/exp-b-hadoop-burst/expected-inputs.tsv" "$r0/experiments/exp-b-hadoop-burst/"
+cp "$here"/*.sh "$here"/*.py "$r0/experiments/exp-b-hadoop-burst/tools/"
+cp "$here/lib/redactor.py" "$r0/experiments/exp-b-hadoop-burst/tools/lib/"
+while IFS= read -r p; do
+  [ -n "$p" ] || continue
+  mkdir -p "$r0/$(dirname "$p")"; cp "$src/$p" "$r0/$p"
+done < <(jq -r -L "$src/experiments/_contract/lib" 'include "manifest-rules"; sc_referenced_paths' "$src/experiments/exp-b-hadoop-burst/manifest.json")
+for f in "$src"/experiments/exp-a-pipeline-baseline/runs/*/raw/import-record.json; do
+  rel="${f#"$src/"}"; mkdir -p "$r0/$(dirname "$rel")"; cp "$f" "$r0/$rel"
+done
+printf 'synthetic gate\n' > "$r0/docs/agent-runs/phase-15/human-gate.md"
+G() { git -C "$1" -c user.name=t -c user.email=t@t.invalid "${@:2}"; }
+git -C "$r0" init -q
+G "$r0" add -A && G "$r0" commit -qm base
+base="$(git -C "$r0" rev-parse HEAD)"
+m0="$r0/experiments/exp-b-hadoop-burst/manifest.json"
+jq -S --arg c "$base" '.code.commitSha = $c | .approval = {status: "pending"}' "$m0" > "$t/m.json" && mv "$t/m.json" "$m0"
+G "$r0" commit -qam "manifest names base"
+r="$t/repo"; cp -a "$r0" "$r"
+imp="$r/experiments/exp-b-hadoop-burst/tools/import-pipeline-evidence.sh"
+der="$r/experiments/exp-b-hadoop-burst/tools/derive.py"
+runs="$r/experiments/exp-b-hadoop-burst/runs"
+refused="$r/experiments/exp-b-hadoop-burst/refused"
+BCONF="$r/infra/runs/exp-b-hadoop.course.conf"
+import() { AWS_PROFILE="$FAKE_PROFILE" bash "$imp" --phase 15 --repo "$r" --no-approval-check "$@"; }
+# mk <stamp> [scenario] [cluster]: a stand-in attempt under $t/ev; prints its directory
+mk() { python3 -I "$gen" --out "$t/ev" --stamp "$1" --template "$A_RAW/hadoop" --config "$BCONF" --repo "$r" \
+  --scenario "${2:-scale}" --cluster-id "${3:-j-STANDINB00001}" --git-sha "$base"; }
+sha_of() { sha256sum "$1" | cut -c1-64; }
+reseal() { (cd "$1" && LC_ALL=C find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum) > "$t/sums" && mv "$t/sums" "$1/SHA256SUMS"; }
+# addr_oracle <dir>: an INDEPENDENT address check (shares no pattern with the redactor): every text and
+# decompressed gzip member and every relative file name is split into tokens of digits and dots; a token
+# of exactly four dot-separated numbers 0..255 is an IPv4 address; also any case-insensitive
+# 'ec2.internal', 'compute.internal', '.compute-1.amazonaws.com', '.compute.amazonaws.com', or an
+# 'ip-N-N-N-N' / 'ec2-N-N-N-N' label. Prints the number of hits.
+addr_oracle() {
+  python3 -I - "$1" <<'PY'
+import gzip, os, re, sys
+hits = 0
+for root, _d, files in os.walk(sys.argv[1]):
+    for n in files:
+        if n == "redaction-record.json":
+            continue  # its rule text names the host suffixes; the importer scans it fail-closed
+        p = os.path.join(root, n)
+        b = open(p, "rb").read()
+        if b[:2] == b"\x1f\x8b":
+            b = gzip.decompress(b)
+        b += b"\n" + os.path.relpath(p, sys.argv[1]).encode()
+        for tok in re.split(rb"[^0-9.]", b):
+            parts = tok.strip(b".").split(b".")
+            if len(parts) == 4 and all(x.isdigit() and int(x) <= 255 and (x == b"0" or not x.startswith(b"0")) for x in parts):
+                hits += 1
+                sys.stderr.write("oracle: dotted quad in %s\n" % os.path.relpath(p, sys.argv[1]))
+        low = b.lower()
+        for s in (b"ec2.internal", b"compute.internal", b".compute-1.amazonaws.com", b".compute.amazonaws.com"):
+            if s in low:
+                sys.stderr.write("oracle: host suffix in %s\n" % os.path.relpath(p, sys.argv[1]))
+            hits += low.count(s)
+        if re.search(rb"(?:ip|ec2)-\d+-\d+-\d+-\d+", low):
+            sys.stderr.write("oracle: ip- label in %s\n" % os.path.relpath(p, sys.argv[1]))
+        hits += len(re.findall(rb"(?:ip|ec2)-\d+-\d+-\d+-\d+", low))
+print(hits)
+PY
+}
+# leak_scan <dir>: every fake value found in contents, decompressed gzip members, or file names; and
+# 'address' when the independent oracle finds an address. Empty = clean.
+leak_scan() {
+  local dir="$1" v
+  { (cd "$dir" && find . -type f ! -name '*.gz' -exec cat {} + && find . -type f -name '*.gz' -exec gzip -dc {} + && find . -type f); } > "$t/scan.txt" 2> /dev/null || true
+  for v in "${FAKE_VALUES[@]}"; do grep -qaiF -- "$v" "$t/scan.txt" && printf '%s ' "$v"; done
+  [ "$(addr_oracle "$dir")" = 0 ] || printf 'address '
+}
+no_fake_in() { local s="$1" v; for v in "${FAKE_VALUES[@]}" "$t"; do ! grep -qiF -- "$v" <<< "$s" || return 1; done; }
+run_count() { { find "$runs" -mindepth 1 -maxdepth 1 -type d 2> /dev/null || true; } | wc -l | tr -d ' '; }
+refused_count() { { find "$refused" -mindepth 1 -maxdepth 1 -type f -name '*.json' 2> /dev/null || true; } | wc -l | tr -d ' '; }
+newest_refusal() { { ls -1t "$refused"/*.json 2> /dev/null || true; } | head -n 1; }
+# refuse_case <label> <expected stderr pattern> <import args>...: exit 2, no run directory, a new refusal
+# record, no fake value or temp path in stderr.
+refuse_case() {
+  local label="$1" pat="$2" before rbefore err rc; shift 2
+  before="$(run_count)"; rbefore="$(refused_count)"
+  set +e; err="$(import "$@" 2>&1 > /dev/null < /dev/null)"; rc=$?; set -e
+  if [ "$rc" = 2 ] && [ "$(run_count)" = "$before" ] && [ "$(refused_count)" -gt "$rbefore" ] && grep -qE -- "$pat" <<< "$err" &&
+    no_fake_in "$err" && [ -z "$(leak_scan "$refused")" ]; then
+    ok "$label"
+  else
+    ko "$label (rc=$rc)"; printf '%s\n' "$err" | sed "s#$t#<tmp>#g" | head -20
+  fi
+}
+rid_of() { sed -n 's/^run_id=//p' <<< "$1"; }
+
+# ======================================================================= tool pins and generator
+pin_of_tool() { sed -n "s/^readonly $1='\\(.*\\)'.*\$/\\1/p" "$imp"; }
+mj="$src/experiments/exp-b-hadoop-burst/manifest.json"
+mpin() { jq -r --arg n "$1" '.dataset.inputs[] | select(.name == $n) | .sha256' "$mj"; }
+crit="$(jq -r '.hypothesis.successCriteria | join("\n")' "$mj")"
+[ "$(pin_of_tool B_CONFIG_SHA)" = "$(mpin hadoop-run-config)" ] && [ "$(pin_of_tool B_CONF_XML_SHA)" = "$(mpin hadoop-conf-xml)" ] &&
+  [ "$(pin_of_tool B_INPUT_DIGEST)" = "$(mpin a-hadoop-input-manifest)" ] &&
+  grep -qF "$(pin_of_tool B_CONFIG_SHA)" <<< "$crit" && grep -qF "$(pin_of_tool B_CONF_XML_SHA)" <<< "$crit" && grep -qF "$(pin_of_tool B_INPUT_DIGEST)" <<< "$crit" &&
+  grep -qF "MinimumCapacityUnits 2, MaximumCapacityUnits 3, MaximumOnDemandCapacityUnits 2 and MaximumCoreCapacityUnits 2" <<< "$crit" &&
+  [ "$(pin_of_tool B_POLICY)" = 2,3,2,2 ] && grep -qF "$(pin_of_tool A_HADOOP_CLUSTER)" <<< "$crit" &&
+  grep -qF "$(pin_of_tool B_REDUCERS) configured reducers" <<< "$crit" && [ "$(jq -r .limits.emrMaxCapacityUnits "$mj")" = 4 ] &&
+  ok "tool pins equal the manifest pins and success criteria (config, conf XML, input digest, policy 2,3,2,2, A's cluster, 16 reducers)" ||
+  ko "tool pins equal the manifest pins and success criteria"
+python3 -I -B -c 'import re, sys
+sys.path.insert(0, sys.argv[1])
+import importlib.util as u
+def load(n, p):
+    s = u.spec_from_file_location(n, p); m = u.module_from_spec(s); s.loader.exec_module(m); return m
+red = load("red", sys.argv[2]); der = load("der", sys.argv[3])
+same = (red.IPV4.pattern.decode() == der.IPV4_TEXT and red.HOST.pattern.decode() == der.HOST_TEXT and red.IPDASH.pattern.decode() == der.IPDASH_TEXT)
+sys.exit(0 if same else 1)' "$t" "$here/lib/redactor.py" "$here/derive.py" &&
+  ok "derive.py leak guard uses the importer's exact address patterns" || ko "derive.py leak guard uses the importer's exact address patterns"
+a1="$(mk 20261122T200000Z)"
+python3 -I "$gen" --out "$t/evdet" --stamp 20261122T200000Z --template "$A_RAW/hadoop" --config "$BCONF" --repo "$r" --git-sha "$base" > /dev/null &&
+  diff -r "$t/ev/${a1#"$t/ev/"}" "$t/evdet/${a1#"$t/ev/"}" > /dev/null && ok "stand-in generator is byte-deterministic" || ko "stand-in generator is byte-deterministic"
+[ -f "$a1/capacity/list-instances.steps-end.page-002.json" ] && grep -q "^NextToken\|\"NextToken\"" "$a1/capacity/list-instances.steps-end.page-001.json" &&
+  [ "$(grep -c 'PrivateIpAddress' "$a1/capacity/list-instances.steps-end.page-001.json")" = 2 ] && grep -qF "$IP_M" "$a1/capacity/list-instances.steps-end.page-001.json" &&
+  grep -qF "$FAKE_ACCT" "$a1/run-summary.txt" && grep -qF "$EV_ROOT" "$a1/run-summary.txt" && grep -qF "s3://$B_CUR/" "$a1/run-summary.txt" &&
+  ! grep -rqF '<redacted:' "$a1" && [ "$(sed -n 's/^capacityComplete=//p' "$a1/run-summary.txt")" = 1 ] &&
+  ok "stand-in: two steps-end pages with fake IPs and DNS names, fake account, buckets, home path, no placeholder left" ||
+  ko "stand-in shape"
+python3 -I "$gen" --out "$r/experiments/x" --stamp 20261122T200000Z --template "$A_RAW/hadoop" --config "$BCONF" --repo "$r" > /dev/null 2>&1 &&
+  ko "generator refuses an --out inside experiments/" || ok "generator refuses an --out inside experiments/"
+
+# ======================================================================= generic address rules
+gcase() { printf '%s' "$1" | python3 -I "$here/lib/redactor.py" generic; }
+g_ok=1
+while IFS='|' read -r input want; do
+  got="$(gcase "$input")"
+  [ "$got" = "$want" ] || { g_ok=0; printf '  generic: %s -> %s (want %s)\n' "$input" "$got" "$want"; }
+done <<'CASES'
+v 2.39.6 and 7.0.0 emr-7.0.0 3.3.6-amzn-2 1.8.0.392 v1.2.3.4 1.2.3.4.5 256.1.1.1 01.02.03.04 10.0.0|v 2.39.6 and 7.0.0 emr-7.0.0 3.3.6-amzn-2 1.8.0.392 v1.2.3.4 1.2.3.4.5 256.1.1.1 01.02.03.04 10.0.0
+at 10.0.0.1. and 255.255.255.255|at <redacted:ip-1>. and <redacted:ip-2>
+http://10.0.1.10:8088/x http%3A%2F%2F10.0.1.10%3A8088 [10.0.0.9]:1|http://<redacted:ip-1>:8088/x http%3A%2F%2F<redacted:ip-1>%3A8088 [<redacted:ip-2>]:1
+{"a":"\/10.0.1.11\/"}|{"a":"\/<redacted:ip-1>\/"}
+ip-10-0-1-10.ec2.internal/10.0.1.10:8032 IP-10-0-1-10.EC2.INTERNAL|<redacted:dns-1>/<redacted:ip-1>:8032 <redacted:dns-1>
+ip-10-0-1-10:8041 ec2-54-1-2-3 ip-999-0-0-1 ip-10-0-0|<redacted:dns-1>:8041 <redacted:dns-2> ip-999-0-0-1 ip-10-0-0
+ip-10-0-1-20.us-west-2.compute.internal ec2-54-10-20-30.compute-1.amazonaws.com ec2-54-10-20-31.us-west-2.compute.amazonaws.com|<redacted:dns-1> <redacted:dns-2> <redacted:dns-3>
+i-0abc.ec2.internal and search ec2.internal and metadata.ec2.internals|<redacted:dns-1> and search ec2.internal and metadata.ec2.internals
+CASES
+[ "$g_ok" = 1 ] && ok "strict IPv4 and EC2 host rules: version strings (2.39.6, 7.0.0, 1.8.0.392, v1.2.3.4, 1.2.3.4.5) and bad octets kept; URL-encoded, JSON-escaped, bracketed, upper-case, region and public host forms redacted" ||
+  ko "strict IPv4 and EC2 host rules"
+
+# ======================================================================= clean import
+out="$(import --hadoop-attempt "$a1" --spark-attempt "$a1" 2>&1)" && ko "unknown option --spark-attempt refused (B has no Spark arm)" || ok "unknown option --spark-attempt refused (B has no Spark arm)"
+mkdir -p "$t/ev/metrics"
+printf '{"MetricDataResults":[{"Id":"m0","Label":"ContainerPending Average JobFlowId=j-STANDINB00001","Values":[0,12,3]}]}\n' > "$t/ev/metrics/AWS_ElasticMapReduce.JobFlowId-j-STANDINB00001.data-1.json"
+out="$(import --hadoop-attempt "$a1" --metrics-dir "$t/ev/metrics" 2>&1)" || true
+rid="$(rid_of "$out")"; raw="$runs/$rid/raw"; rec="$raw/import-record.json"
+if grep -q 'outcome=succeeded' <<< "$out" && grep -q 'capacityComplete=true' <<< "$out"; then
+  ok "clean stand-in import: outcome succeeded, capacity record complete"
+else
+  ko "clean stand-in import: outcome succeeded"; printf '%s\n' "$out" | sed "s#$t#<tmp>#g"; jq -c '.failures' "$rec" 2> /dev/null || true
+fi
+[[ "$rid" =~ ^exp-b-hadoop-burst\.20261122T200000Z\.[0-9a-f]{12}$ ]] && ok "run ID form exp-b-hadoop-burst.<stamp>.<h12>" || ko "run ID form ($rid)"
+want_h12="$(printf 'scholarchain-experiment-pipeline-burst-import-v1\n%s\n20261122T200000Z\n' "$(cd "$r" && bash experiments/_contract/validate-experiment-manifest.sh --checksum experiments/exp-b-hadoop-burst/manifest.json)" | sha256sum | cut -c1-12)"
+[ "${rid##*.}" = "$want_h12" ] && ok "run ID h12 is the documented digest of the manifest checksum and the attempt stamp" || ko "run ID h12"
+[ -f "$raw/SHA256SUMS" ] && (cd "$raw" && sha256sum -c --quiet SHA256SUMS) && ok "SHA256SUMS verifies" || ko "SHA256SUMS verifies"
+[ ! -w "$rec" ] && [ ! -w "$raw/hadoop/capacity/instance-groups.tsv" ] && ok "raw/ is read-only (capacity/ included)" || ko "raw/ is read-only"
+[ "$(jq -r .approval.verified "$rec")" = false ] && ok "test import records approval.verified=false" || ko "approval.verified=false"
+need_checks='["hadoop.config-pinned","hadoop.conf-xml","hadoop.input-digest","hadoop.reducers-16","hadoop.output-parity","hadoop.exported-counters","hadoop.cluster-not-a","hadoop.cluster-one-run","hadoop.cost-estimate","hadoop.cluster-profile","hadoop.j01-input-records","capacity.policy","capacity.instance-bound","capacity.group-profile","capacity.list-instances","capacity.addresses-redacted","capacity.record-complete","capacity.instance-groups","capacity.config","redaction"]'
+jq -e --argjson n "$need_checks" '[.checks[] | select(.passed == true) | .name] as $p | all($n[]; . as $x | $p | index($x)) and ([.checks[] | select(.passed != true)] | length == 0)' "$rec" > /dev/null &&
+  ok "every B check present and passed (config, conf XML, input digest, 16 reducers, output parity, counters, cluster, cost, capacity)" ||
+  { ko "every B check present and passed"; jq -c '[.checks[] | select(.passed != true)]' "$rec"; }
+[ "$(cd "$raw/hadoop/capacity" && ls | LC_ALL=C sort | paste -sd' ')" = "capacity-config.txt instance-groups.tsv list-instances.post-run.page-001.json list-instances.post-run.pages.txt list-instances.steps-end.page-001.json list-instances.steps-end.page-002.json list-instances.steps-end.pages.txt managed-scaling-policy.submission.json" ] &&
+  cmp -s "$raw/hadoop/capacity/instance-groups.tsv" "$a1/capacity/instance-groups.tsv" && cmp -s "$raw/hadoop/capacity/capacity-config.txt" "$a1/capacity/capacity-config.txt" &&
+  ok "capacity/ copied file for file; instance-groups.tsv and capacity-config.txt byte-identical (no address)" || ko "capacity/ copied file for file"
+
+# ======================================================================= redaction of every IP and DNS form
+pg() { jq -r "$2" "$raw/hadoop/capacity/$1"; }
+first="list-instances.post-run.page-001.json"
+[ "$(pg "$first" '.Instances[0] | [.PublicDnsName, .PublicIpAddress, .PrivateDnsName, .PrivateIpAddress] | join(" ")')" = '<redacted:dns-1> <redacted:ip-1> <redacted:dns-2> <redacted:ip-2>' ] &&
+  ok "placeholders numbered by first appearance in sorted file order (post-run page first: dns-1 ip-1 dns-2 ip-2)" ||
+  { ko "placeholder numbering"; pg "$first" '.Instances[0]'; }
+all_ph=1
+for f in "$raw"/hadoop/capacity/list-instances.*.page-*.json; do
+  jq -e '[.Instances[] | .PublicDnsName, .PublicIpAddress, .PrivateDnsName, .PrivateIpAddress] | all(test("^<redacted:(ip|dns)-[0-9]+>$"))' "$f" > /dev/null || all_ph=0
+done
+[ "$all_ph" = 1 ] && ok "every PublicIpAddress, PrivateIpAddress, PublicDnsName, PrivateDnsName on every page is a placeholder" || ko "every list-instances address field is a placeholder"
+kept=1
+for f in "$a1"/capacity/list-instances.*.page-*.json; do
+  q='[.Instances[] | {Id, Ec2InstanceId, InstanceGroupId, Market, InstanceType, EbsVolumes, s: .Status.State, c: .Status.StateChangeReason.Code, tl: .Status.Timeline}]'
+  [ "$(jq -cS "$q" "$f")" = "$(jq -cS "$q" "$raw/hadoop/capacity/$(basename "$f")")" ] || kept=0
+  [ "$(jq -c '[.NextToken]' "$f")" = "$(jq -c '[.NextToken]' "$raw/hadoop/capacity/$(basename "$f")")" ] || kept=0
+done
+[ "$kept" = 1 ] && ok "Ec2InstanceId, Id, InstanceGroupId, Market, InstanceType, EbsVolumes, Status.State, Code, Timeline and NextToken untouched" || ko "kept fields untouched"
+ph() { jq -r --arg id "$2" --arg k "$3" '.Instances[] | select(.Id == $id) | .[$k]' "$raw/hadoop/capacity/$1"; }
+mdns="$(ph list-instances.steps-end.page-001.json ci-STANDINM00001 PrivateDnsName)"; mip="$(ph list-instances.steps-end.page-001.json ci-STANDINM00001 PrivateIpAddress)"
+tdns="$(ph "$first" ci-STANDINT00001 PrivateDnsName)"; tip="$(ph "$first" ci-STANDINT00001 PrivateIpAddress)"
+slog="$(for f in "$raw"/hadoop/step-logs/*/syslog.gz; do gzip -dc "$f"; done)"; clog="$(for f in "$raw"/hadoop/step-logs/*/controller.gz; do gzip -dc "$f"; done)"
+[ "$mdns" = "$(ph "$first" ci-STANDINM00001 PrivateDnsName)" ] && grep -qF "Connecting to ResourceManager at $mdns/$mip:8032" <<< "$slog" &&
+  grep -qxF "HOSTNAME=$mdns" <<< "$clog" &&
+  grep -qF "host $tdns ($tip) was released" "$raw/hadoop/capacity/$first" &&
+  ok "the same value has the same placeholder in both lists, the gzip step logs, and StateChangeReason.Message" ||
+  { ko "same value, same placeholder"; grep -F 'ResourceManager' <<< "$slog" | tail -2; }
+c1="$(ph list-instances.steps-end.page-001.json ci-STANDINC00001 PrivateDnsName)"; c2ip="$(ph list-instances.steps-end.page-002.json ci-STANDINC00002 PrivateIpAddress)"
+grep -qF "nodes $c1:8041 and <redacted:dns-" <<< "$slog" && grep -qF "encoded http%3A%2F%2F$tip%3A8042%2Fnode and [$c2ip]:8042" <<< "$slog" &&
+  grep -qE '\{"host":"<redacted:dns-[0-9]+>","addr":"\\/<redacted:ip-[0-9]+>\\/"\}' <<< "$slog" &&
+  grep -qE 'public <redacted:dns-[0-9]+> \[<redacted:ip-[0-9]+>\] and <redacted:dns-[0-9]+>' <<< "$slog" &&
+  grep -qF 'versions hadoop 3.3.6-amzn-2, emr-7.0.0, aws-cli 2.39.6, java 1.8.0.392, seq 1.2.3.4.5, octet 256.1.1.1' <<< "$slog" &&
+  ok "step-log forms redacted (upper-case host, bare ip- label, URL-encoded, bracketed, JSON-escaped, region and public hosts); version strings kept" ||
+  { ko "step-log address forms"; grep -F 'synthetic' <<< "$slog"; }
+[ "$(addr_oracle "$raw")" = 0 ] && ok "independent oracle: no IPv4 address or EC2 host name anywhere in raw/ (A's template logs included)" || ko "independent oracle finds an address in raw/ ($(addr_oracle "$raw"))"
+leaked="$(leak_scan "$raw")"
+[ -z "$leaked" ] && ok "no fake account, bucket, home user, profile, IP, or DNS value anywhere in raw/ (gzip and file names included)" || ko "no fake value in raw/ (found: $leaked)"
+grep -qx 'account=<redacted:account-id>' "$raw/hadoop/run-summary.txt" && grep -qx 'evidenceRoot=<redacted:local-evidence-root>' "$raw/hadoop/run-summary.txt" &&
+  grep -q '^OUTPUT_S3_URI=s3://<redacted:bucket-[0-9]*>/scholarchain/dev/curated$' "$raw/hadoop/run-config.resolved.txt" &&
+  grep -q '<redacted:local-home>' <<< "$clog" && ok "A's rules still apply (account, bucket, evidence root, home path)" || ko "A's rules still apply"
+redrec="$raw/redaction-record.json"
+jq -e --arg rid "$rid" '.runId == $rid and (.placeholderFamilies | index("ip-N") != null and index("dns-N") != null and index("account-id") != null)
+  and .addressRedaction.listInstancesFieldsRedacted == ["PrivateDnsName","PrivateIpAddress","PublicDnsName","PublicIpAddress"]
+  and (.addressRedaction.listInstancesFieldsKept | index("Ec2InstanceId") != null)
+  and (.valuesFound.ipAddresses >= 11) and (.valuesFound.dnsNames >= 11) and .valuesFound.listInstancesPages == 3
+  and (.failClosed.addressPatterns | keys == ["ec2-host-name","ec2-ip-host","ipv4-address"])
+  and ([.files[].path] | index("hadoop/capacity/list-instances.post-run.page-001.json") != null)
+  and (.resolvedConfig[0].originalMatchesResolvedConfigSha256 == true)' "$redrec" > /dev/null &&
+  ok "redaction-record.json: ip-N and dns-N families, the four fields, address patterns, counts" || { ko "redaction-record.json shape"; jq -c '{placeholderFamilies, valuesFound, addressRedaction}' "$redrec"; }
+jq -e '.toolVersions.redactorSha256 | test("^[0-9a-f]{64}$")' "$rec" > /dev/null && [ "$(jq -r .toolVersions.redactorSha256 "$rec")" = "$(sha_of "$here/lib/redactor.py")" ] &&
+  ok "import-record.json records the redactor sha256" || ko "import-record.json records the redactor sha256"
+
+# ======================================================================= never import twice
+rb="$(refused_count)"
+set +e; err="$(import --hadoop-attempt "$a1" --metrics-dir "$t/ev/metrics" 2>&1)"; rc=$?; set -e
+[ "$rc" = 2 ] && grep -q 'evidence already imported' <<< "$err" && [ "$(refused_count)" = "$rb" ] &&
+  ok "the same attempt is never imported twice (exit 2 before the evidence is read, no refusal record)" || ko "never import twice (rc=$rc)"
+
+# ======================================================================= deterministic run ID and bytes
+rA="$t/detA" rB="$t/detB"; cp -a "$r0" "$rA"; cp -a "$r0" "$rB"
+oA="$(AWS_PROFILE="$FAKE_PROFILE" bash "$rA/experiments/exp-b-hadoop-burst/tools/import-pipeline-evidence.sh" --phase 15 --repo "$rA" --no-approval-check --hadoop-attempt "$a1" 2>&1)" || true
+sleep 1
+oB="$(AWS_PROFILE="$FAKE_PROFILE" bash "$rB/experiments/exp-b-hadoop-burst/tools/import-pipeline-evidence.sh" --phase 15 --repo "$rB" --no-approval-check --hadoop-attempt "$a1" 2>&1)" || true
+dA="$rA/experiments/exp-b-hadoop-burst/runs/$(rid_of "$oA")/raw" dB="$rB/experiments/exp-b-hadoop-burst/runs/$(rid_of "$oB")/raw"
+norm() { jq -S 'del(.importedAt) | .failures |= map(del(.at))' "$1"; }
+[ -n "$(rid_of "$oA")" ] && [ "$(rid_of "$oA")" = "$(rid_of "$oB")" ] && diff -r -x import-record.json -x SHA256SUMS "$dA" "$dB" > /dev/null &&
+  [ "$(norm "$dA/import-record.json")" = "$(norm "$dB/import-record.json")" ] &&
+  [ "$(grep -v ' ./import-record.json$' "$dA/SHA256SUMS")" = "$(grep -v ' ./import-record.json$' "$dB/SHA256SUMS")" ] &&
+  ok "two imports of the same attempt in two copies: same run ID, byte-identical raw/ except the import time" || ko "deterministic run ID and bytes"
+
+# ======================================================================= refusals: leftover address, unknown field
+a="$(mk 20261122T200100Z scale j-STANDINB00002)"
+refuse_case "a leftover IP in a note (import-record.json) refuses in the final scan, before raw/ is written" \
+  'record/import-record.json \(file [0-9]+\): ipv4-address remains' --hadoop-attempt "$a" --note "operator saw node $IP_E down"
+jq -e '.recordForm == "full" and .reasonKind == "redaction-fail-closed" and .stage == "scan" and (.findings | any(.kind == "ipv4-address" and .category == "import-record.json"))' "$(newest_refusal)" > /dev/null &&
+  ok "the refusal record names the kind and category, never the value" || ko "refusal record for a leftover IP"
+a="$(mk 20261122T200200Z scale j-STANDINB00003)"; printf 'x\n' > "$a/step-logs/s-031385723GXWYSV2M8ZW/$DNS_C1.8041.log"
+refuse_case "an EC2 host name in an evidence file name refuses (file names are never rewritten)" 'the file name holds a (dns-[0-9]+|ec2-host-name)' --hadoop-attempt "$a"
+a="$(mk 20261122T200300Z scale j-STANDINB00004)"; printf 'ip %s\n' "$IP_E" > "$a/step-logs/s-031385723GXWYSV2M8ZW/node-$IP_E.txt"
+refuse_case "an IPv4 address in an evidence file name refuses" 'the file name holds a (ip-[0-9]+|ipv4-address)' --hadoop-attempt "$a"
+a="$(mk 20261122T200400Z scale j-STANDINB00005)"; p="$a/capacity/list-instances.steps-end.page-002.json"
+jq --indent 4 '.Instances[0].Ipv6Address = "2001:db8::1"' "$p" > "$t/p.json" && mv "$t/p.json" "$p"
+refuse_case "an unknown address field (Ipv6Address) on a list-instances page refuses" 'address or host field other than' --hadoop-attempt "$a"
+a="$(mk 20261122T200500Z scale j-STANDINB00006)"; printf '{"Instances": [' > "$a/capacity/list-instances.post-run.page-001.json"
+refuse_case "a list-instances page that is not JSON refuses (its address fields cannot be found)" 'not JSON with an Instances list' --hadoop-attempt "$a"
+
+# ======================================================================= refusals: capacity layout
+a="$(mk 20261122T200600Z)"; rm "$a/capacity/list-instances.steps-end.page-002.json"
+refuse_case "a missing list-instances page (pages.txt says 2) refuses" 'page named by pages.txt is missing' --hadoop-attempt "$a"
+jq -e '.recordForm == "full" and .reasonKind == "capacity-layout-refused" and .stage == "layout"' "$(newest_refusal)" > /dev/null &&
+  ok "the layout refusal leaves a full refusal record (capacity-layout-refused, stage layout)" || ko "layout refusal record"
+a="$(mk 20261122T200700Z)"; cp "$a/capacity/list-instances.steps-end.page-002.json" "$a/capacity/list-instances.steps-end.page-003.json"
+refuse_case "an extra page beyond pages.txt refuses" 'beyond the count in pages.txt' --hadoop-attempt "$a"
+a="$(mk 20261122T200800Z)"; printf 'operator notes\n' > "$a/capacity/notes.txt"
+refuse_case "an unknown capacity file name refuses (name not shown)" 'the runner writes no file with this name' --hadoop-attempt "$a"
+a="$(mk 20261122T200900Z)"; mkdir "$a/capacity/extra"
+refuse_case "a subdirectory in capacity/ refuses" 'a subdirectory' --hadoop-attempt "$a"
+a="$(mk 20261122T201000Z)"; rm "$a/capacity/list-instances.post-run.pages.txt"; mv "$a/capacity/list-instances.post-run.page-001.json" "$a/capacity/list-instances.post-run.page-002.json"
+refuse_case "a page gap without pages.txt (page-002 only) refuses" 'not contiguous from page-001' --hadoop-attempt "$a"
+a="$(mk 20261122T201100Z)"; printf 'pages=2\ninstances=4\n' > "$a/capacity/list-instances.steps-end.pages.txt"
+refuse_case "a malformed pages.txt refuses" 'pages.txt is not' --hadoop-attempt "$a"
+a="$(mk 20261122T201200Z)"; for n in 3 4 5; do cp "$a/capacity/list-instances.steps-end.page-002.json" "$a/capacity/list-instances.steps-end.page-00$n.json"; done
+printf 'pages=5\ninstances=6\ncomplete=1\n' > "$a/capacity/list-instances.steps-end.pages.txt"
+refuse_case "more than 4 pages refuses" 'more than 4 list-instances pages|pages.txt is not' --hadoop-attempt "$a"
+
+# ======================================================================= incomplete capacity records (flagged, imported)
+a="$(mk 20261122T202000Z incomplete-errors j-STANDINB00010)"
+o="$(import --hadoop-attempt "$a" 2>&1)" && rc=0 || rc=$?
+ri="$runs/$(rid_of "$o")/raw"
+[ "$rc" = 0 ] && grep -q 'outcome=partial' <<< "$o" && grep -q 'capacityComplete=false' <<< "$o" &&
+  jq -e '.capacity.complete == false and .capacity.runnerRc2 == true and .capacity.errorsLines == 1
+    and (.capacity.incompleteReasons | any(test("errors.txt has 1 line")) and any(test("rc 2")) and any(test("complete=0")))
+    and ([.checks[] | select(.name == "capacity.record-complete")][0].passed == false)' "$ri/import-record.json" > /dev/null &&
+  ok "errors.txt and complete=0: imported, flagged incomplete (runner rc 2, errors.txt), outcome partial" ||
+  { ko "incomplete record flagged (rc=$rc)"; printf '%s\n' "$o" | sed "s#$t#<tmp>#g"; jq -c .capacity "$ri/import-record.json" 2> /dev/null || true; }
+grep -qE "via <redacted:ip-[0-9]+>" "$ri/hadoop/capacity/errors.txt" && grep -qF '"https://<host>/" from <ip>' "$ri/hadoop/capacity/errors.txt" &&
+  [ -z "$(leak_scan "$ri")" ] && ok "errors.txt: an unmasked IP is redacted, the runner's own <host>/<ip> masks are kept" || ko "errors.txt redaction"
+a="$(mk 20261122T202100Z interrupted j-STANDINB00011)"
+o="$(import --hadoop-attempt "$a" 2>&1)" && rc=0 || rc=$?
+ri="$runs/$(rid_of "$o")/raw"
+[ "$rc" = 0 ] && jq -e '.capacity.complete == false and (.capacity.incompleteReasons | any(test("windowInterrupted=1")) and any(test("post-run.pages.txt missing"))
+  and any(test("capacityWindowInterrupted=1")))' "$ri/import-record.json" > /dev/null &&
+  ok "an interrupted post-run window (no post-run list): imported, flagged incomplete with each reason" || { ko "interrupted window flagged (rc=$rc)"; jq -c .capacity "$ri/import-record.json" 2> /dev/null || true; }
+a="$(mk 20261122T202200Z scale j-STANDINB00012)"; rm "$a/capacity/list-instances.post-run.pages.txt"
+o="$(import --hadoop-attempt "$a" 2>&1)" && rc=0 || rc=$?
+ri="$runs/$(rid_of "$o")/raw"
+[ "$rc" = 0 ] && jq -e '.capacity.complete == false and (.capacity.incompleteReasons | any(test("post-run.pages.txt missing")))' "$ri/import-record.json" > /dev/null &&
+  ok "a contiguous list without pages.txt (a list that failed mid-way) is not refused: flagged incomplete" || ko "missing pages.txt flagged (rc=$rc)"
+a="$(mk 20261122T202300Z scale j-STANDINB00013)"; rm -rf "$a/capacity"
+o="$(import --hadoop-attempt "$a" 2>&1)" && rc=0 || rc=$?
+ri="$runs/$(rid_of "$o")/raw"
+[ "$rc" = 0 ] && jq -e '.capacity.present == false and .capacity.complete == false and ([.checks[] | select(.name == "capacity.present")][0].passed == false)' "$ri/import-record.json" > /dev/null &&
+  ok "an attempt without capacity/ is imported with capacity.present false (a recorded failure)" || ko "missing capacity/ recorded (rc=$rc)"
+
+# ======================================================================= B checks fail when the evidence differs
+a="$(mk 20261122T203000Z scale j-0691913U7LESAC3WADU)"
+o="$(import --hadoop-attempt "$a" 2>&1)" || true
+ri="$runs/$(rid_of "$o")/raw"
+jq -e '[.checks[] | select(.name == "hadoop.cluster-not-a")][0].passed == false' "$ri/import-record.json" > /dev/null && grep -q 'outcome=partial' <<< "$o" &&
+  ok "A's cluster ID fails hadoop.cluster-not-a (recorded, data kept)" || ko "A's cluster fails cluster-not-a"
+a="$(mk 20261122T203100Z scale j-STANDINB00001)"
+o="$(import --hadoop-attempt "$a" 2>&1)" || true
+ri="$runs/$(rid_of "$o")/raw"
+jq -e '[.checks[] | select(.name == "hadoop.cluster-one-run")][0].passed == false' "$ri/import-record.json" > /dev/null &&
+  ok "a cluster already used by another imported B run fails hadoop.cluster-one-run" || ko "cluster reuse fails cluster-one-run"
+a="$(mk 20261122T203200Z scale j-STANDINB00020)"
+for f in $(find "$a/reports" -name counters.json | LC_ALL=C sort | head -n 1); do jq '.reducers = 4' "$f" > "$t/c.json" && mv "$t/c.json" "$f"; done
+f="$(find "$a/reports" -name export-manifest.json)"; jq '.tables[0].records += 1' "$f" > "$t/c.json" && mv "$t/c.json" "$f"
+jq --indent 4 '.ManagedScalingPolicy.ComputeLimits.MaximumCapacityUnits = 4' "$a/capacity/managed-scaling-policy.submission.json" > "$t/c.json" && mv "$t/c.json" "$a/capacity/managed-scaling-policy.submission.json"
+sed -i 's/^costEstimateUsd=.*/costEstimateUsd=2.60/' "$a/run-summary.txt"
+o="$(import --hadoop-attempt "$a" 2>&1)" || true
+ri="$runs/$(rid_of "$o")/raw"
+jq -e '[.checks[] | select(.passed == false) | .name] as $f | ["hadoop.reducers-16","hadoop.output-parity","hadoop.exported-counters","capacity.policy","hadoop.cost-estimate","cost-bound"] | all(. as $x | $f | index($x))' "$ri/import-record.json" > /dev/null &&
+  ok "4 reducers, an output count off by one, a policy maximum of 4, and a cost above the bound each fail their check" ||
+  { ko "B checks fail on differing evidence"; jq -c '[.checks[] | select(.passed == false) | .name]' "$ri/import-record.json" 2> /dev/null || true; }
+
+# ======================================================================= approval paths
+src_state() { ls -A "$src/experiments/exp-b-hadoop-burst" "$src/experiments/exp-b-hadoop-burst/runs" "$src/experiments/exp-b-hadoop-burst/refused" 2>&1 || true; }
+before_src="$(src_state)"
+set +e; bash "$here/import-pipeline-evidence.sh" --phase 15 --no-approval-check --note x > /dev/null 2>&1; rc=$?; set -e
+[ "$rc" = 2 ] && [ "$(src_state)" = "$before_src" ] && ok "the approval bypass is refused on this checkout, which is left untouched" || ko "bypass refused on this checkout (rc=$rc)"
+git clone -q --depth 1 "file://$r0" "$t/shallow" 2> /dev/null
+set +e; err="$(bash "$t/shallow/experiments/exp-b-hadoop-burst/tools/import-pipeline-evidence.sh" --phase 15 --repo "$t/shallow" --no-approval-check --note x 2>&1)"; rc=$?; set -e
+[ "$rc" = 2 ] && grep -q shallow <<< "$err" && [ ! -e "$t/shallow/experiments/exp-b-hadoop-burst/runs" ] && ok "the approval bypass is refused in a shallow clone" || ko "bypass refused in a shallow clone (rc=$rc)"
+ra="$t/appr"; cp -a "$r0" "$ra"
+gate_imp() { AWS_PROFILE="$FAKE_PROFILE" bash "$ra/experiments/exp-b-hadoop-burst/tools/import-pipeline-evidence.sh" --phase 15 --repo "$ra" "$@"; }
+appr_refused() { # <label> <expected validator text>
+  local err rc; set +e; err="$(gate_imp --hadoop-attempt "$a1" 2>&1)"; rc=$?; set -e
+  if [ "$rc" = 2 ] && grep -qF -- "$2" <<< "$err" && grep -q 'the validator refused the manifest' <<< "$err" &&
+     [ ! -e "$ra/experiments/exp-b-hadoop-burst/runs" ] && [ ! -e "$ra/experiments/exp-b-hadoop-burst/refused" ] && no_fake_in "$err"; then ok "$1"
+  else ko "$1 (rc=$rc)"; printf '%s\n' "$err" | sed "s#$t#<tmp>#g" | head -8; fi
+}
+appr_refused "approval: a pending manifest is refused (no run directory, no refusal record)" "not \"approved\""
+ma="$ra/experiments/exp-b-hadoop-burst/manifest.json"
+msha="$(cd "$ra" && bash experiments/_contract/validate-experiment-manifest.sh --checksum experiments/exp-b-hadoop-burst/manifest.json)"
+jq -S --arg s "$msha" '.approval = {status: "approved", approver: "tester", approvedOn: "2026-11-22", manifestSha256: $s, phase: "phase-15"}' "$ma" > "$t/m.json" && mv "$t/m.json" "$ma"
+G "$ra" commit -qam "approve (synthetic)"
+appr_refused "approval: an approved manifest without a gate line is refused" "no EXPERIMENT-APPROVED record"
+printf -- '- `EXPERIMENT-APPROVED experiment_id=exp-b-hadoop-burst manifest_sha256=%s approver=tester approved_on=2026-11-22 cost_bound_usd=2.50`\n' "$msha" >> "$ra/docs/agent-runs/phase-15/human-gate.md"
+G "$ra" commit -qam "gate (synthetic)"
+printf 'x\n' > "$ra/untracked.txt"
+appr_refused "approval: a dirty working tree is refused" "working tree is dirty"
+rm "$ra/untracked.txt"
+o="$(gate_imp --hadoop-attempt "$a1" 2>&1)" && rc=0 || rc=$?
+rv="$ra/experiments/exp-b-hadoop-burst/runs/$(rid_of "$o")/raw/import-record.json"
+[ "$rc" = 0 ] && grep -q 'outcome=succeeded' <<< "$o" && jq -e '.approval.verified == true and .approval.status == "approved"' "$rv" > /dev/null &&
+  ok "approval: approved manifest, gate line, clean tree: imported with approval.verified=true" || { ko "approved import (rc=$rc)"; printf '%s\n' "$o" | sed "s#$t#<tmp>#g" | head; }
+a2="$(mk 20261122T204000Z scale j-STANDINB00030)"
+printf -- '- EXPERIMENT-REVOKED manifest_sha256=%s (synthetic)\n' "$msha" >> "$ra/docs/agent-runs/phase-15/human-gate.md"
+G "$ra" commit -qam "revoke (synthetic)"
+set +e; err="$(gate_imp --hadoop-attempt "$a2" 2>&1)"; rc=$?; set -e
+[ "$rc" = 2 ] && grep -q 'revoked' <<< "$err" && ok "approval: a revoked approval is refused" || ko "revoked approval refused (rc=$rc)"
+jq '.title = "changed after approval"' "$ma" > "$t/m.json" && jq -S . "$t/m.json" > "$ma"; G "$ra" commit -qam "change (synthetic)"
+set +e; err="$(gate_imp --hadoop-attempt "$a2" 2>&1)"; rc=$?; set -e
+[ "$rc" = 2 ] && grep -qF "is not the canonical sha256" <<< "$err" && ok "approval: a manifest changed after approval (checksum mismatch) is refused" || ko "changed manifest refused (rc=$rc)"
+
+# ======================================================================= derive
+der_dir="$r/experiments/exp-b-hadoop-burst/derived"
+run="$runs/$rid"
+python3 -I "$der" --run-dir "$run" > "$t/der.out" && cp -R "$der_dir/$rid" "$t/d1" && python3 -I "$der" --run-dir "$run" > /dev/null &&
+  diff -r "$t/d1" "$der_dir/$rid" > /dev/null && ok "derive is byte-identical on rerun" || { ko "derive is byte-identical on rerun"; cat "$t/der.out"; }
+d="$t/d1"
+col() { awk -F'\t' -v c="$2" 'NR > 1 { print $c }' "$1"; }
+jq -e '.criteria["scale-out"] == {outcome: "scale-out", result: "pass"} and .criteria["scale-in"] == {outcome: "scale-in", result: "pass"}
+  and .criteria["spot-interruption"].outcome == "none" and .criteria["scaling-bounds"].result == "pass" and .criteria["capacity-record"].result == "pass"
+  and .capacity.scaleOut.requestRow == "2026-11-21T21:06:11Z" and .capacity.scaleOut.provisionedRow == "2026-11-21T21:08:11Z"
+  and .capacity.scaleOut.requestLatencySeconds == 170 and .capacity.scaleOut.provisionLatencySeconds == 120 and .capacity.scaleOut.taskReadyLatencySeconds == 80
+  and .capacity.scaleIn.releasedRow == "2026-11-21T21:22:50Z" and .capacity.scaleIn.instanceEnds == ["2026-11-21T21:22:55Z"]
+  and .capacity.peakRequested == 4 and .capacity.peakRunning == 4 and .capacity.snapshots == 34
+  and .capacity.events == {"total": 4, "scale-out-requested": 1, "scale-out-provisioned": 1, "scale-in-requested": 1, "scale-in-released": 1, "spot-reclaimed": 0}
+  and .hadoop.reducersConfigured == [16] and .baseline.outputParity == true and .clusterIsA == false' "$d/summary.json" > /dev/null &&
+  ok "derive: scale-out and scale-in observed from the rows (request 21:06:11, provisioned 21:08:11, released 21:22:50, task ended 21:22:55), 4 events, bounds held" ||
+  { ko "derive scaling outcome"; jq -c '{criteria, capacity}' "$d/summary.json"; }
+[ "$(head -n 1 "$d/capacity-timeline.tsv")" = $'utc\tlabel\tphase\tsecondsFromFirstStepStart\tgroupId\ttype\tmarket\tinstanceType\trequested\trunning\treleased\tstate' ] &&
+  [ "$(awk 'NR > 1' "$d/capacity-timeline.tsv" | wc -l | tr -d ' ')" = 136 ] &&
+  grep -qxF $'2026-11-21T21:22:50Z\tpost-run\tpost-window\t1169\tig-STANDINTASK001\tTASK\tSPOT\tm5.xlarge\t0\t0\t1\tRUNNING' "$d/capacity-timeline.tsv" &&
+  grep -qxF $'2026-11-21T21:08:11Z\twait\tsteps\t290\t(total)\t\t\t\t4\t4\tabsent\t' "$d/capacity-timeline.tsv" &&
+  ok "capacity-timeline.tsv: requested, running, and released per group and in total per snapshot (34 x 4 rows)" || { ko "capacity-timeline.tsv"; sed -n '1,3p;60,70p' "$d/capacity-timeline.tsv"; }
+grep -qxF $'ci-STANDINT00001\ti-0a0000000000000a4\tig-STANDINTASK001\tTASK\tSPOT\tm5.xlarge\tTERMINATED\tabsent\tno\t2026-11-21T21:06:41Z\t2026-11-21T21:08:01Z\t2026-11-21T21:22:55Z\t80\t974\tpost-run,steps-end' "$d/instances.tsv" &&
+  [ "$(awk 'NR > 1' "$d/instances.tsv" | wc -l | tr -d ' ')" = 4 ] && ok "instances.tsv: creation, ready, end, ready latency, lifetime per instance; no address" || { ko "instances.tsv"; cat "$d/instances.tsv"; }
+grep -q $'^TOTAL_LAUNCHED_REDUCES\|^j0' "$d/baseline-comparison.tsv" && grep -qP '^j01-dblp-extract\treducersConfigured\t4\t16\t4\.0$' "$d/baseline-comparison.tsv" &&
+  grep -qP '^hadoop-pipeline-full\tstepWallSeconds\t780\t780\t1\.0$' "$d/baseline-comparison.tsv" &&
+  [ "$(awk -F'\t' 'NR > 1 && $4 != "equal"' "$d/output-parity.tsv" | wc -l | tr -d ' ')" = 0 ] && [ "$(awk 'NR > 1' "$d/output-parity.tsv" | wc -l | tr -d ' ')" = 16 ] &&
+  ok "baseline-comparison.tsv against A's pinned tables (reducers 4 -> 16, step wall), output-parity.tsv 15 tables + total equal" || { ko "baseline comparison"; head -5 "$d/baseline-comparison.tsv"; cat "$d/output-parity.tsv"; }
+plots=1; for p in capacity-timeline instance-lifetimes step-durations hadoop-records; do [ -s "$d/plots/$p.svg" ] || plots=0; done
+[ "$plots" = 1 ] && grep -q 'stroke-dasharray' "$d/plots/capacity-timeline.svg" && ok "plots written (capacity timeline, instance lifetimes, steps, records)" || ko "plots written"
+[ -z "$(leak_scan "$d")" ] && ok "derived outputs hold no fake value and no address (independent oracle)" || ko "derived outputs leak ($(leak_scan "$d"))"
+cp -R "$run" "$runs/tampered"; chmod -R u+w "$runs/tampered"; printf 'x' >> "$runs/tampered/raw/hadoop/capacity/instance-groups.tsv"
+set +e; err="$(python3 -I "$der" --run-dir "$runs/tampered" 2>&1 > /dev/null)"; rc=$?; set -e
+[ "$rc" = 2 ] && grep -q 'checksum mismatch' <<< "$err" && ok "derive refuses a tampered capacity file (exit 2, checksum mismatch)" || ko "derive refuses tampered raw (rc=$rc)"
+rm -rf "$runs/tampered"
+alt="$t/alt/experiments/exp-b-hadoop-burst/runs/$rid"; mkdir -p "$(dirname "$alt")"; cp -R "$run" "$alt"; chmod -R u+w "$alt"
+jq --indent 4 --arg ip "$IP_E" '.Instances[0].Status.StateChangeReason.Code = $ip' "$alt/raw/hadoop/capacity/$first" > "$t/p.json" && mv "$t/p.json" "$alt/raw/hadoop/capacity/$first"
+reseal "$alt/raw"
+set +e; err="$(python3 -I "$der" --run-dir "$alt" --repo "$r" 2>&1 > /dev/null)"; rc=$?; set -e
+[ "$rc" = 2 ] && grep -q 'unredacted IPv4 address' <<< "$err" && ! grep -qF "$IP_E" <<< "$err" && [ ! -e "$t/alt/experiments/exp-b-hadoop-burst/derived/$rid" ] &&
+  ok "derive refuses a forged, resealed page with an unredacted IP (exit 2, value not printed, nothing written)" || ko "derive refuses a forged IP (rc=$rc: $err)"
+# scenarios: each imported as its own run on its own cluster, then derived
+scen() { # <stamp> <scenario> <cluster> <jq test on summary.json> <label>
+  local a o ridx
+  a="$(mk "$1" "$2" "$3")"; o="$(import --hadoop-attempt "$a" 2>&1)" || true; ridx="$(rid_of "$o")"
+  if [ -n "$ridx" ] && python3 -I "$der" --run-dir "$runs/$ridx" > /dev/null 2> "$t/scen.err" && jq -e "$4" "$der_dir/$ridx/summary.json" > /dev/null &&
+     [ -z "$(leak_scan "$der_dir/$ridx")" ]; then ok "$5"
+  else ko "$5"; cat "$t/scen.err"; jq -c '.criteria' "$der_dir/$ridx/summary.json" 2> /dev/null || printf '%s\n' "$o" | sed "s#$t#<tmp>#g" | tail -3; fi
+}
+scen 20261122T205000Z no-scale-out j-STANDINB00040 '.criteria["scale-out"] == {outcome: "no-scale-out", result: "FAIL"} and .criteria["scale-in"].outcome == "no-scale-in-within-window" and .capacity.events.total == 0' \
+  "derive: TASK never requested -> no-scale-out (FAIL) and no-scale-in-within-window"
+scen 20261122T205100Z spot-not-granted j-STANDINB00041 '.criteria["scale-out"] == {outcome: "spot-not-granted", result: "FAIL"} and .capacity.scaleOut.provisionedRow == null and .capacity.events["scale-out-requested"] == 1' \
+  "derive: TASK requested but never running -> spot-not-granted (FAIL), recorded"
+scen 20261122T205200Z spot-reclaimed j-STANDINB00042 '.criteria["spot-interruption"].outcome == "spot-reclaimed" and .capacity.spotReclaimed[0].instance == "ci-STANDINT00001" and .capacity.spotReclaimed[0].code == "INSTANCE_FAILURE" and .capacity.events["spot-reclaimed"] == 1 and .criteria["scale-in"].outcome == "no-scale-in-within-window"' \
+  "derive: a Spot node ending before the steps end -> spot-reclaimed with its time and code (not hidden)"
+scen 20261122T205300Z no-scale-in j-STANDINB00043 '.criteria["scale-out"].outcome == "scale-out" and .criteria["scale-in"] == {outcome: "no-scale-in-within-window", result: "FAIL"}' \
+  "derive: TASK still running at the end of the window -> no-scale-in-within-window (FAIL)"
+scen 20261122T205400Z incomplete-errors j-STANDINB00044 '.criteria["capacity-record"].result == "FAIL" and .criteria["scale-out"].outcome == "scale-out" and .capacity.snapshots == 33' \
+  "derive: an incomplete record still reports its rows (33 snapshots) and fails the capacity-record criterion"
+
+# ======================================================================= the whole test
+leaked=''; for dd in "$runs"/*/raw; do leaked="$leaked$(leak_scan "$dd")"; done
+[ -z "$leaked" ] && ok "no fake value and no address in any imported raw/ of this test" || ko "a fake value or address in an imported raw/ (found: $leaked)"
+printf 'RESULT pass=%s fail=%s\n' "$pass" "$fail"
+[ "$fail" = 0 ]
