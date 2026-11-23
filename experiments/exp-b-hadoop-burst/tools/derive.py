@@ -42,13 +42,26 @@ WHAT IT DOES
       plots/capacity-timeline.svg (requested dashed, running solid, per group), plots/instance-lifetimes.svg.
     Windows: steps from the first step StartDateTime S to the latest step EndDateTime E; the post-run
     window is (E, windowStart + postRunSeconds] from capacity-config.txt (E + 1200 when absent).
-    Scale-out: a row after the submission snapshot and before E with TASK requested >= 1 and a later row
-    with TASK running >= 1, or a CORE row before E with requested or running != 2; the steps-end list
-    must show the task instance with CreationDateTime and ReadyDateTime for the criterion to pass. TASK
-    requested but never running is spot-not-granted; no TASK request and no CORE change is no-scale-out.
-    Scale-in: a row in the post-run window with TASK requested 0 and running 0 (or CORE back to 2 after
-    a CORE change) and the post-run list showing the task instance with an EndDateTime in the window;
-    otherwise no-scale-in-within-window. A SPOT instance that ends before E, or whose StateChangeReason
+    Scale-out (manifest successCriteria[6]; bounds fixed by WO-15-EB-6 and WO-15-EB-7, and written into
+    results.md and summary.json as INTERPRETATION lines). The request window is the rows taken after the
+    submission snapshot and strictly before E. TASK path: a row in that window with TASK requested >= 1
+    and a LATER row with TASK running >= 1 taken no later than the steps-end snapshot (the steps-end
+    row included, so an instance that became ready between the last poll and E counts); a running row
+    first seen in the post-run window does not count. The criterion passes on this path only when the
+    steps-end list-instances pages
+    THEMSELVES show a TASK instance with CreationDateTime and ReadyDateTime (a post-run-only instance,
+    or a ReadyDateTime seen only in the post-run list, does not count). CORE path: a CORE row in the
+    window with requested or running ABOVE 2 (a CORE row below 2 is a capacity loss, recorded in the
+    evidence, never a scale-out). The manifest's list-instances clause names the task instance, so the
+    CORE path rests on the rows. TASK requested in the window but not running by the steps-end snapshot
+    is spot-not-granted (a later running row is named in the evidence as outside the bound), and such a
+    never-granted request is cited in the evidence whatever the CORE outcome; no TASK
+    request and no CORE row above 2 is no-scale-out.
+    Scale-in (manifest successCriteria[7]): only capacity that scaled out can scale in, and every group
+    that scaled out must come back within (E, window end]: TASK to requested 0 and running 0 with the
+    post-run list showing the task instance (one of the steps-end task instances when there are any)
+    with an EndDateTime in the window; CORE to requested 2 and running 2. Otherwise
+    no-scale-in-within-window. A SPOT instance that ends before E, or whose StateChangeReason
     Code or Message names a Spot interruption or a capacity shortage, is spot-reclaimed (a result, never
     hidden). Time resolution is the snapshot cadence (60 s at 30 s step polls) plus one call.
   4 BASELINE: A's tables pinned in raw/manifest.json (a-steps-baseline, a-hadoop-jobs-baseline,
@@ -88,6 +101,24 @@ SLICE_RECORDS = {"prefixes=journals+conf_n=10000/dblp.xml": 10000, "prefixes=jou
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 A_CLUSTER = "j-0691913U7LESAC3WADU"
 POST_RUN_DEFAULT = 1200
+# WO-15-EB-6 finding 7: the approved manifest is not edited (any change voids its approval checksum).
+ERRATUM_TABLES = ("Erratum (manifest successCriteria[4], output parity with A): the manifest says '16 tables', but A's "
+                  "pinned a-hadoop-outputs table (experiments/exp-a-pipeline-baseline/derived/.../hadoop-outputs.tsv) has "
+                  "15 J09 export tables plus a (total) row; output-parity.tsv compares those 15 tables and the total "
+                  "(16 rows). The manifest text is left as approved; the comparison itself is unchanged.")
+# WO-15-EB-7 finding D: the reading of successCriteria[6] and [7] that scaling.tsv applies (fixed lines).
+INTERPRETATION = [
+    "Interpretation (successCriteria[6]): 'a CORE row shows requested or running different from 2' is read as above 2; "
+    "a CORE row below 2 is a capacity loss, recorded in the evidence, not a scale-out.",
+    "Interpretation (successCriteria[6]): the TASK request row must be taken after the submission snapshot and strictly "
+    "before the latest step EndDateTime (E).",
+    "Interpretation (successCriteria[6]): the later TASK running-1 row must be taken no later than the steps-end snapshot "
+    "(that snapshot included); a running row first seen in the post-run window does not count.",
+    "Interpretation (successCriteria[6]): the CORE scale-out path rests on the instance-groups.tsv rows only, because the "
+    "list-instances clause names the task instance.",
+    "Interpretation (successCriteria[7]): when both the TASK and the CORE group scale out, both must return (TASK to 0/0 "
+    "with the task instance ending in the window, CORE to 2/2) for scale-in to pass.",
+]
 SPOT_SIGNAL = re.compile(r"(?i)spot|insufficient[ _-]?capacity|capacity[ _-]?shortage|interrupt")
 
 
@@ -273,11 +304,14 @@ EMR_SERVICE_USERS = ("hadoop", "yarn", "hdfs", "mapred", "spark", "hive", "livy"
 # A's leak forms, plus (WO-15-EB-5) the importer's strict IPv4, EC2 host, and ip-/ec2- host label
 # patterns (tools/lib/redactor.py ADDRESS_PATTERNS, as text patterns; test-tools.sh checks they agree).
 OCT = r"(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])"
-IPV4_TEXT = (r"(?:(?<=%2[Ff])|(?<=%3[Aa])|(?<=%40)|(?<=%5[Bb])|(?<![0-9A-Za-z.]))" + OCT
+AFTER_ESC = r"(?<=%25[0-9A-Fa-f]{2})|(?<=%[0-9A-Fa-f]{2})|(?<=\\[tnrbf])|(?<=\\u[0-9A-Fa-f]{4})"
+IPV4_TEXT = (r"(?:" + AFTER_ESC + r"|(?<![0-9A-Za-z.]))" + OCT
              + r"(?:\." + OCT + r"){3}(?![0-9])(?!\.[0-9])")
-HOST_TEXT = (r"(?<![A-Za-z0-9.-])(?:[A-Za-z0-9-]{1,63}\.){1,8}"
+HOST_TEXT = (r"(?:" + AFTER_ESC + r"|(?<![A-Za-z0-9.-]))(?:[A-Za-z0-9-]{1,63}\.){1,8}"
              r"(?i:ec2\.internal|compute\.internal|compute(?:-[0-9]{1,2})?\.amazonaws\.com(?:\.cn)?)(?![A-Za-z0-9-])")
-IPDASH_TEXT = r"(?<![A-Za-z0-9-])(?i:ip|ec2)-" + OCT + r"(?:-" + OCT + r"){3}(?![0-9])"
+IPDASH_TEXT = r"(?:" + AFTER_ESC + r"|(?<![A-Za-z0-9-]))(?i:ip|ec2)-" + OCT + r"(?:-" + OCT + r"){3}(?![0-9])"
+RFC1918_TEXT = (r"(?<![0-9])(?:10(?:\.[0-9]{1,3}){3}|172\.(?:1[6-9]|2[0-9]|3[01])(?:\.[0-9]{1,3}){2}"
+                r"|192\.168(?:\.[0-9]{1,3}){2})(?![0-9])")
 LEAK_FORMS = [
     ("bucket reference", re.compile(r"s3[an]?://(?!<redacted:bucket-[0-9]+>)", re.I)),
     ("bucket ARN", re.compile(r"arn:aws[a-z-]*:s3:::(?!<redacted:bucket-[0-9]+>)", re.I)),
@@ -293,6 +327,7 @@ LEAK_FORMS = [
     ("IPv4 address", re.compile(IPV4_TEXT)),
     ("EC2 host name", re.compile(HOST_TEXT)),
     ("EC2 host label", re.compile(IPDASH_TEXT)),
+    ("private IPv4 address (relaxed RFC 1918 scan)", re.compile(RFC1918_TEXT)),
 ]
 
 
@@ -321,9 +356,24 @@ def escape_opt(v):
     return None if v is None else escape_text(v if isinstance(v, str) else str(v))
 
 
+URL_ESC = re.compile(r"%([0-9A-Fa-f]{2})")
+
+
+def url_decoded(text):
+    """The text URL-decoded once and twice (WO-15-EB-6, as tools/lib/redactor.py url_decoded)."""
+    out, cur = [], text
+    for _ in range(2):
+        if "%" not in cur:
+            break
+        cur = URL_ESC.sub(lambda m: chr(int(m.group(1), 16)), cur)
+        out.append(cur)
+    return out
+
+
 def leak_guard(text, where):
+    forms = [text, escape_text(text)] + url_decoded(text)
     for kind, pat in LEAK_FORMS:
-        if pat.search(text) or pat.search(escape_text(text)):
+        if any(pat.search(f) for f in forms):
             refuse("%s holds an unredacted %s; derived data is built only from redacted raw data (WO-15-EA-M2, "
                    "WO-15-EB-5), so it is not quoted" % (where, kind))
 
@@ -619,6 +669,9 @@ def capacity_instances(cap, groups):
                             "state": token(st.get("State"), where + " Status.State"), "code": code,
                             "spotSignal": bool(SPOT_SIGNAL.search(msg) or SPOT_SIGNAL.search(code or "")),
                             "created": created, "ready": ready, "end": end,
+                            # the steps-end list's own timeline (WO-15-EB-6): never filled in from the post-run list
+                            "seCreated": created if stem == "steps-end" else prev.get("seCreated"),
+                            "seReady": ready if stem == "steps-end" else prev.get("seReady"),
                             "seen": sorted(set(prev.get("seen", [])) | {stem})}
     return out
 
@@ -661,53 +714,95 @@ def scaling(rows, inst, S, E, wend, policy, max_inst, itype, cap_facts):
     ev = lambda r: "%s %s %s requested %d running %d" % (r["utc"], r["type"], r["group"], r["requested"], r["running"])
     crit = []
     summ = {}
-    # scale-out
-    during = [r for r in task if r["label"] != "submission" and E is not None and r["t"] < E]
-    req = next((r for r in during if r["requested"] >= 1), None)
-    run_after = next((r for r in task if req is not None and r["t"] > req["t"] and r["running"] >= 1), None) if req else None
-    core_change = next((r for r in core if r["label"] != "submission" and E is not None and r["t"] < E
-                        and (r["requested"] != 2 or r["running"] != 2)), None)
+    # ---- scale-out: manifest successCriteria[6], with the bounds of INTERPRETATION (documented in the header,
+    # results.md and summary.json). The request window is the rows after the submission snapshot and strictly
+    # before E. The TASK path needs a request row in that window AND a later row with TASK running >= 1 taken
+    # no later than the steps-end snapshot (that snapshot included; WO-15-EB-7), AND the steps-end
+    # list-instances pages themselves showing a TASK instance with its CreationDateTime and ReadyDateTime
+    # (never filled in from the post-run list). A CORE scale-out needs a CORE row in the request window with
+    # requested or running ABOVE 2; a CORE row below 2 is a capacity loss, never a scale-out.
+    def in_out_window(r):
+        return r["label"] != "submission" and E is not None and r["t"] < E
+    se_rows = [r["t"] for r in rows if r["label"] == "steps-end"]
+    run_bound = min(se_rows) if se_rows else E
+    req = next((r for r in task if in_out_window(r) and r["requested"] >= 1), None)
+    run_in = next((r for r in task if req is not None and run_bound is not None and r["label"] != "submission"
+                   and req["t"] < r["t"] <= run_bound and r["running"] >= 1), None)
+    run_late = None if (run_in or not req) else next((r for r in task if r["t"] > req["t"] and r["running"] >= 1), None)
+    core_up = next((r for r in core if in_out_window(r) and (r["requested"] > 2 or r["running"] > 2)), None)
+    core_loss = next((r for r in core if in_out_window(r) and (r["requested"] < 2 or r["running"] < 2)), None)
     task_inst = sorted((i for i in inst.values() if i["type"] == "TASK"), key=lambda i: (i["created"] or 0, i["id"]))
-    se_task = [i for i in task_inst if "steps-end" in i["seen"] or i["end"] is not None]
-    listed = bool([i for i in task_inst if i["created"] is not None and i["ready"] is not None])
-    if req and run_after:
-        out_kind, evid = "scale-out", "request %s; provisioned %s" % (ev(req), ev(run_after))
-    elif core_change:
-        out_kind, evid = "scale-out", "core count change %s" % ev(core_change)
+    se_listed = [i for i in task_inst if "steps-end" in i["seen"] and i["seCreated"] is not None and i["seReady"] is not None]
+    task_out = bool(req and run_in)
+    task_pass = task_out and bool(se_listed)
+    via = sorted((["TASK"] if task_out else []) + (["CORE"] if core_up else []))
+    loss_note = ("; CORE below 2 at %s (a capacity loss, not a scale-out)" % ev(core_loss)) if core_loss else ""
+    late_note = ("; TASK running >= 1 first at %s, after the steps-end snapshot (outside the scale-out bound)" % ev(run_late)) if run_late else ""
+    # WO-15-EB-7 finding E: a TASK request that never reached running 1 within the bound is always cited
+    not_granted = ("TASK request %s never reached running >= 1 by the steps-end snapshot (spot-not-granted)%s" % (ev(req), late_note)
+                   if req and not run_in else "")
+    if via:
+        out_kind = "scale-out"
+        parts = []
+        if task_out:
+            parts.append("TASK request %s; provisioned %s; steps-end list-instances task instance %s" % (
+                ev(req), ev(run_in), ", ".join("%s created %s ready %s" % (i["id"], utc(i["seCreated"]), utc(i["seReady"])) for i in se_listed)
+                or "absent (the steps-end pages show no TASK instance with CreationDateTime and ReadyDateTime)"))
+        if core_up:
+            parts.append("CORE scale-out %s" % ev(core_up))
+        if not_granted:
+            parts.append(not_granted)
+        evid = "; ".join(parts) + loss_note
     elif req:
-        out_kind, evid = "spot-not-granted", "request %s; no later row with TASK running >= 1" % ev(req)
+        out_kind = "spot-not-granted"
+        evid = not_granted + loss_note
     else:
-        out_kind, evid = "no-scale-out", "no row before the latest step end shows a TASK request or a CORE count change"
-    out_pass = out_kind == "scale-out" and (bool(core_change) or listed)
-    if out_kind == "scale-out" and not core_change:
-        evid += "; list-instances task instance %s" % (", ".join("%s created %s ready %s" % (i["id"], fmt(utc(i["created"])), fmt(utc(i["ready"])))
-                                                                for i in task_inst) or "absent")
+        out_kind = "no-scale-out"
+        evid = "no row after submission and before the latest step end shows a TASK request or CORE requested or running above 2" + loss_note
+    out_pass = task_pass or bool(core_up)
     crit.append(["scale-out", out_kind, "pass" if out_pass else "FAIL", evid])
-    summ["scaleOut"] = {"outcome": out_kind, "passed": out_pass,
-                        "requestRow": req and req["utc"], "provisionedRow": run_after and run_after["utc"],
-                        "coreChangeRow": core_change and core_change["utc"],
+    summ["scaleOut"] = {"outcome": out_kind, "passed": out_pass, "via": via,
+                        "requestRow": req and req["utc"], "provisionedRow": run_in and run_in["utc"],
+                        "provisionedAfterStepsEndRow": run_late and run_late["utc"],
+                        "taskRequestNotGrantedRow": (req["utc"] if req and not run_in else None),
+                        "runningRowBoundUtc": utc(run_bound),
+                        "coreScaleOutRow": core_up and core_up["utc"], "coreLossRow": core_loss and core_loss["utc"],
+                        "stepsEndTaskInstances": [i["id"] for i in se_listed],
                         "requestLatencySeconds": None if not (req and S is not None) else req["t"] - S,
-                        "provisionLatencySeconds": None if not (req and run_after) else run_after["t"] - req["t"],
-                        "taskReadyLatencySeconds": next((i["ready"] - i["created"] for i in task_inst if i["ready"] and i["created"]), None)}
-    # scale-in
-    post = [r for r in task if E is not None and E < r["t"] <= wend]
-    back = None
-    if out_kind == "scale-out":
-        back = next((r for r in post if r["requested"] == 0 and r["running"] == 0), None)
-        if core_change and back is None:
-            back = next((r for r in sorted(core, key=lambda r: r["t"]) if E is not None and E < r["t"] <= wend
-                         and r["requested"] == 2 and r["running"] == 2), None)
-    ended = [i for i in task_inst if i["end"] is not None and E is not None and E < i["end"] <= wend and "post-run" in i["seen"]]
-    if back and (ended or core_change):
-        in_kind = "scale-in"
-        evid = "released %s; %s" % (ev(back), ", ".join("%s ended %s" % (i["id"], utc(i["end"])) for i in ended) or "core count back to 2")
+                        "provisionLatencySeconds": None if not (req and run_in) else run_in["t"] - req["t"],
+                        "taskReadyLatencySeconds": next((i["seReady"] - i["seCreated"] for i in se_listed), None)}
+    # ---- scale-in: manifest successCriteria[7]. Only capacity that scaled out (above) can scale in, and every
+    # group that scaled out must come back within (E, window end]: TASK to requested 0 and running 0 with the
+    # post-run list showing the task instance (one of the steps-end task instances when there are any) with an
+    # EndDateTime in the window; CORE to requested 2 and running 2.
+    post_task = [r for r in task if E is not None and E < r["t"] <= wend]
+    post_core = [r for r in core if E is not None and E < r["t"] <= wend]
+    task_back = next((r for r in post_task if r["requested"] == 0 and r["running"] == 0), None) if task_out else None
+    core_back = next((r for r in post_core if r["requested"] == 2 and r["running"] == 2), None) if core_up else None
+    se_ids = {i["id"] for i in se_listed}
+    ended = [i for i in task_inst if task_out and i["end"] is not None and E is not None and E < i["end"] <= wend
+             and "post-run" in i["seen"] and (not se_ids or i["id"] in se_ids)]
+    task_ok = bool(task_out and task_back and ended)
+    core_ok = bool(core_up and core_back)
+    in_pass = bool(via) and (task_ok or not task_out) and (core_ok or not core_up)
+    in_kind = "scale-in" if in_pass else "no-scale-in-within-window"
+    if not via:
+        evid = "no TASK or CORE scale-out before the latest step end, so no added capacity could be released" + late_note
     else:
-        in_kind = "no-scale-in-within-window"
-        evid = ("no instance was added, so none could be released" if out_kind != "scale-out" else
-                "no row in the post-run window shows TASK requested 0 and running 0 with the task instance ending in the window"
-                if not back else "the post-run list shows no task instance ending in the window")
-    crit.append(["scale-in", in_kind, "pass" if in_kind == "scale-in" else "FAIL", evid])
-    summ["scaleIn"] = {"outcome": in_kind, "passed": in_kind == "scale-in", "releasedRow": back and back["utc"],
+        parts = []
+        if task_out:
+            parts.append(("TASK released %s; %s" % (ev(task_back), ", ".join("%s ended %s" % (i["id"], utc(i["end"])) for i in ended))) if task_ok else
+                         "TASK: no row in the post-run window shows requested 0 and running 0" if not task_back else
+                         "TASK released %s but the post-run list shows no task instance ending in the window" % ev(task_back))
+        if core_up:
+            parts.append("CORE back to 2 at %s" % ev(core_back) if core_ok else
+                         "CORE: no row in the post-run window shows requested 2 and running 2 (core count never back to 2)")
+        evid = "; ".join(parts)
+    crit.append(["scale-in", in_kind, "pass" if in_pass else "FAIL", evid])
+    backs = [r for r in (task_back, core_back) if r is not None]
+    back = max(backs, key=lambda r: r["t"]) if backs and in_pass else (backs[0] if backs else None)
+    summ["scaleIn"] = {"outcome": in_kind, "passed": in_pass, "releasedRow": back and back["utc"],
+                       "taskReleasedRow": task_back and task_back["utc"], "coreReleasedRow": core_back and core_back["utc"],
                        "instanceEnds": [utc(i["end"]) for i in ended],
                        "releaseLatencySeconds": None if not (back and E is not None) else back["t"] - E,
                        "instanceEndLatencySeconds": [i["end"] - E for i in ended] if E is not None else []}
@@ -1057,7 +1152,7 @@ def main():
         "checksPassed": sum(1 for c in checks if c.get("passed") is True),
         "checksFailed": sum(1 for c in checks if c.get("passed") is not True),
         "failures": len(failures), "j01InputParity": [r[4] for r in j01_rows],
-        "limitations": sorted(set(limitations)), "redaction": redaction,
+        "limitations": sorted(set(limitations)), "redaction": redaction, "errata": [ERRATUM_TABLES], "interpretation": INTERPRETATION,
     }
     fixed = [
         "Cost is the run script's estimate (hourly estimate x (MAX_WALL_MINUTES + idle timeout) / 60), at list prices with "
@@ -1068,9 +1163,11 @@ def main():
         "times are EMR's own timeline.",
         "raw/ holds redacted copies (WO-15-EA-M2, WO-15-EB-5): account ID, bucket names, local roots, home user name, "
         "profile, IP addresses and EC2 DNS names are placeholders; no derived value depends on them.",
-        "A dotted quad that touches a letter (a version tag such as the letter v before four numbers) are not treated as addresses by the redaction rule unless "
-        "the same value was found as an address elsewhere.",
-    ] + failed_step_limitations + summary["limitations"]
+        "A dotted quad that touches a letter (a version tag such as the letter v before four numbers) is not rewritten as an "
+        "address by the redaction rule unless the same value was found as an address elsewhere; an RFC 1918 dotted quad "
+        "touching a letter is refused by the importer's fail-closed relaxed scan (WO-15-EB-6) rather than kept.",
+        ERRATUM_TABLES,
+    ] + INTERPRETATION + failed_step_limitations + summary["limitations"]
     commit = next((c for c in checks if c.get("name") == "hadoop.commit"), None)
     if commit and commit.get("passed") is not True:
         m = COMMIT_DETAIL.search(str(commit.get("detail")))

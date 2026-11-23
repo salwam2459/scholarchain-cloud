@@ -3,7 +3,9 @@
 # lib/redactor.py), the stand-in generator (make-stand-in-attempt.py), and derive.py, on SYNTHETIC
 # stand-in attempts, inside throwaway git repositories under mktemp -d. Nothing in this checkout is
 # written. Owner: experiment-engineer. Work order WO-15-EB-5. Needs bash 4+, git, jq 1.6+, sha256sum,
-# gzip, python3 3.8+.
+# gzip, python3 3.8+. WO-15-EB-6 adds the escape, relaxed-scan, directory-name, CORE and post-run-only scaling
+# cases and runs the approval-bypass guard test in a throwaway full clone of this checkout. WO-15-EB-7 adds the
+# steps-end boundary, steps-end list, lone-%, interpretation, and CORE-with-ungranted-TASK cases.
 # The stand-in attempts are built from Experiment A's committed, redacted raw evidence with FAKE values
 # (make-stand-in-attempt.py --print-fakes lists them: 123456789012 is the AWS documentation example
 # account; 10.0.x.x and 54.10.20.x are fake addresses). No real value is used, read, or printed.
@@ -139,9 +141,10 @@ import importlib.util as u
 def load(n, p):
     s = u.spec_from_file_location(n, p); m = u.module_from_spec(s); s.loader.exec_module(m); return m
 red = load("red", sys.argv[2]); der = load("der", sys.argv[3])
-same = (red.IPV4.pattern.decode() == der.IPV4_TEXT and red.HOST.pattern.decode() == der.HOST_TEXT and red.IPDASH.pattern.decode() == der.IPDASH_TEXT)
+same = (red.IPV4.pattern.decode() == der.IPV4_TEXT and red.HOST.pattern.decode() == der.HOST_TEXT and red.IPDASH.pattern.decode() == der.IPDASH_TEXT
+        and red.RFC1918.pattern.decode() == der.RFC1918_TEXT)
 sys.exit(0 if same else 1)' "$t" "$here/lib/redactor.py" "$here/derive.py" &&
-  ok "derive.py leak guard uses the importer's exact address patterns" || ko "derive.py leak guard uses the importer's exact address patterns"
+  ok "derive.py leak guard uses the importer's exact address patterns (strict and relaxed RFC 1918)" || ko "derive.py leak guard uses the importer's exact address patterns"
 a1="$(mk 20261122T200000Z)"
 python3 -I "$gen" --out "$t/evdet" --stamp 20261122T200000Z --template "$A_RAW/hadoop" --config "$BCONF" --repo "$r" --git-sha "$base" > /dev/null &&
   diff -r "$t/ev/${a1#"$t/ev/"}" "$t/evdet/${a1#"$t/ev/"}" > /dev/null && ok "stand-in generator is byte-deterministic" || ko "stand-in generator is byte-deterministic"
@@ -172,6 +175,49 @@ i-0abc.ec2.internal and search ec2.internal and metadata.ec2.internals|<redacted
 CASES
 [ "$g_ok" = 1 ] && ok "strict IPv4 and EC2 host rules: version strings (2.39.6, 7.0.0, 1.8.0.392, v1.2.3.4, 1.2.3.4.5) and bad octets kept; URL-encoded, JSON-escaped, bracketed, upper-case, region and public host forms redacted" ||
   ko "strict IPv4 and EC2 host rules"
+# WO-15-EB-6 findings 3 and 4: JSON escapes \t \n \r \uXXXX and URL escapes other than %2F %3A %40 %5B
+# (%3D %2C %20 %22, double encoding %252F) before an IPv4 address; a URL-encoded host gets the SAME
+# placeholder as the plain host (the host never swallows the escape's hex digits), and a bare encoded
+# ip- label of a host not in any list is redacted.
+g_ok=1
+while IFS='|' read -r input want; do
+  got="$(gcase "$input")"
+  [ "$got" = "$want" ] || { g_ok=0; printf '  generic: %s -> %s (want %s)\n' "$input" "$got" "$want"; }
+done <<'CASES'
+a\t10.0.0.2 b\n10.0.0.3 c\u000910.0.0.4 d\r10.0.0.5|a\t<redacted:ip-1> b\n<redacted:ip-2> c\u0009<redacted:ip-3> d\r<redacted:ip-4>
+k%3D10.0.0.6%2C10.0.0.7%2010.0.0.8%2210.0.0.9%22 %252F10.0.1.1|k%3D<redacted:ip-1>%2C<redacted:ip-2>%20<redacted:ip-3>%22<redacted:ip-4>%22 %252F<redacted:ip-5>
+GET %2Fip-10-0-1-10.ec2.internal and ip-10-0-1-10.ec2.internal and %2Fip-10-0-1-11 and %252Fip-10-0-1-10.ec2.internal|GET %2F<redacted:dns-1> and <redacted:dns-1> and %2F<redacted:dns-2> and %252F<redacted:dns-1>
+CASES
+# WO-15-EB-7 finding B: a lone '%' (no valid escape, or an escape that decodes to a letter) never blocks a
+# match: an undiscovered host after '%' and an undiscovered public IP after '%' are redacted; %201.2.3.4
+# (an encoded space) gives the same placeholder as 1.2.3.4
+while IFS='|' read -r input want; do
+  got="$(gcase "$input")"
+  [ "$got" = "$want" ] || { g_ok=0; printf '  generic: %s -> %s (want %s)\n' "$input" "$got" "$want"; }
+done <<'CASES'
+x %ip-10-0-9-9.us-west-2.compute.internal|x %<redacted:dns-1>
+%54.10.20.99|%<redacted:ip-1>
+x %ec2-54-10-20-99 and %201.2.3.4 and 1.2.3.4|x %<redacted:dns-1> and %20<redacted:ip-1> and <redacted:ip-1>
+CASES
+[ "$g_ok" = 1 ] && ok "escape boundaries: \\t \\n \\r \\u0009 and %3D %2C %20 %22 %252F before an IPv4 redacted; %2Fip-a-b-c-d.ec2.internal and %252F... share the plain host's placeholder; a bare %2Fip-a-b-c-d redacted; a lone % (x %ip-...compute.internal, %54.10.20.99) never blocks" ||
+  ko "escape boundaries for IPv4 and EC2 hosts"
+rel_ok=1
+for input in 'node10.0.1.99' 'x172.16.0.1' 'v192.168.1.20' 'id=a10.20.30.40b'; do
+  printf '%s' "$input" | python3 -I -B -c 'import sys
+sys.path.insert(0, sys.argv[1])
+import importlib.util as u
+s = u.spec_from_file_location("red", sys.argv[2]); m = u.module_from_spec(s); s.loader.exec_module(m)
+d = sys.stdin.buffer.read()
+sys.exit(0 if (not m.IPV4.search(d) and m.RFC1918.search(d)) else 1)' "$t" "$here/lib/redactor.py" || { rel_ok=0; printf '  relaxed: %s not caught\n' "$input"; }
+done
+for input in 'v1.2.3.4' '1.8.0.392' '110.0.0.1' '172.15.0.1' '192.169.1.1'; do
+  printf '%s' "$input" | python3 -I -B -c 'import sys
+import importlib.util as u
+s = u.spec_from_file_location("red", sys.argv[1]); m = u.module_from_spec(s); s.loader.exec_module(m)
+sys.exit(1 if m.RFC1918.search(sys.stdin.buffer.read()) else 0)' "$here/lib/redactor.py" || { rel_ok=0; printf '  relaxed: %s wrongly caught\n' "$input"; }
+done
+[ "$rel_ok" = 1 ] && ok "relaxed RFC 1918 scan: 10/8, 172.16/12, 192.168/16 quads touching a letter are caught (the strict rule keeps them); v1.2.3.4, 110.0.0.1, 172.15.x, 192.169.x are not" ||
+  ko "relaxed RFC 1918 scan"
 
 # ======================================================================= clean import
 out="$(import --hadoop-attempt "$a1" --spark-attempt "$a1" 2>&1)" && ko "unknown option --spark-attempt refused (B has no Spark arm)" || ok "unknown option --spark-attempt refused (B has no Spark arm)"
@@ -232,6 +278,11 @@ grep -qF "nodes $c1:8041 and <redacted:dns-" <<< "$slog" && grep -qF "encoded ht
   grep -qF 'versions hadoop 3.3.6-amzn-2, emr-7.0.0, aws-cli 2.39.6, java 1.8.0.392, seq 1.2.3.4.5, octet 256.1.1.1' <<< "$slog" &&
   ok "step-log forms redacted (upper-case host, bare ip- label, URL-encoded, bracketed, JSON-escaped, region and public hosts); version strings kept" ||
   { ko "step-log address forms"; grep -F 'synthetic' <<< "$slog"; }
+c2dns="$(ph list-instances.steps-end.page-002.json ci-STANDINC00002 PrivateDnsName)"
+grep -qF "escaped GET%20%2F$c1%3A8041 bare %2F<redacted:dns-" <<< "$slog" && grep -qF " double %252F$c2dns" <<< "$slog" &&
+  grep -qE 'k%3D<redacted:ip-[0-9]+> tab\\t<redacted:ip-[0-9]+> double' <<< "$slog" &&
+  ok "import: %20%2F<host>%3A and %252F<host> get the list-instances host's own placeholder; bare %2Fip- label, %3D<ip>, JSON \\t<ip> redacted" ||
+  { ko "import: escaped address forms"; grep -F 'escaped' <<< "$slog"; }
 [ "$(addr_oracle "$raw")" = 0 ] && ok "independent oracle: no IPv4 address or EC2 host name anywhere in raw/ (A's template logs included)" || ko "independent oracle finds an address in raw/ ($(addr_oracle "$raw"))"
 leaked="$(leak_scan "$raw")"
 [ -z "$leaked" ] && ok "no fake account, bucket, home user, profile, IP, or DNS value anywhere in raw/ (gzip and file names included)" || ko "no fake value in raw/ (found: $leaked)"
@@ -278,6 +329,20 @@ a="$(mk 20261122T200200Z scale j-STANDINB00003)"; printf 'x\n' > "$a/step-logs/s
 refuse_case "an EC2 host name in an evidence file name refuses (file names are never rewritten)" 'the file name holds a (dns-[0-9]+|ec2-host-name)' --hadoop-attempt "$a"
 a="$(mk 20261122T200300Z scale j-STANDINB00004)"; printf 'ip %s\n' "$IP_E" > "$a/step-logs/s-031385723GXWYSV2M8ZW/node-$IP_E.txt"
 refuse_case "an IPv4 address in an evidence file name refuses" 'the file name holds a (ip-[0-9]+|ipv4-address)' --hadoop-attempt "$a"
+# WO-15-EB-6 finding 5: an EMPTY directory (cp -R copies it; no file path shows it) named for an address
+a="$(mk 20261122T200310Z scale j-STANDINB00007)"; mkdir -p "$a/step-logs/node-$IP_E" "$a/step-logs/empty/$DNS_X"
+refuse_case "an empty directory named with an IPv4 address or EC2 host refuses (directory names are scanned)" 'the directory name holds a' --hadoop-attempt "$a"
+# WO-15-EB-6 finding 3: a JSON-escaped tab before an IP in import-record.json (the note), an RFC 1918 quad
+# touching a letter (relaxed scan), and a fully URL-encoded IP (the scan of the URL-decoded text)
+a="$(mk 20261122T200320Z scale j-STANDINB00008)"
+refuse_case "a note with a tab before an IP (JSON \\t10.0.1.99 in import-record.json) refuses" \
+  'record/import-record.json \(file [0-9]+\): ipv4-address remains' --hadoop-attempt "$a" --note "$(printf 'operator saw node\t%s down' "$IP_E")"
+a="$(mk 20261122T200330Z scale j-STANDINB00008)"
+refuse_case "a note with an RFC 1918 quad touching a letter (node10.0.1.99) refuses in the relaxed scan" \
+  'record/import-record.json \(file [0-9]+\): private-ipv4-relaxed remains' --hadoop-attempt "$a" --note "operator saw node$IP_E down"
+a="$(mk 20261122T200340Z scale j-STANDINB00008)"
+refuse_case "a note with a fully URL-encoded IP (%31%30%2E...) refuses in the scan of the URL-decoded text" \
+  'record/import-record.json \(file [0-9]+\): ipv4-address-url-decoded remains' --hadoop-attempt "$a" --note "operator saw %31%30%2E%30%2E%31%2E%39%39 down"
 a="$(mk 20261122T200400Z scale j-STANDINB00005)"; p="$a/capacity/list-instances.steps-end.page-002.json"
 jq --indent 4 '.Instances[0].Ipv6Address = "2001:db8::1"' "$p" > "$t/p.json" && mv "$t/p.json" "$p"
 refuse_case "an unknown address field (Ipv6Address) on a list-instances page refuses" 'address or host field other than' --hadoop-attempt "$a"
@@ -355,10 +420,23 @@ jq -e '[.checks[] | select(.passed == false) | .name] as $f | ["hadoop.reducers-
   { ko "B checks fail on differing evidence"; jq -c '[.checks[] | select(.passed == false) | .name]' "$ri/import-record.json" 2> /dev/null || true; }
 
 # ======================================================================= approval paths
-src_state() { ls -A "$src/experiments/exp-b-hadoop-burst" "$src/experiments/exp-b-hadoop-burst/runs" "$src/experiments/exp-b-hadoop-burst/refused" 2>&1 || true; }
-before_src="$(src_state)"
-set +e; bash "$here/import-pipeline-evidence.sh" --phase 15 --no-approval-check --note x > /dev/null 2>&1; rc=$?; set -e
-[ "$rc" = 2 ] && [ "$(src_state)" = "$before_src" ] && ok "the approval bypass is refused on this checkout, which is left untouched" || ko "bypass refused on this checkout (rc=$rc)"
+# WO-15-EB-6 finding 6: the bypass guard is exercised in a throwaway FULL clone of this checkout (same
+# history, so the ScholarChain root commit), with the working-tree tools copied in; a guard regression can
+# then only write into the clone, never into this checkout.
+src_state() { ls -A "$1/experiments/exp-b-hadoop-burst" "$1/experiments/exp-b-hadoop-burst/runs" "$1/experiments/exp-b-hadoop-burst/refused" 2>&1 || true; }
+before_src="$(src_state "$src")"
+cl="$t/fullclone"
+git -c safe.directory='*' clone -q --no-hardlinks "$src" "$cl" 2> /dev/null || true
+if [ -f "$cl/experiments/exp-b-hadoop-burst/manifest.json" ] && [ "$(git -C "$cl" rev-parse --is-shallow-repository 2> /dev/null)" = false ]; then
+  cp "$here"/*.sh "$here"/*.py "$cl/experiments/exp-b-hadoop-burst/tools/"; cp "$here/lib/redactor.py" "$cl/experiments/exp-b-hadoop-burst/tools/lib/"
+  before_cl="$(src_state "$cl")"
+  set +e; err="$(bash "$cl/experiments/exp-b-hadoop-burst/tools/import-pipeline-evidence.sh" --phase 15 --no-approval-check --note x 2>&1 > /dev/null)"; rc=$?; set -e
+  [ "$rc" = 2 ] && grep -q 'for tests only' <<< "$err" && [ "$(src_state "$cl")" = "$before_cl" ] && [ "$(src_state "$src")" = "$before_src" ] &&
+    ok "the approval bypass is refused in a full clone of this checkout (root commit present); the clone and this checkout are left untouched" ||
+    ko "bypass refused in a full clone of this checkout (rc=$rc)"
+else
+  ko "bypass test: a full clone of this checkout could not be made"
+fi
 git clone -q --depth 1 "file://$r0" "$t/shallow" 2> /dev/null
 set +e; err="$(bash "$t/shallow/experiments/exp-b-hadoop-burst/tools/import-pipeline-evidence.sh" --phase 15 --repo "$t/shallow" --no-approval-check --note x 2>&1)"; rc=$?; set -e
 [ "$rc" = 2 ] && grep -q shallow <<< "$err" && [ ! -e "$t/shallow/experiments/exp-b-hadoop-burst/runs" ] && ok "the approval bypass is refused in a shallow clone" || ko "bypass refused in a shallow clone (rc=$rc)"
@@ -422,6 +500,22 @@ grep -q $'^TOTAL_LAUNCHED_REDUCES\|^j0' "$d/baseline-comparison.tsv" && grep -qP
   grep -qP '^hadoop-pipeline-full\tstepWallSeconds\t780\t780\t1\.0$' "$d/baseline-comparison.tsv" &&
   [ "$(awk -F'\t' 'NR > 1 && $4 != "equal"' "$d/output-parity.tsv" | wc -l | tr -d ' ')" = 0 ] && [ "$(awk 'NR > 1' "$d/output-parity.tsv" | wc -l | tr -d ' ')" = 16 ] &&
   ok "baseline-comparison.tsv against A's pinned tables (reducers 4 -> 16, step wall), output-parity.tsv 15 tables + total equal" || { ko "baseline comparison"; head -5 "$d/baseline-comparison.tsv"; cat "$d/output-parity.tsv"; }
+grep -qF "Erratum (manifest successCriteria[4], output parity with A): the manifest says '16 tables', but A's pinned a-hadoop-outputs table" "$d/results.md" &&
+  grep -qF "15 J09 export tables plus a (total) row" "$d/results.md" && jq -e '.errata | length == 1 and (.[0] | test("16 tables"))' "$d/summary.json" > /dev/null &&
+  ok "results.md and summary.json carry the fixed erratum: the manifest's '16 tables' are 15 tables plus a (total) row" || ko "output-parity erratum line"
+interp_ok=1
+for want in "'a CORE row shows requested or running different from 2' is read as above 2; a CORE row below 2 is a capacity loss" \
+  "the TASK request row must be taken after the submission snapshot and strictly before the latest step EndDateTime (E)" \
+  "the later TASK running-1 row must be taken no later than the steps-end snapshot (that snapshot included)" \
+  "the CORE scale-out path rests on the instance-groups.tsv rows only, because the list-instances clause names the task instance" \
+  "when both the TASK and the CORE group scale out, both must return"; do
+  grep -qF -- "- Interpretation (successCriteria[" "$d/results.md" && grep -qF -- "$want" "$d/results.md" &&
+    jq -e --arg w "$want" '.interpretation | length == 5 and any(index($w) != null)' "$d/summary.json" > /dev/null || { interp_ok=0; printf '  interpretation missing: %s\n' "$want"; }
+done
+[ "$interp_ok" = 1 ] && ok "results.md limitations and summary.json carry the five fixed interpretation lines of successCriteria[6] and [7]" || ko "interpretation lines"
+jq -e '.capacity.scaleOut.via == ["TASK"] and .capacity.scaleOut.stepsEndTaskInstances == ["ci-STANDINT00001"] and .capacity.scaleOut.provisionedAfterStepsEndRow == null
+  and .capacity.scaleOut.coreScaleOutRow == null and .capacity.scaleOut.coreLossRow == null and .capacity.scaleIn.taskReleasedRow == "2026-11-21T21:22:50Z"' "$d/summary.json" > /dev/null &&
+  ok "derive happy path: scale-out via TASK, the steps-end pages show the task instance, no CORE change, TASK released in the window" || { ko "derive happy path details"; jq -c '.capacity.scaleOut, .capacity.scaleIn' "$d/summary.json"; }
 plots=1; for p in capacity-timeline instance-lifetimes step-durations hadoop-records; do [ -s "$d/plots/$p.svg" ] || plots=0; done
 [ "$plots" = 1 ] && grep -q 'stroke-dasharray' "$d/plots/capacity-timeline.svg" && ok "plots written (capacity timeline, instance lifetimes, steps, records)" || ko "plots written"
 [ -z "$(leak_scan "$d")" ] && ok "derived outputs hold no fake value and no address (independent oracle)" || ko "derived outputs leak ($(leak_scan "$d"))"
@@ -438,7 +532,7 @@ set +e; err="$(python3 -I "$der" --run-dir "$alt" --repo "$r" 2>&1 > /dev/null)"
 # scenarios: each imported as its own run on its own cluster, then derived
 scen() { # <stamp> <scenario> <cluster> <jq test on summary.json> <label>
   local a o ridx
-  a="$(mk "$1" "$2" "$3")"; o="$(import --hadoop-attempt "$a" 2>&1)" || true; ridx="$(rid_of "$o")"
+  a="$(mk "$1" "$2" "$3")"; o="$(import --hadoop-attempt "$a" 2>&1)" || true; ridx="$(rid_of "$o")"; last_rid="$ridx"
   if [ -n "$ridx" ] && python3 -I "$der" --run-dir "$runs/$ridx" > /dev/null 2> "$t/scen.err" && jq -e "$4" "$der_dir/$ridx/summary.json" > /dev/null &&
      [ -z "$(leak_scan "$der_dir/$ridx")" ]; then ok "$5"
   else ko "$5"; cat "$t/scen.err"; jq -c '.criteria' "$der_dir/$ridx/summary.json" 2> /dev/null || printf '%s\n' "$o" | sed "s#$t#<tmp>#g" | tail -3; fi
@@ -453,6 +547,42 @@ scen 20261122T205300Z no-scale-in j-STANDINB00043 '.criteria["scale-out"].outcom
   "derive: TASK still running at the end of the window -> no-scale-in-within-window (FAIL)"
 scen 20261122T205400Z incomplete-errors j-STANDINB00044 '.criteria["capacity-record"].result == "FAIL" and .criteria["scale-out"].outcome == "scale-out" and .capacity.snapshots == 33' \
   "derive: an incomplete record still reports its rows (33 snapshots) and fails the capacity-record criterion"
+# WO-15-EB-6 findings 1 and 2 (E = 21:16:35Z, S = 21:03:21Z in the stand-in)
+scen 20261122T205500Z core-loss j-STANDINB00045 '.criteria["scale-out"] == {outcome: "no-scale-out", result: "FAIL"} and .criteria["scale-in"] == {outcome: "no-scale-in-within-window", result: "FAIL"}
+  and .capacity.scaleOut.coreLossRow == "2026-11-21T21:09:11Z" and .capacity.scaleOut.coreScaleOutRow == null and .capacity.scaleOut.via == []' \
+  "derive: a CORE node loss (TASK 0/0, CORE 2/1 before E) is no-scale-out and no-scale-in-within-window, both FAIL (a loss is never a scale-out)"
+scen 20261122T205600Z post-run-spot j-STANDINB00046 '.criteria["scale-out"] == {outcome: "spot-not-granted", result: "FAIL"} and .criteria["scale-in"] == {outcome: "no-scale-in-within-window", result: "FAIL"}
+  and .capacity.scaleOut.requestRow == "2026-11-21T21:06:11Z" and .capacity.scaleOut.provisionedRow == null and .capacity.scaleOut.provisionedAfterStepsEndRow == "2026-11-21T21:17:50Z"
+  and .capacity.scaleOut.stepsEndTaskInstances == []' \
+  "derive: TASK requested before E, running 0 still at the steps-end snapshot and 1 only in the post-run window, instance only in the post-run list -> scale-out FAIL"
+scen 20261122T205700Z core-scale-out j-STANDINB00047 '.criteria["scale-out"] == {outcome: "scale-out", result: "pass"} and .criteria["scale-in"] == {outcome: "scale-in", result: "pass"}
+  and .capacity.scaleOut.via == ["CORE"] and .capacity.scaleOut.coreScaleOutRow == "2026-11-21T21:06:11Z" and .capacity.scaleIn.coreReleasedRow == "2026-11-21T21:18:50Z"
+  and .capacity.scaleIn.releasedRow == "2026-11-21T21:18:50Z" and .capacity.scaleIn.taskReleasedRow == null' \
+  "derive: a real CORE scale-out (CORE 3 before E, back to 2/2 at 21:18:50 in the window) passes scale-out and scale-in, citing the CORE return row"
+scen 20261122T205800Z core-no-scale-in j-STANDINB00048 '.criteria["scale-out"] == {outcome: "scale-out", result: "pass"} and .criteria["scale-in"] == {outcome: "no-scale-in-within-window", result: "FAIL"}
+  and .capacity.scaleIn.coreReleasedRow == null' \
+  "derive: a CORE scale-out that never returns to 2/2 in the window -> no-scale-in-within-window (FAIL), although TASK stays 0/0"
+# WO-15-EB-7 finding A: the running-1 row is bounded by the steps-end snapshot, that snapshot included
+scen 20261122T205900Z ready-at-steps-end j-STANDINB00049 '.criteria["scale-out"] == {outcome: "scale-out", result: "pass"} and .criteria["scale-in"] == {outcome: "scale-in", result: "pass"}
+  and .capacity.scaleOut.requestRow == "2026-11-21T21:06:11Z" and .capacity.scaleOut.provisionedRow == "2026-11-21T21:16:50Z"
+  and .capacity.scaleOut.runningRowBoundUtc == "2026-11-21T21:16:50Z" and .capacity.scaleOut.stepsEndTaskInstances == ["ci-STANDINT00001"]
+  and .capacity.scaleIn.taskReleasedRow == "2026-11-21T21:22:50Z" and .capacity.scaleIn.instanceEnds == ["2026-11-21T21:22:55Z"]' \
+  "derive: every row before E shows running 0, the steps-end row (E+15) running 1, the instance ready at E-10 in the steps-end list -> scale-out pass, scale-in pass"
+# WO-15-EB-7 finding C: the steps-end list requirement (no post-run-only instance, no ReadyDateTime from the post-run list)
+scen 20261122T210000Z steps-end-unlisted j-STANDINB00050 '.criteria["scale-out"] == {outcome: "scale-out", result: "FAIL"} and .capacity.scaleOut.via == ["TASK"]
+  and .capacity.scaleOut.provisionedRow == "2026-11-21T21:08:11Z" and .capacity.scaleOut.stepsEndTaskInstances == []' \
+  "derive: TASK requested and running before E but the steps-end pages lack the instance (only the post-run list shows it) -> scale-out FAIL"
+scen 20261122T210100Z steps-end-no-ready j-STANDINB00051 '.criteria["scale-out"] == {outcome: "scale-out", result: "FAIL"} and .capacity.scaleOut.via == ["TASK"]
+  and .capacity.scaleOut.stepsEndTaskInstances == [] and .capacity.scaleOut.taskReadyLatencySeconds == null' \
+  "derive: the steps-end pages show the task instance without ReadyDateTime (only the post-run list has it) -> scale-out FAIL"
+# WO-15-EB-7 finding E: a never-granted TASK request is cited whatever the CORE outcome
+scen 20261122T210200Z core-out-spot-not-granted j-STANDINB00052 '.criteria["scale-out"] == {outcome: "scale-out", result: "pass"} and .capacity.scaleOut.via == ["CORE"]
+  and .capacity.scaleOut.taskRequestNotGrantedRow == "2026-11-21T21:06:11Z" and .criteria["scale-in"] == {outcome: "scale-in", result: "pass"}' \
+  "derive: CORE scale-out with a TASK request that never ran -> scale-out pass via CORE, the request row recorded"
+awk -F'\t' '$1 == "scale-out"' "$der_dir/$last_rid/scaling.tsv" | grep -qF 'TASK request 2026-11-21T21:06:11Z TASK ig-STANDINTASK001 requested 1 running 0 never reached running >= 1 by the steps-end snapshot (spot-not-granted)' &&
+  awk -F'\t' '$1 == "scale-out"' "$der_dir/$last_rid/scaling.tsv" | grep -qF 'CORE scale-out 2026-11-21T21:06:11Z' &&
+  ok "scaling.tsv scale-out evidence cites both the CORE scale-out row and the never-granted TASK request (spot-not-granted)" ||
+  { ko "scaling.tsv cites the never-granted TASK request"; cat "$der_dir/$last_rid/scaling.tsv" 2> /dev/null | head -3; }
 
 # ======================================================================= the whole test
 leaked=''; for dd in "$runs"/*/raw; do leaked="$leaked$(leak_scan "$dd")"; done

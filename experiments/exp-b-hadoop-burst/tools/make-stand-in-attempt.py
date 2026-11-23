@@ -23,7 +23,16 @@ importer must find and redact again. Then the attempt is converted to B:
   Scenario (--scenario): scale (default: TASK 0 -> requested 1 -> running 1 during the steps, back to 0
   within the post-run window), no-scale-out, spot-not-granted, spot-reclaimed, no-scale-in,
   incomplete-errors (one post-run snapshot read failed: errors.txt, complete=0), interrupted (the
-  post-run window was interrupted: no post-run list, complete=0).
+  post-run window was interrupted: no post-run list, complete=0); WO-15-EB-6: core-loss (TASK 0/0
+  throughout, one stretch of CORE requested 2 running 1 before E), post-run-spot (TASK requested 1
+  before E, running 1 only after E, the task instance only in the post-run list), core-scale-out
+  (TASK 0/0, CORE 3 before E, back to 2/2 inside the post-run window), core-no-scale-in (the same
+  without the return); WO-15-EB-7: post-run-spot keeps running 0 at the steps-end snapshot;
+  ready-at-steps-end (TASK requested before E, every row before E running 0, the steps-end row running
+  1, the instance ready at E - 10 in both lists, back to 0/0 in the window), steps-end-unlisted (TASK
+  running before E, the instance only in the post-run list), steps-end-no-ready (the steps-end list
+  shows it without ReadyDateTime), core-out-spot-not-granted (CORE 3 before E and back to 2/2, TASK
+  requested but never running).
 The output is deterministic: the same arguments give byte-identical files (gzip mtime 0, no name).
 
 USAGE
@@ -61,7 +70,10 @@ FAKES = {
     "PDNS_T": "ec2-54-10-20-40.compute-1.amazonaws.com", "DNS_X": "ip-10-0-9-9.us-west-2.compute.internal",
     "PDNS_X": "ec2-54-10-20-99.us-west-2.compute.amazonaws.com",
 }
-SCENARIOS = ("scale", "no-scale-out", "spot-not-granted", "spot-reclaimed", "no-scale-in", "incomplete-errors", "interrupted")
+SCENARIOS = ("scale", "no-scale-out", "spot-not-granted", "spot-reclaimed", "no-scale-in", "incomplete-errors", "interrupted",
+             "core-loss", "post-run-spot", "core-scale-out", "core-no-scale-in", "ready-at-steps-end", "steps-end-unlisted",
+             "steps-end-no-ready", "core-out-spot-not-granted")
+CORE_SCENARIOS = ("core-loss", "core-scale-out", "core-no-scale-in")
 GROUPS = [("ig-STANDINMASTER1", "MASTER", "ON_DEMAND"), ("ig-STANDINCORE001", "CORE", "ON_DEMAND"), ("ig-STANDINTASK001", "TASK", "SPOT")]
 TZ = datetime.timezone(datetime.timedelta(hours=-6))  # the AWS CLI prints local time with its offset
 
@@ -145,11 +157,19 @@ def set_kv(b, values, append=()):
 
 def task_state(sc, t, S, E):
     """(requested, running, state) of the TASK group at time t."""
-    if sc == "no-scale-out":
+    if sc == "no-scale-out" or sc in CORE_SCENARIOS:
         return 0, 0, "RUNNING"
     if t < S + 170:
         return 0, 0, "RUNNING"
-    if sc == "spot-not-granted":
+    if sc in ("post-run-spot", "ready-at-steps-end"):
+        # requested during the steps; ready-at-steps-end: running first at the steps-end snapshot (E + 15);
+        # post-run-spot: still running 0 at the steps-end snapshot, running only in the post-run window
+        if t < (E if sc == "ready-at-steps-end" else E + 30):
+            return 1, 0, "RESIZING"
+        if t < E + 255:
+            return 1, 1, "RUNNING"
+        return (0, 1, "RESIZING") if t < E + 375 else (0, 0, "RUNNING")
+    if sc in ("spot-not-granted", "core-out-spot-not-granted"):
         return (1, 0, "RESIZING") if t < E + 255 else (0, 0, "RUNNING")
     if t < S + 290:
         return 1, 0, "RESIZING"
@@ -162,6 +182,20 @@ def task_state(sc, t, S, E):
     if t < E + 375:
         return 0, 1, "RESIZING"
     return 0, 0, "RUNNING"
+
+
+def core_state(sc, t, S, E):
+    """(requested, running, state) of the CORE group at time t (WO-15-EB-6/7 scenarios; 2/2 otherwise)."""
+    if sc == "core-loss" and S + 350 <= t < S + 470:
+        return 2, 1, "RESIZING"
+    if sc in ("core-scale-out", "core-no-scale-in", "core-out-spot-not-granted") and S + 170 <= t:
+        if t < S + 290:
+            return 3, 2, "RESIZING"
+        if sc == "core-no-scale-in" or t < E + 60:
+            return 3, 3, "RUNNING"
+        if t < E + 120:
+            return 2, 3, "RESIZING"
+    return 2, 2, "RUNNING"
 
 
 def instance(n, ci, ec2, gid, market, pdns, pip, dns, ip, created, ready, end=None, state="RUNNING", reason=None):
@@ -181,8 +215,19 @@ def instances(sc, S, E, post):
     base = [instance(1, "ci-STANDINM00001", "i-0a0000000000000a1", GROUPS[0][0], "ON_DEMAND", f["PDNS_M"], f["PIP_M"], f["DNS_M"], f["IP_M"], S - 1200, S - 900),
             instance(2, "ci-STANDINC00001", "i-0a0000000000000a2", GROUPS[1][0], "ON_DEMAND", f["PDNS_C1"], f["PIP_C1"], f["DNS_C1"], f["IP_C1"], S - 1200, S - 900),
             instance(3, "ci-STANDINC00002", "i-0a0000000000000a3", GROUPS[1][0], "ON_DEMAND", f["PDNS_C2"], f["PIP_C2"], f["DNS_C2"], f["IP_C2"], S - 1200, S - 900)]
-    if sc in ("no-scale-out", "spot-not-granted"):
+    if sc in ("no-scale-out", "spot-not-granted", "core-out-spot-not-granted") or sc in CORE_SCENARIOS:
         return base
+    released = {"Message": "Shrink requested by managed scaling; host %s (%s) was released" % (f["DNS_T"], f["IP_T"])}
+    task = lambda created, ready, end, state, reason: instance(4, "ci-STANDINT00001", "i-0a0000000000000a4", GROUPS[2][0], "SPOT", f["PDNS_T"],
+                                                               f["PIP_T"], f["DNS_T"], f["IP_T"], created, ready, end, state, reason)
+    if sc == "post-run-spot":  # the task instance appears only in the post-run list, created after E
+        return base + [task(E + 5, E + 60, E + 380, "TERMINATED", released)] if post else base
+    if sc == "ready-at-steps-end":  # ready between the last poll before E and E; both lists show it
+        return base + ([task(E - 100, E - 10, E + 380, "TERMINATED", released)] if post else [task(E - 100, E - 10, None, "RUNNING", None)])
+    if sc == "steps-end-unlisted":  # running before E, but only the post-run list shows the instance
+        return base + [task(S + 200, S + 280, E + 380, "TERMINATED", released)] if post else base
+    if sc == "steps-end-no-ready":  # the steps-end list shows it without ReadyDateTime; the post-run list with it
+        return base + ([task(S + 200, S + 280, E + 380, "TERMINATED", released)] if post else [task(S + 200, None, None, "PROVISIONING", None)])
     end, state, reason = None, "RUNNING", None
     if sc == "spot-reclaimed":
         end, state = E - 200, "TERMINATED"
@@ -223,7 +268,7 @@ def capacity(sc, cap, cluster, S, E):
             continue
         rq, rn, st = task_state(sc, t, S, E)
         for gid, gtype, market in GROUPS:
-            r = (1, 1, "RUNNING") if gtype == "MASTER" else ((2, 2, "RUNNING") if gtype == "CORE" else (rq, rn, st))
+            r = (1, 1, "RUNNING") if gtype == "MASTER" else (core_state(sc, t, S, E) if gtype == "CORE" else (rq, rn, st))
             rows.append("\t".join([utc(t), label, gid, gtype, market, "m5.xlarge", str(r[0]), str(r[1]), r[2]]))
     write(os.path.join(cap, "instance-groups.tsv"), ("\n".join(rows) + "\n").encode("utf-8"))
     pol = {"ManagedScalingPolicy": {"ComputeLimits": {"UnitType": "Instances", "MinimumCapacityUnits": 2, "MaximumCapacityUnits": 3,
@@ -266,6 +311,8 @@ EXTRA_SYSLOG = (
     "2026-11-21 21:05:00,005 INFO synthetic (main): {{\"host\":\"{DNS_X}\",\"addr\":\"\\/{IP_X}\\/\"}}\n"
     "2026-11-21 21:05:00,006 INFO synthetic (main): public {PDNS_X} [{PIP_X}] and {PDNS_M}\n"
     "2026-11-21 21:05:00,007 INFO synthetic (main): versions hadoop 3.3.6-amzn-2, emr-7.0.0, aws-cli 2.39.6, java 1.8.0.392, seq 1.2.3.4.5, octet 256.1.1.1\n"
+    # WO-15-EB-6: URL escapes other than %2F %3A %40 %5B, a JSON-escaped tab, single and double encoded hosts
+    "2026-11-21 21:05:00,008 INFO synthetic (main): escaped GET%20%2F{DNS_C1}%3A8041 bare %2Fip-10-0-3-7 k%3D10.0.3.8 tab\\t10.0.3.9 double %252F{DNS_C2}\n"
 )
 EXTRA_CONTROLLER = "HOSTNAME={DNS_M}\nINFO synthetic cwd {FAKE_HOME}/fake-work\n"
 

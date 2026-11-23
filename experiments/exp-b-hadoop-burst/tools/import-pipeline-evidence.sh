@@ -55,7 +55,11 @@
 #     (import-record.json and redaction-record.json included), every file content and name is
 #     checked for A's leak forms and for any IPv4 address, EC2 host name, ip-/ec2- host label, or
 #     discovered address; a list-instances page that is not JSON or that has an address field
-#     other than the four refuses too. Any hit refuses with exit 2 and no run directory, and leaves
+#     other than the four refuses too. WO-15-EB-6: addresses are found right after any URL escape
+#     %XX (double encoding included) or JSON escape (\t \n \r \b \f \uXXXX); a relaxed RFC 1918 scan
+#     (10/8, 172.16/12, 192.168/16 touching anything but a digit), every address pattern on the text
+#     and names URL-decoded once and twice, and every directory name (empty ones included) are
+#     checked fail closed. Any hit refuses with exit 2 and no run directory, and leaves
 #     a value-free refusal record under experiments/exp-b-hadoop-burst/refused/ (as in A).
 #   4 checks (each recorded with its result; a failed check is a failure, never a refusal, so the
 #     data is kept). Byte and digest checks read the ORIGINAL files in the evidence root:

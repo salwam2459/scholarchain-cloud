@@ -14,9 +14,10 @@ ADDRESS REDACTION (IP addresses and EC2 DNS names)
     - every non-empty PublicIpAddress, PrivateIpAddress (kind ip) and PublicDnsName, PrivateDnsName
       (kind dns) of every capacity/list-instances.<stem>.page-NNN.json page;
     - every strict IPv4 dotted quad (IPV4: four octets 0..255 without leading zeros, not touching a
-      digit, a letter, or a '.', except after the URL escapes %2F %3A %40 %5B; not followed by a digit
-      or by '.<digit>'), so version strings such as 2.39.6, 7.0.0, emr-7.0.0, 1.8.0.392, v1.2.3.4 and
-      1.2.3.4.5 are not addresses;
+      digit, a letter, or a '.', except right after any URL escape %XX or a JSON escape \\t \\n \\r \\b
+      \\f \\uXXXX (WO-15-EB-6; a lone % never blocks, WO-15-EB-7); not followed by a digit or by
+      '.<digit>'), so version strings such as 2.39.6, 7.0.0, emr-7.0.0, 1.8.0.392, v1.2.3.4 and
+      1.2.3.4.5 are not addresses (HOST and IPDASH below use the same escape boundaries);
     - every EC2 host name (HOST: one to eight labels before ec2.internal, compute.internal,
       compute.amazonaws.com or compute-<n>.amazonaws.com, any case), and every bare ip-a-b-c-d or
       ec2-a-b-c-d host label with valid octets (IPDASH, kind dns),
@@ -35,7 +36,10 @@ ADDRESS REDACTION (IP addresses and EC2 DNS names)
     before sealing, in every file content and file name: a strict IPv4 (ipv4-address), an EC2 host
     name (ec2-host-name), an ip-/ec2- host label (ec2-ip-host), a discovered ip value not touching a
     digit, the dashed a-b-c-d form of a discovered list-instances ip, and a discovered dns value
-    anywhere (any case).
+    anywhere (any case). WO-15-EB-6 adds, fail closed only: a RELAXED RFC 1918 dotted quad (10/8,
+    172.16/12, 192.168/16, one to three digits per part, touching anything but a digit:
+    private-ipv4-relaxed), every address pattern again on the content and names URL-decoded once and
+    twice (<kind>-url-decoded), and every DIRECTORY name (empty directories included).
 
 MODES
   redact  --raw <staged raw> --run-id <id> [--arm hadoop|metrics <original dir>]... [--vocab <file>]...
@@ -113,12 +117,38 @@ FIXED_NAMES = {"run-summary.txt", "run-config.conf", "run-config.env.txt", "run-
 
 # ------------------------------------------------------------------ WO-15-EB-5 address rules
 OCT = rb"(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])"
-IPV4 = re.compile(rb"(?:(?<=%2[Ff])|(?<=%3[Aa])|(?<=%40)|(?<=%5[Bb])|(?<![0-9A-Za-z.]))" + OCT
+# WO-15-EB-6 boundaries. An address may start right after an escape: any URL escape %XX (so %2F, %3A,
+# %3D, %2C, %20, %22, and the %25XX of double encoding) or a JSON/C escape \t \n \r \b \f \uXXXX (the
+# letter of the escape is not a letter of the text). WO-15-EB-7: a '%' alone never blocks a match (so
+# "%ip-10-0-9-9...compute.internal" and "%54.10.20.99" are found: when in doubt, more is redacted). A
+# match that starts at the hex digits of a %XX (or %25XX) escape that decodes to a URL separator is
+# moved past the escape by escape_start() when the rest is itself a full match, so in
+# %2Fip-10-0-1-10.ec2.internal the host starts at 'ip', not at '2F', and gets the plain host's placeholder.
+AFTER_ESC = rb"(?<=%25[0-9A-Fa-f]{2})|(?<=%[0-9A-Fa-f]{2})|(?<=\\[tnrbf])|(?<=\\u[0-9A-Fa-f]{4})"
+IPV4 = re.compile(rb"(?:" + AFTER_ESC + rb"|(?<![0-9A-Za-z.]))" + OCT
                   + rb"(?:\." + OCT + rb"){3}(?![0-9])(?!\.[0-9])")
-HOST = re.compile(rb"(?<![A-Za-z0-9.-])(?:[A-Za-z0-9-]{1,63}\.){1,8}"
+HOST = re.compile(rb"(?:" + AFTER_ESC + rb"|(?<![A-Za-z0-9.-]))(?:[A-Za-z0-9-]{1,63}\.){1,8}"
                   rb"(?i:ec2\.internal|compute\.internal|compute(?:-[0-9]{1,2})?\.amazonaws\.com(?:\.cn)?)(?![A-Za-z0-9-])")
-IPDASH = re.compile(rb"(?<![A-Za-z0-9-])(?i:ip|ec2)-" + OCT + rb"(?:-" + OCT + rb"){3}(?![0-9])")
+IPDASH = re.compile(rb"(?:" + AFTER_ESC + rb"|(?<![A-Za-z0-9-]))(?i:ip|ec2)-" + OCT + rb"(?:-" + OCT + rb"){3}(?![0-9])")
 ADDRESS_PATTERNS = (("ipv4-address", IPV4), ("ec2-host-name", HOST), ("ec2-ip-host", IPDASH))
+# WO-15-EB-6 fail-closed RELAXED scan (never used to rewrite): an RFC 1918 dotted quad (10/8, 172.16/12,
+# 192.168/16) with one to three digits per part, touching anything but a digit (a letter, '.', an escape
+# letter), also after URL-decoding the text once and twice. A hit left after redaction refuses.
+RFC1918 = re.compile(rb"(?<![0-9])(?:10(?:\.[0-9]{1,3}){3}|172\.(?:1[6-9]|2[0-9]|3[01])(?:\.[0-9]{1,3}){2}"
+                     rb"|192\.168(?:\.[0-9]{1,3}){2})(?![0-9])")
+RELAXED_PATTERNS = (("private-ipv4-relaxed", RFC1918),)
+URL_ESC = re.compile(rb"%([0-9A-Fa-f]{2})")
+
+
+def url_decoded(data):
+    """The text URL-decoded once and twice (only when it holds an escape)."""
+    out, cur = [], data
+    for _ in range(2):
+        if b"%" not in cur:
+            break
+        cur = URL_ESC.sub(lambda m: bytes([int(m.group(1), 16)]), cur)
+        out.append(cur)
+    return out
 ADDR_FIELDS = {"PublicIpAddress": "ip", "PrivateIpAddress": "ip", "PublicDnsName": "dns", "PrivateDnsName": "dns"}
 KEPT_FIELDS = ["Ec2InstanceId", "EbsVolumes", "Id", "InstanceGroupId", "InstanceType", "Market", "Status"]
 PAGE_REL = re.compile(r"^capacity/list-instances\.(steps-end|post-run)\.page-([0-9]{3})\.json$")
@@ -153,6 +183,8 @@ def message(f):
     k = f["kind"]
     if f["where"] == "file-name":
         return "LEAK %s: the file name holds a %s" % (loc, k)
+    if f["where"] == "directory-name":
+        return "LEAK %s: the directory name holds a %s" % (loc, k)
     if k in LAYOUT_MESSAGES:
         return "REFUSED %s: %s" % (loc, LAYOUT_MESSAGES[k])
     if k == "bucket-name-too-short":
@@ -175,7 +207,8 @@ def message(f):
         extra = " (anywhere, including a bare JSON number or a decimal, which are never rewritten)"
     elif k.startswith("account-context-"):
         extra = " (a 12-digit number where an account ID can appear)"
-    elif k in ("ipv4-address", "ec2-host-name", "ec2-ip-host") or re.match(r"^(ip|dns)-[0-9]+$", k):
+    elif (k.replace("-url-decoded", "") in ("ipv4-address", "ec2-host-name", "ec2-ip-host", "private-ipv4-relaxed")
+          or re.match(r"^(ip|dns)-[0-9]+$", k)):
         extra = " (an IP address or EC2 host name)"
     return "LEAK %s: %s remains at line %s%s%s" % (loc, k, f["line"], " (gzip content)" if f["gzip"] else "", extra)
 
@@ -326,11 +359,34 @@ def page_fields(arms):
 
 
 def ip_literal(v):
-    return re.compile(rb"(?<![0-9])" + re.escape(v.encode("utf-8")) + rb"(?![0-9])")
+    return re.compile(rb"(?:" + AFTER_ESC + rb"|(?<![0-9]))" + re.escape(v.encode("utf-8")) + rb"(?![0-9])")
 
 
 def dns_literal(v):
-    return re.compile(rb"(?<![A-Za-z0-9-])" + re.escape(v.encode("utf-8")) + rb"(?![A-Za-z0-9-])", re.I)
+    return re.compile(rb"(?:" + AFTER_ESC + rb"|(?<![A-Za-z0-9-]))" + re.escape(v.encode("utf-8")) + rb"(?![A-Za-z0-9-])", re.I)
+
+
+HEX2 = re.compile(rb"[0-9A-Fa-f]{2}")
+
+
+def url_separator(xx):
+    """True when the escape %xx decodes to an ASCII character that cannot be part of an address or host."""
+    c = int(xx, 16)
+    return c < 0x80 and not (chr(c).isalnum() or chr(c) in ".-")
+
+
+def escape_start(data, s, e, rx):
+    """A match that starts at the two hex digits of a %XX escape (after '%') or of the XX of %25XX (double
+    encoding), where the escape decodes to a URL separator and the text after it is itself a full match,
+    starts after the escape (repeated), so the same address gets the same placeholder however it was
+    encoded (WO-15-EB-6, WO-15-EB-7). Any other match is kept whole: more is redacted, never less."""
+    while s + 2 < e and HEX2.fullmatch(data, s, s + 2) and url_separator(data[s:s + 2]):
+        if not ((s >= 1 and data[s - 1:s] == b"%") or (s >= 3 and data[s - 3:s] == b"%25")):
+            break
+        if not rx.fullmatch(data, s + 2, e):
+            break
+        s += 2
+    return s
 
 
 def address_matches(data, lits):
@@ -340,7 +396,7 @@ def address_matches(data, lits):
     for rx in lits:
         ms += [(m.start(), m.end(), "literal") for m in rx.finditer(data)]
     for how, rx in ADDRESS_PATTERNS:
-        ms += [(m.start(), m.end(), how) for m in rx.finditer(data)]
+        ms += [(escape_start(data, m.start(), m.end(), rx), m.end(), how) for m in rx.finditer(data)]
     ms.sort(key=lambda x: (x[0], -(x[1] - x[0])))
     out, end = [], -1
     for s, e, how in ms:
@@ -390,7 +446,7 @@ def address_rules(addr):
     for v in addr["fieldIps"]:
         if re.match(r"^[0-9]{1,3}(\.[0-9]{1,3}){3}$", v):
             checks.append((ip_literal(v.replace(".", "-")), "ip-%d" % addr["ip"][v]))
-    for kind, rx in ADDRESS_PATTERNS:
+    for kind, rx in ADDRESS_PATTERNS + RELAXED_PATTERNS:
         checks.append((rx, kind))
     return rules, checks
 
@@ -604,11 +660,33 @@ def leaks(data, checks, arm, cat, ordinal, enc):
         m = rx.search(data)
         if m:
             out.append(finding(kind, arm, cat, ordinal, data.count(b"\n", 0, m.start()) + 1, enc == "gzip"))
+    # WO-15-EB-6: the address patterns again on the URL-decoded text (once, twice); the line is counted in
+    # the decoded text
+    for dec in url_decoded(data):
+        for kind, rx in ADDRESS_PATTERNS + RELAXED_PATTERNS:
+            m = rx.search(dec)
+            if m:
+                out.append(finding(kind + "-url-decoded", arm, cat, ordinal, dec.count(b"\n", 0, m.start()) + 1, enc == "gzip"))
     return out
 
 
-def name_leaks(rel, checks, arm, cat, ordinal):
-    return [finding(kind, arm, cat, ordinal, where="file-name") for rx, kind in checks if rx.search(rel.encode("utf-8"))]
+def name_leaks(rel, checks, arm, cat, ordinal, where="file-name"):
+    b = rel.encode("utf-8")
+    out = [finding(kind, arm, cat, ordinal, where=where) for rx, kind in checks if rx.search(b)]
+    for dec in url_decoded(b):
+        out += [finding(kind + "-url-decoded", arm, cat, ordinal, where=where)
+                for kind, rx in ADDRESS_PATTERNS + RELAXED_PATTERNS if rx.search(dec)]
+    return out
+
+
+def walk_dirs(root):
+    """Every directory below root (empty ones included), as sorted relative paths: their names are scanned
+    too (WO-15-EB-6), because cp -R copies an empty directory that no file path would show."""
+    out = []
+    for r, ds, _fs in os.walk(root):
+        for n in ds:
+            out.append(os.path.relpath(os.path.join(r, n), root).replace(os.sep, "/"))
+    return sorted(out)
 
 
 def kv(p):
@@ -639,6 +717,8 @@ def cmd_redact(raw, arms, record, run_id, vocab):
     for arm in ARMS:
         if arm not in arms:
             continue
+        for ordinal, rel in enumerate(walk_dirs(os.path.join(raw, arm)), 1):
+            problems += name_leaks(arm + "/" + rel, checks, arm, "directory", ordinal, where="directory-name")
         for ordinal, (rel, p) in enumerate(walk(os.path.join(raw, arm)), 1):
             scanned += 1
             cat = category(arm, rel)
@@ -734,11 +814,17 @@ def cmd_redact(raw, arms, record, run_id, vocab):
                        "accountContextPatterns": {n: rx.pattern.decode("ascii") for n, rx in ACCOUNT_CONTEXTS},
                        "bucketReferencePatterns": {n: rx.pattern.decode("ascii") for n, rx in BUCKET_REFS},
                        "addressPatterns": {n: rx.pattern.decode("ascii") for n, rx in ADDRESS_PATTERNS},
+                       "relaxedAddressPatterns": {n: rx.pattern.decode("ascii") for n, rx in RELAXED_PATTERNS},
                        "addressRule": "strict dotted quad (octets 0..255, no leading zero, not touching a digit, "
-                                      "letter or '.', except after %2F %3A %40 %5B; not followed by a digit or "
-                                      "'.<digit>'), EC2 host names, ip-/ec2- host labels; discovered ip values not "
-                                      "touching a digit, the dashed form of list-instances ip values, discovered dns "
-                                      "values anywhere in any case"},
+                                      "letter or '.', except right after a URL escape %XX or a JSON escape \\t \\n "
+                                      "\\r \\b \\f \\uXXXX, a match at the hex of a separator escape moved past it, a lone % never blocking; not followed by a "
+                                      "digit or '.<digit>'), EC2 host names and ip-/ec2- host labels with the same "
+                                      "escape boundaries; discovered ip values not touching a digit, the dashed form "
+                                      "of list-instances ip values, discovered dns values anywhere in any case; "
+                                      "fail closed only: an RFC 1918 dotted quad (10/8, 172.16/12, 192.168/16) "
+                                      "touching anything but a digit, and every address pattern again on the text "
+                                      "and file and directory names URL-decoded once and twice; directory names, "
+                                      "empty directories included, are scanned like file names"},
         "originals": "originalSha256 is of the unredacted bytes of the same path in the evidence root (gzip: of the "
                      "compressed file); those originals stay only in the evidence root, outside the repository. "
                      "Digests recorded inside the evidence (resolvedConfigSha256, configFileSha256, and so on) are "
@@ -752,6 +838,8 @@ def cmd_redact(raw, arms, record, run_id, vocab):
 def cmd_scan(raw, arms, vocab):
     _v, _addr, (_rules, checks) = prepared(arms, vocab)
     problems, ordinals = [], {}
+    for ordinal, rel in enumerate(walk_dirs(raw), 1):
+        problems += name_leaks(rel, checks, "raw", "directory", ordinal, where="directory-name")
     for rel, p in walk(raw):
         seg = rel.split("/", 1)
         arm, sub = (seg[0], seg[1]) if len(seg) == 2 and seg[0] in ARMS else ("record", rel)
