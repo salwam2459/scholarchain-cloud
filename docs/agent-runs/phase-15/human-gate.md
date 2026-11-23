@@ -133,3 +133,6 @@ EXPERIMENT-APPROVED experiment_id=exp-b-hadoop-burst manifest_sha256=d67b609770f
 ### Recorded after the deploy-engineer Hadoop dry run on the new cluster (before --execute)
 - Cluster ID: <j-...>
 - Hadoop resolved sha256: <H>
+
+Plan reviewed. Course environment, 2 to add, 6 to change, 0 to destroy, 4 to replace. Replan of the approved Experiment B plan at the approval commit, because the manifest approval block lives under experiments/ and deploy.sh accepts only docs/agent-runs/ or releases/ changes on top of a planned commit. Content is unchanged: the emr cluster and the Spot task group at bid 0.20 are the 2 adds, the scaling policy is replaced with maximum on demand 3 to 2 and the ceiling at 3, the three task definitions are replaced from the new image tag, and the usual six in place changes.
+PLAN-APPROVED environment=course plan_sha256=cc49a93818a328c16246a0b60d00598d4849decbcac0fe534620869b07c73c30 git_sha=575932ccb16ad186f1da7d69f973305137210dbf approver=salwa approved_on=2026-11-22
