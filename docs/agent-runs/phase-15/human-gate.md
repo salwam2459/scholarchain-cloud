@@ -29,8 +29,8 @@ EXPERIMENT-APPROVED experiment_id=exp-a-pipeline-baseline manifest_sha256=c4ee7e
 - Residual risk accepted: original sha256 values in redaction-record.json could help confirm a guessed account ID offline.
 
 ### Recorded after the deploy-engineer dry runs on the new cluster (before --execute)
-- Cluster ID: j-0143207BXQ2VJZ9N3KO
-- Hadoop resolved sha256: bfdba45a57d2f3896d4b965080e1c167a9f3124641f7553c977d96a92195019f
+- Cluster ID: j-0691913U7LESAC3WADU (corrected on 2026-11-23: a placeholder replacement on 2026-11-22 wrote Experiment B attempt one's cluster, j-0143207BXQ2VJZ9N3KO, here)
+- Hadoop resolved sha256: e1491b5d20b4c2dbae0e0cf3a870a75a400abe52f5336256a4737c14fda785ee (corrected on 2026-11-23: the same placeholder replacement wrote Experiment B attempt one's value, bfdba45a..., here)
 - Spark resolved sha256: <S>
 - Spark input folder digests:
   - 77cece8b J09 export: <sha256>
@@ -105,7 +105,7 @@ EXPERIMENT-APPROVED experiment_id=exp-a-pipeline-baseline manifest_sha256=a59535
   - path-benchmarks: 50c1703e961d47bcf944c694e2cf775be4a4290686b0bb05e07d007be60e6f97
 
 ### Recorded after the deploy-engineer Spark dry run on the new cluster (before --execute)
-- Cluster ID: j-0143207BXQ2VJZ9N3KO
+- Cluster ID: j-01872673UB2RO9VA0EJY (corrected on 2026-11-23: a placeholder replacement on 2026-11-22 wrote Experiment B attempt one's cluster, j-0143207BXQ2VJZ9N3KO, here; this dry run ran on the fifth cluster, as recorded below)
 - Spark resolved sha256: <S>
 
 Plan reviewed. Course environment, 1 to add, 6 to change, 0 to destroy, 4 to replace. Same shape as the five previous cluster recreations. The 1 add is the emr cluster, recreated after the fifth cluster idled out before the Spark execute. The Spark dry run on that cluster passed and confirmed all three input folder digests against the pinned values. The 4 replace are the three task definitions from the new commit image tag plus the managed scaling policy tied to the old cluster id. The 6 in place changes are the dashboard, the failed apps alarm, the step function iam policy, and three state machines picking up the new cluster id.
