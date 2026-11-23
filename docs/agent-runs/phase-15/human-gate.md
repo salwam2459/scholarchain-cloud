@@ -149,3 +149,9 @@ Plan reviewed. Course environment, 2 to add, 6 to change, 0 to destroy, 4 to rep
 PLAN-APPROVED environment=course plan_sha256=e936f743696ffbd393bd1e24029965d6c5c28812b36fbaf0d3323e1b7a6ca6f4 git_sha=e243ec634326655eef3d1eb3043776af8d65d9a9 approver=salwa approved_on=2026-11-23
 - Second cluster for attempt two, after j-0140413126UCCMV1P7W4 idled out before execute: j-0728104168HI78QOZS5V
 - Hadoop resolved sha256 on it: ba9dafb293958a9695a53912e30ef3516a9623b36f0a82b30d1cd2f618947cf3
+
+## Experiment B approval, attempt two (exp-b-hadoop-burst)
+
+The earlier approval of manifest d67b609770f8ef404edd0cc366a9a92827cf9d8af4b1646f794fbe152d1728c0 covered attempt one. The manifest was updated for attempt two after the Spot role fix (code.commitSha 5d8bbdbf67b42abb198104c064a5996ee623565b, limitation 11 recording attempt one as spot-not-granted). This approval is recorded after attempt two ran on j-0728104168HI78QOZS5V.
+
+EXPERIMENT-APPROVED experiment_id=exp-b-hadoop-burst manifest_sha256=7d9e19d7c2d0966f8432c0fae51b29fb369ff656706a76f3caeb1a240404578d approver=salwa approved_on=2026-11-23 cost_bound_usd=2.50
