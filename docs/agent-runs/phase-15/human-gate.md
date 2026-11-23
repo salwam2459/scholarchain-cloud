@@ -139,3 +139,8 @@ PLAN-APPROVED environment=course plan_sha256=cc49a93818a328c16246a0b60d00598d484
 
 Plan reviewed. Course environment, 3 to add, 6 to change, 0 to destroy, 4 to replace. Experiment B attempt two. The 3 adds are the emr cluster, the Spot task group at bid 0.20, and the EC2 Spot service linked role, which attempt one showed the account was missing. The scaling policy is replaced with maximum on demand 2 and the ceiling at 3, the three task definitions are replaced from the new image tag, and the usual six in place changes. The role is untagged and the Spot group depends on it.
 PLAN-APPROVED environment=course plan_sha256=026479b17737ecff017ada540c6986d69c658147d1e23cf5b5929a1b08818272 git_sha=454535a4b4a1807333fca80d864c32056e9216a0 approver=salwa approved_on=2026-11-23
+
+### Recorded after the Experiment B attempt two dry run on cluster j-0140413126UCCMV1P7W4 (before --execute)
+- Cluster ID: j-0140413126UCCMV1P7W4
+- Hadoop resolved sha256: 1e5043169e17ff864bf1b0d91ff1120f0bb25ad87dbd1cfe0b0b6214ba2ff96d
+- Attempt one on j-0143207BXQ2VJZ9N3KO completed its steps but the Spot group never provisioned, missing EC2 Spot service linked role. Recorded as a failed scale out, archive 20261123T045420Z-exp-b-a1-p15.
