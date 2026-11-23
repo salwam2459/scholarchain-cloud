@@ -250,6 +250,11 @@ module "compute" {
 module "identity" {
   source = "../identity"
 
+  providers = {
+    aws          = aws
+    aws.untagged = aws.untagged
+  }
+
   name_prefix                     = local.name_prefix
   curated_bucket_name             = module.data_lake.bucket_names["curated"]
   root_prefix                     = local.root
@@ -261,6 +266,9 @@ module "identity" {
   runtime_bedrock_resource_arns   = concat(local.embedding_model_arns, local.llm_model_arns, var.bedrock_inference_profile_arns)
   embedding_bedrock_resource_arns = local.embedding_model_arns
   deployer_trusted_principal_arns = var.deployer_trusted_principal_arns
+
+  # Account-wide EC2 Spot service-linked role, only where the EMR Spot task group is enabled.
+  ec2_spot_service_linked_role_enabled = var.emr.spot_task_enabled
 
   api_policy_arns = merge(
     {
@@ -299,25 +307,26 @@ module "serving_tables" {
 module "emr" {
   source = "../emr"
 
-  permissions_boundary_arn    = module.identity.permissions_boundary_arn
-  name_prefix                 = local.name_prefix
-  release_label               = var.emr.release_label
-  vpc_id                      = module.network.vpc_id
-  subnet_ids                  = module.network.app_subnet_ids
-  endpoints_security_group_id = module.network.security_group_ids["endpoints"]
-  bucket_names                = module.data_lake.bucket_names
-  input_prefixes              = concat(["${local.root}/raw/"], var.emr.extra_input_prefixes)
-  output_prefixes             = ["${local.root}/curated/", "${local.root}/graph/"]
-  kms_key_arn                 = module.foundation.data_kms_key_arn
-  instance_type               = var.emr.instance_type
-  core_count                  = var.emr.core_count
-  max_capacity_units          = var.emr.max_capacity_units
-  spot_task_enabled           = var.emr.spot_task_enabled
-  idle_timeout_seconds        = var.emr.idle_timeout_seconds
-  max_lifetime_minutes        = var.emr.max_lifetime_minutes
-  spark_max_executors         = var.emr.spark_max_executors
-  cluster_enabled             = var.emr.cluster_enabled
-  cluster_name                = "${local.name_prefix}-emr"
+  permissions_boundary_arn     = module.identity.permissions_boundary_arn
+  name_prefix                  = local.name_prefix
+  release_label                = var.emr.release_label
+  vpc_id                       = module.network.vpc_id
+  subnet_ids                   = module.network.app_subnet_ids
+  endpoints_security_group_id  = module.network.security_group_ids["endpoints"]
+  bucket_names                 = module.data_lake.bucket_names
+  input_prefixes               = concat(["${local.root}/raw/"], var.emr.extra_input_prefixes)
+  output_prefixes              = ["${local.root}/curated/", "${local.root}/graph/"]
+  kms_key_arn                  = module.foundation.data_kms_key_arn
+  instance_type                = var.emr.instance_type
+  core_count                   = var.emr.core_count
+  max_capacity_units           = var.emr.max_capacity_units
+  spot_task_enabled            = var.emr.spot_task_enabled
+  spot_service_linked_role_arn = module.identity.ec2_spot_service_linked_role_arn
+  idle_timeout_seconds         = var.emr.idle_timeout_seconds
+  max_lifetime_minutes         = var.emr.max_lifetime_minutes
+  spark_max_executors          = var.emr.spark_max_executors
+  cluster_enabled              = var.emr.cluster_enabled
+  cluster_name                 = "${local.name_prefix}-emr"
 }
 
 module "workflow" {

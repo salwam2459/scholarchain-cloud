@@ -5,6 +5,8 @@ terraform {
     aws = {
       source  = "hashicorp/aws"
       version = ">= 6.0.0, < 7.0.0"
+      # aws.untagged: same account and Region, no default_tags (EC2 Spot service-linked role only).
+      configuration_aliases = [aws.untagged]
     }
   }
 }

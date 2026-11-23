@@ -86,6 +86,12 @@ variable "spot_task_enabled" {
   default     = false
 }
 
+variable "spot_service_linked_role_arn" {
+  description = "AWSServiceRoleForEC2Spot ARN (identity module), or null. Used only as a dependency: the Spot task group is created after it."
+  type        = string
+  default     = null
+}
+
 variable "spot_max_price_usd" {
   description = "Maximum Spot price per instance-hour for the task group."
   type        = number

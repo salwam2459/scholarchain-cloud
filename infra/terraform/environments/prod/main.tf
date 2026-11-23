@@ -27,6 +27,11 @@ locals {
 module "stack" {
   source = "../../modules/stack"
 
+  providers = {
+    aws          = aws
+    aws.untagged = aws.untagged
+  }
+
   environment      = var.environment
   environment_kind = local.s.environment_kind
   cleanup_mode     = lookup(local.s, "cleanup_mode", false)

@@ -592,3 +592,21 @@ resource "aws_iam_role_policy" "deployer" {
   role   = aws_iam_role.deployer[0].id
   policy = data.aws_iam_policy_document.deployer.json
 }
+
+# ------------------------------------------------------------------ EC2 Spot service-linked role
+# Phase 15 Experiment B attempt one: the Spot task group stayed SUSPENDED at running 0 because
+# EMR reported "Service-linked role AWSServiceRoleForEC2Spot for EC2 Spot Instances is required".
+# Created only where the stack enables the EMR Spot task group (emr.spot_task_enabled). It is keyed
+# on that flag alone, not on emr.cluster_enabled, so switching the cluster off does not delete an
+# account-wide role while Spot capacity may still be terminating.
+# SECURITY CHANGE: account-wide role with AWS-defined trust and permissions (no policy is authored
+# here). The name is fixed by AWS: if the role already exists in the account, creation fails with
+# "has been taken in this account", and the human adopts the existing role into state first.
+# Removing it from configuration, or destroying the environment, deletes it account-wide.
+# Untagged on purpose: aws.untagged has no default_tags and no tags are set here, so tags_all is
+# empty and the provider makes no iam:TagRole call on this AWS-owned role.
+resource "aws_iam_service_linked_role" "ec2_spot" {
+  provider         = aws.untagged
+  count            = var.ec2_spot_service_linked_role_enabled ? 1 : 0
+  aws_service_name = "spot.amazonaws.com"
+}
