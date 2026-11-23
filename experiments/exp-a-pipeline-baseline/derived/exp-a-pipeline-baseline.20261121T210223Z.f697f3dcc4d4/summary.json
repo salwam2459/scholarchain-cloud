@@ -97,6 +97,7 @@
   ],
   "limitations": [
     "CloudWatch EMR metrics are cluster-wide aggregates at the export period over the metric window, not per step and not per arm",
+    "raw/ holds at least 326 private VPC IPv4 address occurrences (RFC 1918 dotted quads) and at least 4724 internal EC2 host name occurrences (*.ec2.internal, *.compute.internal and ip-a-b-c-d host labels) of the terminated clusters, present and unredacted in the committed raw step logs; counted in file contents (by file group: hadoop/step-logs 18 IPv4 and 30 host names in 4 files; spark/step-logs 308 IPv4 and 4694 host names in 3 files): Experiment A's importer had no address rule, the human accepted them as is (not secrets: private-subnet addresses and internal host names of terminated clusters; no re-import, no history rewrite), and Experiment B's import tooling (experiments/exp-b-hadoop-burst/tools/lib/redactor.py) redacts them, or refuses the import where it cannot.",
     "raw/spark/reports/summary.json missing or without stageMetrics; Spark task and shuffle counts are absent",
     "reference-parity.tsv compares with the Phase 4 local run; Hadoop code changed after Phase 4 (Phases 5, 9, 11), so a difference is information to explain, not a failure",
     "the arms ran on separate EMR clusters (hadoop=j-0691913U7LESAC3WADU spark=j-072942910AZQLB02A2DX), each checked against its pinned profile (checks <arm>.cluster-profile and cluster-profile-consistent); cluster-level metrics and idle time are per cluster"
@@ -189,5 +190,22 @@
     "stepWallSecondsSum": 252,
     "tasks": null
   },
-  "startedAt": "2026-11-21T21:03:21Z"
+  "startedAt": "2026-11-21T21:03:21Z",
+  "unredactedAddresses": {
+    "byFileGroup": {
+      "hadoop/step-logs": {
+        "files": 4,
+        "internalEc2HostName": 30,
+        "privateIpv4": 18
+      },
+      "spark/step-logs": {
+        "files": 3,
+        "internalEc2HostName": 4694,
+        "privateIpv4": 308
+      }
+    },
+    "files": 7,
+    "internalEc2HostName": 4724,
+    "privateIpv4": 326
+  }
 }

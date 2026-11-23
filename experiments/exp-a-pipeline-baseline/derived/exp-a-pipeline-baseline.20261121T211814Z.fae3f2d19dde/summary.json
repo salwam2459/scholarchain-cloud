@@ -70,6 +70,7 @@
   "j01InputParity": [],
   "limitations": [
     "CloudWatch EMR metrics are cluster-wide aggregates at the export period over the metric window, not per step and not per arm",
+    "raw/ holds at least 2 private VPC IPv4 address occurrences (RFC 1918 dotted quads) and at least 19 internal EC2 host name occurrences (*.ec2.internal, *.compute.internal and ip-a-b-c-d host labels) of the terminated cluster, present and unredacted in the committed raw step logs; counted in file contents (by file group: spark/step-logs 2 IPv4 and 19 host names in 4 files): Experiment A's importer had no address rule, the human accepted them as is (not secrets: private-subnet addresses and internal host names of terminated clusters; no re-import, no history rewrite), and Experiment B's import tooling (experiments/exp-b-hadoop-burst/tools/lib/redactor.py) redacts them, or refuses the import where it cannot.",
     "raw/spark/reports/summary.json missing or without stageMetrics; Spark task and shuffle counts are absent",
     "reference-parity.tsv compares with the Phase 4 local run; Hadoop code changed after Phase 4 (Phases 5, 9, 11), so a difference is information to explain, not a failure"
   ],
@@ -139,5 +140,17 @@
     "stepWallSecondsSum": 24,
     "tasks": null
   },
-  "startedAt": "2026-11-21T21:42:26Z"
+  "startedAt": "2026-11-21T21:42:26Z",
+  "unredactedAddresses": {
+    "byFileGroup": {
+      "spark/step-logs": {
+        "files": 4,
+        "internalEc2HostName": 19,
+        "privateIpv4": 2
+      }
+    },
+    "files": 4,
+    "internalEc2HostName": 19,
+    "privateIpv4": 2
+  }
 }

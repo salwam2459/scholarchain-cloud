@@ -80,6 +80,13 @@ WHAT IT DOES
   reason otherwise; a raw/ of this run with a symbolic link refuses), and a cluster with cloudwatch.tsv rows that this
   run did not use. The archive window comes from a NOTE of this run, else from a sibling whose
   raw/metrics/ is byte-identical; datapoint times are from the data files.
+  WO-15-EA-L1 (human decision, accepted as is): a read-only scan of every sealed raw/ file (gzip
+  members decompressed) counts private VPC IPv4 addresses (10/8, 172.16/12, 192.168/16, strict
+  octets) and internal EC2 host names (*.ec2.internal, *.compute.internal, bare ip-a-b-c-d labels)
+  by kind and file group; summary.json unredactedAddresses carries the counts (never a value), and
+  only when a count is above 0 one limitation line states that they are present and unredacted, that
+  A's importer had no address rule, that the human accepted them, and that B's import tooling
+  redacts them.
   The output is deterministic (sorted rows, no generation timestamp), so a rerun on the same raw
   data is byte-identical; that is the reproducibility check. The output directory is replaced
   as a whole. Raw files are only read.
@@ -370,6 +377,68 @@ LEAK_FORMS = [
     ("home path", re.compile(r"[\\/]home[\\/]+(?!(?:%s)(?:[\\/\s'\"]|$))(?!<redacted:)[A-Za-z0-9._-]"
                              % "|".join(re.escape(u) for u in EMR_SERVICE_USERS))),
 ]
+
+
+# ---- WO-15-EA-L1: read-only count of the private VPC IPv4 addresses and internal EC2 host names that A's
+# importer (which had no address rule) left in the sealed raw/ (gzip members decompressed). Only counts by
+# kind and file group are derived; no value is ever stored, printed, or written.
+ADDR_OCT = r"(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])"
+PRIVATE_IPV4 = re.compile(r"(?<![0-9.])(?:10(?:\." + ADDR_OCT + r"){3}|172\.(?:1[6-9]|2[0-9]|3[01])(?:\." + ADDR_OCT
+                          + r"){2}|192\.168(?:\." + ADDR_OCT + r"){2})(?![0-9])(?!\.[0-9])")
+INTERNAL_HOST = re.compile(r"(?<![A-Za-z0-9.-])(?:(?:[A-Za-z0-9-]{1,63}\.){1,8}(?i:ec2\.internal|compute\.internal)"
+                           r"|(?i:ip)-(?:10|172|192)(?:-" + ADDR_OCT + r"){3}(?![.A-Za-z0-9-]))(?![A-Za-z0-9-])")
+ADDRESS_LINE = ("raw/ holds at least %d private VPC IPv4 address occurrence%s (RFC 1918 dotted quads) and at least %d "
+                "internal EC2 host name occurrence%s (*.ec2.internal, *.compute.internal and ip-a-b-c-d host labels) of "
+                "the terminated cluster%s, present and unredacted %s; counted in file contents (by file group: %s): "
+                "Experiment A's importer had no address rule, the human accepted them as is (not secrets: private-subnet "
+                "addresses and internal host names of terminated clusters; no re-import, no history rewrite), and "
+                "Experiment B's import tooling (experiments/exp-b-hadoop-burst/tools/lib/redactor.py) redacts them, or "
+                "refuses the import where it cannot.")
+
+
+def address_scan(raw):
+    """{"privateIpv4": n, "internalEc2HostName": n, "files": n, "byFileGroup": {group: {...}}}; a file group is
+    <arm>/<first directory> (for example hadoop/step-logs) or 'top-level'. Counts only."""
+    out = {"privateIpv4": 0, "internalEc2HostName": 0, "files": 0, "byFileGroup": {}}
+    for r, ds, files in os.walk(raw):
+        ds.sort()
+        for n in sorted(files):
+            p = os.path.join(r, n)
+            parts = os.path.relpath(p, raw).replace(os.sep, "/").split("/")
+            with open(p, "rb") as fh:
+                b = fh.read()
+            if b[:2] == b"\x1f\x8b":
+                try:
+                    b = gzip.decompress(b)
+                except (OSError, EOFError, zlib.error):
+                    pass
+            text = b.decode("utf-8", "replace")
+            ni, nh = len(PRIVATE_IPV4.findall(text)), len(INTERNAL_HOST.findall(text))
+            if not (ni or nh):
+                continue
+            g = "/".join(parts[:2]) if len(parts) > 2 else (parts[0] if len(parts) > 1 else "top-level")
+            d = out["byFileGroup"].setdefault(g, {"privateIpv4": 0, "internalEc2HostName": 0, "files": 0})
+            d["privateIpv4"] += ni
+            d["internalEc2HostName"] += nh
+            d["files"] += 1
+            out["privateIpv4"] += ni
+            out["internalEc2HostName"] += nh
+            out["files"] += 1
+    return out
+
+
+def address_limitation(scan, n_clusters):
+    """The WO-15-EA-L1 limitation line, or None when the scan found no address."""
+    ni, nh = scan["privateIpv4"], scan["internalEc2HostName"]
+    if not (ni or nh):
+        return None
+    groups = sorted(scan["byFileGroup"])
+    where = ("in the committed raw step logs" if all(g.endswith("/step-logs") for g in groups)
+             else "in committed raw/ files")
+    by = "; ".join("%s %d IPv4 and %d host names in %d file%s" % (
+        g, scan["byFileGroup"][g]["privateIpv4"], scan["byFileGroup"][g]["internalEc2HostName"],
+        scan["byFileGroup"][g]["files"], "" if scan["byFileGroup"][g]["files"] == 1 else "s") for g in groups)
+    return ADDRESS_LINE % (ni, "" if ni == 1 else "s", nh, "" if nh == 1 else "s", "" if n_clusters == 1 else "s", where, by)
 
 
 def escape_text(s):
@@ -1241,6 +1310,12 @@ def main():
         limitations.append("CloudWatch EMR metrics are cluster-wide aggregates at the export period over the metric window, "
                            "not per step and not per arm")
 
+    # ---- unredacted private addresses left by A's importer (WO-15-EA-L1, human decision: accepted as is)
+    addr = address_scan(raw)
+    addr_line = address_limitation(addr, len({str(c) for c in (rec.get("clusterIds") or [])}) or 1)
+    if addr_line:
+        limitations.append(addr_line)
+
     # ---- Hadoop output records and CloudWatch coverage (WO-15-EA-CLOSE-7)
     ho = hadoop_outputs(raw)
     m_clusters, m_has_ids = metric_clusters(raw)
@@ -1294,6 +1369,7 @@ def main():
                             "different": sum(1 for r in parity_rows if r[4] == "different")},
         "limitations": sorted(set(limitations)),
         "redaction": redaction,
+        "unredactedAddresses": addr,
     }
     limitations_fixed = [
         "Cost is the run script's estimate (hourly estimate x (MAX_WALL_MINUTES + idle timeout) / 60), not billed cost; "

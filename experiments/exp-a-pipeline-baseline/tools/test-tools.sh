@@ -1403,6 +1403,29 @@ rc=0; c7_derive "$vroot" "$ridX" || rc=$?
 [ "$rc" = 2 ] && grep -qF 'raw/ is or contains a symbolic link' "$t/c7.err" &&
   ok "CLOSE-7-R1 this run's raw/ with a symbolic link refuses (exit 2)" || { ko "CLOSE-7-R1 own raw/ symbolic link (rc=$rc)"; cat "$t/c7.err"; }
 
+# ---- WO-15-EA-L1: the address limitation line appears only when the read-only scan of raw/ finds a
+# private IPv4 address or an internal EC2 host name (gzip step logs included); counts, never values.
+ADDR_PREFIX="raw/ holds "
+ADDR_TAIL="Experiment A's importer had no address rule, the human accepted them as is (not secrets: private-subnet addresses and internal host names of terminated clusters; no re-import, no history rewrite), and Experiment B's import tooling (experiments/exp-b-hadoop-burst/tools/lib/redactor.py) redacts them, or refuses the import where it cannot."
+c7_var
+c7_derive "$vroot" "$ridX" && dV="$vroot/derived/$ridX" && ! grep -qF -- "$ADDR_TAIL" "$dV/results.md" &&
+  jq -e '.unredactedAddresses == {privateIpv4: 0, internalEc2HostName: 0, files: 0, byFileGroup: {}} and (.limitations | any(test("importer had no address rule")) | not)' "$dV/summary.json" > /dev/null &&
+  ok "L1 a raw/ without addresses: no address limitation line, unredactedAddresses all 0" || { ko "L1 address line absent without addresses"; cat "$t/c7.err"; }
+c7_var
+L1_IP=10.0.9.9 L1_HOST=ip-10-0-9-9.ec2.internal
+mkdir -p "$vX/hadoop/step-logs/s-L1STANDIN0001"
+printf 'INFO Connecting to ResourceManager at %s/%s:8032\nINFO node %s:8041 and %s again\nINFO versions 1.8.0.392 v1.2.3.4 3.3.6\n' \
+  "$L1_HOST" "$L1_IP" "$L1_HOST" "$L1_IP" | gzip -n > "$vX/hadoop/step-logs/s-L1STANDIN0001/syslog.gz"
+printf 'plain %s\n' "$L1_IP" > "$vX/hadoop/step-logs/s-L1STANDIN0001/stdout"
+reseal "$vX"
+c7_derive "$vroot" "$ridX" && dV="$vroot/derived/$ridX" &&
+  grep -qxF -- "- ${ADDR_PREFIX}at least 3 private VPC IPv4 address occurrences (RFC 1918 dotted quads) and at least 2 internal EC2 host name occurrences (*.ec2.internal, *.compute.internal and ip-a-b-c-d host labels) of the terminated cluster, present and unredacted in the committed raw step logs; counted in file contents (by file group: hadoop/step-logs 3 IPv4 and 2 host names in 2 files): $ADDR_TAIL" "$dV/results.md" &&
+  jq -e '.unredactedAddresses == {privateIpv4: 3, internalEc2HostName: 2, files: 2, byFileGroup: {"hadoop/step-logs": {privateIpv4: 3, internalEc2HostName: 2, files: 2}}}
+    and ([.limitations[] | select(test("importer had no address rule"))] | length == 1)' "$dV/summary.json" > /dev/null &&
+  ! grep -rqF -- "$L1_IP" "$vroot/derived" && ! grep -rqF -- "$L1_HOST" "$vroot/derived" && ! grep -qF -- "$L1_IP" "$t/c7.err" &&
+  ok "L1 a stand-in raw/ with a private IP and an internal host in a gzip step log and a text log: one limitation line with counts by kind and file group (3 IPv4, 2 hosts, 2 files); no value derived" ||
+  { ko "L1 address line present with addresses"; cat "$t/c7.err"; grep -F 'importer had no address rule' "$dV/results.md" 2> /dev/null || true; jq -c '.unredactedAddresses' "$dV/summary.json" 2> /dev/null || true; }
+
 leaked=''; for d in "$runs"/*/raw; do leaked="$leaked$(leak_scan "$d")"; done
 [ -z "$leaked" ] && ok "no fake value in any imported raw/ of this test" || ko "no fake value in any imported raw/ (found: $leaked)"
 
