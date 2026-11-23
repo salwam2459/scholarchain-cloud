@@ -29,8 +29,8 @@ EXPERIMENT-APPROVED experiment_id=exp-a-pipeline-baseline manifest_sha256=c4ee7e
 - Residual risk accepted: original sha256 values in redaction-record.json could help confirm a guessed account ID offline.
 
 ### Recorded after the deploy-engineer dry runs on the new cluster (before --execute)
-- Cluster ID: <j-...>
-- Hadoop resolved sha256: <H>
+- Cluster ID: j-0143207BXQ2VJZ9N3KO
+- Hadoop resolved sha256: bfdba45a57d2f3896d4b965080e1c167a9f3124641f7553c977d96a92195019f
 - Spark resolved sha256: <S>
 - Spark input folder digests:
   - 77cece8b J09 export: <sha256>
@@ -105,7 +105,7 @@ EXPERIMENT-APPROVED experiment_id=exp-a-pipeline-baseline manifest_sha256=a59535
   - path-benchmarks: 50c1703e961d47bcf944c694e2cf775be4a4290686b0bb05e07d007be60e6f97
 
 ### Recorded after the deploy-engineer Spark dry run on the new cluster (before --execute)
-- Cluster ID: <j-...>
+- Cluster ID: j-0143207BXQ2VJZ9N3KO
 - Spark resolved sha256: <S>
 
 Plan reviewed. Course environment, 1 to add, 6 to change, 0 to destroy, 4 to replace. Same shape as the five previous cluster recreations. The 1 add is the emr cluster, recreated after the fifth cluster idled out before the Spark execute. The Spark dry run on that cluster passed and confirmed all three input folder digests against the pinned values. The 4 replace are the three task definitions from the new commit image tag plus the managed scaling policy tied to the old cluster id. The 6 in place changes are the dashboard, the failed apps alarm, the step function iam policy, and three state machines picking up the new cluster id.
@@ -131,5 +131,27 @@ EXPERIMENT-APPROVED experiment_id=exp-b-hadoop-burst manifest_sha256=d67b609770f
   - Experiment A input manifest (experiments/exp-a-pipeline-baseline/runs/exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4/raw/hadoop/input-manifest.txt): ca8a34e80907b72da189816c0ac9a2043687286154800084ec904435fdfd12be
 
 ### Recorded after the deploy-engineer Hadoop dry run on the new cluster (before --execute)
-- Cluster ID: <j-...>
-- Hadoop resolved sha256: <H>
+- Cluster ID: j-0143207BXQ2VJZ9N3KO
+- Hadoop resolved sha256: bfdba45a57d2f3896d4b965080e1c167a9f3124641f7553c977d96a92195019f
+
+Plan reviewed. Course environment, 2 to add, 6 to change, 0 to destroy, 4 to replace. Replan of the approved Experiment B plan at the approval commit, because the manifest approval block lives under experiments/ and deploy.sh accepts only docs/agent-runs/ or releases/ changes on top of a planned commit. Content is unchanged: the emr cluster and the Spot task group at bid 0.20 are the 2 adds, the scaling policy is replaced with maximum on demand 3 to 2 and the ceiling at 3, the three task definitions are replaced from the new image tag, and the usual six in place changes.
+PLAN-APPROVED environment=course plan_sha256=cc49a93818a328c16246a0b60d00598d4849decbcac0fe534620869b07c73c30 git_sha=575932ccb16ad186f1da7d69f973305137210dbf approver=salwa approved_on=2026-11-22
+
+Plan reviewed. Course environment, 3 to add, 6 to change, 0 to destroy, 4 to replace. Experiment B attempt two. The 3 adds are the emr cluster, the Spot task group at bid 0.20, and the EC2 Spot service linked role, which attempt one showed the account was missing. The scaling policy is replaced with maximum on demand 2 and the ceiling at 3, the three task definitions are replaced from the new image tag, and the usual six in place changes. The role is untagged and the Spot group depends on it.
+PLAN-APPROVED environment=course plan_sha256=026479b17737ecff017ada540c6986d69c658147d1e23cf5b5929a1b08818272 git_sha=454535a4b4a1807333fca80d864c32056e9216a0 approver=salwa approved_on=2026-11-23
+
+### Recorded after the Experiment B attempt two dry run on cluster j-0140413126UCCMV1P7W4 (before --execute)
+- Cluster ID: j-0140413126UCCMV1P7W4
+- Hadoop resolved sha256: 1e5043169e17ff864bf1b0d91ff1120f0bb25ad87dbd1cfe0b0b6214ba2ff96d
+- Attempt one on j-0143207BXQ2VJZ9N3KO completed its steps but the Spot group never provisioned, missing EC2 Spot service linked role. Recorded as a failed scale out, archive 20261123T045420Z-exp-b-a1-p15.
+
+Plan reviewed. Course environment, 2 to add, 6 to change, 0 to destroy, 4 to replace. Experiment B attempt two, second cluster, after the first one idled out before execute. The 2 adds are the emr cluster and the Spot task group at bid 0.20. The EC2 Spot service linked role already exists from the previous apply. The scaling policy is replaced with maximum on demand 2 and the ceiling at 3, the three task definitions are replaced from the new image tag, and the usual six in place changes.
+PLAN-APPROVED environment=course plan_sha256=e936f743696ffbd393bd1e24029965d6c5c28812b36fbaf0d3323e1b7a6ca6f4 git_sha=e243ec634326655eef3d1eb3043776af8d65d9a9 approver=salwa approved_on=2026-11-23
+- Second cluster for attempt two, after j-0140413126UCCMV1P7W4 idled out before execute: j-0728104168HI78QOZS5V
+- Hadoop resolved sha256 on it: ba9dafb293958a9695a53912e30ef3516a9623b36f0a82b30d1cd2f618947cf3
+
+## Experiment B approval, attempt two (exp-b-hadoop-burst)
+
+The earlier approval of manifest d67b609770f8ef404edd0cc366a9a92827cf9d8af4b1646f794fbe152d1728c0 covered attempt one. The manifest was updated for attempt two after the Spot role fix (code.commitSha 5d8bbdbf67b42abb198104c064a5996ee623565b, limitation 11 recording attempt one as spot-not-granted). This approval is recorded after attempt two ran on j-0728104168HI78QOZS5V.
+
+EXPERIMENT-APPROVED experiment_id=exp-b-hadoop-burst manifest_sha256=7d9e19d7c2d0966f8432c0fae51b29fb369ff656706a76f3caeb1a240404578d approver=salwa approved_on=2026-11-23 cost_bound_usd=2.50

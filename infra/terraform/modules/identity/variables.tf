@@ -88,3 +88,9 @@ variable "deployer_require_mfa" {
   type        = bool
   default     = true
 }
+
+variable "ec2_spot_service_linked_role_enabled" {
+  description = "Create the account-wide EC2 Spot service-linked role AWSServiceRoleForEC2Spot (spot.amazonaws.com), which EMR needs to provision a Spot task group. The stack passes emr.spot_task_enabled."
+  type        = bool
+  default     = false
+}

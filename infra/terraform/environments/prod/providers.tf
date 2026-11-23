@@ -15,3 +15,12 @@ provider "aws" {
     })
   }
 }
+
+# Same account and Region guard, no default_tags. Used only for the account-wide EC2 Spot
+# service-linked role (modules/identity aws_iam_service_linked_role.ec2_spot), so its tags_all is
+# empty and the provider never calls iam:TagRole on an AWS-owned role.
+provider "aws" {
+  alias               = "untagged"
+  region              = var.aws_region
+  allowed_account_ids = [var.expected_account_id]
+}

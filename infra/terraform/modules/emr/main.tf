@@ -491,6 +491,10 @@ resource "aws_emr_instance_group" "task_spot" {
     type                 = "gp3"
     volumes_per_instance = 1
   }
+
+  # EMR cannot provision Spot capacity without AWSServiceRoleForEC2Spot (Phase 15 attempt one).
+  # This edge, through the module input to the identity resource, orders only this resource.
+  depends_on = [var.spot_service_linked_role_arn]
 }
 
 resource "aws_emr_managed_scaling_policy" "this" {
