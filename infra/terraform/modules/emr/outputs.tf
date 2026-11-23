@@ -104,6 +104,6 @@ output "run_job_flow_parameters" {
 }
 
 output "max_capacity_units" {
-  description = "Managed scaling maximum (EMR_MAX_INSTANCES must be >= this)."
+  description = "Managed scaling maximum in core and task units, primary excluded (EMR_MAX_INSTANCES must be >= this + 1)."
   value       = var.max_capacity_units
 }

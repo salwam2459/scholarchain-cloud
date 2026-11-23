@@ -11,7 +11,9 @@
 # input-tree collector and a static check of the Spark job's HOCON file, and (WO-15-EA-R4) checked
 # AWS CLI result helpers (sc_aws_out, sc_s3_ls, sc_emr_instance_count) that run only the AWS CLI
 # wrapper their caller passes in, so a failed call refuses instead of reading as empty or 0, and
-# (WO-15-EA-R5) the flattened 'emr add-steps --steps' payload builder (sc_emr_steps_json).
+# (WO-15-EA-R5) the flattened 'emr add-steps --steps' payload builder (sc_emr_steps_json), and
+# (WO-15-EB-3) the optional EMR capacity timeline (sc_capacity_*; off unless CAPACITY_TIMELINE=1),
+# whose read-only EMR reads also run only through the caller's wrapper.
 # The Hadoop configuration
 # keys are listed in SC_CONFIG_KEYS (infra/runs/hadoop-smoke.example.conf), the Spark run keys in
 # SC_SPARK_RUN_KEYS (infra/runs/spark-collaboration.example.conf).
@@ -43,6 +45,8 @@ SC_CONFIG_KEYS=(
   EMR_CLUSTER_HOURLY_USD_ESTIMATE COST_BOUND_USD
   STEP_TIMEOUT_MINUTES MAX_WALL_MINUTES POLL_SECONDS AWS_CLI_TIMEOUT_SECONDS
   RAW_S3_URI ARTIFACTS_S3_URI OUTPUT_S3_URI EVIDENCE_ROOT
+  # EMR capacity timeline (WO-15-EB-3; optional, off unless CAPACITY_TIMELINE=1)
+  CAPACITY_TIMELINE CAPACITY_SNAPSHOT_SECONDS CAPACITY_MAX_SNAPSHOTS CAPACITY_POST_RUN_MINUTES
   # local WSL run
   LOCAL_OUTPUT_ROOT LOCAL_JAVA_HOME LOCAL_JAVA_XMX LOCAL_TIMEOUT_MINUTES LOCAL_SBT_TIMEOUT_MINUTES
 )
@@ -62,6 +66,8 @@ SC_SPARK_RUN_KEYS=(
   EMR_CLUSTER_HOURLY_USD_ESTIMATE COST_BOUND_USD
   STEP_TIMEOUT_MINUTES MAX_WALL_MINUTES POLL_SECONDS AWS_CLI_TIMEOUT_SECONDS
   RAW_S3_URI ARTIFACTS_S3_URI OUTPUT_S3_URI EVIDENCE_ROOT
+  # EMR capacity timeline (WO-15-EB-3; optional, off unless CAPACITY_TIMELINE=1)
+  CAPACITY_TIMELINE CAPACITY_SNAPSHOT_SECONDS CAPACITY_MAX_SNAPSHOTS CAPACITY_POST_RUN_MINUTES
 )
 
 declare -gA SC_CFG=()
@@ -901,6 +907,18 @@ sc_emr_instance_count() {
     sc_die "cluster requests $SC_EMR_INSTANCES instances; bound is 2..$max"
 }
 
+# sc_emr_scaling_bound <MaximumCapacityUnits> <EMR_MAX_INSTANCES> (WO-15-EB-3 R1): EMR managed
+# scaling counts core and task units only, never the primary node, so a cluster can reach
+# MaximumCapacityUnits + 1 instances. Refuses unless that total is <= EMR_MAX_INSTANCES, the same
+# primary-inclusive count sc_emr_instance_count bounds. (Before R1 the runner compared the units
+# themselves, so a 3-unit policy passed EMR_MAX_INSTANCES=3 while allowing 4 instances.)
+sc_emr_scaling_bound() {
+  [[ "$1" =~ ^[0-9]{1,4}$ ]] || sc_die "managed scaling maximum '$1' is not a whole number"
+  [[ "$2" =~ ^[0-9]{1,4}$ ]] || sc_die "internal: EMR_MAX_INSTANCES '$2' is not a whole number"
+  [ $((10#$1 + 1)) -le "$((10#$2))" ] ||
+    sc_die "managed scaling maximum $((10#$1)) core/task units + 1 primary = $((10#$1 + 1)) instances exceeds EMR_MAX_INSTANCES=$((10#$2))"
+}
+
 # ------------------------------------------------------------------ EMR add-steps payload (WO-15-EA-R5)
 # 'aws emr add-steps --steps' is an AWS CLI customization, not the API's StepConfig list: each
 # step is a FLAT object, and the CLI builds HadoopJarStep (Jar, Args, MainClass, Properties)
@@ -957,4 +975,400 @@ sc_emr_steps_json() {
   printf ',\n'
   sc_emr_step_json "$n3" "$@"
   printf '\n]\n'
+}
+
+# ------------------------------------------------------------------ EMR capacity timeline (WO-15-EB-3)
+# Records requested, provisioned, and released EMR capacity over a run (Experiment B). OFF unless
+# the run configuration sets CAPACITY_TIMELINE=1: with the key absent (or 0) the runner makes no
+# capacity call, writes no capacity file, and adds no run-summary line, so every existing
+# configuration (Experiment A included), its file checksum, and its resolved digest are unchanged.
+# The CAPACITY_* keys must be literal values: an env: reference is refused, so they are pinned by
+# the configuration checksum and never join the resolved digest (sc_resolved_lines lists env: and
+# argument values only).
+#   CAPACITY_TIMELINE           0 or 1 (absent: 0). The other keys are refused while it is not 1.
+#   CAPACITY_SNAPSHOT_SECONDS   instance-group snapshot interval, 15..600, default 60. While the
+#                               steps run, a snapshot is taken at the first step poll at or after
+#                               the due time, so the effective interval is a multiple of POLL_SECONDS.
+#   CAPACITY_POST_RUN_MINUTES   window after the steps end, 0..SC_CAP_CEIL_POST_MINUTES, default 20.
+#                               WO-15-EB-3 R1: the window starts at EMR's own step end time (the
+#                               latest Status.Timeline.EndDateTime of the run's steps, from
+#                               'emr describe-step'), not at the client's detection, which is later;
+#                               if that read fails the client time is used and the failure recorded.
+#                               The window plus the worst case of the reads that can follow its end
+#                               must finish SC_CAP_IDLE_MARGIN_SECONDS before the idle
+#                               auto-termination (EMR_EXPECTED_IDLE_TIMEOUT_SECONDS, and the cluster's
+#                               own timeout at --execute), so the last list-instances sees scale-in
+#                               and not the termination of the whole cluster:
+#                                 window + (SC_CAP_MAX_PAGES + 1) * AWS_CLI_TIMEOUT_SECONDS
+#                                        + SC_CAP_IDLE_MARGIN_SECONDS <= idle timeout
+#                               (the +1 is a post-run snapshot that starts just before the window
+#                               ends; each read is bounded by the client timeout). Course: 1200 +
+#                               5 * 60 + 300 = 1800 <= 1800. The reads before the window (COLLECT,
+#                               the steps-end list) end before it in practice (about 16 calls of at
+#                               most 60 s < 1200 s); if they do not, the final list starts at once.
+#   CAPACITY_MAX_SNAPSHOTS      bound on instance-group snapshots, 3..SC_CAP_CEIL_SNAPSHOTS, default
+#                               (MAX_WALL_MINUTES * 60 + window) / interval + 3 (capped at the ceiling).
+# Reads (read-only EMR calls only), each through the caller's wrapper (awsc: client timeout, Region,
+# profile, stderr masking) and checked by sc_aws_out (a failed call is never parsed as empty or 0):
+#   emr get-managed-scaling-policy --output json     once, before add-steps
+#   emr describe-cluster --query Cluster.InstanceGroups[].[Id,InstanceGroupType,Market,
+#     InstanceType,RequestedInstanceCount,RunningInstanceCount,Status.State] --output text
+#                                                    before add-steps, every interval while the steps
+#                                                    run, at the steps' end, every interval in the
+#                                                    post-run window (the AWS CLI v2 has no 'emr
+#                                                    list-instance-groups')
+#   emr list-instances --max-items 50 [--starting-token T] --output json
+#                                                    every page, at the steps' end and at the end of
+#                                                    the window (Status.Timeline: CreationDateTime,
+#                                                    ReadyDateTime, EndDateTime per instance)
+# Evidence, in <attempt>/capacity/ (fixed names):
+#   capacity-config.txt                      settings, window, counts, complete=0|1
+#   managed-scaling-policy.submission.json   the policy as the run started
+#   instance-groups.tsv                      utc label groupId type market instanceType requested running state
+#   list-instances.<steps-end|post-run>.page-NNN.json, list-instances.<...>.pages.txt
+#   errors.txt                               one line per failed read (only when one failed),
+#                                            redacted by sc_redact_text
+# SENSITIVE CONTENT: the list-instances pages are raw EMR API output. Per instance they hold Id,
+#   Ec2InstanceId, PublicDnsName, PublicIpAddress, PrivateDnsName, PrivateIpAddress, Status (State,
+#   StateChangeReason Code and Message, Timeline CreationDateTime, ReadyDateTime, EndDateTime),
+#   InstanceGroupId, Market, InstanceType, and EbsVolumes (Device, VolumeId). The IP addresses and
+#   DNS names (private and public) must be redacted by any import of capacity/ into the repository
+#   (experiment-engineer's importer); the instance-group snapshot and the policy hold no address.
+# Failure handling: before add-steps a failed read refuses the run (nothing is submitted). After
+# submission a failed read is recorded in errors.txt with the CLI's (masked) error and a WARN, and
+# no data row is written for it; the run continues, because exiting would leave running steps
+# uncancelled. The runner then ends with rc 2 (capacity record incomplete) instead of rc 0; a
+# failed or cancelled step, a timeout, or an interrupt during the steps keep rc 1, 124, and 130
+# (sc_exit_decision).
+# Pacing (R1): a snapshot is one call bounded by the client timeout, taken once per step poll at
+# most, and the next one is due an interval after it RETURNS, so a slow read never causes a burst
+# and delays step-state detection and the wall-clock cancel by at most one call.
+readonly SC_CAP_CEIL_SNAPSHOTS=400
+readonly SC_CAP_CEIL_POST_MINUTES=25
+readonly SC_CAP_IDLE_MARGIN_SECONDS=300
+readonly SC_CAP_PAGE_ITEMS=50
+# 4 pages of 50 instance records: a cluster of at most CEIL_INSTANCES (4) nodes plus replacements
+# needs one; the bound keeps the worst-case final read inside the idle margin (formula above).
+readonly SC_CAP_MAX_PAGES=4
+readonly SC_CAP_KEYS='CAPACITY_TIMELINE CAPACITY_SNAPSHOT_SECONDS CAPACITY_MAX_SNAPSHOTS CAPACITY_POST_RUN_MINUTES'
+# State (set by sc_capacity_config; SC_CAP_DIR is set only once the record has started).
+SC_CAP_ON=0 SC_CAP_INTERVAL=0 SC_CAP_MAX=0 SC_CAP_POST_S=0 SC_CAP_COUNT=0 SC_CAP_NEXT=0
+SC_CAP_ERRORS=0 SC_CAP_LISTS=0 SC_CAP_STOP=0 SC_CAP_COMPLETE=0 SC_CAP_DIR='' SC_CAP_CLI_S=0
+SC_CAP_WINDOW_START=0 SC_CAP_WINDOW_SRC='' SC_CAP_WINDOW_INTERRUPTED=0
+
+# Clock, UTC stamp, and sleep; tests replace sc_cap_now and sc_cap_sleep with a fake clock.
+sc_cap_now() { date -u +%s; }
+sc_cap_utc() { date -u -d "@$(sc_cap_now)" +%Y-%m-%dT%H:%M:%SZ; }
+# The sleep runs in the background so an INT or TERM trap of the caller runs at once.
+sc_cap_sleep() {
+  sleep "$1" &
+  wait "$!" || true
+}
+
+# sc_capacity_config <MAX_WALL_MINUTES> <idle timeout seconds> <AWS_CLI_TIMEOUT_SECONDS>: reads and
+# validates the CAPACITY_* keys (see above) and sets SC_CAP_ON, SC_CAP_INTERVAL, SC_CAP_POST_S,
+# SC_CAP_MAX, SC_CAP_CLI_S. Makes no AWS call.
+sc_capacity_config() {
+  local wall_s=$((10#$1 * 60)) idle="$2" k on post_min def
+  [[ "${3:-}" =~ ^[1-9][0-9]{0,3}$ ]] || sc_die "internal: sc_capacity_config needs the AWS CLI timeout in seconds"
+  SC_CAP_ON=0 SC_CAP_INTERVAL=0 SC_CAP_MAX=0 SC_CAP_POST_S=0 SC_CAP_COUNT=0 SC_CAP_NEXT=0
+  SC_CAP_ERRORS=0 SC_CAP_LISTS=0 SC_CAP_STOP=0 SC_CAP_COMPLETE=0 SC_CAP_DIR='' SC_CAP_CLI_S=$((10#$3))
+  SC_CAP_WINDOW_START=0 SC_CAP_WINDOW_SRC='' SC_CAP_WINDOW_INTERRUPTED=0
+  for k in $SC_CAP_KEYS; do
+    [ -z "${SC_CFG_ENV[$k]:-}" ] ||
+      sc_die "$k must be a literal value (pinned by the configuration checksum), not an env: reference"
+  done
+  on="${SC_CFG[CAPACITY_TIMELINE]:-0}"
+  case "$on" in 0 | 1) ;; *) sc_die "CAPACITY_TIMELINE must be 0 or 1, got '$on'" ;; esac
+  if [ "$on" = 0 ]; then
+    for k in $SC_CAP_KEYS; do
+      [ "$k" = CAPACITY_TIMELINE ] || [ -z "${SC_CFG[$k]:-}" ] ||
+        sc_die "$k is set but CAPACITY_TIMELINE is not 1 (the capacity timeline is off)"
+    done
+    return 0
+  fi
+  SC_CAP_INTERVAL="${SC_CFG[CAPACITY_SNAPSHOT_SECONDS]:-60}"
+  sc_uint CAPACITY_SNAPSHOT_SECONDS "$SC_CAP_INTERVAL" 15 600
+  SC_CAP_INTERVAL=$((10#$SC_CAP_INTERVAL))
+  post_min="${SC_CFG[CAPACITY_POST_RUN_MINUTES]:-20}"
+  sc_uint CAPACITY_POST_RUN_MINUTES "$post_min" 0 "$SC_CAP_CEIL_POST_MINUTES"
+  SC_CAP_POST_S=$((10#$post_min * 60))
+  sc_capacity_check_idle "$idle"
+  def=$(((wall_s + SC_CAP_POST_S) / SC_CAP_INTERVAL + 3))
+  [ "$def" -le "$SC_CAP_CEIL_SNAPSHOTS" ] || def="$SC_CAP_CEIL_SNAPSHOTS"
+  SC_CAP_MAX="${SC_CFG[CAPACITY_MAX_SNAPSHOTS]:-$def}"
+  sc_uint CAPACITY_MAX_SNAPSHOTS "$SC_CAP_MAX" 3 "$SC_CAP_CEIL_SNAPSHOTS"
+  SC_CAP_MAX=$((10#$SC_CAP_MAX))
+  SC_CAP_ON=1
+}
+
+# sc_capacity_check_idle <idle timeout seconds>: refuses a post-run window that would not end
+# SC_CAP_IDLE_MARGIN_SECONDS before the idle auto-termination.
+sc_capacity_check_idle() {
+  [[ "$1" =~ ^[0-9]+$ ]] || sc_die "capacity timeline: idle timeout '$1' is not a whole number of seconds"
+  local tail_s=$(((SC_CAP_MAX_PAGES + 1) * SC_CAP_CLI_S))
+  [ $((SC_CAP_POST_S + tail_s + SC_CAP_IDLE_MARGIN_SECONDS)) -le "$((10#$1))" ] ||
+    sc_die "CAPACITY_POST_RUN_MINUTES ($((SC_CAP_POST_S / 60)) min) + worst-case final reads ($((SC_CAP_MAX_PAGES + 1)) x ${SC_CAP_CLI_S}s = ${tail_s}s) must end at least ${SC_CAP_IDLE_MARGIN_SECONDS}s before the ${1}s idle auto-termination (the window would record the cluster's termination, not scale-in)"
+}
+
+# sc_redact_text: copies stdin to stdout with account IDs (any run of 12 digits, as in ARNs), IAM
+# role, user, and assumed-role session names, IPv4 addresses, and host names (EC2 and other
+# *.internal / *.amazonaws.com names) replaced by placeholders. For capacity/errors.txt and its WARN
+# (R1); the profile is already masked by the caller's wrapper.
+sc_redact_text() {
+  sed -E \
+    -e 's/[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.(internal|amazonaws\.com)\b/<host>/g' \
+    -e 's/(^|[^0-9])[0-9]{12}([^0-9]|$)/\1<account-id>\2/g' \
+    -e 's/(^|[^0-9])[0-9]{12}([^0-9]|$)/\1<account-id>\2/g' \
+    -e 's#(assumed-role|federated-user)/[A-Za-z0-9+=.@_-]+(/[A-Za-z0-9+=.@_-]+)?#\1/<role>/<session>#g' \
+    -e 's#(:role|:user|:instance-profile)/[A-Za-z0-9+=.@_/-]+#\1/<name>#g' \
+    -e 's/(^|[^0-9.])[0-9]{1,3}(\.[0-9]{1,3}){3}([^0-9.]|$)/\1<ip>\3/g' \
+    -e 's/(^|[^0-9.])[0-9]{1,3}(\.[0-9]{1,3}){3}([^0-9.]|$)/\1<ip>\3/g' \
+    -e 's/(^|[^0-9.])[0-9]{1,3}(-[0-9]{1,3}){3}([^0-9]|$)/\1<ip>\3/g'
+}
+
+# sc_capacity_snapshot <aws wrapper> <cluster id> <label>: one describe-cluster instance-group read,
+# appended to $SC_CAP_DIR/instance-groups.tsv with its UTC time. Refuses (sc_die) when the call
+# fails (with the CLI's error), when it returns no instance group, or on a malformed row; nothing is
+# appended then.
+sc_capacity_snapshot() {
+  local fn="$1" cid="$2" label="$3" out row id gtype market itype req run state extra ts rows='' n=0
+  sc_aws_out out "emr describe-cluster --cluster-id $cid (capacity $label)" "$fn" emr describe-cluster \
+    --cluster-id "$cid" \
+    --query 'Cluster.InstanceGroups[].[Id,InstanceGroupType,Market,InstanceType,RequestedInstanceCount,RunningInstanceCount,Status.State]' \
+    --output text
+  ts="$(sc_cap_utc)"
+  while IFS= read -r row || [ -n "$row" ]; do
+    row="${row%$'\r'}"
+    [[ "$row" =~ [^[:space:]] ]] || continue
+    id='' gtype='' market='' itype='' req='' run='' state='' extra=''
+    read -r id gtype market itype req run state extra <<< "$row"
+    [[ "$id" =~ ^ig-[A-Za-z0-9]{1,64}$ && "$gtype" =~ ^(MASTER|CORE|TASK)$ && "$market" =~ ^(ON_DEMAND|SPOT)$ &&
+      "$itype" =~ ^[a-z0-9]+\.[a-z0-9]+$ && "$req" =~ ^[0-9]{1,4}$ && "$run" =~ ^[0-9]{1,4}$ &&
+      "$state" =~ ^[A-Z_]{1,32}$ && -z "$extra" ]] ||
+      sc_die "emr describe-cluster (capacity $label) returned a malformed instance-group row for $cid: '$row'"
+    rows+="$ts"$'\t'"$label"$'\t'"$id"$'\t'"$gtype"$'\t'"$market"$'\t'"$itype"$'\t'"$((10#$req))"$'\t'"$((10#$run))"$'\t'"$state"$'\n'
+    n=$((n + 1))
+  done <<< "$out"
+  [ "$n" -gt 0 ] ||
+    sc_die "emr describe-cluster (capacity $label) returned no Cluster.InstanceGroups for $cid; capacity is not recorded as 0"
+  printf '%s' "$rows" >> "$SC_CAP_DIR/instance-groups.tsv"
+}
+
+# sc_capacity_list_instances <aws wrapper> <cluster id> <stem>: every page of emr list-instances
+# (--max-items SC_CAP_PAGE_ITEMS, then --starting-token NextToken), each saved as
+# list-instances.<stem>.page-NNN.json, then list-instances.<stem>.pages.txt (pages, instances,
+# complete=1). Refuses on a failed call, a response without "Instances", a malformed or repeated
+# NextToken, or more than SC_CAP_MAX_PAGES pages (never a silently truncated list); pages.txt is
+# written only when the last page has no NextToken.
+sc_capacity_list_instances() {
+  local fn="$1" cid="$2" stem="$3" out token='' prev='' page=0 total=0 n toks
+  local -a args
+  while :; do
+    page=$((page + 1))
+    [ "$page" -le "$SC_CAP_MAX_PAGES" ] ||
+      sc_die "emr list-instances for $cid has more than $SC_CAP_MAX_PAGES pages of $SC_CAP_PAGE_ITEMS; the instance list is incomplete and is not recorded as complete"
+    args=(emr list-instances --cluster-id "$cid" --max-items "$SC_CAP_PAGE_ITEMS" --output json)
+    [ -z "$token" ] || args+=(--starting-token "$token")
+    sc_aws_out out "emr list-instances --cluster-id $cid (capacity $stem, page $page)" "$fn" "${args[@]}"
+    [[ "$out" == *'"Instances"'* ]] ||
+      sc_die "emr list-instances (capacity $stem, page $page) for $cid returned no Instances list; it is not recorded as empty"
+    printf '%s\n' "$out" > "$SC_CAP_DIR/list-instances.$stem.page-$(printf '%03d' "$page").json"
+    n="$(printf '%s\n' "$out" | grep -oE '"Id": "ci-[A-Za-z0-9]+"' | wc -l | tr -d ' ')"
+    total=$((total + n))
+    toks="$(printf '%s\n' "$out" | sed -n 's/^ \{0,4\}"NextToken": "\(.*\)",\{0,1\}[[:space:]]*$/\1/p')"
+    [ "$(printf '%s' "$toks" | grep -c '')" -le 1 ] ||
+      sc_die "emr list-instances (capacity $stem, page $page) for $cid returned more than one NextToken"
+    prev="$token"
+    token="$toks"
+    [ -n "$token" ] || break
+    [[ "$token" =~ ^[A-Za-z0-9+/=_-]{1,8192}$ ]] ||
+      sc_die "emr list-instances (capacity $stem, page $page) for $cid returned a malformed NextToken"
+    [ "$token" != "$prev" ] ||
+      sc_die "emr list-instances (capacity $stem, page $page) for $cid returned the same NextToken again"
+  done
+  printf 'pages=%s\ninstances=%s\ncomplete=1\n' "$page" "$total" > "$SC_CAP_DIR/list-instances.$stem.pages.txt"
+}
+
+# sc_capacity_record_error <label> <rc> <stderr file>: one errors.txt line (UTC, label, rc, the
+# refusal text: the profile already masked by the caller's wrapper, then sc_redact_text) and a WARN
+# with the same text; counts SC_CAP_ERRORS.
+sc_capacity_record_error() {
+  local e
+  e="$(sc_aws_err_text "$3" | sc_redact_text)"
+  SC_CAP_ERRORS=$((SC_CAP_ERRORS + 1))
+  printf '%s\t%s\trc=%s\t%s\n' "$(sc_cap_utc)" "$1" "$2" "$e" >> "$SC_CAP_DIR/errors.txt"
+  sc_warn "capacity read ($1) failed; recorded in capacity/errors.txt as missing, never as 0: $e"
+}
+
+# sc_capacity_start <aws wrapper> <cluster id> <dir>: before add-steps. Creates <dir>, saves the
+# managed scaling policy, and takes the 'submission' snapshot. Any failure refuses the run.
+sc_capacity_start() {
+  local fn="$1" cid="$2" pol
+  [ "$SC_CAP_ON" = 1 ] || return 0
+  SC_CAP_DIR="$3"
+  mkdir -p -- "$SC_CAP_DIR"
+  sc_aws_out pol "emr get-managed-scaling-policy --cluster-id $cid (capacity submission)" "$fn" \
+    emr get-managed-scaling-policy --cluster-id "$cid" --output json
+  [[ "$pol" == *'"ComputeLimits"'* ]] ||
+    sc_die "emr get-managed-scaling-policy returned no ManagedScalingPolicy.ComputeLimits for $cid; the policy is not recorded as empty"
+  printf '%s\n' "$pol" > "$SC_CAP_DIR/managed-scaling-policy.submission.json"
+  printf 'utc\tlabel\tgroupId\ttype\tmarket\tinstanceType\trequested\trunning\tstate\n' > "$SC_CAP_DIR/instance-groups.tsv"
+  sc_capacity_snapshot "$fn" "$cid" submission
+  SC_CAP_COUNT=1
+  SC_CAP_NEXT=$(($(sc_cap_now) + SC_CAP_INTERVAL))
+  {
+    printf 'schema=scholarchain-emr-capacity-v1\nclusterId=%s\nstartedAt=%s\n' "$cid" "$(sc_cap_utc)"
+    printf 'snapshotSeconds=%s\nmaxSnapshots=%s\npostRunSeconds=%s\npageItems=%s\nmaxPages=%s\n' \
+      "$SC_CAP_INTERVAL" "$SC_CAP_MAX" "$SC_CAP_POST_S" "$SC_CAP_PAGE_ITEMS" "$SC_CAP_MAX_PAGES"
+  } > "$SC_CAP_DIR/capacity-config.txt"
+}
+
+# sc_capacity_take <aws wrapper> <cluster id> <label>: one counted snapshot after submission. A
+# failure is recorded (sc_capacity_record_error), never fatal. At SC_CAP_MAX nothing is read.
+sc_capacity_take() {
+  local errf rc=0
+  [ -n "$SC_CAP_DIR" ] || return 0
+  [ "$SC_CAP_COUNT" -lt "$SC_CAP_MAX" ] || return 0
+  SC_CAP_COUNT=$((SC_CAP_COUNT + 1))
+  errf="$(mktemp)"
+  (sc_capacity_snapshot "$1" "$2" "$3") 2> "$errf" || rc=$?
+  # Due an interval after the read RETURNS: a slow read never triggers a catch-up burst.
+  SC_CAP_NEXT=$(($(sc_cap_now) + SC_CAP_INTERVAL))
+  if [ "$rc" != 0 ]; then
+    sc_capacity_record_error "snapshot $3" "$rc" "$errf"
+  else
+    [ ! -s "$errf" ] || cat -- "$errf" >&2
+  fi
+  rm -f -- "$errf"
+  return 0
+}
+
+# sc_capacity_tick <aws wrapper> <cluster id> <label>: a snapshot when one is due (the interval has
+# passed and fewer than SC_CAP_MAX were taken); called on every step poll.
+sc_capacity_tick() {
+  [ -n "$SC_CAP_DIR" ] || return 0
+  [ "$SC_CAP_COUNT" -lt "$SC_CAP_MAX" ] || return 0
+  [ "$(sc_cap_now)" -ge "$SC_CAP_NEXT" ] || return 0
+  sc_capacity_take "$@"
+}
+
+# sc_capacity_record_instances <aws wrapper> <cluster id> <stem>: sc_capacity_list_instances with
+# a failure recorded, never fatal; counts SC_CAP_LISTS on success.
+sc_capacity_record_instances() {
+  local errf rc=0
+  [ -n "$SC_CAP_DIR" ] || return 0
+  errf="$(mktemp)"
+  (sc_capacity_list_instances "$1" "$2" "$3") 2> "$errf" || rc=$?
+  if [ "$rc" != 0 ]; then
+    sc_capacity_record_error "list-instances $3" "$rc" "$errf"
+  else
+    SC_CAP_LISTS=$((SC_CAP_LISTS + 1))
+    [ ! -s "$errf" ] || cat -- "$errf" >&2
+  fi
+  rm -f -- "$errf"
+  return 0
+}
+
+# sc_capacity_post_window <aws wrapper> <cluster id> <end epoch>: snapshots every interval (within
+# SC_CAP_MAX) until <end epoch>, or until SC_CAP_STOP=1 (the caller's INT/TERM trap). Bounded by
+# the end time: it sleeps, never busy-waits, and never runs past <end epoch>.
+sc_capacity_post_window() {
+  local fn="$1" cid="$2" end="$3" now wait_s
+  [ -n "$SC_CAP_DIR" ] || return 0
+  while [ "$SC_CAP_STOP" = 0 ]; do
+    now="$(sc_cap_now)"
+    [ "$now" -lt "$end" ] || break
+    if [ "$SC_CAP_COUNT" -lt "$SC_CAP_MAX" ] && [ "$now" -ge "$SC_CAP_NEXT" ]; then
+      sc_capacity_take "$fn" "$cid" post-run
+      continue
+    fi
+    wait_s=$((end - now))
+    if [ "$SC_CAP_COUNT" -lt "$SC_CAP_MAX" ] && [ $((SC_CAP_NEXT - now)) -lt "$wait_s" ]; then
+      wait_s=$((SC_CAP_NEXT - now))
+    fi
+    [ "$wait_s" -ge 1 ] || wait_s=1
+    sc_cap_sleep "$wait_s"
+  done
+  [ "$SC_CAP_STOP" = 0 ] || SC_CAP_WINDOW_INTERRUPTED=1
+}
+
+# sc_capacity_window_start <aws wrapper> <cluster id> <client epoch> <step id...> (R1): sets
+# SC_CAP_WINDOW_START to EMR's step end time, the latest Step.Status.Timeline.EndDateTime of the
+# given steps (one read-only 'emr describe-step' each), and SC_CAP_WINDOW_SRC=emr-step-end. If a
+# read fails or a step has no parseable EndDateTime, the failure is recorded (errors.txt; the
+# record is then incomplete), and the client epoch is used (SC_CAP_WINDOW_SRC=client-detection).
+sc_capacity_window_start() {
+  local fn="$1" cid="$2" client="$3" id errf rc t e best=0 ok=1
+  shift 3
+  [ -n "$SC_CAP_DIR" ] || return 0
+  for id in "$@"; do
+    errf="$(mktemp)"
+    rc=0
+    t="$( (sc_aws_out e "emr describe-step --cluster-id $cid --step-id $id (capacity window start)" "$fn" emr describe-step \
+      --cluster-id "$cid" --step-id "$id" --query 'Step.Status.Timeline.EndDateTime' --output text
+      printf '%s' "$e") 2> "$errf")" || rc=$?
+    if [ "$rc" = 0 ] && [[ "$t" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:?[0-9]{2})?$ ]] &&
+      e="$(date -u -d "$t" +%s 2> /dev/null)" && [[ "$e" =~ ^[0-9]+$ ]]; then
+      [ "$e" -le "$best" ] || best="$e"
+    else
+      [ "$rc" != 0 ] || printf '==> %s REFUSED: emr describe-step %s returned no parseable EndDateTime: %s\n' "$SC_TAG" "$id" "${t:0:80}" > "$errf"
+      sc_capacity_record_error "window-start $id" "$([ "$rc" = 0 ] && echo 2 || echo "$rc")" "$errf"
+      ok=0
+    fi
+    rm -f -- "$errf"
+  done
+  if [ "$ok" = 1 ] && [ "$best" -gt 0 ]; then
+    SC_CAP_WINDOW_START="$best" SC_CAP_WINDOW_SRC=emr-step-end
+  else
+    SC_CAP_WINDOW_START="$client" SC_CAP_WINDOW_SRC=client-detection
+  fi
+}
+
+# sc_capacity_finish: SC_CAP_COMPLETE=1 when no read failed, both instance lists (steps-end and
+# post-run) were saved, and the window was not interrupted; records the counts and the window in
+# capacity-config.txt.
+sc_capacity_finish() {
+  [ -n "$SC_CAP_DIR" ] || return 0
+  SC_CAP_COMPLETE=0
+  [ "$SC_CAP_ERRORS" != 0 ] || [ "$SC_CAP_LISTS" != 2 ] || [ "$SC_CAP_WINDOW_INTERRUPTED" != 0 ] || SC_CAP_COMPLETE=1
+  printf 'windowStart=%s\nwindowStartSource=%s\nwindowInterrupted=%s\n' \
+    "$SC_CAP_WINDOW_START" "${SC_CAP_WINDOW_SRC:-none}" "$SC_CAP_WINDOW_INTERRUPTED" >> "$SC_CAP_DIR/capacity-config.txt"
+  printf 'endedAt=%s\nsnapshots=%s\nerrors=%s\ninstanceLists=%s\ncomplete=%s\n' \
+    "$(sc_cap_utc)" "$SC_CAP_COUNT" "$SC_CAP_ERRORS" "$SC_CAP_LISTS" "$SC_CAP_COMPLETE" >> "$SC_CAP_DIR/capacity-config.txt"
+}
+
+# sc_capacity_summary_lines: the run-summary.txt lines of a run with a capacity record.
+sc_capacity_summary_lines() {
+  [ -n "$SC_CAP_DIR" ] || return 0
+  printf 'capacityRecord=capacity\ncapacityComplete=%s\ncapacitySnapshots=%s\ncapacityErrors=%s\ncapacityInstanceLists=%s\ncapacityWindowInterrupted=%s\n' \
+    "$SC_CAP_COMPLETE" "$SC_CAP_COUNT" "$SC_CAP_ERRORS" "$SC_CAP_LISTS" "$SC_CAP_WINDOW_INTERRUPTED"
+}
+
+# sc_exit_decision <interrupted> <timed out> <final step state> <capacity record started 0|1>
+#                  <capacity complete 0|1> (R1): prints '<rc> <DONE text>' for the runner's last
+# line. Order: an interrupt while the steps ran is 130; the wall-clock bound is 124; then the step
+# outcome: COMPLETED is 0, or 2 when a started capacity record is incomplete (the experiment's
+# evidence contract failed, the pipeline did not); SKIPPED-ALREADY-COMPLETE is 0; any other state
+# (FAILED, CANCELLED, INTERRUPTED, UNKNOWN) is 1. An interrupt of the post-run capacity window is
+# not <interrupted>: the steps had already ended, so the step outcome decides (and the record is
+# incomplete, so COMPLETED gives 2).
+sc_exit_decision() {
+  if [ "$1" = 1 ]; then
+    printf '130 (interrupted)'
+  elif [ "$2" = 1 ]; then
+    printf '124 (wall-clock bound reached)'
+  else
+    case "$3" in
+      COMPLETED)
+        if [ "$4" = 1 ] && [ "$5" != 1 ]; then
+          printf '2 state=COMPLETED (capacity record incomplete; see capacity/errors.txt and capacity-config.txt)'
+        else
+          printf '0 state=COMPLETED'
+        fi
+        ;;
+      SKIPPED-ALREADY-COMPLETE) printf '0 state=SKIPPED-ALREADY-COMPLETE' ;;
+      *) printf '1 state=%s' "$3" ;;
+    esac
+  fi
 }

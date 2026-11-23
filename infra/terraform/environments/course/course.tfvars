@@ -99,17 +99,19 @@ settings = {
     final_snapshot        = false
   }
 
-  # Bounds match infra/runs/hadoop-smoke.example.conf (EMR_MAX_INSTANCES=3, m5.xlarge, idle 1800).
+  # Managed scaling counts core and task units, not the primary: max_capacity_units = 3 allows
+  # 1 primary + 3 core/task instances (4; here 2 core + 1 Spot task). Run configurations therefore
+  # need EMR_MAX_INSTANCES >= 4 (infra/runs/exp-b-hadoop.course.conf); m5.xlarge, idle 1800.
   emr = {
     release_label        = "emr-7.0.0"
     instance_type        = "m5.xlarge"
     core_count           = 1
     max_capacity_units   = 3
-    spot_task_enabled    = false
+    spot_task_enabled    = true
     idle_timeout_seconds = 1800
     max_lifetime_minutes = 180
     spark_max_executors  = 8
-    cluster_enabled      = true # EMR cluster on for the phase 15 Experiment A test, with NAT now enabled
+    cluster_enabled      = true # EMR cluster on for the Phase 15 Experiment B window, with NAT enabled
     extra_input_prefixes = []
   }
 

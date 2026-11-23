@@ -145,6 +145,19 @@ before the copy (an abort). A `target.awsProfileFrom` variable whose name contai
 TOKEN, PASSWORD, CREDENTIAL, or SESSION is refused before its value is read, and the profile value
 is never printed. These runner decisions live in `lib/experiment-common.sh`.
 
+### EMR capacity timeline (Experiment B, WO-15-EB-3)
+
+A run configuration with `CAPACITY_TIMELINE=1` makes `run-bounded-pipeline.sh` write read-only
+EMR capacity records into `<attempt>/capacity/` (keys, bounds, and file names: "EMR capacity
+timeline" in `lib/pipeline-common.sh`). Without the key nothing changes. **Sensitive content:**
+`capacity/list-instances.*.json` is raw `emr list-instances` output and holds each instance's
+`PrivateIpAddress`, `PrivateDnsName`, `PublicIpAddress`, and `PublicDnsName`, as well as
+`Ec2InstanceId`, EBS `VolumeId`s, and `Status.StateChangeReason.Message`. Any import of `capacity/`
+into the repository must redact the addresses and names. `capacity/errors.txt` is redacted when
+written (account IDs, role and session names, IPv4 addresses, and host names). The instance-group
+snapshots and the managed scaling policy hold no address. The instance bound counts the primary
+node: the requested instances and `MaximumCapacityUnits + 1` must both be `<= EMR_MAX_INSTANCES`.
+
 ## Regression tests
 
 `bash scripts/tests/run-tests.sh` (also the `SCRIPTS-TESTS` gate of `check.sh`) tests the

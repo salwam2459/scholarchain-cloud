@@ -46,7 +46,9 @@
 # BOUNDS (configuration keys, each also checked against the ceilings below)
 #   Cluster:  state WAITING, release label == EMR_RELEASE_LABEL (emr-7.x.y), no termination
 #             protection, idle auto-termination set and <= EMR_EXPECTED_IDLE_TIMEOUT_SECONDS,
-#             instances and managed-scaling maximum <= EMR_MAX_INSTANCES, instance types within
+#             requested instances (primary included) <= EMR_MAX_INSTANCES and managed-scaling
+#             maximum + 1 (the primary, which managed scaling does not count) <= EMR_MAX_INSTANCES
+#             (WO-15-EB-3 R1; EMR_MAX_INSTANCES <= CEIL_INSTANCES, both total instances), instance types within
 #             EMR_ALLOWED_INSTANCE_TYPES, no pending or running steps. Instance groups are read from
 #             'emr describe-cluster' (Cluster.InstanceGroups); an instance-fleet cluster refuses.
 #             A failed AWS CLI read refuses with the CLI's (masked) error, never parsed as 0.
@@ -56,6 +58,13 @@
 #             (max_lifetime_minutes in Terraform) is the backstop.
 #   Cost:     EMR_CLUSTER_HOURLY_USD_ESTIMATE * (MAX_WALL_MINUTES + idle timeout) <= COST_BOUND_USD.
 #   Input:    MAX_INPUT_BYTES total over the staged files.
+#   Capacity: (WO-15-EB-3, only with CAPACITY_TIMELINE=1; off otherwise, so other configurations,
+#             their checksums, and resolved digests are unchanged) read-only EMR reads into
+#             <attempt>/capacity/: the managed scaling policy and an instance-group snapshot before
+#             add-steps, an instance-group snapshot every CAPACITY_SNAPSHOT_SECONDS while the steps
+#             run (at most CAPACITY_MAX_SNAPSHOTS in all), every page of emr list-instances at the
+#             steps' end and after a CAPACITY_POST_RUN_MINUTES window that ends before the idle
+#             auto-termination. See "EMR capacity timeline" in lib/pipeline-common.sh.
 #   Spark:    driver memory, executor memory and cores, and the dynamic-allocation maximum come from
 #             SPARK_* keys; the driver runs in client mode on the primary node, so the step timeout
 #             and a step cancel stop the whole application; one YARN attempt; checkpoints go to a
@@ -88,7 +97,9 @@
 # output is shown with an environment-sourced profile name masked.
 # Step markers: '==> [run-bounded-pipeline] <STEP>' for grep.
 # Exit codes: 0 pipeline step completed; 1 a step failed or was cancelled; 2 usage error or
-# refusal; 124 the wall-clock bound was reached and unfinished steps were cancelled; 130 interrupted.
+# refusal, or (CAPACITY_TIMELINE=1) the pipeline completed but a capacity read failed after
+# submission (recorded in capacity/errors.txt); 124 the wall-clock bound was reached and unfinished
+# steps were cancelled; 130 interrupted.
 set -euo pipefail
 
 SC_TAG='[run-bounded-pipeline]'
@@ -97,6 +108,9 @@ SC_TAG='[run-bounded-pipeline]'
 
 # Absolute ceilings for a smoke run (Phase 4 decision 2: AWS spend under 25 USD). Configuration
 # may only lower them. Raising one is a reviewed script change plus a human cost approval.
+# CEIL_INSTANCES counts every instance, primary included (EMR_MAX_INSTANCES <= it), so a cluster
+# whose MaximumCapacityUnits (core and task units) is above 3 is refused (Terraform's
+# max_capacity_units allows 4; the course uses 3).
 readonly CEIL_INSTANCES=4
 readonly CEIL_STEP_MINUTES=150
 readonly CEIL_WALL_MINUTES=180
@@ -255,6 +269,9 @@ cost_estimate() { awk -v h="$hourly" -v m="$wall_minutes" -v s="$1" 'BEGIN { pri
 estimate="$(cost_estimate "$idle_expected")"
 awk -v e="$estimate" -v b="$cost_bound" 'BEGIN { exit !(e + 0 <= b + 0) }' ||
   sc_die "cost estimate $estimate USD exceeds COST_BOUND_USD=$cost_bound"
+# WO-15-EB-3: the optional EMR capacity timeline (CAPACITY_* keys; off unless CAPACITY_TIMELINE=1,
+# then SC_CAP_ON=1). See "EMR capacity timeline" in lib/pipeline-common.sh.
+sc_capacity_config "$wall_minutes" "$idle_expected" "$cli_timeout"
 
 raw_uri="$(sc_cfg RAW_S3_URI)"
 artifacts_uri="$(sc_cfg ARTIFACTS_S3_URI)"
@@ -332,6 +349,9 @@ if [ "$pipeline" = spark ]; then
   sc_note "spark bounds:    driver=$drv_mem (client mode) executor=${exe_mem}x${exe_cores}cores maxExecutors=$max_exec yarnAttempts=1"
 fi
 sc_note "cost estimate:   $estimate USD (bound $cost_bound USD; hourly estimate $hourly USD)"
+if [ "$SC_CAP_ON" = 1 ]; then
+  sc_note "capacity:        snapshot every ${SC_CAP_INTERVAL}s (at most $SC_CAP_MAX), post-run window ${SC_CAP_POST_S}s, evidence <attempt>/capacity/"
+fi
 
 # ------------------------------------------------------------------ git and artifacts
 sc_step "GIT"
@@ -348,6 +368,19 @@ cleanup_work() { rm -rf -- "$work"; }
 trap cleanup_work EXIT
 
 json_str() { sc_json_str "$1"; }
+# capacity_dry_run_notes before|during|after: the capacity-timeline reads in the dry-run call list
+# (nothing when CAPACITY_TIMELINE is off, so that output is unchanged).
+capacity_dry_run_notes() {
+  [ "$SC_CAP_ON" = 1 ] || return 0
+  case "$1" in
+    before) sc_note "emr get-managed-scaling-policy, describe-cluster instance groups -> capacity/ (read; CAPACITY_TIMELINE=1)" ;;
+    during) sc_note "emr describe-cluster instance groups every ${SC_CAP_INTERVAL}s, at most $SC_CAP_MAX snapshots in all (read)" ;;
+    after)
+      sc_note "emr describe-cluster instance groups and every page of emr list-instances at the steps' end (read)"
+      sc_note "emr describe-cluster instance groups every ${SC_CAP_INTERVAL}s for ${SC_CAP_POST_S}s, then every page of emr list-instances (read)"
+      ;;
+  esac
+}
 # steps.json is built by sc_emr_steps_json (lib/pipeline-common.sh): the flattened step objects
 # that 'aws emr add-steps --steps' accepts (Type CUSTOM_JAR, Name, ActionOnFailure, Jar, Args),
 # never the API's nested HadoopJarStep shape, which the AWS CLI rejects (WO-15-EA-R5).
@@ -455,10 +488,13 @@ if [ "$pipeline" = hadoop ]; then
     sc_note "    get-managed-scaling-policy, list-steps --step-states PENDING RUNNING (read; bounds)"
     sc_note "s3api head-object, then s3 cp only for missing keys: jar, conf, ${#SC_IN_KIND[@]} inputs (write)"
     sc_note "s3 ls pipeline summary (read; a completed run is not resubmitted)"
+    capacity_dry_run_notes before
     sc_note "emr add-steps --steps file://steps.json (3 steps; write)"
     sc_note "emr describe-step every ${poll_seconds}s until terminal or ${wall_minutes} min (read)"
+    capacity_dry_run_notes during
     sc_note "emr cancel-steps for unfinished steps at the deadline or on interrupt (write)"
     sc_note "s3 cp run reports and step logs into the evidence directory (read)"
+    capacity_dry_run_notes after
     sc_step "DRY-RUN steps.json"
     sed 's/^/    /' "$work/steps.json"
     sc_note "to execute (after the human approves both values): --execute --approved-config-sha256 $config_sha --approved-resolved-sha256 $resolved_sha"
@@ -597,11 +633,14 @@ else
     sc_note "    get-managed-scaling-policy, list-steps --step-states PENDING RUNNING (read; bounds)"
     sc_note "s3api head-object, then s3 cp only for missing keys: jar, job config, ${#SC_IN_KIND[@]} inputs (write)"
     sc_note "s3 ls $snap_prefix/ (read; existing run directories)"
+    capacity_dry_run_notes before
     sc_note "emr add-steps --steps file://steps.json (3 steps; write)"
     sc_note "emr describe-step every ${poll_seconds}s until terminal or ${wall_minutes} min (read)"
+    capacity_dry_run_notes during
     sc_note "emr cancel-steps for unfinished steps at the deadline or on interrupt (write)"
     sc_note "s3 ls $snap_prefix/ (read; the one new run_id directory is this run)"
     sc_note "s3 cp the new run's _reports/ and the step logs into the evidence directory (read)"
+    capacity_dry_run_notes after
     sc_note "then (no AWS call) serving-load.input.json for --pipeline load: dynamodb, serving-rows, neptune"
     sc_note "    with manifests <run dir>/_reports/load-manifests/{dynamodb,neptune}.json and the job's run ID"
     sc_step "DRY-RUN steps.json"
@@ -686,6 +725,8 @@ sc_aws_out c_idle "emr get-auto-termination-policy --cluster-id $cluster_id" aws
   --cluster-id "$cluster_id" --query 'AutoTerminationPolicy.IdleTimeout' --output text
 [[ "$c_idle" =~ ^[0-9]+$ ]] || sc_die "cluster has no idle auto-termination policy"
 [ "$c_idle" -le "$idle_expected" ] || sc_die "cluster idle timeout ${c_idle}s exceeds EMR_EXPECTED_IDLE_TIMEOUT_SECONDS=$idle_expected"
+# The capacity post-run window must also end before the cluster's own (possibly shorter) timeout.
+[ "$SC_CAP_ON" = 0 ] || sc_capacity_check_idle "$c_idle"
 # Instance groups from describe-cluster (the AWS CLI v2 has no 'emr list-instance-groups'): the
 # allowlist and the 2..EMR_MAX_INSTANCES bound on RequestedInstanceCount; a failed call, or no
 # instance groups (an instance-fleet cluster), refuses and is never counted as 0.
@@ -695,7 +736,9 @@ sc_note "instance groups: $SC_EMR_GROUPS (requested=$instances running=$SC_EMR_R
 sc_aws_out c_max "emr get-managed-scaling-policy --cluster-id $cluster_id" awsc emr get-managed-scaling-policy \
   --cluster-id "$cluster_id" --query 'ManagedScalingPolicy.ComputeLimits.MaximumCapacityUnits' --output text
 [[ "$c_max" =~ ^[0-9]+$ ]] || sc_die "cluster has no managed scaling policy (expected from Terraform)"
-[ "$c_max" -le "$max_instances" ] || sc_die "managed scaling maximum $c_max exceeds EMR_MAX_INSTANCES=$max_instances"
+# WO-15-EB-3 R1: MaximumCapacityUnits counts core and task units, not the primary, so the cluster can
+# reach c_max + 1 instances; that, like the requested count above (MASTER included), must fit.
+sc_emr_scaling_bound "$c_max" "$max_instances"
 sc_aws_out busy "emr list-steps --cluster-id $cluster_id" awsc emr list-steps --cluster-id "$cluster_id" \
   --step-states PENDING RUNNING --query 'length(Steps)' --output text
 [ "$busy" = 0 ] || sc_die "cluster has $busy pending or running steps"
@@ -751,6 +794,12 @@ if [ "$already_complete" = 1 ]; then
   sc_step "SUBMIT skipped: $summary_uri exists (run already complete)"
 else
   sc_step "SUBMIT"
+  # WO-15-EB-3: the managed scaling policy and the first instance-group snapshot, before add-steps;
+  # a failed read refuses here, while nothing is submitted.
+  if [ "$SC_CAP_ON" = 1 ]; then
+    sc_step "CAPACITY start $evidence/capacity"
+    sc_capacity_start awsc "$cluster_id" "$evidence/capacity"
+  fi
   # file://steps.json is resolved against the working directory (a relative path, so the Windows
   # CLI under Git Bash reads it without path conversion), hence the subshell in $work.
   awsc_in_work() { (cd "$work" && awsc "$@"); }
@@ -789,9 +838,20 @@ else
     [ "$all_done" = 0 ] || break
     if [ "$poll_errors" -ge 5 ]; then sc_warn "5 consecutive poll errors"; timed_out=1; cancel_unfinished; break; fi
     if [ "$(date +%s)" -ge "$deadline" ]; then timed_out=1; cancel_unfinished; break; fi
+    # A due capacity snapshot (bounded by SC_CAP_MAX; a failed read is recorded, never fatal).
+    [ "$SC_CAP_ON" = 0 ] || sc_capacity_tick awsc "$cluster_id" wait
     sleep "$poll_seconds"
   done
   trap - INT TERM
+  if [ "$SC_CAP_ON" = 1 ]; then
+    cap_steps_end="$(sc_cap_now)"
+    sc_step "CAPACITY steps-end"
+    # R1: the post-run window starts at EMR's step EndDateTime (client detection only as fallback).
+    sc_capacity_window_start awsc "$cluster_id" "$cap_steps_end" "${step_ids[@]}"
+    sc_note "capacity window start: $SC_CAP_WINDOW_START ($SC_CAP_WINDOW_SRC)"
+    sc_capacity_take awsc "$cluster_id" steps-end
+    sc_capacity_record_instances awsc "$cluster_id" steps-end
+  fi
 fi
 
 sc_step "COLLECT"
@@ -847,6 +907,24 @@ done
 report_count="$(find "$evidence/reports" -type f -name '*.json' | wc -l | tr -d ' ')"
 sc_note "reports collected: $report_count"
 
+# WO-15-EB-3: the post-run window (scale-in), measured from EMR's step end time (R1) and bounded by
+# CAPACITY_POST_RUN_MINUTES, which with the worst-case final reads ends before the idle
+# auto-termination; then the final instance list (provisioned and released times). An interrupt
+# ends the window without the final list: the steps have already ended, so it is recorded
+# (capacityWindowInterrupted=1, record incomplete) and the exit code follows the step outcome
+# (sc_exit_decision), never 130.
+if [ -n "$SC_CAP_DIR" ]; then
+  if [ "$interrupted" = 0 ]; then
+    sc_step "CAPACITY post-run window until $((SC_CAP_WINDOW_START + SC_CAP_POST_S)) (step end $SC_CAP_WINDOW_START from $SC_CAP_WINDOW_SRC + ${SC_CAP_POST_S}s)"
+    trap 'SC_CAP_STOP=1' INT TERM
+    sc_capacity_post_window awsc "$cluster_id" "$((SC_CAP_WINDOW_START + SC_CAP_POST_S))"
+    trap - INT TERM
+    [ "$SC_CAP_STOP" = 1 ] || sc_capacity_record_instances awsc "$cluster_id" post-run
+  fi
+  sc_capacity_finish
+  sc_note "capacity: complete=$SC_CAP_COMPLETE snapshots=$SC_CAP_COUNT errors=$SC_CAP_ERRORS instanceLists=$SC_CAP_LISTS"
+fi
+
 final_state='SKIPPED-ALREADY-COMPLETE'
 if [ "${#step_ids[@]}" -eq 3 ]; then
   final_state="$(awsc emr describe-step --cluster-id "$cluster_id" --step-id "${step_ids[2]}" --query 'Step.Status.State' --output text || echo UNKNOWN)"
@@ -864,6 +942,7 @@ if [ "$pipeline" = hadoop ]; then
     printf 'stepIds=%s\npipelineStepState=%s\ntimedOut=%s\ninterrupted=%s\ncostEstimateUsd=%s\n' \
       "${step_ids[*]:-}" "$final_state" "$timed_out" "$interrupted" "$estimate"
     printf 'outputRoot=%s\nsummary=%s\nreportsCollected=%s\n' "$output_uri" "$summary_uri" "$report_count"
+    sc_capacity_summary_lines
   } > "$evidence/run-summary.txt"
 else
   {
@@ -883,14 +962,16 @@ else
       "${step_ids[*]:-}" "$final_state" "$timed_out" "$interrupted" "$estimate"
     printf 'outputRoot=%s\nrunDir=%s\nreportsCollected=%s\n' "$output_uri" "${spark_run_dir:-unknown}" "$report_count"
     printf 'loaderInput=%s\n' "$([ -f "$evidence/serving-load.input.json" ] && echo serving-load.input.json || echo none)"
+    sc_capacity_summary_lines
   } > "$evidence/run-summary.txt"
 fi
 sc_step "SUMMARY"
 sed 's/^/    /' "$evidence/run-summary.txt"
 
-if [ "$interrupted" = 1 ]; then sc_step "DONE rc=130 (interrupted)"; exit 130; fi
-if [ "$timed_out" = 1 ]; then sc_step "DONE rc=124 (wall-clock bound reached)"; exit 124; fi
-case "$final_state" in
-  COMPLETED | SKIPPED-ALREADY-COMPLETE) sc_step "DONE rc=0 state=$final_state"; exit 0 ;;
-  *) sc_step "DONE rc=1 state=$final_state"; exit 1 ;;
-esac
+# R1: one tested decision (lib/pipeline-common.sh sc_exit_decision): 130 interrupted during the
+# steps, 124 wall-clock bound, else the step outcome (0, or 2 for COMPLETED with an incomplete
+# capacity record; 1 for any other state). Markers: 'DONE rc=<n> ...'.
+done_line="$(sc_exit_decision "$interrupted" "$timed_out" "$final_state" "$([ -n "$SC_CAP_DIR" ] && echo 1 || echo 0)" "$SC_CAP_COMPLETE")"
+done_rc="${done_line%% *}"
+sc_step "DONE rc=$done_rc ${done_line#* }"
+exit "$done_rc"

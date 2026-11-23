@@ -10,7 +10,8 @@
 #                                auto-termination and the max-lifetime halt (see modules/workflow).
 #   long-running (cluster_enabled = true)  aws_emr_cluster below, for scripts/run-bounded-pipeline.sh,
 #                                which needs an EXISTING WAITING cluster with: instance groups,
-#                                managed scaling MaximumCapacityUnits <= EMR_MAX_INSTANCES, idle
+#                                managed scaling MaximumCapacityUnits + 1 (the primary, which
+#                                managed scaling does not count) <= EMR_MAX_INSTANCES, idle
 #                                auto-termination, no termination protection, a release label equal to
 #                                EMR_RELEASE_LABEL, and the bootstrap max-lifetime halt. Every one of
 #                                those is set here.
@@ -18,8 +19,9 @@
 # (spark 3.5.6 Provided, scala212 2.12.18, javaRelease 17) and CLAUDE.md. The label is a required
 # variable; UNVERIFIED (aws-docs MCP not connected) which exact Spark and Hadoop patch a given 7.x
 # label ships.
-# Capacity: primary 1 + core core_count on-demand (HDFS and the Spark driver live there, so they are
-# never Spot); optional task group on Spot (spot_task_enabled). Spot failure handling: task nodes
+# Capacity: primary 1 + core on-demand (HDFS and the Spark driver live there, so they are never
+# Spot); optional task group on Spot (spot_task_enabled). Managed scaling counts core and task units
+# only (see local.cluster): with core_count = 1 its minimum holds 2 core nodes. Spot failure handling: task nodes
 # hold no HDFS blocks, YARN re-runs lost containers, the Spark job uses checkpoint-interval = 1
 # (scripts/lib/pipeline-common.sh refuses anything else on EMR), and managed scaling is capped by
 # max_capacity_units so a Spot reclaim never adds on-demand capacity beyond the bound.
@@ -368,6 +370,10 @@ resource "aws_s3_object" "bootstrap_max_lifetime" {
 locals {
   bootstrap_path = "s3://${var.bucket_names.artifacts}/${local.bootstrap_key}"
 
+  # EMR managed scaling counts core and task units only; the primary node is NOT counted (Phase 15
+  # evidence: Experiment A's idle cluster requested 1 primary + 2 core). So min_units and
+  # max_core_units below (1 + core_count) hold core_count + 1 core nodes, and max_units core plus
+  # task units, i.e. 1 + max_units instances in all. The formulas are unchanged from Experiment A.
   cluster = {
     release_label   = var.release_label
     applications    = ["Hadoop", "Spark"]
@@ -466,7 +472,7 @@ resource "aws_emr_cluster" "this" {
   lifecycle {
     precondition {
       condition     = var.max_capacity_units >= 1 + var.core_count
-      error_message = "max_capacity_units must cover the primary and core nodes."
+      error_message = "max_capacity_units must be at least the managed-scaling minimum, 1 + core_count core units (the primary is not counted)."
     }
   }
 }

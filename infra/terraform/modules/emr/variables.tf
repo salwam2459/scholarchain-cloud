@@ -71,12 +71,12 @@ variable "core_count" {
 }
 
 variable "max_capacity_units" {
-  description = "Managed scaling maximum in instances, primary included. Ceiling 4 (scripts/run-bounded-pipeline.sh CEIL_INSTANCES)."
+  description = "Managed scaling maximum in instances of the core and task groups; the primary node is NOT counted, so the cluster can reach 1 + max_capacity_units instances. scripts/run-bounded-pipeline.sh refuses 1 + this above EMR_MAX_INSTANCES (at most CEIL_INSTANCES = 4)."
   type        = number
 
   validation {
     condition     = var.max_capacity_units >= 2 && var.max_capacity_units <= 4
-    error_message = "max_capacity_units must be 2..4 (the bounded-pipeline ceiling)."
+    error_message = "max_capacity_units must be 2..4 core and task units (the primary is not counted; the bounded-pipeline runner accepts at most 3, i.e. 4 instances)."
   }
 }
 

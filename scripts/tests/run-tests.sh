@@ -72,6 +72,17 @@
 #      human decision); a fixture export collected with sc_collect_tree stages
 #      export/author-affiliations and includes it in the tree digest, an export without it is
 #      refused in both strict modes; controls run the pre-repair spec and an optdir: spec
+#   B  WO-15-EB-3: the EMR capacity timeline (sc_capacity_*) against a stub aws (CRLF rows, a Spot
+#      task group, list-instances in three pages, failures that name a profile the awsc-like
+#      wrapper masks) and a fake clock: off without CAPACITY_TIMELINE=1 (exp-a's committed file;
+#      every function inert, no call, no file); key validation, defaults, ceilings, and the window
+#      ending 300 s before the idle termination; exp-a's file checksum and resolved digest equal
+#      their pre-change values, and exp-b resolves to the same digest and differs from exp-a only
+#      in HADOOP_CONF_XML and the CAPACITY_* keys; the wait-loop snapshots and the post-run window
+#      are bounded (count, end time, stop flag); list-instances pagination is complete (every
+#      NextToken followed, every page saved, repeated or endless tokens refused); a CLI failure
+#      refuses with the masked error and writes no row, and after submission is recorded, not
+#      fatal, and makes the record incomplete; static wiring of the runner with mutation controls
 #   M  isolation from the caller's git environment: GIT_DIR, GIT_INDEX_FILE, the object-store
 #      variables, GIT_CONFIG_COUNT and the other GIT_* variables, and XDG_CONFIG_HOME, never reach
 #      the throwaway repositories (decoy repositories, object stores included, stay byte-identical;
@@ -1931,6 +1942,407 @@ mkdir -p "$TX/empty/export/author-affiliations"
 rc=0
 t_out="$(lib t_collect_spec "$TX/empty" 1 2>&1)" || rc=$?
 expect_has "T an empty author-affiliations directory is refused" "rc=$rc $(one_line "$t_out")" "directory has no files: $TX/empty/export/author-affiliations"
+
+# ------------------------------------------------------------------ B: EMR capacity timeline (WO-15-EB-3)
+# sc_capacity_* (lib/pipeline-common.sh) against a stub aws and a fake clock (sc_cap_now and
+# sc_cap_sleep replaced, so nothing sleeps). The stub answers the three read-only EMR calls the
+# timeline makes: get-managed-scaling-policy, describe-cluster with the capacity query (three
+# groups, one of them a Spot task group), and list-instances in three pages joined by NextToken.
+# STUB_MODE selects a failure: fail-describe, empty-describe, fail-policy, fail-list-2 (page 2
+# fails), loop (the same NextToken again), endless (a NextToken on every page); R1 adds
+# fail-sensitive (an error naming account IDs, roles, IPs, and hosts), slow (a read that takes 500 s
+# of the fake clock), hang (a read that never returns in time), and fail-step (describe-step fails;
+# describe-step otherwise answers EndDateTime per step: s-AAA1, s-BBB2, s-CCC3 = None). Each failure text
+# names the profile 'prof-cap-x', which the awsc-like wrapper below must mask. No script runs.
+CAP="$work/cap"
+mkdir -p "$CAP/bin" "$CAP/tmp"
+cat > "$CAP/bin/aws" << 'STUB'
+#!/usr/bin/env bash
+while [ "$#" -gt 0 ]; do
+  case "$1" in --region | --profile | --cli-connect-timeout | --cli-read-timeout) shift 2 ;; *) break ;; esac
+done
+printf '%s\n' "$*" >> "$STUB_LOG"
+mode="${STUB_MODE:-ok}"
+case "$1 ${2:-}" in
+  'emr describe-cluster')
+    if [ "$mode" = fail-describe ]; then
+      printf '\nAn error occurred (ThrottlingException) when calling the DescribeCluster operation: Rate exceeded (profile prof-cap-x)\n' >&2
+      exit 254
+    fi
+    if [ "$mode" = fail-sensitive ]; then
+      printf 'An error occurred (AccessDeniedException) when calling the DescribeCluster operation: User: arn:aws:sts::123456789012:assumed-role/sc-deploy-role/botocore-session-x is not authorized (role arn:aws:iam::210987654321:role/scholarchain-course-emr-instance, from 10.42.1.23 via ip-10-42-1-23.ec2.internal and ec2-3-4-5-6.compute-1.amazonaws.com; profile prof-cap-x)\n' >&2
+      exit 254
+    fi
+    # slow: the read takes 500 s of the fake clock; hang: it takes real time (killed by timeout).
+    [ "$mode" != slow ] || printf '%s' "$(($(cat "$CAPCLK") + 500))" > "$CAPCLK"
+    [ "$mode" != hang ] || exec sleep 5
+    case " $* " in
+      *" --query Cluster.InstanceGroups[].[Id,InstanceGroupType,Market,InstanceType,RequestedInstanceCount,RunningInstanceCount,Status.State] --output text "*) ;;
+      *) printf 'stub: unexpected describe-cluster arguments: %s\n' "$*" >&2; exit 99 ;;
+    esac
+    [ "$mode" != empty-describe ] || exit 0
+    printf 'ig-AAA1\tMASTER\tON_DEMAND\tm5.xlarge\t1\t1\tRUNNING\r\nig-BBB2\tCORE\tON_DEMAND\tm5.xlarge\t2\t2\tRUNNING\r\nig-CCC3\tTASK\tSPOT\tm5.xlarge\t1\t0\tRESIZING\r\n'
+    exit 0
+    ;;
+  'emr get-managed-scaling-policy')
+    if [ "$mode" = fail-policy ]; then
+      printf 'An error occurred (AccessDeniedException) when calling the GetManagedScalingPolicy operation: denied for prof-cap-x\n' >&2
+      exit 254
+    fi
+    printf '{\n    "ManagedScalingPolicy": {\n        "ComputeLimits": {\n            "UnitType": "Instances",\n            "MinimumCapacityUnits": 2,\n            "MaximumCapacityUnits": 3,\n            "MaximumOnDemandCapacityUnits": 2,\n            "MaximumCoreCapacityUnits": 2\n        }\n    }\n}\n'
+    exit 0
+    ;;
+  'emr describe-step')
+    case " $* " in
+      *" --query Step.Status.Timeline.EndDateTime --output text "*) ;;
+      *) printf 'stub: unexpected describe-step arguments: %s\n' "$*" >&2; exit 99 ;;
+    esac
+    if [ "$mode" = fail-step ]; then
+      printf 'An error occurred (ThrottlingException) when calling the DescribeStep operation: Rate exceeded for arn:aws:sts::123456789012:assumed-role/r1/s1 (prof-cap-x)\n' >&2
+      exit 254
+    fi
+    case " $* " in
+      *" --step-id s-AAA1 "*) printf '2026-11-22T10:30:00.000000+00:00\r\n' ;;
+      *" --step-id s-BBB2 "*) printf '2026-11-22T10:45:30.500000-06:00\r\n' ;;
+      *" --step-id s-CCC3 "*) printf 'None\r\n' ;;
+      *) printf 'stub: unknown step\n' >&2; exit 99 ;;
+    esac
+    exit 0
+    ;;
+  'emr list-instances')
+    case " $* " in
+      *" --cluster-id j-ABCDEFGH1234 --max-items 50 --output json"*) ;;
+      *) printf 'stub: unexpected list-instances arguments: %s\n' "$*" >&2; exit 99 ;;
+    esac
+    tok='' prev=''
+    for a in "$@"; do [ "$prev" != --starting-token ] || tok="$a"; prev="$a"; done
+    inst() { printf '        {\n            "Id": "ci-%s",\n            "Ec2InstanceId": "i-%s",\n            "Market": "%s",\n            "Status": {\n                "State": "%s",\n                "Timeline": {\n                    "CreationDateTime": "2026-11-22T10:00:00+00:00",\n                    "ReadyDateTime": "2026-11-22T10:05:00+00:00"%s\n                }\n            }\n        }' "$1" "$1" "$2" "$3" "$4"; }
+    case "$mode:$tok" in
+      fail-list-2:tok2)
+        printf 'An error occurred (ThrottlingException) when calling the ListInstances operation: Rate exceeded (prof-cap-x)\n' >&2
+        exit 254
+        ;;
+      loop:*) printf '{\n    "Instances": [\n%s\n    ],\n    "NextToken": "same1"\n}\n' "$(inst L1 ON_DEMAND RUNNING '')" ;;
+      endless:*) printf '{\n    "Instances": [\n%s\n    ],\n    "NextToken": "%s"\n}\n' "$(inst E1 ON_DEMAND RUNNING '')" "${tok:-t}x" ;;
+      *:) printf '{\n    "Instances": [\n%s,\n%s\n    ],\n    "NextToken": "tok2"\n}\n' "$(inst P1 ON_DEMAND RUNNING '')" "$(inst P2 ON_DEMAND RUNNING '')" ;;
+      *:tok2) printf '{\n    "Instances": [\n%s,\n%s\n    ],\n    "NextToken": "tok3"\n}\n' "$(inst P3 ON_DEMAND RUNNING '')" "$(inst S4 SPOT TERMINATED ',\n                    "EndDateTime": "2026-11-22T10:40:00+00:00"')" ;;
+      *:tok3) printf '{\n    "Instances": [\n%s\n    ]\n}\n' "$(inst S5 SPOT TERMINATED ',\n                    "EndDateTime": "2026-11-22T10:41:00+00:00"')" ;;
+      *) printf 'stub: unknown token %s\n' "$tok" >&2; exit 99 ;;
+    esac
+    exit 0
+    ;;
+esac
+printf "\naws: [ERROR]: An error occurred (ParamValidation): argument operation: Found invalid choice '%s'\n" "${2:-}" >&2
+exit 252
+STUB
+chmod +x "$CAP/bin/aws"
+# Fixture configurations: only the CAPACITY_* keys (sc_capacity_config reads nothing else).
+cap_conf() { printf '%s\n' "$@" > "$CAP/c.conf"; printf '%s' "$CAP/c.conf"; }
+# cap_lib <mode> <conf file> <code>: in the library subshell, with the stub on PATH, the fake clock
+# (starting at 1000 s), the conf loaded, and capawsc (an awsc-like wrapper: CR removed, stderr
+# masked for the profile 'prof-cap-x'); evaluates <code>. Prints 'rc=<n> <stdout+stderr>'.
+cap_lib() {
+  local mode="$1" conf="$2" code="$3" rc=0 out
+  : > "$CAP/calls"
+  printf '1000' > "$CAP/clock"
+  out="$(export PATH="$CAP/bin:$PATH" TMPDIR="$CAP/tmp" STUB_LOG="$CAP/calls" STUB_MODE="$mode" CAPCLK="$CAP/clock"
+    # shellcheck disable=SC2016 # expanded inside the library subshell
+    lib eval 'sc_cap_now() { cat "$CAPCLK"; }
+      sc_cap_sleep() { printf "%s" "$(($(cat "$CAPCLK") + $1))" > "$CAPCLK"; }
+      capawsc() { local errf rc=0; errf="$(mktemp)"; aws --region us-east-1 "$@" 2> "$errf" | tr -d "\r" || rc=$?; sc_mask_value prof-cap-x AWS_PROFILE < "$errf" >&2; rm -f -- "$errf"; return "$rc"; }
+      sc_load_config "'"$conf"'"
+      '"$code" 2>&1)" || rc=$?
+  printf 'rc=%s %s' "$rc" "$(printf '%s' "$out" | tr '\r\n' '  ')"
+}
+CAPON="$(cap_conf CAPACITY_TIMELINE=1 CAPACITY_SNAPSHOT_SECONDS=60 CAPACITY_POST_RUN_MINUTES=10 CAPACITY_MAX_SNAPSHOTS=5)"
+cp -- "$CAPON" "$CAP/on5.conf"
+CAPON="$CAP/on5.conf"
+CD="$CAP/ev"
+
+# B1 off without the key: exp-a's committed configuration (and a configuration without CAPACITY_*)
+# leaves the feature off; every capacity function is then inert (no call, no file, no summary line).
+CAP_INERT='sc_capacity_config 60 1800 60; printf "on=%s " "$SC_CAP_ON"; sc_capacity_start capawsc j-ABCDEFGH1234 "'"$CD/off"'"; sc_capacity_tick capawsc j-ABCDEFGH1234 wait; sc_capacity_take capawsc j-ABCDEFGH1234 steps-end; sc_capacity_record_instances capawsc j-ABCDEFGH1234 steps-end; sc_capacity_post_window capawsc j-ABCDEFGH1234 99999; sc_capacity_finish; printf "summary=[%s]" "$(sc_capacity_summary_lines)"'
+got="$(export "${EXP_ENV[@]}"; cap_lib ok "$RUNS/exp-a-hadoop.course.conf" "$CAP_INERT")"
+expect_eq "B exp-a-hadoop.course.conf leaves the capacity timeline off and every capacity function inert" "$got" "rc=0 on=0 summary=[]"
+expect_eq "B off: no AWS call and no capacity directory" "$(grep -c . "$CAP/calls" || true) $([ -e "$CD/off" ] && echo dir || echo no-dir)" "0 no-dir"
+expect_eq "B off: exp-a-hadoop.course.conf has no CAPACITY_ key" "$(grep -c '^CAPACITY_' "$RUNS/exp-a-hadoop.course.conf" || true)" 0
+expect_eq "B off: CAPACITY_TIMELINE=0 is off" "$(cap_lib ok "$(cap_conf CAPACITY_TIMELINE=0)" "$CAP_INERT")" "rc=0 on=0 summary=[]"
+expect_has "B off: another CAPACITY_ key without CAPACITY_TIMELINE=1 refuses" "$(cap_lib ok "$(cap_conf CAPACITY_SNAPSHOT_SECONDS=60)" 'sc_capacity_config 60 1800 60')" \
+  "rc=2 ==> [t] REFUSED: CAPACITY_SNAPSHOT_SECONDS is set but CAPACITY_TIMELINE is not 1 (the capacity timeline is off)"
+expect_has "B CAPACITY_TIMELINE must be 0 or 1" "$(cap_lib ok "$(cap_conf CAPACITY_TIMELINE=yes)" 'sc_capacity_config 60 1800 60')" "rc=2 ==> [t] REFUSED: CAPACITY_TIMELINE must be 0 or 1, got 'yes'"
+expect_has "B a CAPACITY_ key from an env: reference refuses (it would join the resolved digest)" \
+  "$(export SCHOLARCHAIN_CAP_X=1; cap_lib ok "$(cap_conf CAPACITY_TIMELINE=env:SCHOLARCHAIN_CAP_X)" 'sc_capacity_config 60 1800 60')" \
+  "rc=2 ==> [t] REFUSED: CAPACITY_TIMELINE must be a literal value (pinned by the configuration checksum), not an env: reference"
+# Defaults and bounds.
+expect_eq "B on with defaults: 60 s, 20 min window, (3600 + 1200) / 60 + 3 = 83 snapshots" \
+  "$(cap_lib ok "$(cap_conf CAPACITY_TIMELINE=1)" 'sc_capacity_config 60 1800 60; printf "%s %s %s %s" "$SC_CAP_ON" "$SC_CAP_INTERVAL" "$SC_CAP_POST_S" "$SC_CAP_MAX"')" "rc=0 1 60 1200 83"
+expect_eq "B the default snapshot bound is capped at the ceiling (15 s for 180 min)" \
+  "$(cap_lib ok "$(cap_conf CAPACITY_TIMELINE=1 CAPACITY_SNAPSHOT_SECONDS=15)" 'sc_capacity_config 180 1800 60; printf "%s" "$SC_CAP_MAX"')" "rc=0 400"
+# R1 margin: window + (SC_CAP_MAX_PAGES + 1) x CLI timeout + 300 s <= idle timeout.
+expect_eq "B the course window fits exactly: 1200 + (4 + 1) x 60 + 300 = 1800" \
+  "$(cap_lib ok "$(cap_conf CAPACITY_TIMELINE=1 CAPACITY_POST_RUN_MINUTES=20)" 'sc_capacity_config 60 1800 60; printf "%s" "$SC_CAP_POST_S"')" "rc=0 1200"
+expect_has "B one more minute of window refuses (21 min: 1260 + 300 + 300 > 1800)" \
+  "$(cap_lib ok "$(cap_conf CAPACITY_TIMELINE=1 CAPACITY_POST_RUN_MINUTES=21)" 'sc_capacity_config 60 1800 60')" \
+  "rc=2 ==> [t] REFUSED: CAPACITY_POST_RUN_MINUTES (21 min) + worst-case final reads (5 x 60s = 300s) must end at least 300s before the 1800s idle auto-termination"
+expect_has "B a longer CLI timeout counts against the window (20 min, 61 s: 1200 + 305 + 300 > 1800)" \
+  "$(cap_lib ok "$(cap_conf CAPACITY_TIMELINE=1)" 'sc_capacity_config 60 1800 61')" \
+  "rc=2 ==> [t] REFUSED: CAPACITY_POST_RUN_MINUTES (20 min) + worst-case final reads (5 x 61s = 305s) must end at least 300s before the 1800s idle"
+expect_eq "B a 25 min window refuses even with a 10 s CLI timeout (1500 + 5 x 10 + 300 = 1850 > 1800)" \
+  "$(cap_lib ok "$(cap_conf CAPACITY_TIMELINE=1 CAPACITY_POST_RUN_MINUTES=25)" 'sc_capacity_config 60 1800 10' | cut -c1-8)" "rc=2 ==>"
+expect_has "B a window that would reach the idle termination refuses (25 min, idle 1700 s)" \
+  "$(cap_lib ok "$(cap_conf CAPACITY_TIMELINE=1 CAPACITY_POST_RUN_MINUTES=25)" 'sc_capacity_config 60 1700 60')" \
+  "rc=2 ==> [t] REFUSED: CAPACITY_POST_RUN_MINUTES (25 min) + worst-case final reads (5 x 60s = 300s) must end at least 300s before the 1700s idle auto-termination"
+expect_has "B a shorter cluster idle timeout at --execute refuses too" \
+  "$(cap_lib ok "$(cap_conf CAPACITY_TIMELINE=1)" 'sc_capacity_config 60 1800 60; sc_capacity_check_idle 1200')" "rc=2 ==> [t] REFUSED: CAPACITY_POST_RUN_MINUTES (20 min) + worst-case final reads (5 x 60s = 300s) must end at least 300s before the 1200s idle"
+expect_has "B the CLI timeout argument is required" "$(cap_lib ok "$(cap_conf CAPACITY_TIMELINE=1)" 'sc_capacity_config 60 1800')" \
+  "rc=2 ==> [t] REFUSED: internal: sc_capacity_config needs the AWS CLI timeout in seconds"
+for c in "CAPACITY_POST_RUN_MINUTES=26|CAPACITY_POST_RUN_MINUTES must be between 0 and 25, got 26" \
+  "CAPACITY_SNAPSHOT_SECONDS=10|CAPACITY_SNAPSHOT_SECONDS must be between 15 and 600, got 10" \
+  "CAPACITY_MAX_SNAPSHOTS=401|CAPACITY_MAX_SNAPSHOTS must be between 3 and 400, got 401"; do
+  IFS='|' read -r ckv cmsg <<< "$c"
+  expect_has "B $ckv refuses" "$(cap_lib ok "$(cap_conf CAPACITY_TIMELINE=1 "$ckv")" 'sc_capacity_config 60 1800 60')" "rc=2 ==> [t] REFUSED: $cmsg"
+done
+
+# B2 exp-a's resolved digest is the pre-change value (computed with the WO-15-EB-3 baseline library
+# and the suite's EXP_ENV plus --cluster-id j-ABCDEFGH1234), and its file checksum is A's approved
+# one. exp-b differs from exp-a only in HADOOP_CONF_XML and the literal CAPACITY_* keys, so it
+# resolves to the same digest: the new keys never enter the resolved list.
+resolved_of() {
+  env -i PATH="$PATH" HOME="$HOME" "${EXP_ENV[@]}" bash -c '
+    set -euo pipefail
+    SC_TAG="[t]"
+    . "$1/scripts/lib/pipeline-common.sh"
+    SC_CFG_DEFER_ENV=""
+    sc_cfg_arg --cluster-id EMR_CLUSTER_ID j-ABCDEFGH1234 "^j-[A-Z0-9]{8,20}\$" "an EMR cluster ID"
+    sc_load_config "$2"
+    sc_capacity_config "${SC_CFG[MAX_WALL_MINUTES]}" "${SC_CFG[EMR_EXPECTED_IDLE_TIMEOUT_SECONDS]}" "${SC_CFG[AWS_CLI_TIMEOUT_SECONDS]}"
+    printf "%s on=%s keys=%s" "$(sc_resolved_sha256)" "$SC_CAP_ON" "$(sc_resolved_lines | cut -d= -f1 | tr "\n" ",")"' _ "$BASE" "$1" 2>&1
+}
+expect_eq "B exp-a-hadoop.course.conf is A's approved file (sha256 d82c3823...)" "$(sha256sum < "$RUNS/exp-a-hadoop.course.conf" | cut -c1-64)" \
+  d82c3823c7be22180fdaecf253f424a213a1778ccd5ff0bea336628b9967cd9c
+B_KEYS='ARTIFACTS_S3_URI,EMR_CLUSTER_ID,EVIDENCE_ROOT,EXPECTED_ACCOUNT_ID,OUTPUT_S3_URI,RAW_S3_URI,'
+expect_eq "B exp-a resolves to the same digest as before WO-15-EB-3 (feature off)" "$(resolved_of "$RUNS/exp-a-hadoop.course.conf")" \
+  "5ecb481d9e373b3cfd4999064b32d33d225c2045084be482cf4c44df35bf22b4 on=0 keys=$B_KEYS"
+expect_eq "B exp-b resolves to exp-a's digest (feature on; no CAPACITY_ key in the resolved list)" "$(resolved_of "$RUNS/exp-b-hadoop.course.conf")" \
+  "5ecb481d9e373b3cfd4999064b32d33d225c2045084be482cf4c44df35bf22b4 on=1 keys=$B_KEYS"
+expect_eq "B exp-b differs from exp-a only in HADOOP_CONF_XML, the approved EMR_MAX_INSTANCES=4 and 0.97 USD/h, and the CAPACITY_ keys (non-comment lines)" \
+  "$(diff <(grep -vE '^[[:space:]]*(#|$)' "$RUNS/exp-a-hadoop.course.conf") <(grep -vE '^[[:space:]]*(#|$)' "$RUNS/exp-b-hadoop.course.conf") | grep -E '^[<>]' | tr '\n' ';')" \
+  "< HADOOP_CONF_XML=modules/hadoop/conf/local-bounded.xml;> HADOOP_CONF_XML=modules/hadoop/conf/exp-b-burst.xml;< EMR_MAX_INSTANCES=3;> EMR_MAX_INSTANCES=4;< EMR_CLUSTER_HOURLY_USD_ESTIMATE=0.72;> EMR_CLUSTER_HOURLY_USD_ESTIMATE=0.97;> CAPACITY_TIMELINE=1;> CAPACITY_SNAPSHOT_SECONDS=60;> CAPACITY_POST_RUN_MINUTES=20;> CAPACITY_MAX_SNAPSHOTS=90;"
+if grep -qiE '/home/|wsl\.localhost|[A-Za-z]:[/\\]Users|/Users/|[0-9]{12}|scholarchain-dev-deploy|s3://[a-z0-9]' "$RUNS/exp-b-hadoop.course.conf"; then
+  flunk "B exp-b: no machine path, account ID, bucket, or profile anywhere" "$(grep -niE '/home/|wsl\.localhost|[A-Za-z]:[/\\]Users|/Users/|[0-9]{12}|scholarchain-dev-deploy|s3://[a-z0-9]' "$RUNS/exp-b-hadoop.course.conf" | head -3)"
+else
+  pass "B exp-b: no machine path, account ID, bucket, or profile anywhere"
+fi
+
+# B3 the snapshot loop is bounded: 200 step polls 30 s apart (100 min) with CAPACITY_MAX_SNAPSHOTS=5
+# make exactly 5 describe-cluster reads (submission + 4), spaced by the 60 s interval.
+got="$(cap_lib ok "$CAPON" 'sc_capacity_config 60 1800 60; sc_capacity_start capawsc j-ABCDEFGH1234 "'"$CD/b3"'"; for i in $(seq 200); do sc_capacity_tick capawsc j-ABCDEFGH1234 wait; sc_cap_sleep 30; done; printf "count=%s" "$SC_CAP_COUNT"')"
+expect_eq "B the wait-loop snapshots stop at CAPACITY_MAX_SNAPSHOTS" "$got" "rc=0 count=5"
+expect_eq "B 200 polls make exactly 5 describe-cluster reads and 1 policy read" \
+  "$(grep -c '^emr describe-cluster ' "$CAP/calls") $(grep -c '^emr get-managed-scaling-policy --cluster-id j-ABCDEFGH1234 --output json$' "$CAP/calls")" "5 1"
+expect_eq "B the snapshots are 60 s apart (fake clock), labelled, one row per group, CR removed" \
+  "$(cut -f1,2 "$CD/b3/instance-groups.tsv" | sort -u | tr '\t\n' ' ;')" \
+  "1970-01-01T00:16:40Z submission;1970-01-01T00:17:40Z wait;1970-01-01T00:18:40Z wait;1970-01-01T00:19:40Z wait;1970-01-01T00:20:40Z wait;utc label;"
+expect_eq "B a snapshot row holds group, type, market, type, requested, running, state" \
+  "$(sed -n '4p' "$CD/b3/instance-groups.tsv" | cut -f3-)" "ig-CCC3"$'\t'"TASK"$'\t'"SPOT"$'\t'"m5.xlarge"$'\t'"1"$'\t'"0"$'\t'"RESIZING"
+expect_has "B the managed scaling policy at submission is saved" "$(cat "$CD/b3/managed-scaling-policy.submission.json")" '"MaximumOnDemandCapacityUnits": 2'
+got="$(cap_lib ok "$CAPON" 'SC_CFG[CAPACITY_MAX_SNAPSHOTS]=400; sc_capacity_config 60 1800 60; sc_capacity_start capawsc j-ABCDEFGH1234 "'"$CD/b3b"'"; for i in $(seq 20); do sc_capacity_tick capawsc j-ABCDEFGH1234 wait; sc_cap_sleep 30; done; printf "count=%s" "$SC_CAP_COUNT"')"
+expect_eq "B below the bound one snapshot is taken per interval (polls at 1000..1570 s: submission + 9 due)" "$got" "rc=0 count=10"
+# The post-run window ends exactly at its end time, snapshots every interval, and stops on request.
+CAP_POST='SC_CFG[CAPACITY_MAX_SNAPSHOTS]=400; sc_capacity_config 60 1800 60; sc_capacity_start capawsc j-ABCDEFGH1234 "'"$CD/post"'"; sc_capacity_post_window capawsc j-ABCDEFGH1234 1600; printf "count=%s clock=%s" "$SC_CAP_COUNT" "$(cat "$CAPCLK")"'
+expect_eq "B the post-run window snapshots every 60 s and never runs past its end" "$(cap_lib ok "$CAPON" "$CAP_POST")" "rc=0 count=10 clock=1600"
+expect_eq "B post-run snapshots are labelled post-run" "$(cut -f2 "$CD/post/instance-groups.tsv" | sort | uniq -c | tr -s ' ' | tr '\n' ';')" " 1 label; 27 post-run; 3 submission;"
+expect_eq "B the post-run window honours CAPACITY_MAX_SNAPSHOTS and still waits to its end" \
+  "$(cap_lib ok "$CAPON" 'sc_capacity_config 60 1800 60; sc_capacity_start capawsc j-ABCDEFGH1234 "'"$CD/post5"'"; sc_capacity_post_window capawsc j-ABCDEFGH1234 1600; printf "count=%s clock=%s" "$SC_CAP_COUNT" "$(cat "$CAPCLK")"')" "rc=0 count=5 clock=1600"
+expect_eq "B SC_CAP_STOP (the INT/TERM trap) ends the window at once" \
+  "$(cap_lib ok "$CAPON" 'sc_capacity_config 60 1800 60; sc_capacity_start capawsc j-ABCDEFGH1234 "'"$CD/stop"'"; SC_CAP_STOP=1; sc_capacity_post_window capawsc j-ABCDEFGH1234 1600; printf "count=%s clock=%s" "$SC_CAP_COUNT" "$(cat "$CAPCLK")"')" "rc=0 count=1 clock=1000"
+
+# B4 list-instances pagination is complete: three pages joined by NextToken, each saved, the
+# instance count over all pages, complete=1 only after the last page.
+got="$(cap_lib ok "$CAPON" 'sc_capacity_config 60 1800 60; sc_capacity_start capawsc j-ABCDEFGH1234 "'"$CD/pages"'"; sc_capacity_list_instances capawsc j-ABCDEFGH1234 steps-end; cat "$SC_CAP_DIR/list-instances.steps-end.pages.txt"')"
+expect_eq "B list-instances follows every NextToken (3 pages, 5 instances)" "$got" "rc=0 pages=3 instances=5 complete=1"
+expect_eq "B list-instances calls: no token, then tok2, then tok3" "$(grep '^emr list-instances' "$CAP/calls" | tr '\n' ';')" \
+  "emr list-instances --cluster-id j-ABCDEFGH1234 --max-items 50 --output json;emr list-instances --cluster-id j-ABCDEFGH1234 --max-items 50 --output json --starting-token tok2;emr list-instances --cluster-id j-ABCDEFGH1234 --max-items 50 --output json --starting-token tok3;"
+expect_eq "B every page is saved under a fixed name, with every instance and its Timeline" \
+  "$(cd "$CD/pages" && LC_ALL=C ls list-instances.steps-end.* | tr '\n' ' '; cat list-instances.steps-end.page-00[123].json | grep -oE '"Id": "ci-[A-Z0-9]+"|"EndDateTime"' | tr '\n' ' ')" \
+  'list-instances.steps-end.page-001.json list-instances.steps-end.page-002.json list-instances.steps-end.page-003.json list-instances.steps-end.pages.txt "Id": "ci-P1" "Id": "ci-P2" "Id": "ci-P3" "Id": "ci-S4" "EndDateTime" "Id": "ci-S5" "EndDateTime" '
+expect_has "B a repeated NextToken refuses" "$(cap_lib loop "$CAPON" 'SC_CAP_DIR="'"$CD/loop"'"; mkdir -p "$SC_CAP_DIR"; sc_capacity_list_instances capawsc j-ABCDEFGH1234 steps-end')" \
+  "rc=2 ==> [t] REFUSED: emr list-instances (capacity steps-end, page 2) for j-ABCDEFGH1234 returned the same NextToken again"
+got="$(cap_lib endless "$CAPON" 'SC_CAP_DIR="'"$CD/endless"'"; mkdir -p "$SC_CAP_DIR"; sc_capacity_list_instances capawsc j-ABCDEFGH1234 steps-end')"
+expect_has "B more than 4 pages refuses as incomplete (never a truncated list)" "$got" \
+  "rc=2 ==> [t] REFUSED: emr list-instances for j-ABCDEFGH1234 has more than 4 pages of 50; the instance list is incomplete"
+expect_eq "B the endless listing read exactly 4 pages and wrote no pages.txt" \
+  "$(grep -c '^emr list-instances' "$CAP/calls") $([ -e "$CD/endless/list-instances.steps-end.pages.txt" ] && echo pages || echo no-pages)" "4 no-pages"
+
+# B5 a CLI failure refuses with the CLI's (masked) error and is never parsed as empty or 0.
+got="$(cap_lib fail-describe "$CAPON" 'SC_CAP_DIR="'"$CD/fd"'"; mkdir -p "$SC_CAP_DIR"; : > "$SC_CAP_DIR/instance-groups.tsv"; sc_capacity_snapshot capawsc j-ABCDEFGH1234 wait; echo reached')"
+expect_has "B a failing describe-cluster snapshot refuses with the CLI's masked error" "$got" \
+  "rc=2 ==> [t] REFUSED: emr describe-cluster --cluster-id j-ABCDEFGH1234 (capacity wait) failed (AWS CLI exit 254): An error occurred (ThrottlingException) when calling the DescribeCluster operation: Rate exceeded (profile <value of AWS_PROFILE>)"
+if [[ "$got" == *reached* || "$got" == *prof-cap-x* ]]; then flunk "B the failed snapshot stops and never shows the profile" "$got"; else pass "B the failed snapshot stops and never shows the profile"; fi
+expect_eq "B the failed snapshot wrote no row" "$(wc -c < "$CD/fd/instance-groups.tsv" | tr -d ' ')" 0
+expect_has "B an empty describe-cluster answer refuses, never 0" \
+  "$(cap_lib empty-describe "$CAPON" 'SC_CAP_DIR="'"$CD/fe"'"; mkdir -p "$SC_CAP_DIR"; sc_capacity_snapshot capawsc j-ABCDEFGH1234 wait')" \
+  "rc=2 ==> [t] REFUSED: emr describe-cluster (capacity wait) returned no Cluster.InstanceGroups for j-ABCDEFGH1234; capacity is not recorded as 0"
+got="$(cap_lib fail-policy "$CAPON" 'sc_capacity_config 60 1800 60; sc_capacity_start capawsc j-ABCDEFGH1234 "'"$CD/fp"'"; echo reached')"
+expect_has "B a failing get-managed-scaling-policy refuses the run before add-steps" "$got" \
+  "rc=2 ==> [t] REFUSED: emr get-managed-scaling-policy --cluster-id j-ABCDEFGH1234 (capacity submission) failed (AWS CLI exit 254): An error occurred (AccessDeniedException) when calling the GetManagedScalingPolicy operation: denied for <value of AWS_PROFILE>"
+expect_eq "B the refused start saved no policy and made no snapshot" \
+  "$([ -e "$CD/fp/managed-scaling-policy.submission.json" ] && echo policy || echo no-policy) $(grep -c '^emr describe-cluster' "$CAP/calls" || true)" "no-policy 0"
+got="$(cap_lib fail-list-2 "$CAPON" 'SC_CAP_DIR="'"$CD/fl"'"; mkdir -p "$SC_CAP_DIR"; sc_capacity_list_instances capawsc j-ABCDEFGH1234 post-run')"
+expect_has "B a failing list-instances page refuses with the CLI's masked error" "$got" \
+  "rc=2 ==> [t] REFUSED: emr list-instances --cluster-id j-ABCDEFGH1234 (capacity post-run, page 2) failed (AWS CLI exit 254): An error occurred (ThrottlingException) when calling the ListInstances operation: Rate exceeded (<value of AWS_PROFILE>)"
+expect_eq "B after a failed page there is no pages.txt (the list is not complete)" \
+  "$(cd "$CD/fl" && LC_ALL=C ls | tr '\n' ' ')" "list-instances.post-run.page-001.json "
+# After submission the runner must not exit (running steps would stay uncancelled): the failure is
+# recorded in errors.txt with the masked error, no data row is written, the caller continues, and
+# the record is incomplete (the runner then ends with rc 2).
+CAP_AFTER='sc_capacity_config 60 1800 60; sc_capacity_start capawsc j-ABCDEFGH1234 "'"$CD/rec"'"; export STUB_MODE=fail-describe; sc_capacity_take capawsc j-ABCDEFGH1234 wait; export STUB_MODE=fail-list-2; sc_capacity_record_instances capawsc j-ABCDEFGH1234 steps-end; export STUB_MODE=ok; sc_capacity_record_instances capawsc j-ABCDEFGH1234 post-run; sc_capacity_finish; echo "continued errors=$SC_CAP_ERRORS lists=$SC_CAP_LISTS"; sc_capacity_summary_lines'
+got="$(cap_lib ok "$CAPON" "$CAP_AFTER")"
+expect_has "B a failed read after submission is recorded and the caller continues" "$got" \
+  "continued errors=2 lists=1 capacityRecord=capacity capacityComplete=0 capacitySnapshots=2 capacityErrors=2 capacityInstanceLists=1 capacityWindowInterrupted=0"
+expect_has "B the WARN names the failure and says it is not 0" "$got" "WARN: capacity read (snapshot wait) failed; recorded in capacity/errors.txt as missing, never as 0:"
+expect_eq "B errors.txt holds both failures with the masked CLI error" \
+  "$(cut -f2,3 "$CD/rec/errors.txt" | tr '\t\n' ' ;') $(grep -c '<value of AWS_PROFILE>' "$CD/rec/errors.txt") $(grep -c prof-cap-x "$CD/rec/errors.txt" || true)" \
+  "snapshot wait rc=2;list-instances steps-end rc=2; 2 0"
+expect_eq "B the failed snapshot added no row (only the submission rows)" "$(cut -f2 "$CD/rec/instance-groups.tsv" | sort | uniq -c | tr -s ' ' | tr '\n' ';')" " 1 label; 3 submission;"
+expect_has "B capacity-config.txt records complete=0" "$(cat "$CD/rec/capacity-config.txt")" "errors=2"$'\n'"instanceLists=1"$'\n'"complete=0"
+got="$(cap_lib ok "$CAPON" 'sc_capacity_config 60 1800 60; sc_capacity_start capawsc j-ABCDEFGH1234 "'"$CD/full"'"; sc_capacity_record_instances capawsc j-ABCDEFGH1234 steps-end; sc_capacity_record_instances capawsc j-ABCDEFGH1234 post-run; sc_capacity_finish; sc_capacity_summary_lines')"
+expect_eq "B a record with both lists and no failure is complete" "$got" \
+  "rc=0 capacityRecord=capacity capacityComplete=1 capacitySnapshots=1 capacityErrors=0 capacityInstanceLists=2 capacityWindowInterrupted=0"
+expect_eq "B the capacity helpers leave no temporary file" "$(find "$CAP/tmp" -type f | wc -l | tr -d ' ')" 0
+
+# B6 the runner's wiring (read as text only), each with a mutation control: the configuration is
+# read before the digest, the record starts before add-steps, the wait loop ticks before it sleeps,
+# the steps-end list follows the loop, the post-run window and the final list come after COLLECT and
+# before the summary, both summaries carry the capacity lines, and an incomplete record ends rc 2.
+check_order "B runner: sc_capacity_config runs with the validated bounds before the resolved digest" "$PIPE_RUNNER" \
+  '^  sc_die "cost estimate \$estimate USD exceeds COST_BOUND_USD=\$cost_bound"$' '^sc_capacity_config "\$wall_minutes" "\$idle_expected" "\$cli_timeout"$' '^resolved_sha="\$\(sc_resolved_sha256\)"$'
+check_order "B runner: the cluster's own idle timeout is checked against the window during CLUSTER-VERIFY" "$PIPE_RUNNER" \
+  '^\[ "\$c_idle" -le "\$idle_expected" \] \|\| sc_die' '^\[ "\$SC_CAP_ON" = 0 \] \|\| sc_capacity_check_idle "\$c_idle"$' '^sc_step "STAGE"$'
+check_order "B runner: the capacity record starts after SUBMIT and before add-steps" "$PIPE_RUNNER" \
+  '^  sc_step "SUBMIT"$' '^    sc_capacity_start awsc "\$cluster_id" "\$evidence/capacity"$' '^  sc_aws_out ids "emr add-steps --cluster-id \$cluster_id" awsc_in_work emr add-steps '
+check_order "B runner: the wait loop takes due snapshots, then the steps-end snapshot and list follow it" "$PIPE_RUNNER" \
+  '^  while \[ "\$interrupted" = 0 \]; do$' '^    \[ "\$SC_CAP_ON" = 0 \] \|\| sc_capacity_tick awsc "\$cluster_id" wait$' '^    sleep "\$poll_seconds"$' \
+  '^  trap - INT TERM$' '^    cap_steps_end="\$\(sc_cap_now\)"$' \
+  '^    sc_capacity_window_start awsc "\$cluster_id" "\$cap_steps_end" "\$\{step_ids\[@\]\}"$' \
+  '^    sc_capacity_take awsc "\$cluster_id" steps-end$' '^    sc_capacity_record_instances awsc "\$cluster_id" steps-end$' '^sc_step "COLLECT"$'
+check_order "B runner: the post-run window (from EMR's step end) and the final list run after COLLECT and before the summary" "$PIPE_RUNNER" \
+  '^sc_step "COLLECT"$' '^if \[ -n "\$SC_CAP_DIR" \]; then$' "^    trap 'SC_CAP_STOP=1' INT TERM$" \
+  '^    sc_capacity_post_window awsc "\$cluster_id" "\$\(\(SC_CAP_WINDOW_START \+ SC_CAP_POST_S\)\)"$' \
+  '^    \[ "\$SC_CAP_STOP" = 1 \] \|\| sc_capacity_record_instances awsc "\$cluster_id" post-run$' '^  sc_capacity_finish$' '^sc_step "SUMMARY"$'
+expect_eq "B runner: the window's trap never sets interrupted (the steps had ended; the step outcome decides)" \
+  "$(grep -vE '^[[:blank:]]*#' "$PIPE_RUNNER" | grep -F "SC_CAP_STOP=1" | grep -c 'interrupted' || true)" 0
+expect_eq "B runner: both run summaries end with the capacity lines" "$(grep -cE '^    sc_capacity_summary_lines$' "$PIPE_RUNNER")" 2
+check_order "B runner: the exit code comes from sc_exit_decision after the summary, and is the last command" "$PIPE_RUNNER" \
+  '^sc_step "SUMMARY"$' \
+  '^done_line="\$\(sc_exit_decision "\$interrupted" "\$timed_out" "\$final_state" "\$\(\[ -n "\$SC_CAP_DIR" \] && echo 1 \|\| echo 0\)" "\$SC_CAP_COMPLETE"\)"$' \
+  '^sc_step "DONE rc=\$done_rc \$\{done_line#\* \}"$' '^exit "\$done_rc"$'
+expect_eq "B runner: no other DONE or exit after the summary" \
+  "$(sed -n '/^sc_step "SUMMARY"$/,$p' "$PIPE_RUNNER" | grep -vE '^[[:blank:]]*#' | grep -cE '(^|[^_])exit |DONE rc=' || true)" 2
+expect_eq "B runner: every capacity read goes through awsc (no other wrapper is passed)" \
+  "$(grep -vE '^[[:blank:]]*#' "$PIPE_RUNNER" | grep -E 'sc_capacity_(start|take|tick|record_instances|post_window|window_start) ' | grep -cv ' awsc "\$cluster_id"' || true)" 0
+expect_eq "B lib: the capacity code names only the four read-only EMR subcommands" \
+  "$(sed -n '/^# ------------------------------------------------------------------ EMR capacity timeline/,$p' "$LIB/pipeline-common.sh" | grep -vE '^[[:blank:]]*#' | grep -oE '(^|[^a-z-])emr [a-z-]+' | sed 's/.*emr /emr /' | LC_ALL=C sort -u | tr '\n' ';')" \
+  "emr describe-cluster;emr describe-step;emr get-managed-scaling-policy;emr list-instances;"
+
+# ------------------------------------------------------------------ B (R1): review fixes
+# R1-1 the instance bound counts the primary on both sides (requested, MASTER included; and the
+# managed-scaling maximum + 1). exp-a's committed EMR_MAX_INSTANCES=3 against Experiment A's
+# cluster (MaximumCapacityUnits 3) is now REFUSED: that cluster could reach 4 instances. A is closed
+# and is not rerun; its file and digest pins stay as they were (checked above).
+sb() { local rc=0 out; out="$(lib sc_emr_scaling_bound "$1" "$2" 2>&1)" || rc=$?; printf 'rc=%s %s' "$rc" "$out"; }
+expect_eq "B R1 scaling bound: 3 units + 1 primary = 4 fits EMR_MAX_INSTANCES=4 (exp-b)" "$(sb 3 4)" "rc=0 "
+expect_eq "B R1 scaling bound: 3 units + 1 primary = 4 exceeds EMR_MAX_INSTANCES=3" "$(sb 3 3)" \
+  "rc=2 ==> [t] REFUSED: managed scaling maximum 3 core/task units + 1 primary = 4 instances exceeds EMR_MAX_INSTANCES=3"
+expect_eq "B R1 scaling bound: 2 units fit EMR_MAX_INSTANCES=3" "$(sb 2 3)" "rc=0 "
+expect_has "B R1 scaling bound: 4 units refuse at the ceiling of 4 instances" "$(sb 4 4)" "rc=2 ==> [t] REFUSED: managed scaling maximum 4 core/task units + 1 primary = 5 instances exceeds EMR_MAX_INSTANCES=4"
+expect_has "B R1 scaling bound: a non-number refuses" "$(sb None 4)" "rc=2 ==> [t] REFUSED: managed scaling maximum 'None' is not a whole number"
+for arm in hadoop spark; do
+  a_max="$(sed -n 's/^EMR_MAX_INSTANCES=//p' "$RUNS/exp-a-$arm.course.conf" | tr -d '\r')"
+  expect_has "B R1 exp-a-$arm.course.conf (EMR_MAX_INSTANCES=$a_max) is refused against Experiment A's 3-unit cluster (new, correct behaviour)" \
+    "$(sb 3 "$a_max")" "rc=2 ==> [t] REFUSED: managed scaling maximum 3 core/task units + 1 primary = 4 instances exceeds EMR_MAX_INSTANCES=3"
+done
+b_max="$(sed -n 's/^EMR_MAX_INSTANCES=//p' "$RUNS/exp-b-hadoop.course.conf" | tr -d '\r')"
+expect_eq "B R1 exp-b-hadoop.course.conf passes both bounds against the course cluster (3 units; 1 + 2 core requested)" \
+  "$(sb 3 "$b_max") $(ev ok 'MASTER\tm5.xlarge\t1\t1\nCORE\tm5.xlarge\t2\t2\nTASK\tm5.xlarge\t0\t0\n' ev_count "$b_max")" \
+  "rc=0  rc=0 instances=3 running=3 groups=MASTER:m5.xlarge:1/1 CORE:m5.xlarge:2/2 TASK:m5.xlarge:0/0"
+expect_eq "B R1 the requested count includes MASTER: 1 + 2 core + 1 Spot task = 4 fits exp-b, refuses 3" \
+  "$(ev ok 'MASTER\tm5.xlarge\t1\t1\nCORE\tm5.xlarge\t2\t2\nTASK\tm5.xlarge\t1\t1\n' ev_count 4) | $(ev ok 'MASTER\tm5.xlarge\t1\t1\nCORE\tm5.xlarge\t2\t2\nTASK\tm5.xlarge\t1\t1\n' ev_count 3)" \
+  "rc=0 instances=4 running=4 groups=MASTER:m5.xlarge:1/1 CORE:m5.xlarge:2/2 TASK:m5.xlarge:1/1 | rc=2 ==> [t] REFUSED: cluster requests 4 instances; bound is 2..3"
+check_order "B R1 runner: the scaling bound uses sc_emr_scaling_bound after the policy read" "$PIPE_RUNNER" \
+  '^sc_aws_out c_max "emr get-managed-scaling-policy --cluster-id \$cluster_id" awsc ' '^\[\[ "\$c_max" =~ \^\[0-9\]\+\$ \]\] \|\| sc_die' \
+  '^sc_emr_scaling_bound "\$c_max" "\$max_instances"$' '^sc_aws_out busy '
+expect_eq "B R1 runner: the old units-only comparison is gone" "$(grep -cF '[ "$c_max" -le "$max_instances" ]' "$PIPE_RUNNER" || true)" 0
+expect_eq "B R1 runner: CEIL_INSTANCES stays 4 total instances (EMR_MAX_INSTANCES <= it)" \
+  "$(grep -cE '^readonly CEIL_INSTANCES=4$' "$PIPE_RUNNER") $(grep -cF 'sc_uint EMR_MAX_INSTANCES "$max_instances" 2 "$CEIL_INSTANCES"' "$PIPE_RUNNER")" "1 1"
+
+# R1-2 redaction of capacity/errors.txt: account IDs, role and session names, IPs, host names.
+RED_IN='User: arn:aws:sts::123456789012:assumed-role/sc-deploy/sess-1 and arn:aws:iam::210987654321:role/scholarchain-course-emr-instance on 10.42.1.23 (ip-10-42-1-23.ec2.internal, ec2-3-4-5-6.compute-1.amazonaws.com) at elasticmapreduce.us-east-1.amazonaws.com; ip-10-0-0-9 count 5 at 2026-11-22T10:00:00Z'
+expect_eq "B R1 sc_redact_text masks account IDs, role and session names, IPv4, dashed IPs, and host names" \
+  "$(printf '%s\n' "$RED_IN" | lib sc_redact_text)" \
+  'User: arn:aws:sts::<account-id>:assumed-role/<role>/<session> and arn:aws:iam::<account-id>:role/<name> on <ip> (<host>, <host>) at <host>; ip-<ip> count 5 at 2026-11-22T10:00:00Z'
+got="$(cap_lib ok "$CAPON" 'sc_capacity_config 60 1800 60; sc_capacity_start capawsc j-ABCDEFGH1234 "'"$CD/red"'"; export STUB_MODE=fail-sensitive; sc_capacity_take capawsc j-ABCDEFGH1234 wait; echo "errors=$SC_CAP_ERRORS"')"
+expect_has "B R1 a sensitive CLI error is recorded" "$got" "errors=1"
+red_file="$(cat "$CD/red/errors.txt" 2>&1 || true)"
+if [[ "$got$red_file" =~ 123456789012|210987654321|sc-deploy-role|botocore-session-x|scholarchain-course-emr-instance|10\.42\.1\.23|10-42-1-23|compute-1\.amazonaws|prof-cap-x ]]; then
+  flunk "B R1 errors.txt and the WARN hold no account ID, role, session, IP, host, or profile" "$(one_line "$red_file")"
+else
+  pass "B R1 errors.txt and the WARN hold no account ID, role, session, IP, host, or profile"
+fi
+expect_has "B R1 errors.txt keeps the redacted error text" "$red_file" \
+  "User: arn:aws:sts::<account-id>:assumed-role/<role>/<session> is not authorized (role arn:aws:iam::<account-id>:role/<name>, from <ip> via <host> and <host>; profile <value of AWS_PROFILE>)"
+
+# R1-3 the window starts at EMR's step EndDateTime (the latest of the steps), not client detection.
+W_EPOCH="$(date -u -d '2026-11-22T16:45:30Z' +%s)"
+got="$(cap_lib ok "$CAPON" 'sc_capacity_config 60 1800 60; sc_capacity_start capawsc j-ABCDEFGH1234 "'"$CD/ws"'"; sc_capacity_window_start capawsc j-ABCDEFGH1234 1000 s-AAA1 s-BBB2; echo "start=$SC_CAP_WINDOW_START src=$SC_CAP_WINDOW_SRC errors=$SC_CAP_ERRORS"')"
+expect_eq "B R1 the window starts at the latest step EndDateTime (time zones honoured, CR removed)" "$got" "rc=0 start=$W_EPOCH src=emr-step-end errors=0"
+expect_eq "B R1 one read-only describe-step per step" "$(grep -c '^emr describe-step --cluster-id j-ABCDEFGH1234 --step-id s-[A-Z0-9]* --query Step.Status.Timeline.EndDateTime --output text$' "$CAP/calls")" 2
+got="$(cap_lib ok "$CAPON" 'sc_capacity_config 60 1800 60; sc_capacity_start capawsc j-ABCDEFGH1234 "'"$CD/ws2"'"; sc_capacity_window_start capawsc j-ABCDEFGH1234 1000 s-AAA1 s-CCC3; echo "start=$SC_CAP_WINDOW_START src=$SC_CAP_WINDOW_SRC errors=$SC_CAP_ERRORS"')"
+expect_has "B R1 a step without EndDateTime falls back to client detection and is recorded" "$got" "start=1000 src=client-detection errors=1"
+expect_has "B R1 the missing EndDateTime is in errors.txt" "$(cat "$CD/ws2/errors.txt")" "window-start s-CCC3"
+got="$(cap_lib fail-step "$CAPON" 'SC_CAP_DIR="'"$CD/ws3"'"; mkdir -p "$SC_CAP_DIR"; sc_capacity_window_start capawsc j-ABCDEFGH1234 1000 s-AAA1; echo "start=$SC_CAP_WINDOW_START src=$SC_CAP_WINDOW_SRC errors=$SC_CAP_ERRORS"')"
+expect_has "B R1 a failed describe-step falls back, is recorded, and is not fatal" "$got" "start=1000 src=client-detection errors=1"
+expect_has "B R1 the failed describe-step is recorded masked and redacted" "$(cat "$CD/ws3/errors.txt")" \
+  "failed (AWS CLI exit 254): An error occurred (ThrottlingException) when calling the DescribeStep operation: Rate exceeded for arn:aws:sts::<account-id>:assumed-role/<role>/<session> (<value of AWS_PROFILE>)"
+
+# R1-4 exit-code decision (sc_exit_decision <interrupted> <timed out> <state> <record> <complete>).
+for c in "0 0 COMPLETED 1 1|0 state=COMPLETED" "0 0 COMPLETED 1 0|2 state=COMPLETED (capacity record incomplete; see capacity/errors.txt and capacity-config.txt)" \
+  "0 0 COMPLETED 0 0|0 state=COMPLETED" "0 0 FAILED 1 0|1 state=FAILED" "0 0 CANCELLED 1 0|1 state=CANCELLED" \
+  "0 0 INTERRUPTED 1 0|1 state=INTERRUPTED" "0 0 UNKNOWN 1 1|1 state=UNKNOWN" "0 1 CANCELLED 1 0|124 (wall-clock bound reached)" \
+  "0 1 COMPLETED 1 0|124 (wall-clock bound reached)" "1 0 CANCELLED 1 0|130 (interrupted)" "1 1 COMPLETED 1 0|130 (interrupted)" \
+  "0 0 SKIPPED-ALREADY-COMPLETE 0 0|0 state=SKIPPED-ALREADY-COMPLETE"; do
+  IFS='|' read -r cin cwant <<< "$c"
+  read -r -a cargs <<< "$cin"
+  expect_eq "B R1 exit decision: interrupted=${cargs[0]} timedOut=${cargs[1]} ${cargs[2]} record=${cargs[3]} complete=${cargs[4]}" "$(lib sc_exit_decision "${cargs[@]}")" "$cwant"
+done
+# An interrupt of the post-run window (after a terminal step state): recorded, never 130.
+CAP_WINT='sc_capacity_config 60 1800 60; sc_capacity_start capawsc j-ABCDEFGH1234 "'"$CD/wint"'"; SC_CAP_LISTS=1; SC_CAP_STOP=1; sc_capacity_post_window capawsc j-ABCDEFGH1234 1600; sc_capacity_finish; printf "%s|%s|%s|%s" "$(sc_capacity_summary_lines | tr "\n" " ")" "$(sc_exit_decision 0 0 FAILED 1 "$SC_CAP_COMPLETE")" "$(sc_exit_decision 0 0 COMPLETED 1 "$SC_CAP_COMPLETE")" "$(sc_exit_decision 0 0 CANCELLED 1 "$SC_CAP_COMPLETE")"'
+expect_eq "B R1 an interrupted window is recorded and the step outcome decides (FAILED 1, COMPLETED 2, CANCELLED 1)" "$(cap_lib ok "$CAPON" "$CAP_WINT")" \
+  "rc=0 capacityRecord=capacity capacityComplete=0 capacitySnapshots=1 capacityErrors=0 capacityInstanceLists=1 capacityWindowInterrupted=1 |1 state=FAILED|2 state=COMPLETED (capacity record incomplete; see capacity/errors.txt and capacity-config.txt)|1 state=CANCELLED"
+expect_has "B R1 capacity-config.txt records the window" "$(cat "$CD/wint/capacity-config.txt")" "windowStart=0"$'\n'"windowStartSource=none"$'\n'"windowInterrupted=1"
+
+# R1-5 a slow capacity read delays the loop by at most one call: one tick makes at most one read,
+# the next read is due an interval after the slow one RETURNS (no catch-up burst), and a hung read
+# is cut off by the client timeout. The runner calls sc_capacity_tick once per step poll, between
+# the deadline check and the sleep (checked above), so step detection and the wall-clock cancel
+# wait for at most that one bounded call.
+CAP_SLOW='sc_capacity_config 60 1800 60; SC_CFG[CAPACITY_MAX_SNAPSHOTS]=400; sc_capacity_start capawsc j-ABCDEFGH1234 "'"$CD/slow"'"; export STUB_MODE=slow
+  sc_cap_sleep 60; t0=$(cat "$CAPCLK"); sc_capacity_tick capawsc j-ABCDEFGH1234 wait; t1=$(cat "$CAPCLK")
+  sc_capacity_tick capawsc j-ABCDEFGH1234 wait; t2=$(cat "$CAPCLK")
+  sc_cap_sleep 30; sc_capacity_tick capawsc j-ABCDEFGH1234 wait; t3=$(cat "$CAPCLK")
+  sc_cap_sleep 30; sc_capacity_tick capawsc j-ABCDEFGH1234 wait; t4=$(cat "$CAPCLK")
+  printf "tick1=%s tick2=%s tick3=%s tick4=%s count=%s" "$((t1 - t0))" "$((t2 - t1))" "$((t3 - t2 - 30))" "$((t4 - t3 - 30))" "$SC_CAP_COUNT"'
+expect_eq "B R1 a 500 s read: one call per tick, then none until 60 s after it returned" "$(cap_lib ok "$CAPON" "$CAP_SLOW")" "rc=0 tick1=500 tick2=0 tick3=0 tick4=500 count=3"
+expect_eq "B R1 the slow run made exactly 3 describe-cluster reads (submission + 2)" "$(grep -c '^emr describe-cluster' "$CAP/calls")" 3
+CAP_HANG='sc_capacity_config 60 1800 60; sc_capacity_start capawsc j-ABCDEFGH1234 "'"$CD/hang"'"; export STUB_MODE=hang
+  tawsc1() { local rc=0; timeout 1 aws --region us-east-1 "$@" | tr -d "\r" || rc=$?; return "$rc"; }
+  sc_cap_sleep 60; s=$(date +%s); sc_capacity_tick tawsc1 j-ABCDEFGH1234 wait; e=$(date +%s)
+  printf "elapsed_ok=%s errors=%s" "$([ $((e - s)) -le 3 ] && echo yes || echo "no:$((e - s))")" "$SC_CAP_ERRORS"'
+got="$(cap_lib ok "$CAPON" "$CAP_HANG")"
+expect_has "B R1 a hung read is cut off by the client timeout (1 s; the 5 s read never completes) and recorded" "$got" "elapsed_ok=yes errors=1"
+expect_has "B R1 the cut-off read is recorded as the timeout's exit code, not as 0" "$(cat "$CD/hang/errors.txt")" "failed (AWS CLI exit 124)"
+expect_eq "B lib: the capacity code has no direct aws command (the caller's wrapper only)" \
+  "$(sed -n '/^# ------------------------------------------------------------------ EMR capacity timeline/,$p' "$LIB/pipeline-common.sh" | grep -vE '^[[:blank:]]*#' | grep -cE '(^|[;&|(][[:blank:]]*|^[[:blank:]]*)(timeout [^ ]+ )?aws ' || true)" 0
 
 # ------------------------------------------------------------------ M: the caller's git environment
 # Decoy repositories stand in for "the caller's repository"; the real repository is never used.
