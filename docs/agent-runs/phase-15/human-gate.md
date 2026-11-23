@@ -147,3 +147,5 @@ PLAN-APPROVED environment=course plan_sha256=026479b17737ecff017ada540c6986d69c6
 
 Plan reviewed. Course environment, 2 to add, 6 to change, 0 to destroy, 4 to replace. Experiment B attempt two, second cluster, after the first one idled out before execute. The 2 adds are the emr cluster and the Spot task group at bid 0.20. The EC2 Spot service linked role already exists from the previous apply. The scaling policy is replaced with maximum on demand 2 and the ceiling at 3, the three task definitions are replaced from the new image tag, and the usual six in place changes.
 PLAN-APPROVED environment=course plan_sha256=e936f743696ffbd393bd1e24029965d6c5c28812b36fbaf0d3323e1b7a6ca6f4 git_sha=e243ec634326655eef3d1eb3043776af8d65d9a9 approver=salwa approved_on=2026-11-23
+- Second cluster for attempt two, after j-0140413126UCCMV1P7W4 idled out before execute: j-0728104168HI78QOZS5V
+- Hadoop resolved sha256 on it: ba9dafb293958a9695a53912e30ef3516a9623b36f0a82b30d1cd2f618947cf3
