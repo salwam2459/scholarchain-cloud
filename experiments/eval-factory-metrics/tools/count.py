@@ -10,13 +10,26 @@ items are candidates that a human confirms before the count is reported as the m
 
 USAGE
   python3 count.py --repo <dir> --commit <sha> --rules <counting-rules.json> --out-json <new file> --out-items <new file>
+                   [--mask TOKEN=VALUE ...]
+  --mask replaces each local root VALUE in excerpts with <TOKEN> (longest value first, empty values
+  ignored), the token form of experiments/_eval/lib/sanitize.py filter, so a doc line that quotes a
+  local absolute path does not fail the runner's local-path scan. Counts and citations are unchanged.
 EXIT CODES: 0 written; 1 git or rules error; 2 usage.
 """
 import hashlib
+import importlib.util
 import json
+import os
 import re
 import subprocess
 import sys
+
+_spec = importlib.util.spec_from_file_location(
+    "eval_sanitize", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "_eval", "lib", "sanitize.py"))
+sanitize = importlib.util.module_from_spec(_spec)
+sys.dont_write_bytecode = True  # no __pycache__ under experiments/_eval/lib (a clean tree is a run precondition)
+_spec.loader.exec_module(sanitize)
+MASKS = []
 
 SEVERITIES = ["critical", "major", "minor"]
 TWELVE = re.compile(r"(?<![0-9])[0-9]{12}(?![0-9])")
@@ -47,6 +60,8 @@ def load_tree(repo, commit):
 
 def excerpt(line):
     s = line.strip().replace("\t", " ")
+    for k, v in MASKS:
+        s = s.replace(v, "<%s>" % k)
     s = TWELVE.sub("<12-digit>", s)
     s = EMAIL.sub("<email>", s)
     return s[:160] + ("..." if len(s) > 160 else "")
@@ -182,16 +197,24 @@ def rule_first_pass(rule, files, items):
 
 
 def main(argv):
-    opts = {}
+    opts, masks = {}, []
     i = 0
     while i < len(argv):
-        if argv[i] not in ("--repo", "--commit", "--rules", "--out-json", "--out-items") or i + 1 >= len(argv):
+        if argv[i] not in ("--repo", "--commit", "--rules", "--out-json", "--out-items", "--mask") or i + 1 >= len(argv):
             print(__doc__, file=sys.stderr)
             return 2
-        opts[argv[i]] = argv[i + 1]
+        if argv[i] == "--mask":
+            masks.append(argv[i + 1])
+        else:
+            opts[argv[i]] = argv[i + 1]
         i += 2
     if len(opts) != 5:
         print(__doc__, file=sys.stderr)
+        return 2
+    try:
+        MASKS[:] = sanitize.pairs(masks)
+    except ValueError as e:
+        print("ERROR --mask: %s" % e, file=sys.stderr)
         return 2
     try:
         with open(opts["--rules"], "rb") as f:

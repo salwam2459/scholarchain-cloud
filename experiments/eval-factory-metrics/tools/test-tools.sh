@@ -113,6 +113,40 @@ mkdir -p "$t/res"
 rc=0; EVAL_REPO="$r" EVAL_RESULTS="$t/res" EVAL_FAILURES="$t/res/driver-failures.tsv" EVAL_COMMIT="$sha" bash "$here/driver.sh" > /dev/null 2>&1 || rc=$?
 check "driver: counts at EVAL_COMMIT with the committed rules" '[ "$rc" = 0 ] && [ "$(jq -r .results.R2.count "$t/res/factory-metrics.json")" = 2 ]'
 
+# ------------------------------------------------------------------ local roots are masked in excerpts
+# A committed doc line can quote a local absolute path (phase 13 repair-04.md:605 did). The runner's
+# scan (lib/sanitize.py scan) fails the run on any raw line holding a local root, so count.py masks
+# the roots in excerpts with the runner's tokens; counts and line citations stay the same.
+m="$t/mask"
+mkdir -p "$m/docs/agent-runs/phase-01"
+fake_repo="/mnt/c/Users/fixture-user/scholarchain-cloud"
+cat > "$m/docs/agent-runs/phase-01/agent-report.md" << EOF
+OWNER: alpha-engineer
+The hook blocked: wsl bash -lc "cd $fake_repo && sbt check" and a sibling /mnt/c/Users/fixture-user/Desktop/x.
+The guard hook blocked a read of $m/docs (this repository's own root).
+EOF
+gm() { git -C "$m" -c user.name=t -c user.email=t@t.invalid -c commit.gpgsign=false "$@"; }
+gm init -q && gm add -A && gm commit -q -m evidence
+msha="$(gm rev-parse HEAD)"
+rc=0; python3 "$C" --repo "$m" --commit "$msha" --rules "$RULES" --out-json "$t/m0.json" --out-items "$t/m0.tsv" > /dev/null 2>&1 || rc=$?
+check "mask: without --mask the excerpts are unchanged (2 R7 items, raw path kept)" \
+  '[ "$rc" = 0 ] && [ "$(jq -r .results.R7.count "$t/m0.json")" = 2 ] && grep -qF "$fake_repo" "$t/m0.tsv"'
+rc=0; python3 "$C" --repo "$m" --commit "$msha" --rules "$RULES" --out-json "$t/m1.json" --out-items "$t/m1.tsv" \
+  --mask "repo=$fake_repo" --mask "repo-parent=${fake_repo%/*}" --mask "home=/home/fixture-user" --mask "scratch=" > /dev/null 2>&1 || rc=$?
+check "mask: --mask exits 0 and leaves counts and line citations unchanged" \
+  '[ "$rc" = 0 ] && [ "$(jq -c .results "$t/m1.json")" = "$(jq -c .results "$t/m0.json")" ] && [ "$(cut -f1-4 "$t/m1.tsv")" = "$(cut -f1-4 "$t/m0.tsv")" ]'
+check "mask: the /mnt/c/Users/... roots become <repo> and <repo-parent>, longest first" \
+  'grep -qF "cd <repo> && sbt check" "$t/m1.tsv" && grep -qF "<repo-parent>/Desktop/x" "$t/m1.tsv"'
+mkdir -p "$t/m1dir" && { cp "$t/m1.tsv" "$t/m1dir/" 2> /dev/null || true; }
+check "mask: the runner's scan finds no local root in the masked items table" \
+  '[ -f "$t/m1dir/m1.tsv" ] && python3 "$src/experiments/_eval/lib/sanitize.py" scan "$t/m1dir" "$fake_repo" "${fake_repo%/*}" > /dev/null'
+check "mask: a malformed --mask is refused" \
+  '! python3 "$C" --repo "$m" --commit "$msha" --rules "$RULES" --out-json "$t/m2.json" --out-items "$t/m2.tsv" --mask nonsense > /dev/null 2>&1 && [ ! -e "$t/m2.tsv" ]'
+mkdir -p "$t/mres"
+rc=0; EVAL_REPO="$m" EVAL_RESULTS="$t/mres" EVAL_FAILURES="$t/mres/driver-failures.tsv" EVAL_COMMIT="$msha" bash "$here/driver.sh" > /dev/null 2>&1 || rc=$?
+check "driver: the repository root (EVAL_REPO) is masked as <repo> in the items table" \
+  '[ "$rc" = 0 ] && grep -qF "a read of <repo>/docs" "$t/mres/factory-items.tsv" && ! grep -qF "$m/" "$t/mres/factory-items.tsv"'
+
 # ------------------------------------------------------------------ this checkout at HEAD (read through git)
 head="$(git -C "$src" rev-parse HEAD)"
 rc=0; python3 "$C" --repo "$src" --commit "$head" --rules "$RULES" --out-json "$t/real.json" --out-items "$t/real.tsv" > /dev/null 2>&1 || rc=$?
