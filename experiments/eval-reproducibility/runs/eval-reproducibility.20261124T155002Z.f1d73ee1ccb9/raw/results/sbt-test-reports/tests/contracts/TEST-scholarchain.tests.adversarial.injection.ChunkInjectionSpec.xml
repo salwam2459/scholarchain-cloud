@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.adversarial.injection.ChunkInjectionSpec" tests="5" errors="0" failures="0" skipped="0" time="0.2" timestamp="2026-11-24T10:16:25">
+          <testcase classname="scholarchain.tests.adversarial.injection.ChunkInjectionSpec" name="R-ADV12-CHUNK: every chunk of an injected abstract is canonical and structurally inert" time="0.052">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.injection.ChunkInjectionSpec" name="R-ADV12-CHUNK: an ID written in the abstract never becomes a filter or a store fact" time="0.015">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.injection.ChunkInjectionSpec" name="R-ADV12-CHUNK: rendering an injected abstract is deterministic (same bytes, same hash)" time="0.046">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.injection.ChunkInjectionSpec" name="R-ADV12-PROMPT: injected title text cannot close or reopen the prompt's data section" time="0.052">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.injection.ChunkInjectionSpec" name="R-ADV12-RETRY: hostile model output is never echoed into the retry prompt" time="0.035">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

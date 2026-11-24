@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.services.api.Repair01Spec" tests="4" errors="0" failures="0" skipped="0" time="1.786" timestamp="2026-11-24T09:56:54">
+          <testcase classname="scholarchain.services.api.Repair01Spec" name="finding 1: a SYNC query refused while the half-open trial is in flight is 503 CIRCUIT_OPEN with Retry-After and the trace ID" time="0.633">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.Repair01Spec" name="finding 1: admission refusal by an open workflow circuit also carries Retry-After" time="0.301">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.Repair01Spec" name="finding 3: the 429 Retry-After is query.capacity-retry-after-seconds" time="0.515">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.Repair01Spec" name="finding 3: a missing, unset, or out-of-range retry hint is refused at load" time="0.337">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.sparkfixtures.AdversarialFixtureSpec" tests="4" errors="0" failures="0" skipped="0" time="53.364" timestamp="2026-11-24T10:25:52">
+          <testcase classname="scholarchain.sparkfixtures.AdversarialFixtureSpec" name="a window graph with researchers but no edges: everything is a singleton" time="7.938">
+                      
+                    </testcase><testcase classname="scholarchain.sparkfixtures.AdversarialFixtureSpec" name="a completely empty graph: every job runs and every output is empty" time="10.593">
+                      
+                    </testcase><testcase classname="scholarchain.sparkfixtures.AdversarialFixtureSpec" name="an edge to a researcher missing from the window is an integrity violation" time="21.684">
+                      
+                    </testcase><testcase classname="scholarchain.sparkfixtures.AdversarialFixtureSpec" name="hostile Unicode names are data: kept exactly, never merged by name, never parsed" time="13.149">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

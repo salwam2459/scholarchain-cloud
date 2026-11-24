@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.rag.render.FilterIdsSpec" tests="6" errors="0" failures="0" skipped="0" time="3.169" timestamp="2026-11-24T09:57:36">
+          <testcase classname="scholarchain.rag.render.FilterIdsSpec" name="the byte estimate is storage's own, and every real fixture row fits 2048 bytes" time="2.942">
+                      
+                    </testcase><testcase classname="scholarchain.rag.render.FilterIdsSpec" name="a 37-author work keeps its first authors in author order, bounded per list" time="0.044">
+                      
+                    </testcase><testcase classname="scholarchain.rag.render.FilterIdsSpec" name="the total cap keeps the anchor first, then the template's priority order" time="0.081">
+                      
+                    </testcase><testcase classname="scholarchain.rag.render.FilterIdsSpec" name="the byte guard drops the lowest-priority IDs until the document fits" time="0.082">
+                      
+                    </testcase><testcase classname="scholarchain.rag.render.FilterIdsSpec" name="a document whose anchor alone exceeds the budget is refused, not stripped" time="0.013">
+                      
+                    </testcase><testcase classname="scholarchain.rag.render.FilterIdsSpec" name="selection is deterministic and skips malformed and repeated IDs" time="0.007">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

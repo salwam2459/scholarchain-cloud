@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.spark.CommunitiesSpec" tests="8" errors="0" failures="0" skipped="0" time="130.406" timestamp="2026-11-24T10:12:03">
+          <testcase classname="scholarchain.spark.CommunitiesSpec" name="clear structure: the two cliques are the two communities, the isolated researcher alone" time="12.137">
+                      
+                    </testcase><testcase classname="scholarchain.spark.CommunitiesSpec" name="community table: size, component, internal and cross-community edge counts" time="0.708">
+                      
+                    </testcase><testcase classname="scholarchain.spark.CommunitiesSpec" name="cross-community edges: exactly the bridge, with both communities and its weight" time="0.083">
+                      
+                    </testcase><testcase classname="scholarchain.spark.CommunitiesSpec" name="bridge measures by hand: the bridge endpoint, an inner member, the isolated researcher" time="0.276">
+                      
+                    </testcase><testcase classname="scholarchain.spark.CommunitiesSpec" name="tie case: x joins exactly one triangle, and its measures follow by hand" time="0.109">
+                      
+                    </testcase><testcase classname="scholarchain.spark.CommunitiesSpec" name="a single edge (perfect tie) ends as one community named after its smaller member" time="0.028">
+                      
+                    </testcase><testcase classname="scholarchain.spark.CommunitiesSpec" name="the same seed gives the same assignment on a rerun; the tie-break follows the seed" time="112.713">
+                      
+                    </testcase><testcase classname="scholarchain.spark.CommunitiesSpec" name="fully synchronous updates oscillate on a single edge; the bound reports it" time="4.352">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

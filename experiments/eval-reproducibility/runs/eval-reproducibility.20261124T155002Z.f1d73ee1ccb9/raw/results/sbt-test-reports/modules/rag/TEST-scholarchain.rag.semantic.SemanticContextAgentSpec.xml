@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.rag.semantic.SemanticContextAgentSpec" tests="11" errors="0" failures="0" skipped="0" time="11.856" timestamp="2026-11-24T09:57:23">
+          <testcase classname="scholarchain.rag.semantic.SemanticContextAgentSpec" name="it runs one bounded query per distinct plan index, in step order, with the plan's topK" time="0.678">
+                      
+                    </testcase><testcase classname="scholarchain.rag.semantic.SemanticContextAgentSpec" name="every item is a valid TEXT_CHUNK with score, source pointer, chunk ID, and provenance" time="0.389">
+                      
+                    </testcase><testcase classname="scholarchain.rag.semantic.SemanticContextAgentSpec" name="each intent's vector steps pick their indexes; non-vector plans make no vector call" time="7.152">
+                      
+                    </testcase><testcase classname="scholarchain.rag.semantic.SemanticContextAgentSpec" name="queries are bounded by semantic.max-vector-queries; the rest is missing evidence" time="0.324">
+                      
+                    </testcase><testcase classname="scholarchain.rag.semantic.SemanticContextAgentSpec" name="comparison windows are queried separately and each query sees only its own window" time="0.308">
+                      
+                    </testcase><testcase classname="scholarchain.rag.semantic.SemanticContextAgentSpec" name="plans that are invalid, over bounds, not allowlisted, or on unknown windows are refused" time="0.296">
+                      
+                    </testcase><testcase classname="scholarchain.rag.semantic.SemanticContextAgentSpec" name="port errors, port exceptions, and embedding failures become missing evidence, never a throw" time="0.5">
+                      
+                    </testcase><testcase classname="scholarchain.rag.semantic.SemanticContextAgentSpec" name="the query is embedded once with the configured model version policy" time="0.043">
+                      
+                    </testcase><testcase classname="scholarchain.rag.semantic.SemanticContextAgentSpec" name="hits from another model version are dropped and never become evidence" time="0.578">
+                      
+                    </testcase><testcase classname="scholarchain.rag.semantic.SemanticContextAgentSpec" name="the run is deterministic" time="0.845">
+                      
+                    </testcase><testcase classname="scholarchain.rag.semantic.SemanticContextAgentSpec" name="SemanticEvidence can only be built from a checked context item" time="0.743">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

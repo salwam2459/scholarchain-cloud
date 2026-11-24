@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.adversarial.knowngraph.PathTiesEvidenceSpec" tests="4" errors="0" failures="0" skipped="0" time="106.478" timestamp="2026-11-24T10:17:56">
+          <testcase classname="scholarchain.tests.adversarial.knowngraph.PathTiesEvidenceSpec" name="R-PATH: six-way ties on a grid: exact count and the lexicographic smallest path" time="59.816">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.knowngraph.PathTiesEvidenceSpec" name="R-PATH: a tighter depth bound turns the 4-hop ties into DEPTH_BOUND_REACHED" time="17.576">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.knowngraph.PathTiesEvidenceSpec" name="R-PATH: grid path-length estimate equals the hand-computed exact value" time="0.154">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.knowngraph.PathTiesEvidenceSpec" name="R-PATH: hop evidence names the job 2 edges (core edge IDs, weights, works)" time="28.932">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

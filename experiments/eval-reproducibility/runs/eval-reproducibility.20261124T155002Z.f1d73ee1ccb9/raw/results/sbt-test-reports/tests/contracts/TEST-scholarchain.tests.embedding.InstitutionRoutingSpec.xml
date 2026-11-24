@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.embedding.InstitutionRoutingSpec" tests="4" errors="0" failures="0" skipped="0" time="0.21" timestamp="2026-11-24T10:16:19">
+          <testcase classname="scholarchain.tests.embedding.InstitutionRoutingSpec" name="R-P8-ROUTE-1: the contract kit routes INSTITUTION and rag's cross-check agrees" time="0.01">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.InstitutionRoutingSpec" name="R-P8-ROUTE-2: the Phase 7 S3 Vectors loader refuses a TOPIC_INSTITUTION_SUMMARY row" time="0.062">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.InstitutionRoutingSpec" name="R-P8-ROUTE-2: the embedding queue refuses it while scanning, before rendering" time="0.086">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.InstitutionRoutingSpec" name="R-P8-ROUTE-3: routing TOPIC_INSTITUTION_SUMMARY fails the cross-check; rag still refuses" time="0.052">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

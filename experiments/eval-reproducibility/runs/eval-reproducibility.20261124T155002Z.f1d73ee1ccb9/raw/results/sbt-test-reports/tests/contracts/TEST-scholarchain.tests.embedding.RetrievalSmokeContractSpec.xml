@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.embedding.RetrievalSmokeContractSpec" tests="4" errors="0" failures="0" skipped="0" time="0.478" timestamp="2026-11-24T10:16:21">
+          <testcase classname="scholarchain.tests.embedding.RetrievalSmokeContractSpec" name="R-P8-SMK-1: the bundled smoke suite parses and fits the configured bounds" time="0.021">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.RetrievalSmokeContractSpec" name="R-P8-SMK-2: known neighbours are the exact rank-1 hits and the suite passes" time="0.231">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.RetrievalSmokeContractSpec" name="R-P8-SMK-3: a wrong expectation fails and IN_TOP_K passes within k" time="0.059">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.RetrievalSmokeContractSpec" name="R-P8-SMK-3: a rank-1 tie fails EXACT_TOP_1" time="0.167">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

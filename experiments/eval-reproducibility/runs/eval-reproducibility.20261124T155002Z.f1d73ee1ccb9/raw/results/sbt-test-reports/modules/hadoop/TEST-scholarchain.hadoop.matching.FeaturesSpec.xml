@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.hadoop.matching.FeaturesSpec" tests="3" errors="0" failures="0" skipped="0" time="0.036" timestamp="2026-11-24T09:58:22">
+          <testcase classname="scholarchain.hadoop.matching.FeaturesSpec" name="Jaro-Winkler: hand-checked values and edge cases" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.matching.FeaturesSpec" name="mention features: name, coauthor, venue, year, and ORCID evidence; sorted and finite" time="0.026">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.matching.FeaturesSpec" name="work features: title, author, and DOI evidence" time="0.008">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

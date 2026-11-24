@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.rag.answer.ClaimTextBindingSpec" tests="8" errors="0" failures="0" skipped="0" time="3.406" timestamp="2026-11-24T09:57:35">
+          <testcase classname="scholarchain.rag.answer.ClaimTextBindingSpec" name="an ordinal word that is not the stored rank makes a rank claim UNSUPPORTED" time="1.834">
+                      
+                    </testcase><testcase classname="scholarchain.rag.answer.ClaimTextBindingSpec" name="scaled, suffixed, and decade forms are rejected, never ignored" time="0.534">
+                      
+                    </testcase><testcase classname="scholarchain.rag.answer.ClaimTextBindingSpec" name="tens, compound, ordinal, multiplicative, one, and zero number words are read" time="0.153">
+                      
+                    </testcase><testcase classname="scholarchain.rag.answer.ClaimTextBindingSpec" name="TextNumbers v2 reads exact values and rejects every other numeric token" time="0.033">
+                      
+                    </testcase><testcase classname="scholarchain.rag.answer.ClaimTextBindingSpec" name="a path claim whose text does not name the stored hops in order is UNSUPPORTED" time="0.692">
+                      
+                    </testcase><testcase classname="scholarchain.rag.answer.ClaimTextBindingSpec" name="a stored researcher named in the text but in none of the claim's assertions is UNSUPPORTED" time="0.069">
+                      
+                    </testcase><testcase classname="scholarchain.rag.answer.ClaimTextBindingSpec" name="comparative and superlative wording is not VERIFIED unless a rank-1 or path assertion binds it" time="0.089">
+                      
+                    </testcase><testcase classname="scholarchain.rag.answer.ClaimTextBindingSpec" name="the verifier rule version is claim-verification-v2" time="0.002">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

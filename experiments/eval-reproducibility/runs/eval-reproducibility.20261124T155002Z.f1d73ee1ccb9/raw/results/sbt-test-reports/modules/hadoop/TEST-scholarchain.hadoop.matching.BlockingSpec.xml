@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.hadoop.matching.BlockingSpec" tests="4" errors="0" failures="0" skipped="0" time="0.011" timestamp="2026-11-24T09:59:25">
+          <testcase classname="scholarchain.hadoop.matching.BlockingSpec" name="mention keys: one level-0 key, level-1 year, venue, and coauthor fallbacks" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.matching.BlockingSpec" name="coauthor fallbacks are bounded, sorted, and skipped for oversize teams" time="0.004">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.matching.BlockingSpec" name="single-token and empty names" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.matching.BlockingSpec" name="work keys need two significant title tokens" time="0.002">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

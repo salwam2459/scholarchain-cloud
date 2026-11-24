@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.rag.resolver.ResearcherResolverSpec" tests="18" errors="0" failures="0" skipped="0" time="0.142" timestamp="2026-11-24T09:57:41">
+          <testcase classname="scholarchain.rag.resolver.ResearcherResolverSpec" name="a unique clean identity resolves, with source IDs, affiliations, coauthors, confidence" time="0.01">
+                      
+                    </testcase><testcase classname="scholarchain.rag.resolver.ResearcherResolverSpec" name="dblp homonyms sharing a name key are ambiguous: both candidates, no researcher chosen" time="0.004">
+                      
+                    </testcase><testcase classname="scholarchain.rag.resolver.ResearcherResolverSpec" name="a dblp homonym number selects that homonym and records the excluded one" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.rag.resolver.ResearcherResolverSpec" name="a homonym number no candidate carries abstains" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.rag.resolver.ResearcherResolverSpec" name="one candidate with a dblp homonym number the user did not write abstains" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.rag.resolver.ResearcherResolverSpec" name="a truncated candidate set is never unambiguous, even when a homonym number matches" time="0.009">
+                      
+                    </testcase><testcase classname="scholarchain.rag.resolver.ResearcherResolverSpec" name="no candidate abstains" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.rag.resolver.ResearcherResolverSpec" name="unresolved and conflicting identity reason codes block a sole candidate" time="0.009">
+                      
+                    </testcase><testcase classname="scholarchain.rag.resolver.ResearcherResolverSpec" name="spark-identity-cluster-v2 split singletons (CLUSTER_SAME_SOURCE_WORK_MENTIONS) never resolve" time="0.015">
+                      
+                    </testcase><testcase classname="scholarchain.rag.resolver.ResearcherResolverSpec" name="identity rows of policy er-v1+spark-identity-cluster-v1 and er-v2+...-v2 both resolve" time="0.007">
+                      
+                    </testcase><testcase classname="scholarchain.rag.resolver.ResearcherResolverSpec" name="a merged identity below the confidence threshold abstains; above it resolves" time="0.014">
+                      
+                    </testcase><testcase classname="scholarchain.rag.resolver.ResearcherResolverSpec" name="truncated reason codes, an unknown identity schema, or a malformed code all block" time="0.006">
+                      
+                    </testcase><testcase classname="scholarchain.rag.resolver.ResearcherResolverSpec" name="every store failure abstains, including a row that does not decode and an exception" time="0.021">
+                      
+                    </testcase><testcase classname="scholarchain.rag.resolver.ResearcherResolverSpec" name="a coauthor read failure marks the context unavailable but does not change identity" time="0.007">
+                      
+                    </testcase><testcase classname="scholarchain.rag.resolver.ResearcherResolverSpec" name="candidates that disagree with the requested key, or repeat an ID, abstain (fail closed)" time="0.005">
+                      
+                    </testcase><testcase classname="scholarchain.rag.resolver.ResearcherResolverSpec" name="a name storage would refuse abstains before any read" time="0.008">
+                      
+                    </testcase><testcase classname="scholarchain.rag.resolver.ResearcherResolverSpec" name="hostile display names and raw affiliations are carried as data and change nothing" time="0.006">
+                      
+                    </testcase><testcase classname="scholarchain.rag.resolver.ResearcherResolverSpec" name="a plan's names are resolved together; a repeated name key is read once" time="0.014">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.services.api.ContractExamplesSpec" tests="6" errors="0" failures="0" skipped="0" time="1.383" timestamp="2026-11-24T09:56:55">
+          <testcase classname="scholarchain.services.api.ContractExamplesSpec" name="the request examples are accepted by the live API" time="0.272">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ContractExamplesSpec" name="query-response, job-reference, job-status, and error examples match live responses" time="0.354">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ContractExamplesSpec" name="evidence, graph-node, and graph-neighbors examples match live responses" time="0.417">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ContractExamplesSpec" name="health and readiness examples match live responses" time="0.192">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ContractExamplesSpec" name="readyz emits readiness-v2 (with jobRegistry) and the v2 example decodes and round-trips" time="0.114">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ContractExamplesSpec" name="every JSON response type has a reference example" time="0.034">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

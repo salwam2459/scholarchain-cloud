@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.objects.RunDirectoriesSpec" tests="2" errors="0" failures="0" skipped="0" time="0.034" timestamp="2026-11-24T09:58:07">
+          <testcase classname="scholarchain.storage.objects.RunDirectoriesSpec" name="a local run directory reads files by relative path and refuses escapes" time="0.027">
+                      
+                    </testcase><testcase classname="scholarchain.storage.objects.RunDirectoriesSpec" name="an object-store run directory reads under its prefix and retries transient errors" time="0.007">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

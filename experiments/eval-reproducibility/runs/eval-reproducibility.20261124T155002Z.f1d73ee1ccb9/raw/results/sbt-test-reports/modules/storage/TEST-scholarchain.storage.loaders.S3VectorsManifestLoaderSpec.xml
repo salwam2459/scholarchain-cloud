@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.loaders.S3VectorsManifestLoaderSpec" tests="10" errors="0" failures="0" skipped="0" time="1.894" timestamp="2026-11-24T09:58:07">
+          <testcase classname="scholarchain.storage.loaders.S3VectorsManifestLoaderSpec" name="every summary row is routed by kind to its index with identity from the export" time="0.3">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.S3VectorsManifestLoaderSpec" name="a second load of the same run is unchanged and sends no PutVectors" time="0.112">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.S3VectorsManifestLoaderSpec" name="re-embedding with another model version under existing keys is refused, not replaced" time="0.079">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.S3VectorsManifestLoaderSpec" name="rows with missing identity fields, an unrouted kind, or a provider refusal are rejected" time="0.105">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.S3VectorsManifestLoaderSpec" name="duplicate summary rows are refused as duplicate keys" time="0.101">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.S3VectorsManifestLoaderSpec" name="a mapping without the configured identity columns is refused as a whole" time="0.078">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.S3VectorsManifestLoaderSpec" name="a missing or differently defined index refuses the load before any row is read" time="0.165">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.S3VectorsManifestLoaderSpec" name="a tampered export file or a row-count mismatch is rejected" time="0.192">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.S3VectorsManifestLoaderSpec" name="a manifest of another target or a run-manifest disagreement is refused" time="0.511">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.S3VectorsManifestLoaderSpec" name="only the outcomes the writer reports are counted as stored" time="0.251">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

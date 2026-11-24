@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.vectors.VectorKeysSpec" tests="2" errors="0" failures="0" skipped="0" time="0.018" timestamp="2026-11-24T09:58:04">
+          <testcase classname="scholarchain.storage.vectors.VectorKeysSpec" name="keys are deterministic, 70 characters, and change with every identifying part" time="0.017">
+                      
+                    </testcase><testcase classname="scholarchain.storage.vectors.VectorKeysSpec" name="blank parts and the reserved separator are refused" time="0.001">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

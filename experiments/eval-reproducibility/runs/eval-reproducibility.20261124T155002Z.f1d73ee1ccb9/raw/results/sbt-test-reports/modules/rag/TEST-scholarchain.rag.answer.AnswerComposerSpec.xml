@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.rag.answer.AnswerComposerSpec" tests="5" errors="0" failures="0" skipped="0" time="0.783" timestamp="2026-11-24T09:57:04">
+          <testcase classname="scholarchain.rag.answer.AnswerComposerSpec" name="removed claims never show their text; kept claims are labeled by status" time="0.047">
+                      
+                    </testcase><testcase classname="scholarchain.rag.answer.AnswerComposerSpec" name="overall status: all VERIFIED is VERIFIED; no kept claim abstains with NO_GROUNDED_CLAIM" time="0.023">
+                      
+                    </testcase><testcase classname="scholarchain.rag.answer.AnswerComposerSpec" name="the summary defines the measures present, states the ranking basis, and lists missing evidence" time="0.646">
+                      
+                    </testcase><testcase classname="scholarchain.rag.answer.AnswerComposerSpec" name="a VERIFIED claim shows text rendered from its verified assertions, never the draft wording" time="0.023">
+                      
+                    </testcase><testcase classname="scholarchain.rag.answer.AnswerComposerSpec" name="a VERIFIED report for a claim without assertions is shown only as partially supported" time="0.044">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

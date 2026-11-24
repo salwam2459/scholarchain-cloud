@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.adversarial.metadata.MissingMetadataSpec" tests="16" errors="0" failures="0" skipped="0" time="0.334" timestamp="2026-11-24T10:16:21">
+          <testcase classname="scholarchain.tests.adversarial.metadata.MissingMetadataSpec" name="R-ADV10-PROFILE: a profile without a display name is refused, naming the fact" time="0.008">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.metadata.MissingMetadataSpec" name="R-ADV10-PROFILE: representative works with no stored title get no invented title" time="0.03">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.metadata.MissingMetadataSpec" name="R-ADV10-PROFILE: a name of only invisible characters never becomes a name line" time="0.027">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.metadata.MissingMetadataSpec" name="R-ADV10-WORK: a work without a venue renders a title document with no venue line" time="0.034">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.metadata.MissingMetadataSpec" name="R-ADV10-WORK: an abstract without an abstract source is not rendered or chunked" time="0.014">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.metadata.MissingMetadataSpec" name="R-ADV10-WORK: an abstract from a source that is not permitted is not rendered" time="0.006">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.metadata.MissingMetadataSpec" name="R-ADV10-WORK: a permitted abstract with no visible text produces no empty chunk" time="0.01">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.metadata.MissingMetadataSpec" name="R-ADV10-WORK: the control case: a permitted abstract is chunked with chunk IDs" time="0.041">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.metadata.MissingMetadataSpec" name="R-ADV10-WORK: a work without a title is refused, naming the fact" time="0.02">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.metadata.MissingMetadataSpec" name="R-ADV10-INST: an institution without a name is refused, naming the fact" time="0.013">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.metadata.MissingMetadataSpec" name="R-ADV10-INST: no source dataset and no topics: none is invented in the filters" time="0.022">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.metadata.MissingMetadataSpec" name="R-ADV10-COMM: members without stored labels get no invented names" time="0.009">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.metadata.MissingMetadataSpec" name="R-ADV10-ANS: no graph facts abstains with the fixed reason, for graph and text intents" time="0.008">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.metadata.MissingMetadataSpec" name="R-ADV10-ANS: a candidate without identity evidence is never listed as a claim" time="0.053">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.metadata.MissingMetadataSpec" name="R-ADV10-ANS: an abstention without a bundle states the fixed reason and has no claim" time="0.016">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.metadata.MissingMetadataSpec" name="R-ADV10-ANS: a missing item text and work reach the model as JSON null, not invented" time="0.023">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

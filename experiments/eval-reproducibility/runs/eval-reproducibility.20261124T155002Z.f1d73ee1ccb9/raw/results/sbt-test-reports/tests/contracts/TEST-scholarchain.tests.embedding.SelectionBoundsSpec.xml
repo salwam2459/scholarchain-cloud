@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.embedding.SelectionBoundsSpec" tests="6" errors="0" failures="0" skipped="0" time="3.822" timestamp="2026-11-24T10:16:07">
+          <testcase classname="scholarchain.tests.embedding.SelectionBoundsSpec" name="R-P8-SEL-1: the plan is identical for any row order and any file split" time="2.104">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.SelectionBoundsSpec" name="R-P8-SEL-2: per-index caps keep exactly the lowest documented ranks" time="0.259">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.SelectionBoundsSpec" name="R-P8-SEL-2: max-items caps the whole plan at the lowest ranks across indexes" time="0.247">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.SelectionBoundsSpec" name="R-P8-SEL-3: rows sharing an identity are all refused, reported, and never merged" time="0.166">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.SelectionBoundsSpec" name="R-P8-SEL-4: max-items-per-run stops between batches and resumes to the clean state" time="0.507">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.SelectionBoundsSpec" name="R-P8-SEL-4: the time budget stops before the next batch and resumes cleanly" time="0.539">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

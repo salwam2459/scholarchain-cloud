@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.rag.context.SemanticContextSpec" tests="5" errors="0" failures="0" skipped="0" time="0.77" timestamp="2026-11-24T09:57:40">
+          <testcase classname="scholarchain.rag.context.SemanticContextSpec" name="items carry checked identity, the text pointer, untrusted semantic lines, and marked store facts" time="0.256">
+                      
+                    </testcase><testcase classname="scholarchain.rag.context.SemanticContextSpec" name="the rendered context is deterministic" time="0.131">
+                      
+                    </testcase><testcase classname="scholarchain.rag.context.SemanticContextSpec" name="hits failing an integrity check are dropped with a reason and never reach the agent" time="0.065">
+                      
+                    </testcase><testcase classname="scholarchain.rag.context.SemanticContextSpec" name="context size is bounded: items, semantic lines, and store facts per item" time="0.123">
+                      
+                    </testcase><testcase classname="scholarchain.rag.context.SemanticContextSpec" name="the emitted JSON matches the versioned schema in prompts/schemas: required keys and constants" time="0.195">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

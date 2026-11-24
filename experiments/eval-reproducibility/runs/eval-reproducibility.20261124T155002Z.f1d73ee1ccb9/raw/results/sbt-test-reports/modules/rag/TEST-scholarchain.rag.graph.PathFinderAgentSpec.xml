@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.rag.graph.PathFinderAgentSpec" tests="11" errors="0" failures="0" skipped="0" time="0.827" timestamp="2026-11-24T09:57:40">
+          <testcase classname="scholarchain.rag.graph.PathFinderAgentSpec" name="a shortest path carries every hop's researchers, weight, years, provenance, and works" time="0.179">
+                      
+                    </testcase><testcase classname="scholarchain.rag.graph.PathFinderAgentSpec" name="the plan's depth is enforced: the port is asked for it, and nothing deeper is returned" time="0.059">
+                      
+                    </testcase><testcase classname="scholarchain.rag.graph.PathFinderAgentSpec" name="a depth above the configured bound is refused before any read" time="0.039">
+                      
+                    </testcase><testcase classname="scholarchain.rag.graph.PathFinderAgentSpec" name="no path within the depth is missing evidence, never a guessed distance" time="0.028">
+                      
+                    </testcase><testcase classname="scholarchain.rag.graph.PathFinderAgentSpec" name="the result limit is enforced and truncation is reported" time="0.102">
+                      
+                    </testcase><testcase classname="scholarchain.rag.graph.PathFinderAgentSpec" name="a timeout or an unloaded window is missing evidence with the read recorded" time="0.063">
+                      
+                    </testcase><testcase classname="scholarchain.rag.graph.PathFinderAgentSpec" name="a support read failure leaves the hop without works and says so" time="0.036">
+                      
+                    </testcase><testcase classname="scholarchain.rag.graph.PathFinderAgentSpec" name="support reads are bounded per query and shared by repeated edges" time="0.133">
+                      
+                    </testcase><testcase classname="scholarchain.rag.graph.PathFinderAgentSpec" name="direct coauthors are bounded, ordered by joint publications, and cited" time="0.064">
+                      
+                    </testcase><testcase classname="scholarchain.rag.graph.PathFinderAgentSpec" name="a path needs two resolved researchers; an unresolved name is reported" time="0.019">
+                      
+                    </testcase><testcase classname="scholarchain.rag.graph.PathFinderAgentSpec" name="untrusted titles and names stay data: verbatim, hashed, and with no effect on reads" time="0.105">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

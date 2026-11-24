@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.rag.planner.PlannerModelOutputSpec" tests="10" errors="0" failures="0" skipped="0" time="0.651" timestamp="2026-11-24T09:57:42">
+          <testcase classname="scholarchain.rag.planner.PlannerModelOutputSpec" name="malformed structured output is rejected with the matching code" time="0.314">
+                      
+                    </testcase><testcase classname="scholarchain.rag.planner.PlannerModelOutputSpec" name="a schema-valid reply that breaks the policy is rejected too" time="0.056">
+                      
+                    </testcase><testcase classname="scholarchain.rag.planner.PlannerModelOutputSpec" name="a community-level metric is never a ranking metric: the reply and the policy refuse it" time="0.128">
+                      
+                    </testcase><testcase classname="scholarchain.rag.planner.PlannerModelOutputSpec" name="a valid first reply is used as is: one call, source MODEL" time="0.015">
+                      
+                    </testcase><testcase classname="scholarchain.rag.planner.PlannerModelOutputSpec" name="a malformed reply is retried with a fixed note of codes, and a valid retry is used" time="0.027">
+                      
+                    </testcase><testcase classname="scholarchain.rag.planner.PlannerModelOutputSpec" name="retries are bounded: after the last attempt the deterministic rules plan the question" time="0.012">
+                      
+                    </testcase><testcase classname="scholarchain.rag.planner.PlannerModelOutputSpec" name="retry exhaustion with a question the rules cannot plan refuses (the query abstains)" time="0.009">
+                      
+                    </testcase><testcase classname="scholarchain.rag.planner.PlannerModelOutputSpec" name="failed calls, exceptions, and replies from another model version count as attempts" time="0.055">
+                      
+                    </testcase><testcase classname="scholarchain.rag.planner.PlannerModelOutputSpec" name="a prompt over the token budget is never sent; the rules plan instead" time="0.02">
+                      
+                    </testcase><testcase classname="scholarchain.rag.planner.PlannerModelOutputSpec" name="the call metadata carries versions and bounds only" time="0.015">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

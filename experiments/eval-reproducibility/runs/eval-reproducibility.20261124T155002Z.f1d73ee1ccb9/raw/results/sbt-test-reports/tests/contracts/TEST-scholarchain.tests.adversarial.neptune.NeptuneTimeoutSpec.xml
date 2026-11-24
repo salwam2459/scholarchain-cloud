@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.adversarial.neptune.NeptuneTimeoutSpec" tests="9" errors="0" failures="0" skipped="0" time="1.535" timestamp="2026-11-24T10:16:13">
+          <testcase classname="scholarchain.tests.adversarial.neptune.NeptuneTimeoutSpec" name="R-ADV15-NOPARTIAL: a hang at depth 2 is a Timeout, never 'no path within the depth'" time="0.405">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.neptune.NeptuneTimeoutSpec" name="R-ADV15-NOPARTIAL: a store failure at depth 2 is that failure, never an empty result" time="0.012">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.neptune.NeptuneTimeoutSpec" name="R-ADV15-NOPARTIAL: the control case: all depths empty is distance None, not an error" time="0.014">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.neptune.NeptuneTimeoutSpec" name="R-ADV15-BOUND: a hung coauthor read is a typed Timeout naming the operation" time="0.181">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.neptune.NeptuneTimeoutSpec" name="R-ADV15-BOUND: a late result after a timeout is dropped and never reaches a later caller" time="0.176">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.neptune.NeptuneTimeoutSpec" name="R-ADV15-SATURATION: with every thread hung, later reads fail typed and fast, then recover" time="0.655">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.neptune.NeptuneTimeoutSpec" name="R-ADV15-TYPED: an exception inside a read is a typed store error naming the step" time="0.033">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.neptune.NeptuneTimeoutSpec" name="R-ADV15-NOPARTIAL: an answer built while a path read timed out says so, never complete" time="0.049">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.neptune.NeptuneTimeoutSpec" name="R-ADV15-TYPED: an interrupted caller gets a Timeout and keeps its interrupt flag" time="0.01">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

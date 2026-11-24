@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.hadoop.common.ExpBBurstConfSpec" tests="4" errors="0" failures="0" skipped="0" time="0.124" timestamp="2026-11-24T09:58:22">
+          <testcase classname="scholarchain.hadoop.common.ExpBBurstConfSpec" name="the source is the exact local-bounded.xml that Experiment A staged for EMR" time="0.005">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.common.ExpBBurstConfSpec" name="exp-b-burst.xml loads through JobSettings and gives 16 reducers to each of J01 to J09" time="0.083">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.common.ExpBBurstConfSpec" name="as loaded properties, exp-b-burst.xml differs from the source only in the reducer keys" time="0.024">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.common.ExpBBurstConfSpec" name="byte for byte, exp-b-burst.xml is the source plus one header comment and nine values" time="0.012">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

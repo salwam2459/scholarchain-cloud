@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.spark.IdentityResolutionSpec" tests="9" errors="0" failures="0" skipped="0" time="67.531" timestamp="2026-11-24T10:13:45">
+          <testcase classname="scholarchain.spark.IdentityResolutionSpec" name="a chain of ACCEPTED links with a REJECTED pair inside is not merged" time="8.9">
+                      
+                    </testcase><testcase classname="scholarchain.spark.IdentityResolutionSpec" name="an UNRESOLVED or CONFLICT pair inside an accepted cluster also blocks the merge" time="8.984">
+                      
+                    </testcase><testcase classname="scholarchain.spark.IdentityResolutionSpec" name="one ORCID iD gives an ORCID researcher ID; two ORCID iDs in a cluster block the merge" time="8.712">
+                      
+                    </testcase><testcase classname="scholarchain.spark.IdentityResolutionSpec" name="a researcher whose only ORCID iD is its own gets researcher:v1:orcid" time="8.034">
+                      
+                    </testcase><testcase classname="scholarchain.spark.IdentityResolutionSpec" name="an adjudicated decision supersedes the base decision for the same pair" time="8.043">
+                      
+                    </testcase><testcase classname="scholarchain.spark.IdentityResolutionSpec" name="a decision naming an unknown mention is an identity violation and merges nothing" time="6.273">
+                      
+                    </testcase><testcase classname="scholarchain.spark.IdentityResolutionSpec" name="two slots of one source work joined through a third mention are not merged" time="8.735">
+                      
+                    </testcase><testcase classname="scholarchain.spark.IdentityResolutionSpec" name="a same-work conflict and a REJECTED pair in one cluster report both reason codes" time="9.743">
+                      
+                    </testcase><testcase classname="scholarchain.spark.IdentityResolutionSpec" name="decisions under another ER policy version fail the run" time="0.107">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

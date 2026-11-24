@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.rag.retrieval.RetrievalSmokeSpec" tests="6" errors="0" failures="0" skipped="0" time="8.999" timestamp="2026-11-24T09:57:31">
+          <testcase classname="scholarchain.rag.retrieval.RetrievalSmokeSpec" name="the versioned smoke cases load and name real subjects of the fixture" time="0.132">
+                      
+                    </testcase><testcase classname="scholarchain.rag.retrieval.RetrievalSmokeSpec" name="every smoke case passes locally with an exact, strictly separated rank-1 neighbor" time="2.653">
+                      
+                    </testcase><testcase classname="scholarchain.rag.retrieval.RetrievalSmokeSpec" name="local outcomes are reproducible run to run" time="2.908">
+                      
+                    </testcase><testcase classname="scholarchain.rag.retrieval.RetrievalSmokeSpec" name="the window filter keeps other windows out of the results" time="2.525">
+                      
+                    </testcase><testcase classname="scholarchain.rag.retrieval.RetrievalSmokeSpec" name="the harness is not vacuous: a missing neighbor, a tie, and a disabled live case are reported" time="0.76">
+                      
+                    </testcase><testcase classname="scholarchain.rag.retrieval.RetrievalSmokeSpec" name="malformed case files are refused with every problem listed" time="0.021">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

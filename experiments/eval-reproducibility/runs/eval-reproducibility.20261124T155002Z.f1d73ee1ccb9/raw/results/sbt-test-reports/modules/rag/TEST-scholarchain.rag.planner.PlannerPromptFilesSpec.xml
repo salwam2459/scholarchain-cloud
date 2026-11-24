@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.rag.planner.PlannerPromptFilesSpec" tests="5" errors="0" failures="0" skipped="0" time="0.029" timestamp="2026-11-24T09:57:42">
+          <testcase classname="scholarchain.rag.planner.PlannerPromptFilesSpec" name="the packaged prompt resource equals the reviewed prompt under prompts/" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.rag.planner.PlannerPromptFilesSpec" name="the proposal schema lists exactly the parser's members, vocabularies, and version" time="0.005">
+                      
+                    </testcase><testcase classname="scholarchain.rag.planner.PlannerPromptFilesSpec" name="the request schema lists exactly the members the planner writes into the data section" time="0.006">
+                      
+                    </testcase><testcase classname="scholarchain.rag.planner.PlannerPromptFilesSpec" name="the rendered prompt fills every placeholder with fixed vocabulary" time="0.009">
+                      
+                    </testcase><testcase classname="scholarchain.rag.planner.PlannerPromptFilesSpec" name="a prompt of another version, or one without a well-formed data section, does not load" time="0.006">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

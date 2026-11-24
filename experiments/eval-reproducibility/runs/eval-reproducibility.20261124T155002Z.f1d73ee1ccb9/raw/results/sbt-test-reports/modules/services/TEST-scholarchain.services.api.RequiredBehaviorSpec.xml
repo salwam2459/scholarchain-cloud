@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.services.api.RequiredBehaviorSpec" tests="11" errors="0" failures="0" skipped="0" time="8.522" timestamp="2026-11-24T09:56:43">
+          <testcase classname="scholarchain.services.api.RequiredBehaviorSpec" name="successful synchronous query" time="5.242">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.RequiredBehaviorSpec" name="asynchronous query path" time="0.846">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.RequiredBehaviorSpec" name="invalid JSON" time="0.119">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.RequiredBehaviorSpec" name="unsupported query constraint" time="0.077">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.RequiredBehaviorSpec" name="missing evidence" time="0.1">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.RequiredBehaviorSpec" name="idempotent repeated request" time="0.671">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.RequiredBehaviorSpec" name="timeout and downstream failure" time="0.349">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.RequiredBehaviorSpec" name="unauthorized request" time="0.062">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.RequiredBehaviorSpec" name="health and readiness distinction" time="0.179">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.RequiredBehaviorSpec" name="full query-to-evidence lifecycle with fakes" time="0.857">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.RequiredBehaviorSpec" name="routes and services embed no retrieval or graph algorithm (they only call ports)" time="0.02">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

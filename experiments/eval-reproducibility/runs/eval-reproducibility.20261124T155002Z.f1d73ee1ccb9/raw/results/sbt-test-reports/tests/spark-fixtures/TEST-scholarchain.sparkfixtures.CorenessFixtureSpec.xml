@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.sparkfixtures.CorenessFixtureSpec" tests="5" errors="0" failures="0" skipped="0" time="2.765" timestamp="2026-11-24T10:24:43">
+          <testcase classname="scholarchain.sparkfixtures.CorenessFixtureSpec" name="path: coreness 1 everywhere (weights ignored)" time="2.273">
+                      
+                    </testcase><testcase classname="scholarchain.sparkfixtures.CorenessFixtureSpec" name="triangle plus pendant: triangle 2, pendant 1" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.sparkfixtures.CorenessFixtureSpec" name="5-clique: coreness 4" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.sparkfixtures.CorenessFixtureSpec" name="two 4-cliques joined by a bridge: coreness 3, including the degree-4 endpoints" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.sparkfixtures.CorenessFixtureSpec" name="star and isolated researcher: centre and leaves 1, isolated 0" time="0.484">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.spark.ResearcherIdentityExportSpec" tests="9" errors="0" failures="0" skipped="0" time="30.857" timestamp="2026-11-24T10:00:46">
+          <testcase classname="scholarchain.spark.ResearcherIdentityExportSpec" name="one row per researchers row and window, with exactly the documented scalar columns" time="15.296">
+                      
+                    </testcase><testcase classname="scholarchain.spark.ResearcherIdentityExportSpec" name="homonyms: Jie Liu 0001 and 0002 share the name key and stay two researchers" time="2.024">
+                      
+                    </testcase><testcase classname="scholarchain.spark.ResearcherIdentityExportSpec" name="multi-ID researcher: ORCID, dblp, and OpenAlex IDs, merge confidence, bounded list" time="2.076">
+                      
+                    </testcase><testcase classname="scholarchain.spark.ResearcherIdentityExportSpec" name="merged researcher: OpenAlex institution IDs with resolved names and Crossref raw strings" time="1.717">
+                      
+                    </testcase><testcase classname="scholarchain.spark.ResearcherIdentityExportSpec" name="raw-only Crossref researcher: raw strings, no institutions, truncation recorded" time="4.295">
+                      
+                    </testcase><testcase classname="scholarchain.spark.ResearcherIdentityExportSpec" name="researchers with no affiliation, or only an unusable one, get empty lists and zeros" time="0.918">
+                      
+                    </testcase><testcase classname="scholarchain.spark.ResearcherIdentityExportSpec" name="affiliation input counts: linked, unknown mention, work mismatch, unnamed institutions" time="0.91">
+                      
+                    </testcase><testcase classname="scholarchain.spark.ResearcherIdentityExportSpec" name="unresolved mentions stay separate researchers with their reason codes" time="1.863">
+                      
+                    </testcase><testcase classname="scholarchain.spark.ResearcherIdentityExportSpec" name="provenance and policy columns copy the researchers row; identity is equal across windows" time="1.758">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

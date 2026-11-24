@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.hadoop.AdversarialXmlSpec" tests="19" errors="0" failures="0" skipped="0" time="9.333" timestamp="2026-11-24T10:16:19">
+          <testcase classname="scholarchain.tests.hadoop.AdversarialXmlSpec" name="R-XML-1: a whole-file scan finds each hostile record whole, complete, and in order" time="0.006">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialXmlSpec" name="R-XML-1: fixed split sizes of 1 to 97 bytes read every record exactly once" time="1.137">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialXmlSpec" name="R-XML-1: splits that end exactly on, just before, and just after each record's '&lt;'" time="0.127">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialXmlSpec" name="R-XML-1: 2000 seeded random four-way split layouts read every record exactly once" time="3.181">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialXmlSpec" name="R-XML-3: an unclosed final record before &lt;/dblp&gt; is one TRUNCATED record for any split" time="0.276">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialXmlSpec" name="R-XML-3: an unclosed record at EOF with no &lt;/dblp&gt; at all is TRUNCATED, nothing else lost" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialXmlSpec" name="R-XML-1: with an unclosed record in the middle, every split layout reads the same records" time="0.243">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialXmlSpec" name="R-XML-1: valid records after an unclosed record are not swallowed into it (none lost)" time="0.036">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialXmlSpec" name="R-XML-3: an oversize record (max-record-bytes from config + 1) is bounded at any split" time="4.234">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialXmlSpec" name="R-XML-2: DTD named entities and decimal, hex, and astral references decode exactly" time="0.008">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialXmlSpec" name="R-XML-2: an undeclared entity is UNDECLARED_ENTITY, names are case-sensitive" time="0.007">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialXmlSpec" name="R-XML-2: an external (SYSTEM) entity is never declared, so it is UNDECLARED_ENTITY" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialXmlSpec" name="R-XML-2: an entity whose value spells markup cannot inject an element" time="0.012">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialXmlSpec" name="R-XML-2: a built-in entity followed by a name is literal text, not a second expansion" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialXmlSpec" name="R-XML-2: a DTD whose entity refers to another entity is refused at load (no expansion)" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialXmlSpec" name="R-XML-3: invalid numeric character references are MALFORMED_XML" time="0.02">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialXmlSpec" name="R-XML-3: a bare or unterminated ampersand is MALFORMED_XML" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialXmlSpec" name="R-XML-3: structurally malformed records are MALFORMED_XML, never partial accepts" time="0.035">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialXmlSpec" name="R-XML-3: CDATA, comments, and processing instructions inside a record keep exact text" time="0.003">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

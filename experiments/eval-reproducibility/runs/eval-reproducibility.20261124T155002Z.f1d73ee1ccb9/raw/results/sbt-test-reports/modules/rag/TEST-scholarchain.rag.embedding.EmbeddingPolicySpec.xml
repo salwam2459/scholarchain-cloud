@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.rag.embedding.EmbeddingPolicySpec" tests="15" errors="0" failures="0" skipped="0" time="10.56" timestamp="2026-11-24T09:57:13">
+          <testcase classname="scholarchain.rag.embedding.EmbeddingPolicySpec" name="the model version string is formed from provider, model ID, dimensions, normalization, and input rule" time="0.099">
+                      
+                    </testcase><testcase classname="scholarchain.rag.embedding.EmbeddingPolicySpec" name="a change of model, dimensions, or normalization gives a new model version" time="0.041">
+                      
+                    </testcase><testcase classname="scholarchain.rag.embedding.EmbeddingPolicySpec" name="region and credentials profile come from configuration and do not change the model version" time="0.015">
+                      
+                    </testcase><testcase classname="scholarchain.rag.embedding.EmbeddingPolicySpec" name="loading fails closed on placeholders, missing keys, bad values, and an empty model ID" time="0.132">
+                      
+                    </testcase><testcase classname="scholarchain.rag.embedding.EmbeddingPolicySpec" name="the version parser accepts only canonical strings" time="0.078">
+                      
+                    </testcase><testcase classname="scholarchain.rag.embedding.EmbeddingPolicySpec" name="cross-check against storage's vector settings reports dimension, routing, and bound mismatches" time="0.117">
+                      
+                    </testcase><testcase classname="scholarchain.rag.embedding.EmbeddingPolicySpec" name="the filter-ID budget is cross-checked against storage's filterable-metadata budget" time="0.049">
+                      
+                    </testcase><testcase classname="scholarchain.rag.embedding.EmbeddingPolicySpec" name="cross-check against storage's Bedrock limits: input length and allowed dimensions" time="0.082">
+                      
+                    </testcase><testcase classname="scholarchain.rag.embedding.EmbeddingPolicySpec" name="settings version 1 is refused: max-batch-size moved to the storage queue" time="0.017">
+                      
+                    </testcase><testcase classname="scholarchain.rag.embedding.EmbeddingPolicySpec" name="a port of another model version or dimension is refused before any model call" time="0.04">
+                      
+                    </testcase><testcase classname="scholarchain.rag.embedding.EmbeddingPolicySpec" name="embedding results are checked: dimensions, finite components, non-zero direction" time="0.053">
+                      
+                    </testcase><testcase classname="scholarchain.rag.embedding.EmbeddingPolicySpec" name="empty and over-long inputs are refused before any model call, without echoing the input" time="0.038">
+                      
+                    </testcase><testcase classname="scholarchain.rag.embedding.EmbeddingPolicySpec" name="prepare renders only: it holds no embedding port and makes no model call" time="9.723">
+                      
+                    </testcase><testcase classname="scholarchain.rag.embedding.EmbeddingPolicySpec" name="an embedding input above max-input-chars refuses the row when it is prepared" time="0.032">
+                      
+                    </testcase><testcase classname="scholarchain.rag.embedding.EmbeddingPolicySpec" name="the local hashing embedder is deterministic and refuses non-local settings" time="0.044">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

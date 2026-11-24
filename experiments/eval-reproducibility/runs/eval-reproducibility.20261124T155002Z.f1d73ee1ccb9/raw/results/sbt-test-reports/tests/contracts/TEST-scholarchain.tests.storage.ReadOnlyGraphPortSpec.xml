@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.storage.ReadOnlyGraphPortSpec" tests="15" errors="0" failures="0" skipped="0" time="0.344" timestamp="2026-11-24T10:16:19">
+          <testcase classname="scholarchain.tests.storage.ReadOnlyGraphPortSpec" name="R-RO-GUARD: plain write and procedure clauses are refused" time="0.038">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ReadOnlyGraphPortSpec" name="R-RO-GUARD: case games do not hide a write keyword" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ReadOnlyGraphPortSpec" name="R-RO-GUARD: a write glued to punctuation or whitespace variants is refused" time="0.008">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ReadOnlyGraphPortSpec" name="R-RO-GUARD: comments do not hide a write and cannot open a hidden region" time="0.004">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ReadOnlyGraphPortSpec" name="R-RO-GUARD: a line comment ended by a bare carriage return does not hide a write" time="0.009">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ReadOnlyGraphPortSpec" name="R-RO-GUARD: string-literal tricks cannot smuggle a write outside a literal" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ReadOnlyGraphPortSpec" name="R-RO-GUARD: chaining with ';' is refused, even when every statement reads" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ReadOnlyGraphPortSpec" name="R-RO-GUARD: reads with keywords inside literals, names, and comments are accepted" time="0.011">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ReadOnlyGraphPortSpec" name="R-RO-GUARD: an allowlist containing a mutating template cannot be built" time="0.042">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ReadOnlyGraphPortSpec" name="R-RO-PORT: an allowlisted read sends the fixed text and values only as parameters" time="0.064">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ReadOnlyGraphPortSpec" name="R-RO-PORT: unknown or look-alike template IDs are refused without calling the store" time="0.043">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ReadOnlyGraphPortSpec" name="R-RO-PORT: injection through a parameter value is refused before the store is called" time="0.039">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ReadOnlyGraphPortSpec" name="R-RO-PORT: limits outside [1, max-result-limit] and wrong parameter sets are refused" time="0.02">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ReadOnlyGraphPortSpec" name="R-RO-PORT: a result with more rows than the limit, or not a row list, is refused" time="0.018">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ReadOnlyGraphPortSpec" name="R-RO-PORT: the path template's depth comes from configuration, not from the caller" time="0.042">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

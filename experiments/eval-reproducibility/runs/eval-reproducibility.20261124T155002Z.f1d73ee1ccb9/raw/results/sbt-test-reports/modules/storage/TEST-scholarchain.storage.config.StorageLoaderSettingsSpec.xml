@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.config.StorageLoaderSettingsSpec" tests="16" errors="0" failures="0" skipped="0" time="2.2" timestamp="2026-11-24T09:58:05">
+          <testcase classname="scholarchain.storage.config.StorageLoaderSettingsSpec" name="a complete section loads every value from configuration" time="0.067">
+                      
+                    </testcase><testcase classname="scholarchain.storage.config.StorageLoaderSettingsSpec" name="a missing key, a placeholder, or a non-integer fails closed and names the key" time="0.101">
+                      
+                    </testcase><testcase classname="scholarchain.storage.config.StorageLoaderSettingsSpec" name="inconsistent size bounds are refused" time="0.132">
+                      
+                    </testcase><testcase classname="scholarchain.storage.config.StorageLoaderSettingsSpec" name="an unsafe root prefix is refused" time="0.17">
+                      
+                    </testcase><testcase classname="scholarchain.storage.config.StorageLoaderSettingsSpec" name="the dynamodb section loads table names and every bound from configuration" time="0.047">
+                      
+                    </testcase><testcase classname="scholarchain.storage.config.StorageLoaderSettingsSpec" name="a missing, placeholder, unsafe, duplicate, or inconsistent dynamodb value fails closed" time="0.188">
+                      
+                    </testcase><testcase classname="scholarchain.storage.config.StorageLoaderSettingsSpec" name="the neptune section loads loader options, windows, and every bound from configuration" time="0.024">
+                      
+                    </testcase><testcase classname="scholarchain.storage.config.StorageLoaderSettingsSpec" name="a missing, placeholder, or invalid neptune value fails closed and names the key" time="0.364">
+                      
+                    </testcase><testcase classname="scholarchain.storage.config.StorageLoaderSettingsSpec" name="buckets come from core's storage group: raw zone in the raw bucket, the rest in curated" time="0.004">
+                      
+                    </testcase><testcase classname="scholarchain.storage.config.StorageLoaderSettingsSpec" name="the s3vectors section defines the five required indexes from configuration" time="0.085">
+                      
+                    </testcase><testcase classname="scholarchain.storage.config.StorageLoaderSettingsSpec" name="a missing, placeholder, or inconsistent s3vectors value fails closed" time="0.284">
+                      
+                    </testcase><testcase classname="scholarchain.storage.config.StorageLoaderSettingsSpec" name="each physical index name comes from core's vector-indexes, keyed by logical name" time="0.081">
+                      
+                    </testcase><testcase classname="scholarchain.storage.config.StorageLoaderSettingsSpec" name="names resolved by core's loader (file and environment override) reach the index specs" time="0.112">
+                      
+                    </testcase><testcase classname="scholarchain.storage.config.StorageLoaderSettingsSpec" name="the storage-loader spec set must be exactly core's five logical indexes" time="0.244">
+                      
+                    </testcase><testcase classname="scholarchain.storage.config.StorageLoaderSettingsSpec" name="an index-name in the storage-loader section is refused and points at core's key" time="0.139">
+                      
+                    </testcase><testcase classname="scholarchain.storage.config.StorageLoaderSettingsSpec" name="an empty, placeholder, malformed, or duplicate physical name from core fails closed" time="0.158">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

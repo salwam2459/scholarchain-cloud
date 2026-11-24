@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.loaders.NeptuneManifestLoaderSpec" tests="10" errors="0" failures="0" skipped="0" time="4.501" timestamp="2026-11-24T09:58:10">
+          <testcase classname="scholarchain.storage.loaders.NeptuneManifestLoaderSpec" name="a valid run is staged as openCypher CSV and loaded with IDs equal to the export IDs" time="0.756">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.NeptuneManifestLoaderSpec" name="idempotent reload: the same run stages nothing new, starts no job, and duplicates nothing" time="1.041">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.NeptuneManifestLoaderSpec" name="a reload after a lost completion marker loads the same IDs again and creates nothing" time="0.727">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.NeptuneManifestLoaderSpec" name="violating rows go to the run ledger and are never loaded; valid rows still load" time="0.345">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.NeptuneManifestLoaderSpec" name="a failed load job is recorded with its captured error log and stops the edge load" time="0.337">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.NeptuneManifestLoaderSpec" name="a job still running at the poll bound is LOAD_NOT_FINISHED; polling stops there" time="0.25">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.NeptuneManifestLoaderSpec" name="configured windows missing from the manifest refuse the whole load" time="0.083">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.NeptuneManifestLoaderSpec" name="a tampered file or a short row read is refused for that table" time="0.663">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.NeptuneManifestLoaderSpec" name="Spark's PUBLISHED_IN mapping is refused as unsupported; the rest of the graph loads" time="0.286">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.NeptuneManifestLoaderSpec" name="the fake loader refuses duplicate IDs and dangling edges, like Neptune would" time="0.013">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

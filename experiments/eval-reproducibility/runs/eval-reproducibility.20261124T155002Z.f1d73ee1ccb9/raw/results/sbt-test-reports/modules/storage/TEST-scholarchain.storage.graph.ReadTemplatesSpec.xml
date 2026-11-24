@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.graph.ReadTemplatesSpec" tests="8" errors="0" failures="0" skipped="0" time="0.277" timestamp="2026-11-24T09:58:07">
+          <testcase classname="scholarchain.storage.graph.ReadTemplatesSpec" name="every allowlisted template is read-only and every one has a tested call" time="0.049">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.ReadTemplatesSpec" name="the guard refuses every mutating, procedure, or multi-statement text" time="0.008">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.ReadTemplatesSpec" name="keywords inside string literals or comments do not hide or fake a clause" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.ReadTemplatesSpec" name="an allowlist containing a mutating template cannot be built" time="0.019">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.ReadTemplatesSpec" name="the reader refuses unknown templates without reaching the store" time="0.008">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.ReadTemplatesSpec" name="values travel only as parameters: the text sent is exactly the allowlisted text" time="0.077">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.ReadTemplatesSpec" name="hostile, mistyped, missing, extra, or out-of-bound parameters are refused" time="0.015">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.ReadTemplatesSpec" name="the path depth comes from configuration, and results above the limit are refused" time="0.1">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

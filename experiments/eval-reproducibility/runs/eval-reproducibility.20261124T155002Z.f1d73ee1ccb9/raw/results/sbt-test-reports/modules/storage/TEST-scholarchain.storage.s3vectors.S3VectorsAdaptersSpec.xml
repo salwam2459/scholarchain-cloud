@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.s3vectors.S3VectorsAdaptersSpec" tests="5" errors="0" failures="0" skipped="0" time="0.501" timestamp="2026-11-24T09:57:58">
+          <testcase classname="scholarchain.storage.s3vectors.S3VectorsAdaptersSpec" name="metadata survives the conversion to an SDK document and back" time="0.05">
+                      
+                    </testcase><testcase classname="scholarchain.storage.s3vectors.S3VectorsAdaptersSpec" name="vector data keeps every float32 component in order" time="0.074">
+                      
+                    </testcase><testcase classname="scholarchain.storage.s3vectors.S3VectorsAdaptersSpec" name="metadata types the schema never writes fail the call instead of being coerced" time="0.033">
+                      
+                    </testcase><testcase classname="scholarchain.storage.s3vectors.S3VectorsAdaptersSpec" name="a rendered filter becomes an SDK document with integral years" time="0.124">
+                      
+                    </testcase><testcase classname="scholarchain.storage.s3vectors.S3VectorsAdaptersSpec" name="throttling and server errors are transient; validation, access, and quota errors are permanent" time="0.22">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

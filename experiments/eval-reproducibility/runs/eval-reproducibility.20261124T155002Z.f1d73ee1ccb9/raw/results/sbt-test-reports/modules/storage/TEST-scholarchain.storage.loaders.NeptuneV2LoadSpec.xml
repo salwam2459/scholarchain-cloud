@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.loaders.NeptuneV2LoadSpec" tests="9" errors="0" failures="0" skipped="0" time="11.887" timestamp="2026-11-24T09:57:51">
+          <testcase classname="scholarchain.storage.loaders.NeptuneV2LoadSpec" name="PUBLISHED_IN loads from JSON Lines with the policy version and Spark's identifiers" time="3.946">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.NeptuneV2LoadSpec" name="a PUBLISHED_IN row with a null policy version is rejected, and only that edge is missing" time="1.533">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.NeptuneV2LoadSpec" name="a mapping whose dotted policy column names no struct field is refused as a whole" time="0.992">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.NeptuneV2LoadSpec" name="a row whose struct lacks the policy field is rejected: by the reader, and by the validator" time="2.067">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.NeptuneV2LoadSpec" name="reloading the v2 run is idempotent: nothing new is staged, started, or created" time="1.052">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.NeptuneV2LoadSpec" name="every COAUTHORED_WITH edge traces to its supporting works in the JSON Lines support copy" time="1.461">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.NeptuneV2LoadSpec" name="a support copy that fails its hash leaves every COAUTHORED_WITH edge unresolved" time="0.516">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.NeptuneV2LoadSpec" name="a v1 manifest read through the JSON Lines source is refused table by table, loading nothing" time="0.121">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.NeptuneV2LoadSpec" name="an S3 manifest of another version than the Neptune manifest refuses the load" time="0.199">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

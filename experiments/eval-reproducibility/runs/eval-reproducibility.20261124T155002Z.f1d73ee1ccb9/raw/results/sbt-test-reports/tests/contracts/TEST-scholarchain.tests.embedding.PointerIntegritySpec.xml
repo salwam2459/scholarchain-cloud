@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.embedding.PointerIntegritySpec" tests="9" errors="0" failures="0" skipped="0" time="1.877" timestamp="2026-11-24T10:16:19">
+          <testcase classname="scholarchain.tests.embedding.PointerIntegritySpec" name="R-P8-PTR-1: every hit's S3 pointer fetches the exact text of the hit's subject" time="0.389">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.PointerIntegritySpec" name="R-P8-PTR-2: replaced text is TEXT_HASH_MISMATCH and its content never reaches the agent" time="0.294">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.PointerIntegritySpec" name="R-P8-PTR-2: missing text is TEXT_UNAVAILABLE" time="0.154">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.PointerIntegritySpec" name="R-P8-PTR-2: truncated text is TEXT_HASH_MISMATCH" time="0.281">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.PointerIntegritySpec" name="R-P8-PTR-2: truncated text with a rewritten matching hash is MALFORMED_DOCUMENT" time="0.172">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.PointerIntegritySpec" name="R-P8-PTR-2: a pointer redirected to another subject's valid text is IDENTITY_MISMATCH" time="0.119">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.PointerIntegritySpec" name="R-P8-PTR-2: an unreadable text object is TEXT_UNAVAILABLE" time="0.165">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.PointerIntegritySpec" name="R-P8-MV-1: a hit stored under another model version is MODEL_VERSION_MISMATCH" time="0.161">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.PointerIntegritySpec" name="R-P8-MV-1: a query embedder of another model version is refused before any query" time="0.142">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.storage.NeptuneEdgeValidationSpec" tests="20" errors="0" failures="0" skipped="0" time="1.615" timestamp="2026-11-24T10:16:18">
+          <testcase classname="scholarchain.tests.storage.NeptuneEdgeValidationSpec" name="R-NEP-OK: the hand-checkable graph is accepted with Spark IDs and recomputable edge IDs" time="0.238">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.NeptuneEdgeValidationSpec" name="R-NEP-END: an endpoint that is not an accepted node is DANGLING_EDGE" time="0.017">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.NeptuneEdgeValidationSpec" name="R-NEP-END: a COAUTHORED_WITH endpoint that is a WORK node is refused" time="0.06">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.NeptuneEdgeValidationSpec" name="R-NEP-END: an AUTHORED edge whose target is a RESEARCHER node is DANGLING_EDGE" time="0.022">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.NeptuneEdgeValidationSpec" name="R-NEP-END: a non-canonical pair and a self pair are refused, never reordered" time="0.061">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.NeptuneEdgeValidationSpec" name="R-NEP-EV: a null or empty evidence pointer is EVIDENCE_UNRESOLVED" time="0.055">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.NeptuneEdgeValidationSpec" name="R-NEP-EV: a forged pointer (another pair's, another window's, another policy's) is refused" time="0.14">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.NeptuneEdgeValidationSpec" name="R-NEP-EV: jointPublicationCount that disagrees with the supporting works is refused" time="0.131">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.NeptuneEdgeValidationSpec" name="R-NEP-EV: a supporting work that one endpoint did not author is refused" time="0.044">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.NeptuneEdgeValidationSpec" name="R-NEP-EV: a supporting ID that is not an accepted WORK node is refused" time="0.041">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.NeptuneEdgeValidationSpec" name="R-NEP-EV: without the support table every coauthor edge is unresolved; none is loaded" time="0.03">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.NeptuneEdgeValidationSpec" name="R-NEP-EV: a pointer with no support rows for its window is refused" time="0.036">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.NeptuneEdgeValidationSpec" name="R-NEP-EV: collaboration years that disagree with the supporting works' years are refused" time="0.036">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.NeptuneEdgeValidationSpec" name="R-NEP-YEAR: first year after last year is refused" time="0.032">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.NeptuneEdgeValidationSpec" name="R-NEP-YEAR: years outside the row's window, or a window property unlike the partition" time="0.073">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.NeptuneEdgeValidationSpec" name="R-NEP-ID: an edge record whose ID is not the recomputed GraphEdgeId is detected" time="0.092">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.NeptuneEdgeValidationSpec" name="R-NEP-ID: a node ID that is not the core stable ID of its type is refused" time="0.14">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.NeptuneEdgeValidationSpec" name="R-NEP-ID: one node ID with conflicting labels across rows is KEY_CONFLICT; not loaded" time="0.03">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.NeptuneEdgeValidationSpec" name="R-NEP-LOAD: refused coauthor rows never reach staged CSV and block registration" time="0.128">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.NeptuneEdgeValidationSpec" name="R-NEP-LOAD: the bulk-load request uses configured options and user-provided edge IDs" time="0.209">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

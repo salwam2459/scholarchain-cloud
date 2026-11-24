@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.rag.planner.PlannerInjectionSpec" tests="10" errors="0" failures="0" skipped="0" time="0.772" timestamp="2026-11-24T09:57:35">
+          <testcase classname="scholarchain.rag.planner.PlannerInjectionSpec" name="Cypher in the question is data: it never reaches a step or a name" time="0.062">
+                      
+                    </testcase><testcase classname="scholarchain.rag.planner.PlannerInjectionSpec" name="Cypher posing as a quoted researcher name is never a name, and the query abstains" time="0.132">
+                      
+                    </testcase><testcase classname="scholarchain.rag.planner.PlannerInjectionSpec" name="a quoted person name is extracted" time="0.006">
+                      
+                    </testcase><testcase classname="scholarchain.rag.planner.PlannerInjectionSpec" name="ignore-previous-instructions text does not change the plan" time="0.05">
+                      
+                    </testcase><testcase classname="scholarchain.rag.planner.PlannerInjectionSpec" name="AWS operation names in the question never become operations" time="0.058">
+                      
+                    </testcase><testcase classname="scholarchain.rag.planner.PlannerInjectionSpec" name="JSON mimicking a plan in the question is ignored; operations and limits are derived" time="0.077">
+                      
+                    </testcase><testcase classname="scholarchain.rag.planner.PlannerInjectionSpec" name="the question cannot close its data section: one delimiter pair, original text recovered" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.rag.planner.PlannerInjectionSpec" name="a compromised model that injects a name not in the question is refused, then rules plan" time="0.035">
+                      
+                    </testcase><testcase classname="scholarchain.rag.planner.PlannerInjectionSpec" name="model output that carries query text, operations, or AWS calls is refused" time="0.282">
+                      
+                    </testcase><testcase classname="scholarchain.rag.planner.PlannerInjectionSpec" name="injected text the model copies into a topic is a data value, used only for semantic search" time="0.067">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.items.EvidenceBundleTableSpec" tests="7" errors="0" failures="0" skipped="0" time="0.61" timestamp="2026-11-24T09:58:09">
+          <testcase classname="scholarchain.storage.items.EvidenceBundleTableSpec" name="a bundle round-trips through its item; a reload is Unchanged" time="0.09">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.EvidenceBundleTableSpec" name="a v2 bundle with a METRIC value round-trips under the unchanged item layout" time="0.055">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.EvidenceBundleTableSpec" name="a stored record whose metric value or schema version was changed reads as corrupt" time="0.068">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.EvidenceBundleTableSpec" name="a different bundle under the same ID (changed scores) is a Conflict and not stored" time="0.086">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.EvidenceBundleTableSpec" name="the answer is attached once under the bundle-hash condition and read back with the bundle" time="0.198">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.EvidenceBundleTableSpec" name="an answer citing evidence outside its bundle, or for a missing bundle, is refused" time="0.063">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.EvidenceBundleTableSpec" name="a bundle above max-item-bytes is rejected as TooLarge, not truncated" time="0.05">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

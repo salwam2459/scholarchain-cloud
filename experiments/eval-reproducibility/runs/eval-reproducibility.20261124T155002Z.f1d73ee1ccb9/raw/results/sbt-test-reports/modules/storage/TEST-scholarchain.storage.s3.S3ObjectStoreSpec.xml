@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.s3.S3ObjectStoreSpec" tests="4" errors="0" failures="0" skipped="0" time="0.054" timestamp="2026-11-24T09:58:04">
+          <testcase classname="scholarchain.storage.s3.S3ObjectStoreSpec" name="a failed If-None-Match precondition is PreconditionFailed, not a retry" time="0.023">
+                      
+                    </testcase><testcase classname="scholarchain.storage.s3.S3ObjectStoreSpec" name="throttling, 5xx, and conditional-write conflicts are transient" time="0.005">
+                      
+                    </testcase><testcase classname="scholarchain.storage.s3.S3ObjectStoreSpec" name="checksum mismatches are integrity errors; 404 is not found; access errors are permanent" time="0.006">
+                      
+                    </testcase><testcase classname="scholarchain.storage.s3.S3ObjectStoreSpec" name="content hashes are sent as base64 SHA-256 checksums" time="0.02">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

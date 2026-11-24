@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.hadoop.AdversarialDuplicateIdSpec" tests="13" errors="0" failures="0" skipped="0" time="1.711" timestamp="2026-11-24T10:16:11">
+          <testcase classname="scholarchain.tests.hadoop.AdversarialDuplicateIdSpec" name="R-DUP-1: the same record under whitespace-padded keys gives one work ID and equal JSON" time="0.332">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialDuplicateIdSpec" name="R-DUP-1: two different records under one dblp key give one work ID but different JSON" time="0.041">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialDuplicateIdSpec" name="R-DUP-1: element type and mdate differences under one key are conflicts, not duplicates" time="0.02">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialDuplicateIdSpec" name="R-DUP-2: one DOI written eight ways across DBLP, OpenAlex, Crossref, ORCID meets on one key" time="0.015">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialDuplicateIdSpec" name="R-DUP-2: two different DBLP works sharing one DOI keep the DOI on both (J03 sees a conflict)" time="0.019">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialDuplicateIdSpec" name="R-DUP-2: OpenAlex and Crossref copies of one DOI carry the same normalized join DOI" time="0.817">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialDuplicateIdSpec" name="R-DUP-3: one OpenAlex work fetched for two requested DOIs meets under one record key" time="0.025">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialDuplicateIdSpec" name="R-DUP-2: ORCID iD spellings (URL forms, lowercase x, padding) give one normalized iD" time="0.307">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialDuplicateIdSpec" name="R-DUP-3: duplicate ORCID profile lines in different spellings meet under one record key" time="0.09">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialDuplicateIdSpec" name="R-DUP-2: one ORCID on two authors of one paper is kept on both mentions, never merged" time="0.017">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialDuplicateIdSpec" name="R-DUP-2: an ORCID with a wrong check character is refused, never matched to a neighbor" time="0.013">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialDuplicateIdSpec" name="R-DUP-2: arXiv versions, prefixes, and URLs meet; OpenAlex IDs meet across case and prefix" time="0.008">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialDuplicateIdSpec" name="R-DUP-2: distinct identifiers that differ only in a confusable character do not meet" time="0.007">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

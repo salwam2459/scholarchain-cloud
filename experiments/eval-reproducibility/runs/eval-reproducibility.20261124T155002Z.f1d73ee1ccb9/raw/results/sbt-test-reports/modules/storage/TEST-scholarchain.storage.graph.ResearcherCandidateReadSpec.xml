@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.graph.ResearcherCandidateReadSpec" tests="6" errors="0" failures="0" skipped="0" time="1.363" timestamp="2026-11-24T09:57:56">
+          <testcase classname="scholarchain.storage.graph.ResearcherCandidateReadSpec" name="the template is fixed read-only text over the identity properties, bounded by config" time="0.036">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.ResearcherCandidateReadSpec" name="well-formed name keys pass; hostile or ill-formed keys never reach the store" time="0.375">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.ResearcherCandidateReadSpec" name="the limit is 1 to max-result-limit and is sent as fetchLimit = limit + 1" time="0.036">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.ResearcherCandidateReadSpec" name="the extra fetched row means truncated; rows above fetchLimit are refused" time="0.422">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.ResearcherCandidateReadSpec" name="a row that does not decode refuses the whole read, never dropping a candidate" time="0.467">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.ResearcherCandidateReadSpec" name="ResearcherCandidates.select is the in-memory rule fakes of the port use" time="0.027">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

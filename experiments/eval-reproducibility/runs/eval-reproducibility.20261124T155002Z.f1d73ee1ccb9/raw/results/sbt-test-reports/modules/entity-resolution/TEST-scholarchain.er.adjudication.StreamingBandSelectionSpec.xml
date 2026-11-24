@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.er.adjudication.StreamingBandSelectionSpec" tests="2" errors="0" failures="0" skipped="0" time="0.285" timestamp="2026-11-24T09:56:39">
+          <testcase classname="scholarchain.er.adjudication.StreamingBandSelectionSpec" name="for several caps and input orders the result equals BandSelection.select" time="0.269">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.StreamingBandSelectionSpec" name="a duplicate key and a cap of 0 fail the selection" time="0.016">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

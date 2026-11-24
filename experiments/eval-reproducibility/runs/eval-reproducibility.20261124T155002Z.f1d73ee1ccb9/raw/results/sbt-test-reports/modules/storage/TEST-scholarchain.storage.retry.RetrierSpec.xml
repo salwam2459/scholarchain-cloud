@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.retry.RetrierSpec" tests="6" errors="0" failures="0" skipped="0" time="0.099" timestamp="2026-11-24T09:58:03">
+          <testcase classname="scholarchain.storage.retry.RetrierSpec" name="a transient failure followed by success is retried and succeeds within the budget" time="0.011">
+                      
+                    </testcase><testcase classname="scholarchain.storage.retry.RetrierSpec" name="persistent transient failures stop after exactly maxAttempts calls" time="0.01">
+                      
+                    </testcase><testcase classname="scholarchain.storage.retry.RetrierSpec" name="non-transient errors are never retried" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.storage.retry.RetrierSpec" name="jitter stays within [0, ceiling] even when the source misbehaves" time="0.073">
+                      
+                    </testcase><testcase classname="scholarchain.storage.retry.RetrierSpec" name="backoff ceilings do not overflow for large attempt numbers" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.storage.retry.RetrierSpec" name="invalid policies are refused" time="0.001">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

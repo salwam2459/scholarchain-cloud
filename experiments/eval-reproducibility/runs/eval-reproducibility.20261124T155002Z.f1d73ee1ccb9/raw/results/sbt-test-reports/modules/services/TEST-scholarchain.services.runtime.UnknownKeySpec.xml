@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.services.runtime.UnknownKeySpec" tests="6" errors="0" failures="0" skipped="0" time="6.662" timestamp="2026-11-24T09:56:43">
+          <testcase classname="scholarchain.services.runtime.UnknownKeySpec" name="the API server refuses an unknown services key with exit 3, naming the key only" time="3.378">
+                      
+                    </testcase><testcase classname="scholarchain.services.runtime.UnknownKeySpec" name="the loader refuses the same unknown keys with exit 3 before any store is built" time="2.431">
+                      
+                    </testcase><testcase classname="scholarchain.services.runtime.UnknownKeySpec" name="R-P13-CONF-REFUSE: one refusal lists a storage-loader typo with the services typos (exit 3)" time="0.52">
+                      
+                    </testcase><testcase classname="scholarchain.services.runtime.UnknownKeySpec" name="the unchanged template, and keys outside scholarchain (substitution helpers), are accepted" time="0.221">
+                      
+                    </testcase><testcase classname="scholarchain.services.runtime.UnknownKeySpec" name="every key the API reads is in ApiSettings.Keys (the example file has no unknown key)" time="0.106">
+                      
+                    </testcase><testcase classname="scholarchain.services.runtime.UnknownKeySpec" name="UnknownKeys: nulls, empty objects, quoted keys, and long paths are reported bounded" time="0.006">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

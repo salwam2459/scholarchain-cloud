@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.adversarial.api.DownstreamTimeoutSpec" tests="9" errors="0" failures="1" skipped="0" time="6.903" timestamp="2026-11-24T10:16:11">
+          <testcase classname="scholarchain.tests.adversarial.api.DownstreamTimeoutSpec" name="R-ADV19-TO-GRAPH: a hung graph store is 504 TIMEOUT within the attempt deadline" time="2.814">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.DownstreamTimeoutSpec" name="R-ADV19-TO-GRAPH: a lower request timeoutMillis bounds the wait below the policy" time="0.182">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.DownstreamTimeoutSpec" name="R-ADV19-TO-EVID: a hung evidence store is 504 TIMEOUT within the attempt deadline" time="0.228">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.DownstreamTimeoutSpec" name="R-ADV19-TO-SYNC: a hung workflow makes a SYNC query 504 with its job ID; the job agrees" time="2.617">
+                      <failure message="1983 was not less than 1500 a SYNC query with a 200 ms deadline over a 2500 ms workflow took 1983 ms (status 504, body {&quot;error&quot;:{&quot;schemaVersion&quot;:&quot;api-error-v1&quot;,&quot;code&quot;:&quot;TIMEOUT&quot;,&quot;status&quot;:504,&quot;message&quot;:&quot;the query did not finish within its deadline&quot;,&quot;requestId&quot;:&quot;req-1&quot;,&quot;traceId&quot;:&quot;00000000000000000000000000abc001&quot;,&quot;jobId&quot;:&quot;q-1&quot;,&quot;details&quot;:[]}})" type="org.scalatest.exceptions.TestFailedException">org.scalatest.exceptions.TestFailedException: 1983 was not less than 1500 a SYNC query with a 200 ms deadline over a 2500 ms workflow took 1983 ms (status 504, body {"error":{"schemaVersion":"api-error-v1","code":"TIMEOUT","status":504,"message":"the query did not finish within its deadline","requestId":"req-1","traceId":"00000000000000000000000000abc001","jobId":"q-1","details":[]}})
+	at org.scalatest.Assertions.newAssertionFailedException(Assertions.scala:476)
+	at org.scalatest.Assertions.newAssertionFailedException$(Assertions.scala:421)
+	at org.scalatest.Assertions$.newAssertionFailedException(Assertions.scala:1385)
+	at org.scalatest.Assertions$AssertionsHelper.macroAssert(Assertions.scala:1460)
+	at scholarchain.tests.adversarial.api.DownstreamTimeoutSpec.testFun$proxy4$1$$anonfun$1(DownstreamTimeoutSpec.scala:137)
+	at scholarchain.tests.adversarial.api.ApiKit$.withApi(ApiKit.scala:356)
+	at scholarchain.tests.adversarial.api.DownstreamTimeoutSpec.testFun$proxy4$1(DownstreamTimeoutSpec.scala:134)
+	at scholarchain.tests.adversarial.api.DownstreamTimeoutSpec.$init$$$anonfun$4(DownstreamTimeoutSpec.scala:132)
+	at org.scalatest.Transformer.apply$$anonfun$1(Transformer.scala:22)
+	at org.scalatest.OutcomeOf.outcomeOf(OutcomeOf.scala:85)
+	at org.scalatest.OutcomeOf.outcomeOf$(OutcomeOf.scala:31)
+	at org.scalatest.OutcomeOf$.outcomeOf(OutcomeOf.scala:104)
+	at org.scalatest.Transformer.apply(Transformer.scala:22)
+	at org.scalatest.Transformer.apply(Transformer.scala:21)
+	at org.scalatest.funsuite.AnyFunSuiteLike$$anon$1.apply(AnyFunSuiteLike.scala:206)
+	at org.scalatest.TestSuite.withFixture(TestSuite.scala:196)
+	at org.scalatest.TestSuite.withFixture$(TestSuite.scala:138)
+	at org.scalatest.funsuite.AnyFunSuite.withFixture(AnyFunSuite.scala:1563)
+	at org.scalatest.funsuite.AnyFunSuiteLike.invokeWithFixture$1(AnyFunSuiteLike.scala:212)
+	at org.scalatest.funsuite.AnyFunSuiteLike.runTest$$anonfun$1(AnyFunSuiteLike.scala:216)
+	at org.scalatest.SuperEngine.runTestImpl(Engine.scala:306)
+	at org.scalatest.funsuite.AnyFunSuiteLike.runTest(AnyFunSuiteLike.scala:216)
+	at org.scalatest.funsuite.AnyFunSuiteLike.runTest$(AnyFunSuiteLike.scala:47)
+	at org.scalatest.funsuite.AnyFunSuite.runTest(AnyFunSuite.scala:1563)
+	at org.scalatest.funsuite.AnyFunSuiteLike.runTests$$anonfun$1(AnyFunSuiteLike.scala:249)
+	at org.scalatest.SuperEngine.traverseSubNodes$1$$anonfun$1(Engine.scala:413)
+	at scala.runtime.function.JProcedure1.apply(JProcedure1.java:15)
+	at scala.runtime.function.JProcedure1.apply(JProcedure1.java:10)
+	at scala.collection.immutable.List.foreach(List.scala:334)
+	at org.scalatest.SuperEngine.traverseSubNodes$1(Engine.scala:429)
+	at org.scalatest.SuperEngine.runTestsInBranch(Engine.scala:396)
+	at org.scalatest.SuperEngine.runTestsImpl(Engine.scala:475)
+	at org.scalatest.funsuite.AnyFunSuiteLike.runTests(AnyFunSuiteLike.scala:249)
+	at org.scalatest.funsuite.AnyFunSuiteLike.runTests$(AnyFunSuiteLike.scala:47)
+	at org.scalatest.funsuite.AnyFunSuite.runTests(AnyFunSuite.scala:1563)
+	at org.scalatest.Suite.run(Suite.scala:1114)
+	at org.scalatest.Suite.run$(Suite.scala:564)
+	at org.scalatest.funsuite.AnyFunSuite.org$scalatest$funsuite$AnyFunSuiteLike$$super$run(AnyFunSuite.scala:1563)
+	at org.scalatest.funsuite.AnyFunSuiteLike.run$$anonfun$1(AnyFunSuiteLike.scala:253)
+	at org.scalatest.SuperEngine.runImpl(Engine.scala:535)
+	at org.scalatest.funsuite.AnyFunSuiteLike.run(AnyFunSuiteLike.scala:253)
+	at org.scalatest.funsuite.AnyFunSuiteLike.run$(AnyFunSuiteLike.scala:47)
+	at org.scalatest.funsuite.AnyFunSuite.run(AnyFunSuite.scala:1563)
+	at org.scalatest.tools.Framework.org$scalatest$tools$Framework$$runSuite(Framework.scala:321)
+	at org.scalatest.tools.Framework$ScalaTestTask.execute(Framework.scala:517)
+	at sbt.TestRunner.runTest$1(TestFramework.scala:153)
+	at sbt.TestRunner.run(TestFramework.scala:168)
+	at sbt.TestFramework$$anon$3$$anonfun$$lessinit$greater$1.$anonfun$apply$1(TestFramework.scala:336)
+	at sbt.TestFramework$.sbt$TestFramework$$withContextLoader(TestFramework.scala:296)
+	at sbt.TestFramework$$anon$3$$anonfun$$lessinit$greater$1.apply(TestFramework.scala:336)
+	at sbt.TestFramework$$anon$3$$anonfun$$lessinit$greater$1.apply(TestFramework.scala:336)
+	at sbt.TestFunction.apply(TestFramework.scala:348)
+	at sbt.Tests$.$anonfun$toTask$1(Tests.scala:436)
+	at sbt.std.Transform$$anon$3.$anonfun$apply$2(Transform.scala:47)
+	at sbt.std.Transform$$anon$4.work(Transform.scala:69)
+	at sbt.Execute.$anonfun$submit$2(Execute.scala:283)
+	at sbt.internal.util.ErrorHandling$.wideConvert(ErrorHandling.scala:24)
+	at sbt.Execute.work(Execute.scala:292)
+	at sbt.Execute.$anonfun$submit$1(Execute.scala:283)
+	at sbt.ConcurrentRestrictions$$anon$4.$anonfun$submitValid$1(ConcurrentRestrictions.scala:265)
+	at sbt.CompletionService$$anon$2.call(CompletionService.scala:65)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:264)
+	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:539)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:264)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+</failure>
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.DownstreamTimeoutSpec" name="R-ADV19-TO-REQ: constraints.timeoutMillis shortens a SYNC deadline" time="0.179">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.DownstreamTimeoutSpec" name="R-ADV19-THROW: every port throwing a hostile message is a typed 5xx without the message" time="0.248">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.DownstreamTimeoutSpec" name="R-ADV19-STORE: store error messages never reach the caller, whatever the error class" time="0.192">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.DownstreamTimeoutSpec" name="R-ADV19-CIRCUIT: repeated failures open the circuit: 503 CIRCUIT_OPEN, Retry-After, no call" time="0.182">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.DownstreamTimeoutSpec" name="R-ADV19-HUNG: concurrent calls into a hung store stay bounded and typed (no 500)" time="0.261">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

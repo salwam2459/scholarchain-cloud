@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.embedding.CostAndCountsSpec" tests="5" errors="0" failures="0" skipped="0" time="0.726" timestamp="2026-11-24T10:16:19">
+          <testcase classname="scholarchain.tests.embedding.CostAndCountsSpec" name="R-P8-CNT-1: summary counts equal the objects, vectors, requests, and tokens observed" time="0.143">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.CostAndCountsSpec" name="R-P8-CNT-2: a rerun reports only its own work" time="0.22">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.CostAndCountsSpec" name="R-P8-COST-1: unset prices give UNPRICED with the counts still reported" time="0.196">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.CostAndCountsSpec" name="R-P8-COST-2: set prices give exactly quantity / per * price, summed" time="0.157">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.CostAndCountsSpec" name="R-P8-COST-3: a price without currency, a negative price, or an unknown key is refused" time="0.01">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

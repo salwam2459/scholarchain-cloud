@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.spark.ComponentsSpec" tests="6" errors="0" failures="0" skipped="0" time="10.263" timestamp="2026-11-24T10:16:02">
+          <testcase classname="scholarchain.spark.ComponentsSpec" name="every researcher gets its component; singletons are components of size 1" time="3.482">
+                      
+                    </testcase><testcase classname="scholarchain.spark.ComponentsSpec" name="windows are independent graphs" time="0.034">
+                      
+                    </testcase><testcase classname="scholarchain.spark.ComponentsSpec" name="component table: sizes, largest fraction, and singleton count per window" time="1.048">
+                      
+                    </testcase><testcase classname="scholarchain.spark.ComponentsSpec" name="iterations per window: diameter + 1 (the confirming iteration)" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.spark.ComponentsSpec" name="a window converging earlier keeps its count while a longer one continues" time="3.434">
+                      
+                    </testcase><testcase classname="scholarchain.spark.ComponentsSpec" name="an edge endpoint that is not a researcher of the window is reported, not dropped silently" time="2.264">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.vectors.BoundedVectorQuerySpec" tests="5" errors="0" failures="0" skipped="0" time="0.716" timestamp="2026-11-24T09:58:01">
+          <testcase classname="scholarchain.storage.vectors.BoundedVectorQuerySpec" name="results carry the text reference, model version, and subject, and honour filters" time="0.304">
+                      
+                    </testcase><testcase classname="scholarchain.storage.vectors.BoundedVectorQuerySpec" name="topK is bounded by the configured maximum" time="0.094">
+                      
+                    </testcase><testcase classname="scholarchain.storage.vectors.BoundedVectorQuerySpec" name="an unknown index, a wrong dimension, and a non-finite vector are refused" time="0.108">
+                      
+                    </testcase><testcase classname="scholarchain.storage.vectors.BoundedVectorQuerySpec" name="a result with malformed metadata, or too many results, is refused" time="0.092">
+                      
+                    </testcase><testcase classname="scholarchain.storage.vectors.BoundedVectorQuerySpec" name="a result that names the same vector key twice is refused, even with valid metadata" time="0.118">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

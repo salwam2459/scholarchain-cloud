@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.hadoop.dblp.DblpRecordScannerSpec" tests="19" errors="0" failures="0" skipped="0" time="6.107" timestamp="2026-11-24T09:58:21">
+          <testcase classname="scholarchain.hadoop.dblp.DblpRecordScannerSpec" name="finds every top-level record of the dump layout, whole and in order" time="0.007">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpRecordScannerSpec" name="closing and opening tags on one line (&lt;/article&gt;&lt;inproceedings ...&gt;) are both found" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpRecordScannerSpec" name="every two-way split point returns each record exactly once" time="2.664">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpRecordScannerSpec" name="three-way splits over many split points return each record exactly once" time="3.145">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpRecordScannerSpec" name="a split that starts inside a record skips its tail; the earlier split reads past its end" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpRecordScannerSpec" name="field elements that share a prefix with a record name are not records" time="0.005">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpRecordScannerSpec" name="a '&gt;' inside a quoted attribute value does not end the opening tag" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpRecordScannerSpec" name="a self-closing record ends at its tag" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpRecordScannerSpec" name="an oversize record keeps a bounded prefix, its full length, and scanning continues" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpRecordScannerSpec" name="a record cut off by the end of input is reported as truncated" time="0.006">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpRecordScannerSpec" name="repair D1: an unclosed record ends at the next record start tag; nothing is swallowed" time="0.005">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpRecordScannerSpec" name="repair D1: with an unclosed record, every two-way and small split layout reads the same" time="0.186">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpRecordScannerSpec" name="repair D1: an opening tag left open by a missing quote is also ended by the next record" time="0.011">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpRecordScannerSpec" name="repair D1: an unclosed last record still runs to the end of input as truncated" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpRecordScannerSpec" name="repair D5: an end tag with whitespace before '&gt;' closes the record, for every split" time="0.039">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpRecordScannerSpec" name="repair D5: '&lt;/articlex&gt;', '&lt;/article x&gt;', and '&lt;/ article&gt;' do not close an article" time="0.005">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpRecordScannerSpec" name="UTF-8 multibyte characters pass through unchanged and never look like markup" time="0.019">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpRecordScannerSpec" name="header, DOCTYPE, comments, and the root element are not records" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpRecordScannerSpec" name="progress stays within [0, 1]" time="0.002">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

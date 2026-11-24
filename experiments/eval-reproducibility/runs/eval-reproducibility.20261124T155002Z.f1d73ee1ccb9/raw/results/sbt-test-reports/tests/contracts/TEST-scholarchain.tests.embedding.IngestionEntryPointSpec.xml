@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.embedding.IngestionEntryPointSpec" tests="9" errors="0" failures="0" skipped="0" time="7.796" timestamp="2026-11-24T10:16:07">
+          <testcase classname="scholarchain.tests.embedding.IngestionEntryPointSpec" name="R-P8-SVC-1: plan mode constructs no backend and reports the plan offline" time="2.867">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.IngestionEntryPointSpec" name="R-P8-SVC-1: the production model version string is exact, still with no backend" time="0.436">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.IngestionEntryPointSpec" name="R-P8-SVC-2: --execute is required for ingest and smoke, and refused for plan" time="0.098">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.IngestionEntryPointSpec" name="R-P8-SVC-3: a dimension cross-check failure exits 2 before any backend" time="0.208">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.IngestionEntryPointSpec" name="R-P8-SVC-3: routing TOPIC_INSTITUTION_SUMMARY exits 2 before any backend" time="0.308">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.IngestionEntryPointSpec" name="R-P8-SVC-4: the ingest DONE line is last and its counts equal the JSON and the stores" time="1.339">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.IngestionEntryPointSpec" name="R-P8-SVC-4: a run stopped by max-items-per-run exits 3 with a STOPPED DONE line" time="0.495">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.IngestionEntryPointSpec" name="R-P8-SVC-5: with prices set, the DONE cost token equals the cost JSON total" time="0.597">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.IngestionEntryPointSpec" name="R-P8-SVC-6: smoke verifies hit texts through their S3 pointers and flags tampering" time="1.448">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

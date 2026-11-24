@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.vectors.VectorWriterSpec" tests="15" errors="0" failures="0" skipped="0" time="0.753" timestamp="2026-11-24T09:58:05">
+          <testcase classname="scholarchain.storage.vectors.VectorWriterSpec" name="text goes to the semantic-context zone; the vector carries only its key and hash" time="0.094">
+                      
+                    </testcase><testcase classname="scholarchain.storage.vectors.VectorWriterSpec" name="reloading unchanged text with the same model version writes nothing" time="0.036">
+                      
+                    </testcase><testcase classname="scholarchain.storage.vectors.VectorWriterSpec" name="changed text under an existing key is refused and the stored vector is kept" time="0.04">
+                      
+                    </testcase><testcase classname="scholarchain.storage.vectors.VectorWriterSpec" name="the same text under a different model version is refused as a model conflict" time="0.039">
+                      
+                    </testcase><testcase classname="scholarchain.storage.vectors.VectorWriterSpec" name="a stored vector with missing or malformed metadata is a key conflict, never overwritten" time="0.048">
+                      
+                    </testcase><testcase classname="scholarchain.storage.vectors.VectorWriterSpec" name="documents that derive the same key are all refused before anything is sent" time="0.049">
+                      
+                    </testcase><testcase classname="scholarchain.storage.vectors.VectorWriterSpec" name="a dimension mismatch, a non-finite component, and a zero cosine vector are refused" time="0.041">
+                      
+                    </testcase><testcase classname="scholarchain.storage.vectors.VectorWriterSpec" name="missing and malformed metadata values are refused" time="0.076">
+                      
+                    </testcase><testcase classname="scholarchain.storage.vectors.VectorWriterSpec" name="metadata over the configured budget is refused, not truncated" time="0.1">
+                      
+                    </testcase><testcase classname="scholarchain.storage.vectors.VectorWriterSpec" name="writes are batched by the configured batch size, per index" time="0.068">
+                      
+                    </testcase><testcase classname="scholarchain.storage.vectors.VectorWriterSpec" name="a transient PutVectors failure is retried and then succeeds within the bounded budget" time="0.022">
+                      
+                    </testcase><testcase classname="scholarchain.storage.vectors.VectorWriterSpec" name="a transient failure that persists for every attempt rejects the batch after max-attempts" time="0.035">
+                      
+                    </testcase><testcase classname="scholarchain.storage.vectors.VectorWriterSpec" name="a permanent PutVectors failure is not retried" time="0.025">
+                      
+                    </testcase><testcase classname="scholarchain.storage.vectors.VectorWriterSpec" name="chunks of one source get distinct keys from their chunk IDs" time="0.052">
+                      
+                    </testcase><testcase classname="scholarchain.storage.vectors.VectorWriterSpec" name="a document for an unknown index is refused" time="0.028">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

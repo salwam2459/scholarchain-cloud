@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.hadoop.common.StageSettingsSpec" tests="3" errors="0" failures="0" skipped="0" time="0.244" timestamp="2026-11-24T09:57:30">
+          <testcase classname="scholarchain.hadoop.common.StageSettingsSpec" name="J07 and J08 settings parse; each job has its own reducer count" time="0.018">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.common.StageSettingsSpec" name="J07 and J08 fail closed on missing inputs, and J08 refuses a cap below the threshold" time="0.131">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.common.StageSettingsSpec" name="J01 refuses a path listed twice and more inputs than the per-input counter bound" time="0.095">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

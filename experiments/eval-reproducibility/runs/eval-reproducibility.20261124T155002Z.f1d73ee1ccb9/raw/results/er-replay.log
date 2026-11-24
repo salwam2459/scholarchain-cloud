@@ -1,0 +1,185 @@
+{
+  "schemaVersion": "er-decision-summary-v2",
+  "runId": "run:v1:c777d56ab2b83bfb0c6b6ab1e884fd749ade4ffdeac5f73c112aa003a928370f",
+  "decidedAt": "2026-11-21T22:30:27Z",
+  "policyVersion": "er-v2",
+  "provenanceVersion": "er-v2+er-rules-v2+er-features-v1+er-exact-id-rules-v1+er-normalization-v2",
+  "modelVersion": null,
+  "promptVersion": null,
+  "thresholds": {
+    "accept": 0.93,
+    "reject": 0.35,
+    "llmBandMin": 0.65,
+    "llmBandMax": 0.93
+  },
+  "inputs": {
+    "candidateFiles": 8,
+    "candidatesRead": 384514,
+    "candidatesRejected": 0,
+    "worksRead": 15328,
+    "contextWorks": 15328,
+    "contextMentions": 54787,
+    "orcidProfilesRead": 199,
+    "contextRecordsRejected": 0
+  },
+  "byKind": {
+    "mention": {
+      "total": 368495,
+      "byOutcome": {
+        "ACCEPTED": 44509,
+        "REJECTED": 142832,
+        "UNRESOLVED": 176716,
+        "CONFLICT": 4438
+      },
+      "byPath": {
+        "exact-id": {
+          "ACCEPTED": 17680,
+          "REJECTED": 0,
+          "UNRESOLVED": 0,
+          "CONFLICT": 4438
+        },
+        "deterministic-bibliographic": {
+          "ACCEPTED": 1081,
+          "REJECTED": 0,
+          "UNRESOLVED": 0,
+          "CONFLICT": 0
+        },
+        "probabilistic": {
+          "ACCEPTED": 25748,
+          "REJECTED": 142832,
+          "UNRESOLVED": 176716,
+          "CONFLICT": 0
+        },
+        "llm-adjudicated": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "UNRESOLVED": 0,
+          "CONFLICT": 0
+        },
+        "not-modeled": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "UNRESOLVED": 0,
+          "CONFLICT": 0
+        }
+      },
+      "unresolvedRate": 0.4795614594499247,
+      "llmBandEligible": 54731,
+      "featureDerivation": {
+        "features.context": 368495
+      },
+      "reasonCodes": {
+        "AUTHORITATIVE_ID_CONFLICT": 4438,
+        "CONFLICT_NOT_SUPPORTED_BY_OTHER_EVIDENCE": 4221,
+        "CONFLICT_SUPPORTED_BY_OTHER_EVIDENCE": 217,
+        "FEATURE_UNAVAILABLE_AFFILIATIONCOMPATIBILITY": 368495,
+        "FEATURE_UNAVAILABLE_CITATIONNEIGHBORHOOD": 368495,
+        "FEATURE_UNAVAILABLE_COAUTHOROVERLAP": 8053,
+        "FEATURE_UNAVAILABLE_EXTERNALIDAGREEMENT": 319997,
+        "FEATURE_UNAVAILABLE_ORCIDPROFILELISTSWORK": 368495,
+        "FEATURE_UNAVAILABLE_VENUECOMPATIBILITY": 4,
+        "GIVEN_NAMES_DIFFER": 230254,
+        "GIVEN_NAME_CONFLICT_BLOCKS_ACCEPT": 9314,
+        "ID_AGREES_DBLP_PERSON": 3,
+        "ID_CONFLICT_ORCID": 4438,
+        "LLM_BAND_ELIGIBLE": 54731,
+        "SAME_WORK_SAME_AUTHOR_SLOT": 1081,
+        "SCORE_AT_OR_ABOVE_ACCEPT": 35337,
+        "SCORE_AT_OR_BELOW_REJECT": 142832,
+        "SCORE_BETWEEN_THRESHOLDS": 167127,
+        "SOURCE_ID_DISAGREEMENT_BLOCKS_ACCEPT": 343,
+        "SOURCE_ID_DISAGREES_DBLP_PERSON": 30244,
+        "SOURCE_ID_DISAGREES_OPENALEX_AUTHOR": 5,
+        "SOURCE_ID_MATCH_DBLP_PERSON": 17680
+      }
+    },
+    "work": {
+      "total": 16019,
+      "byOutcome": {
+        "ACCEPTED": 0,
+        "REJECTED": 0,
+        "UNRESOLVED": 2664,
+        "CONFLICT": 13355
+      },
+      "byPath": {
+        "exact-id": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "UNRESOLVED": 0,
+          "CONFLICT": 13355
+        },
+        "deterministic-bibliographic": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "UNRESOLVED": 0,
+          "CONFLICT": 0
+        },
+        "probabilistic": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "UNRESOLVED": 0,
+          "CONFLICT": 0
+        },
+        "llm-adjudicated": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "UNRESOLVED": 0,
+          "CONFLICT": 0
+        },
+        "not-modeled": {
+          "ACCEPTED": 0,
+          "REJECTED": 0,
+          "UNRESOLVED": 2664,
+          "CONFLICT": 0
+        }
+      },
+      "unresolvedRate": 0.166302515762532,
+      "llmBandEligible": 0,
+      "featureDerivation": {},
+      "reasonCodes": {
+        "AUTHORITATIVE_ID_CONFLICT": 13355,
+        "ID_CONFLICT_DOI": 13355,
+        "NO_SCORE": 2664,
+        "WORK_NOT_MODELED": 2664
+      }
+    }
+  },
+  "adjudication": {
+    "adjudicationVersion": "er-adjudication-v1",
+    "selectionVersion": "er-adjudication-selection-v2",
+    "llmClient": "fake-abstain-all",
+    "modelVersion": "fake:er-adjudicator-fake-v1",
+    "promptVersion": "er-adjudication-prompt-v1",
+    "promptTemplateHash": "sha256:52589ae8d45cc11a1f5e44ecbbc9bd0077bfde488c0cc5db4b6b484d37d2e26a",
+    "cap": 500,
+    "offered": 384514,
+    "eligible": 53572,
+    "selected": 500,
+    "overCap": 53072,
+    "excludedByReason": {
+      "GIVEN_NAME_BLOCKED": 95906,
+      "OUTCOME_ACCEPTED": 44509,
+      "OUTCOME_CONFLICT": 4438,
+      "OUTCOME_REJECTED": 142832,
+      "OUTSIDE_BAND": 18786,
+      "SOURCE_ID_BLOCKED": 8452,
+      "WORK_CANDIDATE": 16019
+    },
+    "clientCalls": 500,
+    "cacheHits": 0,
+    "invalidResponses": 0,
+    "adjudicatedDecisions": 500,
+    "byOutcome": {
+      "ACCEPTED": 0,
+      "REJECTED": 0,
+      "UNRESOLVED": 500,
+      "CONFLICT": 0
+    },
+    "byVerdict": {
+      "accept": 0,
+      "reject": 0,
+      "abstain": 500,
+      "invalid": 0
+    }
+  }
+}

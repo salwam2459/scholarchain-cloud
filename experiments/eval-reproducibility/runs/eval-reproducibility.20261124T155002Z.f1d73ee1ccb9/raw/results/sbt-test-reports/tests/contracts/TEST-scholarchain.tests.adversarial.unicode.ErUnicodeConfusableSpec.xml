@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.adversarial.unicode.ErUnicodeConfusableSpec" tests="11" errors="0" failures="0" skipped="0" time="0.361" timestamp="2026-11-24T10:16:07">
+          <testcase classname="scholarchain.tests.adversarial.unicode.ErUnicodeConfusableSpec" name="R-ERU-1: NFC and NFD names give one ER name key, family, and initials" time="0.226">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.unicode.ErUnicodeConfusableSpec" name="R-ERU-1: NFC and NFD titles, with and without markup, give one ER title key" time="0.014">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.unicode.ErUnicodeConfusableSpec" name="R-ERU-2: fullwidth and mathematical-letter names give the ASCII name key" time="0.006">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.unicode.ErUnicodeConfusableSpec" name="R-ERU-2: a capital-initial run is expanded the same way in fullwidth or math letters" time="0.014">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.unicode.ErUnicodeConfusableSpec" name="R-ERU-3: Latin, Cyrillic, and Greek look-alike names never share a key" time="0.018">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.unicode.ErUnicodeConfusableSpec" name="R-ERU-3: confusable titles, also hidden inside markup or entities, stay distinct" time="0.006">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.unicode.ErUnicodeConfusableSpec" name="R-ERU-3: a DOI with a confusable character is a different DOI, never the Latin one" time="0.027">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.unicode.ErUnicodeConfusableSpec" name="R-ERU-4: invisible and bidi characters inside a name never change the ER key" time="0.005">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.unicode.ErUnicodeConfusableSpec" name="R-ERU-4: invisible characters inside title words never change the ER title key" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.unicode.ErUnicodeConfusableSpec" name="R-ERU-5: for plain names and titles the ER keys equal the core keys Hadoop blocks on" time="0.016">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.unicode.ErUnicodeConfusableSpec" name="R-ERU-1: ER normalization is deterministic and idempotent on its own key output" time="0.026">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

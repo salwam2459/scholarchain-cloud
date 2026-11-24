@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.storage.VectorIndexConfigSpec" tests="10" errors="0" failures="0" skipped="0" time="0.398" timestamp="2026-11-24T10:16:24">
+          <testcase classname="scholarchain.tests.storage.VectorIndexConfigSpec" name="R-VIDX-BASE: five indexes load with core's physical names, in core's logical order" time="0.043">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.VectorIndexConfigSpec" name="R-VIDX-LEFTOVER: a leftover index-name in a spec is refused, even when it matches core" time="0.046">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.VectorIndexConfigSpec" name="R-VIDX-LEFTOVER: an unknown spec key is refused too (no silent ignore)" time="0.022">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.VectorIndexConfigSpec" name="R-VIDX-MISSING: each one of the five logical specs missing is refused" time="0.086">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.VectorIndexConfigSpec" name="R-VIDX-MISSING: an empty spec set is refused" time="0.023">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.VectorIndexConfigSpec" name="R-VIDX-EXTRA: a sixth logical spec core does not define is refused" time="0.014">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.VectorIndexConfigSpec" name="R-VIDX-EXTRA: a misspelled logical spec (five keys, one wrong) is refused" time="0.018">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.VectorIndexConfigSpec" name="R-VIDX-DUP: duplicate physical names from core are refused" time="0.052">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.VectorIndexConfigSpec" name="R-VIDX-DUP: names differing only by surrounding whitespace are duplicates" time="0.015">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.VectorIndexConfigSpec" name="R-VIDX-CORE-EMPTY: an empty or malformed physical name from core is refused" time="0.079">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

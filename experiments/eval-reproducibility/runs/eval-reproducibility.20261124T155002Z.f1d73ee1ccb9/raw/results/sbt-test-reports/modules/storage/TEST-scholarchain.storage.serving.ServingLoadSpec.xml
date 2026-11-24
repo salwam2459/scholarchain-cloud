@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.serving.ServingLoadSpec" tests="8" errors="0" failures="0" skipped="0" time="14.848" timestamp="2026-11-24T09:57:57">
+          <testcase classname="scholarchain.storage.serving.ServingLoadSpec" name="every served table loads: items per projection, a catalog record per (table, window)" time="3.083">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.ServingLoadSpec" name="a reload of the same run is idempotent: every item and catalog record is unchanged" time="3.716">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.ServingLoadSpec" name="a different item under a key is a conflict: kept as stored, window not cataloged" time="1.437">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.ServingLoadSpec" name="flat and struct provenance decode to the same normalized attributes" time="1.524">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.ServingLoadSpec" name="rows are rejected, never repaired: provenance of another run" time="1.958">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.ServingLoadSpec" name="a partition above serving.load.max-rows-per-window is refused as TOO_LARGE" time="1.217">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.ServingLoadSpec" name="a served table whose columns do not match is refused as a whole (UNSUPPORTED_MAPPING)" time="1.9">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.ServingLoadSpec" name="doubles are stored as exact decimals that read back as the same double" time="0.013">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

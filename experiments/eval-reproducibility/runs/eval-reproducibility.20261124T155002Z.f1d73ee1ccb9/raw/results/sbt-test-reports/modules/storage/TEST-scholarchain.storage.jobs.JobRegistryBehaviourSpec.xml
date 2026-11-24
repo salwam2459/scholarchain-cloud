@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.jobs.JobRegistryBehaviourSpec" tests="6" errors="0" failures="0" skipped="0" time="0.496" timestamp="2026-11-24T09:58:09">
+          <testcase classname="scholarchain.storage.jobs.JobRegistryBehaviourSpec" name="a slow store is a Timeout within timeout-ms; abandoned calls free their queue slots" time="0.325">
+                      
+                    </testcase><testcase classname="scholarchain.storage.jobs.JobRegistryBehaviourSpec" name="the stored items follow the documented layout, with the TTL attribute in epoch seconds" time="0.068">
+                      
+                    </testcase><testcase classname="scholarchain.storage.jobs.JobRegistryBehaviourSpec" name="a tampered job item is an unreadable StoreFailure, never a job" time="0.07">
+                      
+                    </testcase><testcase classname="scholarchain.storage.jobs.JobRegistryBehaviourSpec" name="transition conditions render to placeholder-only DynamoDB expressions" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.storage.jobs.JobRegistryBehaviourSpec" name="an SDK API-call timeout is named in the adapter's error, so the registry types it" time="0.011">
+                      
+                    </testcase><testcase classname="scholarchain.storage.jobs.JobRegistryBehaviourSpec" name="the retry budget and sleeper are honoured (bounded retries)" time="0.021">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

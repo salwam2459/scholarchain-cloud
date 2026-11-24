@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.rows.JsonLinesRowSourceSpec" tests="19" errors="0" failures="0" skipped="0" time="2.389" timestamp="2026-11-24T09:58:01">
+          <testcase classname="scholarchain.storage.rows.JsonLinesRowSourceSpec" name="scan delivers each verified file once, in manifest order, and fails closed on a bad file" time="0.188">
+                      
+                    </testcase><testcase classname="scholarchain.storage.rows.JsonLinesRowSourceSpec" name="reads every file of the window in manifest order, with exact values and nested structs" time="0.307">
+                      
+                    </testcase><testcase classname="scholarchain.storage.rows.JsonLinesRowSourceSpec" name="a read buffer of one byte gives the same rows" time="0.188">
+                      
+                    </testcase><testcase classname="scholarchain.storage.rows.JsonLinesRowSourceSpec" name="a v1 table (no JSON Lines copy) or an unsupported column type is refused" time="0.099">
+                      
+                    </testcase><testcase classname="scholarchain.storage.rows.JsonLinesRowSourceSpec" name="a malformed line fails closed" time="0.146">
+                      
+                    </testcase><testcase classname="scholarchain.storage.rows.JsonLinesRowSourceSpec" name="a byte order mark fails closed" time="0.153">
+                      
+                    </testcase><testcase classname="scholarchain.storage.rows.JsonLinesRowSourceSpec" name="a carriage return or another raw control byte fails closed" time="0.075">
+                      
+                    </testcase><testcase classname="scholarchain.storage.rows.JsonLinesRowSourceSpec" name="a missing final newline fails closed" time="0.039">
+                      
+                    </testcase><testcase classname="scholarchain.storage.rows.JsonLinesRowSourceSpec" name="invalid UTF-8 fails closed" time="0.022">
+                      
+                    </testcase><testcase classname="scholarchain.storage.rows.JsonLinesRowSourceSpec" name="duplicate, missing, or undeclared members and missing struct fields fail closed" time="0.164">
+                      
+                    </testcase><testcase classname="scholarchain.storage.rows.JsonLinesRowSourceSpec" name="a value of the wrong type or outside its range fails closed" time="0.236">
+                      
+                    </testcase><testcase classname="scholarchain.storage.rows.JsonLinesRowSourceSpec" name="a line longer than max-line-bytes fails closed without buffering it" time="0.038">
+                      
+                    </testcase><testcase classname="scholarchain.storage.rows.JsonLinesRowSourceSpec" name="a line count that differs from rowsByWindow fails closed" time="0.097">
+                      
+                    </testcase><testcase classname="scholarchain.storage.rows.JsonLinesRowSourceSpec" name="a hash or length mismatch fails closed, and takes precedence over format problems" time="0.103">
+                      
+                    </testcase><testcase classname="scholarchain.storage.rows.JsonLinesRowSourceSpec" name="a stream longer than the declared length is not read past it" time="0.055">
+                      
+                    </testcase><testcase classname="scholarchain.storage.rows.JsonLinesRowSourceSpec" name="a missing file is NotFound" time="0.064">
+                      
+                    </testcase><testcase classname="scholarchain.storage.rows.JsonLinesRowSourceSpec" name="a row whose partition value is not the file's window fails closed" time="0.06">
+                      
+                    </testcase><testcase classname="scholarchain.storage.rows.JsonLinesRowSourceSpec" name="more rows than maxRows are refused before or while reading" time="0.15">
+                      
+                    </testcase><testcase classname="scholarchain.storage.rows.JsonLinesRowSourceSpec" name="a stream failure re-reads the whole file under the bounded retry budget" time="0.205">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

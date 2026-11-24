@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.services.api.PipelineQueryWorkflowSpec" tests="2" errors="0" failures="0" skipped="0" time="0.012" timestamp="2026-11-24T09:56:56">
+          <testcase classname="scholarchain.services.api.PipelineQueryWorkflowSpec" name="a refused plan maps to an abstention without an answer, with the stages that ran" time="0.006">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.PipelineQueryWorkflowSpec" name="an answer over a bundle keeps the core response; an unstored audit reports only its code" time="0.006">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

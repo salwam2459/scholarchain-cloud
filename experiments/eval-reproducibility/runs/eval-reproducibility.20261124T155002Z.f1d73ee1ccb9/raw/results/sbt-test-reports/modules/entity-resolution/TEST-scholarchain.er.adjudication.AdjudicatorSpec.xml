@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.er.adjudication.AdjudicatorSpec" tests="35" errors="0" failures="0" skipped="0" time="3.096" timestamp="2026-11-24T09:56:38">
+          <testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="the hand-built band pair is a probabilistic UNRESOLVED researcher pair in the band" time="0.013">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="the band is inclusive at both ends and nothing outside it is sent" time="0.265">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="at most max-adjudications-per-run pairs are sent; the rest are recorded over the cap" time="0.158">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="the configured cap is 500 and a cap of 0 is refused" time="0.019">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="CONFLICT, ACCEPTED, REJECTED, source-ID-blocked, and work pairs are never sent" time="0.058">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="an in-band pair whose source IDs disagree never becomes ACCEPTED through the LLM path" time="0.017">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="an adjudicated decision is match-decision-v2 with the adjudicated-stage decision ID" time="0.032">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="a pair whose given names conflict is never sent (GIVEN_NAME_BLOCKED)" time="0.096">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="a decision already adjudicated is not sent again" time="0.078">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="selection beyond the cap depends only on candidate keys, not on input order" time="0.266">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="a candidate offered twice fails the selection" time="0.028">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="abstain leaves the pair UNRESOLVED on the LLM path with model and prompt versions" time="0.044">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="accept maps to ACCEPTED only at or above the accept threshold" time="0.122">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="reject maps to REJECTED only when 1 - confidence is at or below the reject threshold" time="0.056">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="a failed call and a model-version mismatch leave the pair UNRESOLVED" time="0.07">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="a response naming a candidate ID not in the request is rejected, never accepted" time="0.023">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="a response citing an identifier not in the request is rejected, never accepted" time="0.042">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="candidate IDs in swapped order are rejected" time="0.053">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="a schema-valid response parses" time="0.02">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="strict schema: every malformed response is rejected with a recorded code" time="0.567">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="abstain may cite no field; accept and reject may not" time="0.012">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="a cache hit avoids the client call and gives the same decision" time="0.057">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="an invalid response is not cached, so the next run calls again" time="0.027">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="the cache key changes with input hash, prompt version, model version, and policy version" time="0.004">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="a different input, model version, or prompt version misses the cache" time="0.087">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="prompt-injection text in a title or name does not change the request structure" time="0.279">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="text fields beyond max-field-chars are cut and listed" time="0.038">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="adjudication never changes source records or the decision's entity IDs" time="0.168">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="the client receives only the rendered prompt and metadata, never a source record" time="0.071">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="the prompt template must carry the configured version and one data placeholder" time="0.049">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="the adjudication config must match the code versions and the policy version" time="0.019">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="a blank, whitespace, or placeholder version key fails closed naming the key" time="0.151">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="the default fake abstains on every pair" time="0.058">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="base decisions of another run are refused before any model call; no decision is emitted" time="0.028">
+                      
+                    </testcase><testcase classname="scholarchain.er.adjudication.AdjudicatorSpec" name="one base decision of another run refuses the whole run" time="0.021">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

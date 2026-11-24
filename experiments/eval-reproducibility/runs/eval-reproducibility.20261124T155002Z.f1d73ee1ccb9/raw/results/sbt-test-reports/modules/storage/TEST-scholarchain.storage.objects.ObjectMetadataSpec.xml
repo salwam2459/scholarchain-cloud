@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.objects.ObjectMetadataSpec" tests="4" errors="0" failures="0" skipped="0" time="0.044" timestamp="2026-11-24T09:58:04">
+          <testcase classname="scholarchain.storage.objects.ObjectMetadataSpec" name="metadata carries content hash, length, and full provenance, and round-trips" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.storage.objects.ObjectMetadataSpec" name="policy version is optional; everything else is required" time="0.022">
+                      
+                    </testcase><testcase classname="scholarchain.storage.objects.ObjectMetadataSpec" name="malformed values are refused" time="0.008">
+                      
+                    </testcase><testcase classname="scholarchain.storage.objects.ObjectMetadataSpec" name="non-ASCII values and oversized metadata are refused before writing" time="0.013">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

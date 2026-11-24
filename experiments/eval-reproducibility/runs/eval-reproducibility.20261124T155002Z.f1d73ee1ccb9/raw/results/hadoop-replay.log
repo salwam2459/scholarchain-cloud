@@ -1,0 +1,95 @@
+==> [run-local-pipeline] CONFIG mode=run file=<scratch>/hadoop-replay.conf
+==> [run-local-pipeline] GIT
+    HEAD: 11874a93ce3bfa525b48de15ec461a1547593c56 dirty=0 code-version=git-11874a93ce3b
+==> [run-local-pipeline] INPUTS root=<scratch>/clone/datasets/downloads
+    dblp-xml            5099337 B  dblp-xml-slices/dblp-sha256=8868153cf225c407/prefixes=journals+conf_n=10000/dblp.xml
+    dblp-xml            2813224 B  dblp-xml-slices/dblp-sha256=8868153cf225c407/prefixes=journals_n=5000/dblp.xml
+    dblp-dtd              13134 B  dblp-xml-slices/dblp-sha256=8868153cf225c407/prefixes=journals+conf_n=10000/dblp.dtd
+    openalex            1577604 B  subsets/dblp-sha256=ba0b1d7989b7f26c/n=100_rule=c4c6598ef8/openalex/works.jsonl
+    openalex            1566126 B  subsets/dblp-sha256=196a0b139dbc9af7/n=100_rule=9d2f24e6cc/openalex/works.jsonl
+    crossref             231199 B  subsets/dblp-sha256=ba0b1d7989b7f26c/n=100_rule=c4c6598ef8/crossref/works.jsonl
+    crossref             567541 B  subsets/dblp-sha256=196a0b139dbc9af7/n=100_rule=9d2f24e6cc/crossref/works.jsonl
+    orcid               1991418 B  subsets/dblp-sha256=ba0b1d7989b7f26c/n=100_rule=c4c6598ef8/orcid/orcid-minimized.jsonl
+    orcid               1207275 B  subsets/dblp-sha256=196a0b139dbc9af7/n=100_rule=9d2f24e6cc/orcid/orcid-minimized.jsonl
+    doi-requests           6677 B  subsets/dblp-sha256=ba0b1d7989b7f26c/n=100_rule=c4c6598ef8/slice/dois.tsv
+    doi-requests           6565 B  subsets/dblp-sha256=196a0b139dbc9af7/n=100_rule=9d2f24e6cc/slice/dois.tsv
+    status-openalex        5510 B  subsets/dblp-sha256=ba0b1d7989b7f26c/n=100_rule=c4c6598ef8/openalex/status.tsv
+    status-openalex        5433 B  subsets/dblp-sha256=196a0b139dbc9af7/n=100_rule=9d2f24e6cc/openalex/status.tsv
+    status-crossref        5510 B  subsets/dblp-sha256=ba0b1d7989b7f26c/n=100_rule=c4c6598ef8/crossref/status.tsv
+    status-crossref        5433 B  subsets/dblp-sha256=196a0b139dbc9af7/n=100_rule=9d2f24e6cc/crossref/status.tsv
+    status-orcid           5013 B  subsets/dblp-sha256=ba0b1d7989b7f26c/n=100_rule=c4c6598ef8/orcid/status.tsv
+    status-orcid           5000 B  subsets/dblp-sha256=196a0b139dbc9af7/n=100_rule=9d2f24e6cc/orcid/status.tsv
+    total: 15111999 bytes in 17 files (bound 67108864)
+    input digest:  sha256:ca8a34e80907b72da189816c0ac9a2043687286154800084ec904435fdfd12be
+    config digest: sha256:301deb0a1c10b6edb1640d22da927ac08b1ac0f256facf44ec26e693029f73fc
+==> [run-local-pipeline] CLASSPATH
+    sbt export hadoop/Compile/fullClasspath (compiles current sources; timeout 30m)
+==> [run-local-pipeline] RUN-ID
+    fingerprint: sha256:a59ef22860b563bd2504d4b08ab4b26eebc77e0e0402ab1fcc8a00dd28f95b45
+    run ID: run:v1:75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4
+    nonce:  700434bdc269c2d8b981d020b283a8d0
+    output: <scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4
+==> [run-local-pipeline] PLAN timeout=150m
+    java -Xmx4g -cp <classpath> scholarchain.hadoop.jobs.HadoopPipeline -conf <scratch>/clone/modules/hadoop/conf/local-bounded.xml
+      -D mapreduce.framework.name=local
+      -D fs.defaultFS=file:///
+      -D hadoop.tmp.dir=<scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/hadoop-tmp
+      -D scholarchain.hadoop.pipeline.scope=full
+      -D scholarchain.run-id=run:v1:75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4
+      -D scholarchain.snapshot=dblp-2026-11-05
+      -D scholarchain.hadoop.output-root=file://<scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output
+      -D scholarchain.hadoop.snapshot.openalex=openalex-api-2026-11-06
+      -D scholarchain.hadoop.snapshot.crossref=crossref-api-2026-11-06
+      -D scholarchain.hadoop.snapshot.orcid=orcid-api-2026-11-06
+      -D scholarchain.hadoop.dblp.input=file://<scratch>/clone/datasets/downloads/dblp-xml-slices/dblp-sha256=8868153cf225c407/prefixes=journals+conf_n=10000/dblp.xml,file://<scratch>/clone/datasets/downloads/dblp-xml-slices/dblp-sha256=8868153cf225c407/prefixes=journals_n=5000/dblp.xml
+      -D scholarchain.hadoop.dblp.dtd=file://<scratch>/clone/datasets/downloads/dblp-xml-slices/dblp-sha256=8868153cf225c407/prefixes=journals+conf_n=10000/dblp.dtd
+      -D scholarchain.hadoop.j02.openalex.input=file://<scratch>/clone/datasets/downloads/subsets/dblp-sha256=ba0b1d7989b7f26c/n=100_rule=c4c6598ef8/openalex/works.jsonl,file://<scratch>/clone/datasets/downloads/subsets/dblp-sha256=196a0b139dbc9af7/n=100_rule=9d2f24e6cc/openalex/works.jsonl
+      -D scholarchain.hadoop.j02.crossref.input=file://<scratch>/clone/datasets/downloads/subsets/dblp-sha256=ba0b1d7989b7f26c/n=100_rule=c4c6598ef8/crossref/works.jsonl,file://<scratch>/clone/datasets/downloads/subsets/dblp-sha256=196a0b139dbc9af7/n=100_rule=9d2f24e6cc/crossref/works.jsonl
+      -D scholarchain.hadoop.j02.orcid.input=file://<scratch>/clone/datasets/downloads/subsets/dblp-sha256=ba0b1d7989b7f26c/n=100_rule=c4c6598ef8/orcid/orcid-minimized.jsonl,file://<scratch>/clone/datasets/downloads/subsets/dblp-sha256=196a0b139dbc9af7/n=100_rule=9d2f24e6cc/orcid/orcid-minimized.jsonl
+      -D scholarchain.hadoop.j02.doi-requests.input=file://<scratch>/clone/datasets/downloads/subsets/dblp-sha256=ba0b1d7989b7f26c/n=100_rule=c4c6598ef8/slice/dois.tsv,file://<scratch>/clone/datasets/downloads/subsets/dblp-sha256=196a0b139dbc9af7/n=100_rule=9d2f24e6cc/slice/dois.tsv
+      -D scholarchain.hadoop.j02.fetch-status.openalex.input=file://<scratch>/clone/datasets/downloads/subsets/dblp-sha256=ba0b1d7989b7f26c/n=100_rule=c4c6598ef8/openalex/status.tsv,file://<scratch>/clone/datasets/downloads/subsets/dblp-sha256=196a0b139dbc9af7/n=100_rule=9d2f24e6cc/openalex/status.tsv
+      -D scholarchain.hadoop.j02.fetch-status.crossref.input=file://<scratch>/clone/datasets/downloads/subsets/dblp-sha256=ba0b1d7989b7f26c/n=100_rule=c4c6598ef8/crossref/status.tsv,file://<scratch>/clone/datasets/downloads/subsets/dblp-sha256=196a0b139dbc9af7/n=100_rule=9d2f24e6cc/crossref/status.tsv
+      -D scholarchain.hadoop.j02.fetch-status.orcid.input=file://<scratch>/clone/datasets/downloads/subsets/dblp-sha256=ba0b1d7989b7f26c/n=100_rule=c4c6598ef8/orcid/status.tsv,file://<scratch>/clone/datasets/downloads/subsets/dblp-sha256=196a0b139dbc9af7/n=100_rule=9d2f24e6cc/orcid/status.tsv
+==> [run-local-pipeline] PIPELINE start log=<scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/pipeline.log
+    j01-dblp-extract completed: file:<scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j01-dblp-extract/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4
+    j01-dblp-extract counters report: file:<scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j01-dblp-extract/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/_reports/counters.json
+    j02-source-normalize completed: file:<scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j02-source-normalize/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4
+    j02-source-normalize counters report: file:<scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j02-source-normalize/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/_reports/counters.json
+    j07-publication-team completed: file:<scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j07-publication-team/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4
+    j07-publication-team counters report: file:<scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j07-publication-team/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/_reports/counters.json
+    j08-coauthor-pair-expansion completed: file:<scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j08-coauthor-pair-expansion/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4
+    j08-coauthor-pair-expansion counters report: file:<scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j08-coauthor-pair-expansion/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/_reports/counters.json
+    j03-exact-identifier-index completed: file:<scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j03-exact-identifier-index/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4
+    j03-exact-identifier-index counters report: file:<scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j03-exact-identifier-index/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/_reports/counters.json
+    j04-exact-identifier-join completed: file:<scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j04-exact-identifier-join/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4
+    j04-exact-identifier-join counters report: file:<scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j04-exact-identifier-join/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/_reports/counters.json
+    j05-blocking-key completed: file:<scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j05-blocking-key/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4
+    j05-blocking-key counters report: file:<scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j05-blocking-key/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/_reports/counters.json
+    j06-candidate-join completed: file:<scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j06-candidate-join/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4
+    j06-candidate-join counters report: file:<scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j06-candidate-join/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/_reports/counters.json
+    j09-graph-candidate-export completed: file:<scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j09-graph-candidate-export/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4
+    j09-graph-candidate-export counters report: file:<scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j09-graph-candidate-export/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/_reports/counters.json
+==> [run-local-pipeline] REPORTS
+    <scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j01-dblp-extract/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/_reports/.counters.json.crc
+    <scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j01-dblp-extract/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/_reports/counters.json
+    <scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j02-source-normalize/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/_reports/.counters.json.crc
+    <scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j02-source-normalize/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/_reports/counters.json
+    <scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j03-exact-identifier-index/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/_reports/.counters.json.crc
+    <scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j03-exact-identifier-index/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/_reports/counters.json
+    <scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j04-exact-identifier-join/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/_reports/.counters.json.crc
+    <scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j04-exact-identifier-join/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/_reports/counters.json
+    <scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j05-blocking-key/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/_reports/.counters.json.crc
+    <scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j05-blocking-key/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/_reports/counters.json
+    <scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j06-candidate-join/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/_reports/.counters.json.crc
+    <scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j06-candidate-join/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/_reports/counters.json
+    <scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j07-publication-team/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/_reports/.counters.json.crc
+    <scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j07-publication-team/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/_reports/counters.json
+    <scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j08-coauthor-pair-expansion/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/_reports/.counters.json.crc
+    <scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j08-coauthor-pair-expansion/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/_reports/counters.json
+    <scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j09-graph-candidate-export/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/_reports/.counters.json.crc
+    <scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j09-graph-candidate-export/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/_reports/.export-manifest.json.crc
+    <scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j09-graph-candidate-export/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/_reports/counters.json
+    <scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/j09-graph-candidate-export/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/_reports/export-manifest.json
+    <scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/pipeline/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/_reports/.pipeline.json.crc
+    <scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/output/pipeline/snapshot=dblp-2026-11-05/run_id=run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4/_reports/pipeline.json
+==> [run-local-pipeline] DONE rc=0 output=<scratch>/hadoop-out/run-v1-75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.serving.DynamoDbCollaborationReadsSpec" tests="9" errors="0" failures="0" skipped="0" time="7.489" timestamp="2026-11-24T09:58:07">
+          <testcase classname="scholarchain.storage.serving.DynamoDbCollaborationReadsSpec" name="researcher metrics decode every flat table exactly; an unknown researcher is None" time="2.85">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.DynamoDbCollaborationReadsSpec" name="rankings keep Spark's tie fields; truncated when the population is larger" time="0.606">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.DynamoDbCollaborationReadsSpec" name="communities, members, cross-community edges, and neighbors are bounded and exact" time="0.605">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.DynamoDbCollaborationReadsSpec" name="components; a group of the other kind is refused; support works are bounded" time="0.144">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.DynamoDbCollaborationReadsSpec" name="a window that is not loaded is WindowNotLoaded with the loaded windows" time="0.132">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.DynamoDbCollaborationReadsSpec" name="parameters are checked before any store call" time="0.095">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.DynamoDbCollaborationReadsSpec" name="an undecodable or inconsistent stored row refuses the whole read (fail closed)" time="1.334">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.DynamoDbCollaborationReadsSpec" name="a read slower than serving.read.timeout-ms is a Timeout" time="1.242">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.DynamoDbCollaborationReadsSpec" name="the in-memory port returns the same records for the same facts" time="0.481">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

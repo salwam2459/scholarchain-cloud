@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.graph.GraphValidatorSpec" tests="16" errors="0" failures="0" skipped="0" time="3.604" timestamp="2026-11-24T09:57:51">
+          <testcase classname="scholarchain.storage.graph.GraphValidatorSpec" name="the fixture graph validates with no rejects; IDs are the exported core IDs" time="0.625">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.GraphValidatorSpec" name="researcher metrics of the metrics window become node properties" time="0.178">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.GraphValidatorSpec" name="a coauthor edge to a researcher that is not a loaded node is DANGLING_EDGE" time="0.185">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.GraphValidatorSpec" name="an edge whose endpoint is a node of the wrong type is DANGLING_EDGE" time="0.189">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.GraphValidatorSpec" name="a missing or empty evidence pointer is EVIDENCE_UNRESOLVED" time="0.302">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.GraphValidatorSpec" name="an evidence pointer that is not this pair's coauthor edge ID (edge ID mismatch) is refused" time="0.318">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.GraphValidatorSpec" name="an evidence pointer without supporting works, or without the support table, is refused" time="0.145">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.GraphValidatorSpec" name="supporting works must be authored by both endpoints in the window" time="0.094">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.GraphValidatorSpec" name="firstCollaborationYear after lastCollaborationYear is refused" time="0.088">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.GraphValidatorSpec" name="collaboration years that disagree with the supporting works' years are refused" time="0.161">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.GraphValidatorSpec" name="jointPublicationCount below 1 or inconsistent with the evidence is refused" time="0.237">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.GraphValidatorSpec" name="a non-canonical pair or a window property that is not the partition window is refused" time="0.485">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.GraphValidatorSpec" name="a node whose label differs across windows is a KEY_CONFLICT; its edges then dangle" time="0.176">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.GraphValidatorSpec" name="an invalid node ID is refused, never rewritten" time="0.122">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.GraphValidatorSpec" name="PUBLISHED_IN without a policy-version column is UNSUPPORTED_MAPPING (no invented policy)" time="0.173">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.GraphValidatorSpec" name="a metrics row for a researcher that is not a node is refused" time="0.126">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

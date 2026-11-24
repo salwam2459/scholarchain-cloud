@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.jobs.ItemStoreJobRegistrySpec" tests="15" errors="0" failures="0" skipped="0" time="2.363" timestamp="2026-11-24T09:58:09">
+          <testcase classname="scholarchain.storage.jobs.ItemStoreJobRegistrySpec" name="item-store adapter: the first claim is Created; the same fingerprint again is Replayed" time="0.142">
+                      
+                    </testcase><testcase classname="scholarchain.storage.jobs.ItemStoreJobRegistrySpec" name="item-store adapter: the same key with a different fingerprint is a Conflict and keeps the binding" time="0.069">
+                      
+                    </testcase><testcase classname="scholarchain.storage.jobs.ItemStoreJobRegistrySpec" name="item-store adapter: a claim whose response was lost is still this caller's Created on retry" time="0.034">
+                      
+                    </testcase><testcase classname="scholarchain.storage.jobs.ItemStoreJobRegistrySpec" name="item-store adapter: an expired binding no longer binds; the next claim takes the key over" time="0.032">
+                      
+                    </testcase><testcase classname="scholarchain.storage.jobs.ItemStoreJobRegistrySpec" name="item-store adapter: release frees the key only for the binding it names; no item is deleted" time="0.162">
+                      
+                    </testcase><testcase classname="scholarchain.storage.jobs.ItemStoreJobRegistrySpec" name="item-store adapter: concurrent claims of one key resolve to exactly one winner" time="0.643">
+                      
+                    </testcase><testcase classname="scholarchain.storage.jobs.ItemStoreJobRegistrySpec" name="item-store adapter: concurrent takeovers of an expired key also have exactly one winner" time="0.231">
+                      
+                    </testcase><testcase classname="scholarchain.storage.jobs.ItemStoreJobRegistrySpec" name="item-store adapter: a job is created at version 1, read back, and a repeated create is AlreadyExists" time="0.066">
+                      
+                    </testcase><testcase classname="scholarchain.storage.jobs.ItemStoreJobRegistrySpec" name="item-store adapter: transitions move forward by version; a terminal state never changes" time="0.202">
+                      
+                    </testcase><testcase classname="scholarchain.storage.jobs.ItemStoreJobRegistrySpec" name="item-store adapter: a stale version is a Conflict; a repeated applied transition returns the record" time="0.152">
+                      
+                    </testcase><testcase classname="scholarchain.storage.jobs.ItemStoreJobRegistrySpec" name="item-store adapter: concurrent transitions from one version: exactly one applies" time="0.191">
+                      
+                    </testcase><testcase classname="scholarchain.storage.jobs.ItemStoreJobRegistrySpec" name="item-store adapter: an expired job reads as absent and cannot transition" time="0.096">
+                      
+                    </testcase><testcase classname="scholarchain.storage.jobs.ItemStoreJobRegistrySpec" name="item-store adapter: oversized or malformed arguments are refused before any store call" time="0.187">
+                      
+                    </testcase><testcase classname="scholarchain.storage.jobs.ItemStoreJobRegistrySpec" name="item-store adapter: an expiry outside the time range is InvalidRequest, never a StoreFailure" time="0.085">
+                      
+                    </testcase><testcase classname="scholarchain.storage.jobs.ItemStoreJobRegistrySpec" name="item-store adapter: throttling is retried within the budget, then Throttled; other errors typed" time="0.071">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

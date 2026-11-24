@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.rag.audit.AuditStageSpec" tests="11" errors="0" failures="0" skipped="0" time="5.244" timestamp="2026-11-24T09:57:40">
+          <testcase classname="scholarchain.rag.audit.AuditStageSpec" name="an answered query: item writes as before, and the durable audit is recorded and valid" time="0.551">
+                      
+                    </testcase><testcase classname="scholarchain.rag.audit.AuditStageSpec" name="every audit field the spec lists is persisted, with the values the stages produced" time="0.22">
+                      
+                    </testcase><testcase classname="scholarchain.rag.audit.AuditStageSpec" name="the audit holds no answer text, claim text, or model output (hashes only)" time="0.249">
+                      
+                    </testcase><testcase classname="scholarchain.rag.audit.AuditStageSpec" name="a planner refusal is audited: refusal codes, no plan, no bundle, abstained" time="0.1">
+                      
+                    </testcase><testcase classname="scholarchain.rag.audit.AuditStageSpec" name="ambiguous and unknown names are audited with every candidate and none resolved" time="0.208">
+                      
+                    </testcase><testcase classname="scholarchain.rag.audit.AuditStageSpec" name="an evidence-insufficient query (window not loaded) is audited" time="0.092">
+                      
+                    </testcase><testcase classname="scholarchain.rag.audit.AuditStageSpec" name="a replayed query is Unchanged everywhere, never an overwrite" time="0.765">
+                      
+                    </testcase><testcase classname="scholarchain.rag.audit.AuditStageSpec" name="a different audit under the same key is a Conflict: reported, and the stored one kept" time="0.528">
+                      
+                    </testcase><testcase classname="scholarchain.rag.audit.AuditStageSpec" name="an audit above the store's item bound is Refused (TOO_LARGE) and reported" time="0.294">
+                      
+                    </testcase><testcase classname="scholarchain.rag.audit.AuditStageSpec" name="an audit above the runtime bounds is Invalid and is never sent to the store" time="0.828">
+                      
+                    </testcase><testcase classname="scholarchain.rag.audit.AuditStageSpec" name="store errors are retried within max-store-attempts, then reported as StoreFailed" time="1.409">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

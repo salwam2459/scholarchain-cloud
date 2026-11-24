@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.adversarial.api.WorkflowReplaySpec" tests="4" errors="0" failures="0" skipped="0" time="7.221" timestamp="2026-11-24T10:16:07">
+          <testcase classname="scholarchain.tests.adversarial.api.WorkflowReplaySpec" name="R-ADV18-WF: precondition: the fixture question is answered, audited, and persisted" time="3.729">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.WorkflowReplaySpec" name="R-ADV18-WF: replaying a run with the same session and query ID duplicates nothing" time="0.706">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.WorkflowReplaySpec" name="R-ADV18-WF: a replay with another question never overwrites the first audit" time="0.808">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.WorkflowReplaySpec" name="R-ADV18-API: a keyed SYNC replay over the real pipeline writes no second audit or bundle" time="1.978">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

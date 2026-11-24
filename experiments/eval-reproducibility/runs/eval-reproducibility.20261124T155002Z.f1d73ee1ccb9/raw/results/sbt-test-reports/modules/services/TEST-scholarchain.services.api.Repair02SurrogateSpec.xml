@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.services.api.Repair02SurrogateSpec" tests="9" errors="0" failures="0" skipped="0" time="1.347" timestamp="2026-11-24T09:56:50">
+          <testcase classname="scholarchain.services.api.Repair02SurrogateSpec" name="D-SURR-1: a lone surrogate JSON escape in the question is 400 INVALID_REQUEST, never run" time="0.565">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.Repair02SurrogateSpec" name="D-SURR-1: a lone surrogate in sessionId or mode is 400 INVALID_REQUEST naming that field" time="0.129">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.Repair02SurrogateSpec" name="D-SURR-1: an unknown field name with a lone surrogate is refused and echoed printable" time="0.142">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.Repair02SurrogateSpec" name="D-SURR-1: one Idempotency-Key with two different lone-surrogate questions is never a replay" time="0.249">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.Repair02SurrogateSpec" name="D-SURR-1: the in-process request body keeps a lone surrogate as non-UTF-8 bytes" time="0.024">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.Repair02SurrogateSpec" name="D-SURR-1: the fingerprint is lossless and refuses text with no UTF-8 form" time="0.147">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.Repair02SurrogateSpec" name="D-SURR-1: Utf16 finds unpaired surrogates and encodes strictly" time="0.008">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.Repair02SurrogateSpec" name="D-SURR-1: API-key digests do not collide for lone surrogates; a malformed key is refused" time="0.075">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.Repair02SurrogateSpec" name="D-SURR-1: a graph cursor that is not strict UTF-8 or holds a lone surrogate is refused" time="0.008">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

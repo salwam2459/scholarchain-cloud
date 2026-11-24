@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.vectors.MetadataBudgetSpec" tests="3" errors="0" failures="0" skipped="0" time="0.277" timestamp="2026-11-24T09:58:09">
+          <testcase classname="scholarchain.storage.vectors.MetadataBudgetSpec" name="the ID lengths are the production ones" time="0.039">
+                      
+                    </testcase><testcase classname="scholarchain.storage.vectors.MetadataBudgetSpec" name="every field fits the budgets with five IDs in each of the four lists" time="0.189">
+                      
+                    </testcase><testcase classname="scholarchain.storage.vectors.MetadataBudgetSpec" name="six IDs in each list exceed the filterable budget and are refused, never truncated" time="0.049">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

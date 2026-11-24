@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.rag.render.RealRunRenderSpec" tests="1" errors="0" failures="0" skipped="0" time="0.088" timestamp="2026-11-24T09:57:23">
+          <testcase classname="scholarchain.rag.render.RealRunRenderSpec" name="every semantic-summary row of a real run renders" time="0.088">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

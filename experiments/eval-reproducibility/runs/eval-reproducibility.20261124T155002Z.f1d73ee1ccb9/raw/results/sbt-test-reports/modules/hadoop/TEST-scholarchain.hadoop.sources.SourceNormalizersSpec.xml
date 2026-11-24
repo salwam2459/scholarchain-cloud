@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.hadoop.sources.SourceNormalizersSpec" tests="19" errors="0" failures="0" skipped="0" time="2.064" timestamp="2026-11-24T09:57:30">
+          <testcase classname="scholarchain.hadoop.sources.SourceNormalizersSpec" name="OpenAlex: a work becomes a valid WorkRecord keyed by its W id, with mentions and IDs kept" time="0.499">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.sources.SourceNormalizersSpec" name="OpenAlex: affiliations, topics, venue, and abstract are preserved as core and side records" time="0.022">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.sources.SourceNormalizersSpec" name="OpenAlex: the requested DOI is the join key when the returned DOI differs (doi_match=false)" time="0.038">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.sources.SourceNormalizersSpec" name="OpenAlex rejects: malformed JSON, non-200 envelope, no id, no title, nameless author" time="0.121">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.sources.SourceNormalizersSpec" name="OpenAlex partial record: no authors, no venue, invalid ORCID are kept with issues" time="0.07">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.sources.SourceNormalizersSpec" name="abstract inverted index is rebuilt by word position" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.sources.SourceNormalizersSpec" name="Crossref: keyed by its own DOI (normalized), requested DOI as join key, ORCID and affiliations kept" time="0.238">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.sources.SourceNormalizersSpec" name="Crossref: a returned DOI that differs from the requested one is recorded and the request kept" time="0.141">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.sources.SourceNormalizersSpec" name="Crossref rejects: no DOI, no title, nameless author; consortium names are used" time="0.112">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.sources.SourceNormalizersSpec" name="ORCID: a minimized record becomes a profile with ROR and name-keyed institutions and self DOIs" time="0.202">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.sources.SourceNormalizersSpec" name="review repair: every J02 record states the source and text normalization versions" time="0.114">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.sources.SourceNormalizersSpec" name="review repair: invisible characters do not change J02 names or name-keyed institution IDs" time="0.066">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.sources.SourceNormalizersSpec" name="ORCID rejects: requested iD differs from the record, invalid iD, missing record" time="0.052">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.sources.SourceNormalizersSpec" name="DOI requests: header skipped, rows parsed with DBLP provenance, bad rows rejected" time="0.011">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.sources.SourceNormalizersSpec" name="fetch status: ok rows are counted only; misses and errors become fetch gaps" time="0.027">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.sources.SourceNormalizersSpec" name="normalization is deterministic" time="0.025">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.sources.SourceNormalizersSpec" name="ORCID: the profile is core's OrcidProfile and passes the core validator" time="0.109">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.sources.SourceNormalizersSpec" name="J02 encodeProfile refuses a profile the core validator rejects" time="0.053">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.sources.SourceNormalizersSpec" name="J02 encodeWork writes a valid work and its mentions; any invalid record is a Left" time="0.161">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

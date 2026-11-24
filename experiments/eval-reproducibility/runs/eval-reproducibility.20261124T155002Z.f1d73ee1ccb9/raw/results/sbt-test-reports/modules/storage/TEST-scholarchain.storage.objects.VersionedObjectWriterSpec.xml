@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.objects.VersionedObjectWriterSpec" tests="17" errors="0" failures="0" skipped="0" time="0.369" timestamp="2026-11-24T09:57:56">
+          <testcase classname="scholarchain.storage.objects.VersionedObjectWriterSpec" name="a new object is stored with a conditional create and provenance metadata" time="0.03">
+                      
+                    </testcase><testcase classname="scholarchain.storage.objects.VersionedObjectWriterSpec" name="reloading the same content is a no-op: no write call, outcome Unchanged" time="0.031">
+                      
+                    </testcase><testcase classname="scholarchain.storage.objects.VersionedObjectWriterSpec" name="different content under an existing versioned key is rejected and the original is kept" time="0.022">
+                      
+                    </testcase><testcase classname="scholarchain.storage.objects.VersionedObjectWriterSpec" name="an existing object without ScholarChain metadata is a conflict, never overwritten" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.storage.objects.VersionedObjectWriterSpec" name="content that does not hash to the declared hash is rejected and nothing is written" time="0.013">
+                      
+                    </testcase><testcase classname="scholarchain.storage.objects.VersionedObjectWriterSpec" name="a declared length that differs from the source is rejected" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.storage.objects.VersionedObjectWriterSpec" name="a source that yields more bytes than its declared length is rejected" time="0.033">
+                      
+                    </testcase><testcase classname="scholarchain.storage.objects.VersionedObjectWriterSpec" name="a store-side checksum failure (BadDigest) is a hash mismatch, not a retry" time="0.054">
+                      
+                    </testcase><testcase classname="scholarchain.storage.objects.VersionedObjectWriterSpec" name="transient PUT failures are retried with backoff and then succeed" time="0.014">
+                      
+                    </testcase><testcase classname="scholarchain.storage.objects.VersionedObjectWriterSpec" name="persistent transient failures stop at max-attempts and are reported as a store failure" time="0.008">
+                      
+                    </testcase><testcase classname="scholarchain.storage.objects.VersionedObjectWriterSpec" name="a lost PUT response (retry sees 412) resolves to Unchanged by hash comparison" time="0.011">
+                      
+                    </testcase><testcase classname="scholarchain.storage.objects.VersionedObjectWriterSpec" name="a race with different content after HEAD is a conflict (412 then compare)" time="0.021">
+                      
+                    </testcase><testcase classname="scholarchain.storage.objects.VersionedObjectWriterSpec" name="objects above single-put-max-bytes use multipart with part-size parts and verify the total hash" time="0.029">
+                      
+                    </testcase><testcase classname="scholarchain.storage.objects.VersionedObjectWriterSpec" name="a multipart body whose total hash differs from the declared hash is aborted, never completed" time="0.022">
+                      
+                    </testcase><testcase classname="scholarchain.storage.objects.VersionedObjectWriterSpec" name="a multipart part that fails permanently aborts the upload" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.storage.objects.VersionedObjectWriterSpec" name="a source read failure during multipart aborts the upload" time="0.009">
+                      
+                    </testcase><testcase classname="scholarchain.storage.objects.VersionedObjectWriterSpec" name="objects above max-object-bytes, oversized keys, and bad metadata are rejected before any call" time="0.066">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

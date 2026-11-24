@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.services.runtime.DeploymentConfigSpec" tests="8" errors="0" failures="0" skipped="0" time="1.143" timestamp="2026-11-24T09:56:52">
+          <testcase classname="scholarchain.services.runtime.DeploymentConfigSpec" name="the packaged template resolves deployment values from SCHOLARCHAIN_ variables" time="0.056">
+                      
+                    </testcase><testcase classname="scholarchain.services.runtime.DeploymentConfigSpec" name="unset variables leave the bounded default or __UNSET__, which every loader refuses" time="0.281">
+                      
+                    </testcase><testcase classname="scholarchain.services.runtime.DeploymentConfigSpec" name="an environment override wins over the template's default" time="0.067">
+                      
+                    </testcase><testcase classname="scholarchain.services.runtime.DeploymentConfigSpec" name="substitutions see only non-secret SCHOLARCHAIN_ variables, never the system environment" time="0.059">
+                      
+                    </testcase><testcase classname="scholarchain.services.runtime.DeploymentConfigSpec" name="the template holds no secret, account ID, bucket, endpoint, or model ID" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.services.runtime.DeploymentConfigSpec" name="the full API configuration loads from the template and the environment" time="0.298">
+                      
+                    </testcase><testcase classname="scholarchain.services.runtime.DeploymentConfigSpec" name="runtime settings are bounded and fail closed" time="0.263">
+                      
+                    </testcase><testcase classname="scholarchain.services.runtime.DeploymentConfigSpec" name="embedding ingestion resolves the same template's substitutions (Startup)" time="0.116">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

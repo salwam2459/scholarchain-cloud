@@ -1,0 +1,10 @@
+step	result	detail
+CLONE	pass	fresh clone at 11874a93ce3bfa525b48de15ec461a1547593c56, tree clean
+REDERIVE exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4	pass	14 derived files byte-identical
+REDERIVE exp-a-pipeline-baseline.20261121T211814Z.fae3f2d19dde	pass	14 derived files byte-identical
+REDERIVE exp-b-hadoop-burst.20261123T032448Z.bd4b91da4d47	pass	19 derived files byte-identical
+REDERIVE exp-b-hadoop-burst.20261123T144255Z.019d29e6c024	pass	19 derived files byte-identical
+DEPLOY	pass	every DEPLOYED record is from an approved plan (deploy-check.json)
+BUILD	fail	sbt -batch clean check exit 1 in the fresh clone (sbt-clean-check.log)
+ER-REPLAY	pass	summary.json equal to er-exp-a-20261121T223026Z apart from runId
+HADOOP-REPLAY	pass	record counts equal to A1 for every job and export table

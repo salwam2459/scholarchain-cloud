@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.rag.planner.PlanAllowlistSpec" tests="5" errors="0" failures="0" skipped="0" time="0.103" timestamp="2026-11-24T09:57:41">
+          <testcase classname="scholarchain.rag.planner.PlanAllowlistSpec" name="every graph template the allowlist names exists in storage's read-template allowlist" time="0.045">
+                      
+                    </testcase><testcase classname="scholarchain.rag.planner.PlanAllowlistSpec" name="every intent yields only allowlisted steps, and the derived plan validates and verifies" time="0.017">
+                      
+                    </testcase><testcase classname="scholarchain.rag.planner.PlanAllowlistSpec" name="graph and metric facts never come from vector steps: path, metric, bridge intents" time="0.017">
+                      
+                    </testcase><testcase classname="scholarchain.rag.planner.PlanAllowlistSpec" name="a tampered execution plan is rejected" time="0.01">
+                      
+                    </testcase><testcase classname="scholarchain.rag.planner.PlanAllowlistSpec" name="researcher resolution steps appear exactly when the plan names researchers" time="0.014">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

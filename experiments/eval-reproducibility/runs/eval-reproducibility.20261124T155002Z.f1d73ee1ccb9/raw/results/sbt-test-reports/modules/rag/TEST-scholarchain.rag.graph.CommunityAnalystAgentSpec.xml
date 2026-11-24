@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.rag.graph.CommunityAnalystAgentSpec" tests="8" errors="0" failures="0" skipped="0" time="1.115" timestamp="2026-11-24T09:57:39">
+          <testcase classname="scholarchain.rag.graph.CommunityAnalystAgentSpec" name="community membership, size, cross-community edges, and neighbors are read and cited" time="0.211">
+                      
+                    </testcase><testcase classname="scholarchain.rag.graph.CommunityAnalystAgentSpec" name="community labels are untrusted data: kept exactly, encoded in URIs, no extra reads" time="0.136">
+                      
+                    </testcase><testcase classname="scholarchain.rag.graph.CommunityAnalystAgentSpec" name="bounded community reads report truncation; an exceeded scan bound is missing evidence" time="0.182">
+                      
+                    </testcase><testcase classname="scholarchain.rag.graph.CommunityAnalystAgentSpec" name="high direct degree and high bridge importance are told apart from stored rankings" time="0.263">
+                      
+                    </testcase><testcase classname="scholarchain.rag.graph.CommunityAnalystAgentSpec" name="a named researcher with neither high degree nor high bridge importance is NEITHER_HIGH" time="0.209">
+                      
+                    </testcase><testcase classname="scholarchain.rag.graph.CommunityAnalystAgentSpec" name="without a stored ranking the contrast is UNDETERMINED, never guessed" time="0.067">
+                      
+                    </testcase><testcase classname="scholarchain.rag.graph.CommunityAnalystAgentSpec" name="a tied cutoff with an unknown value is UNDETERMINED; a known tied value counts as high" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.rag.graph.CommunityAnalystAgentSpec" name="an unloaded window is missing evidence for every community read" time="0.044">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

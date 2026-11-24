@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.neptune.NeptuneDataSpec" tests="4" errors="0" failures="0" skipped="0" time="0.63" timestamp="2026-11-24T09:57:50">
+          <testcase classname="scholarchain.storage.neptune.NeptuneDataSpec" name="throttling, 5xx, transient codes, and client I/O failures are transient" time="0.273">
+                      
+                    </testcase><testcase classname="scholarchain.storage.neptune.NeptuneDataSpec" name="bad requests and read-only violations are permanent, never retried" time="0.06">
+                      
+                    </testcase><testcase classname="scholarchain.storage.neptune.NeptuneDataSpec" name="the loader status payload is parsed, including the error log" time="0.213">
+                      
+                    </testcase><testcase classname="scholarchain.storage.neptune.NeptuneDataSpec" name="SDK documents convert to JSON" time="0.084">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

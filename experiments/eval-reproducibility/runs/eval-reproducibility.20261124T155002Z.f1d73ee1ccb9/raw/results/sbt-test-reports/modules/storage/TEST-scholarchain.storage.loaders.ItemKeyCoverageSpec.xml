@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.loaders.ItemKeyCoverageSpec" tests="3" errors="0" failures="0" skipped="0" time="0.042" timestamp="2026-11-24T09:58:04">
+          <testcase classname="scholarchain.storage.loaders.ItemKeyCoverageSpec" name="an item key that covers the declared key and the partition column is accepted" time="0.018">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.ItemKeyCoverageSpec" name="a key missing a declared key column or the window is refused" time="0.009">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.ItemKeyCoverageSpec" name="a table without a unique key, or with key columns of a non-key type, is refused" time="0.015">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

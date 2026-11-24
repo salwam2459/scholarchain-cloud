@@ -1,0 +1,12 @@
+== CLONE
+== REDERIVE
+== DEPLOY
+OK records=23 deployed=13 fromApprovedPlan=13
+== BUILD
+OK reports=237
+OK tests=2108 failures=1 errors=0
+== ER-REPLAY
+OK differences=0
+== HADOOP-REPLAY
+OK compared=51 differences=0
+DONE status=1

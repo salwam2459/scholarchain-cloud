@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.embedding.EmbeddingQueueSpec" tests="18" errors="0" failures="0" skipped="0" time="7.723" timestamp="2026-11-24T09:57:57">
+          <testcase classname="scholarchain.storage.embedding.EmbeddingQueueSpec" name="a first run embeds each planned row once, checkpoints every batch, and counts everything" time="2.248">
+                      
+                    </testcase><testcase classname="scholarchain.storage.embedding.EmbeddingQueueSpec" name="a rerun of a finished plan resumes every batch: no model call, GetVectors, or PutVectors" time="0.344">
+                      
+                    </testcase><testcase classname="scholarchain.storage.embedding.EmbeddingQueueSpec" name="after a crash, the rerun skips completed batches and re-does nothing that completed" time="0.255">
+                      
+                    </testcase><testcase classname="scholarchain.storage.embedding.EmbeddingQueueSpec" name="unchanged text is skipped before any model call when its checkpoint is lost" time="0.462">
+                      
+                    </testcase><testcase classname="scholarchain.storage.embedding.EmbeddingQueueSpec" name="changed text under an existing key is a KeyConflict; the vector and its text are kept" time="0.31">
+                      
+                    </testcase><testcase classname="scholarchain.storage.embedding.EmbeddingQueueSpec" name="a model version change is refused per key with zero model calls, in a new plan" time="0.227">
+                      
+                    </testcase><testcase classname="scholarchain.storage.embedding.EmbeddingQueueSpec" name="selection is deterministic, independent of row order, and bounded by caps and max-items" time="1.259">
+                      
+                    </testcase><testcase classname="scholarchain.storage.embedding.EmbeddingQueueSpec" name="throttling is retried with full jitter; exhaustion is a RetriesExhausted ledger reject" time="0.192">
+                      
+                    </testcase><testcase classname="scholarchain.storage.embedding.EmbeddingQueueSpec" name="a permanent embedding failure is not retried and does not block the other rows" time="0.186">
+                      
+                    </testcase><testcase classname="scholarchain.storage.embedding.EmbeddingQueueSpec" name="a vector of the wrong dimension from the model is refused, never written" time="0.081">
+                      
+                    </testcase><testcase classname="scholarchain.storage.embedding.EmbeddingQueueSpec" name="one plan batch is split into PutVectors calls of at most s3vectors.batch-size" time="0.134">
+                      
+                    </testcase><testcase classname="scholarchain.storage.embedding.EmbeddingQueueSpec" name="INSTITUTION rows go to topic-institution-summary-v1; the old type is not routed" time="0.181">
+                      
+                    </testcase><testcase classname="scholarchain.storage.embedding.EmbeddingQueueSpec" name="duplicate rows are refused in every occurrence and reported, never merged" time="0.139">
+                      
+                    </testcase><testcase classname="scholarchain.storage.embedding.EmbeddingQueueSpec" name="the time budget and max-items-per-run stop between batches; the next run resumes" time="0.367">
+                      
+                    </testcase><testcase classname="scholarchain.storage.embedding.EmbeddingQueueSpec" name="concurrent embedding gives exactly the vectors of a sequential run" time="0.635">
+                      
+                    </testcase><testcase classname="scholarchain.storage.embedding.EmbeddingQueueSpec" name="the queue refuses to start when the port dimension differs from the indexes" time="0.18">
+                      
+                    </testcase><testcase classname="scholarchain.storage.embedding.EmbeddingQueueSpec" name="refused rows are recorded with their reason; input text never reaches ledger or summary" time="0.231">
+                      
+                    </testcase><testcase classname="scholarchain.storage.embedding.EmbeddingQueueSpec" name="a query result resolves to its authoritative text through the ordinary S3 pointer" time="0.292">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

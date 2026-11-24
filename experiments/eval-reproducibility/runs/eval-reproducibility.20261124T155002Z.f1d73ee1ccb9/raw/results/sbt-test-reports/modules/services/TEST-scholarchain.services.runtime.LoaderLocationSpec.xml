@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.services.runtime.LoaderLocationSpec" tests="3" errors="0" failures="0" skipped="0" time="1.071" timestamp="2026-11-24T09:56:45">
+          <testcase classname="scholarchain.services.runtime.LoaderLocationSpec" name="an s3: typo, an upper-case scheme, or a malformed S3 URI is USAGE before configuration" time="0.283">
+                      
+                    </testcase><testcase classname="scholarchain.services.runtime.LoaderLocationSpec" name="a '.' or '..' segment in an S3 run directory is USAGE, unread" time="0.016">
+                      
+                    </testcase><testcase classname="scholarchain.services.runtime.LoaderLocationSpec" name="a path this platform cannot form is USAGE; a well-formed missing one is USAGE too" time="0.772">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.adversarial.empty.EmptyPairInputPipelineSpec" tests="4" errors="0" failures="0" skipped="0" time="171.452" timestamp="2026-11-24T10:24:40">
+          <testcase classname="scholarchain.tests.adversarial.empty.EmptyPairInputPipelineSpec" name="R-EMPTY-E2E: an empty pair table runs jobs 1 to 11 and reports zero edges" time="90.221">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.empty.EmptyPairInputPipelineSpec" name="R-EMPTY-E2E: every load manifest is a valid core LoadManifest; empty tables 0 rows" time="0.125">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.empty.EmptyPairInputPipelineSpec" name="R-EMPTY-E2E: stats rows of the empty-pair run are zero-valued, not missing" time="0.221">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.empty.EmptyPairInputPipelineSpec" name="R-EMPTY-E2E: zero ER decisions (an empty decision table) is a valid input" time="80.885">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

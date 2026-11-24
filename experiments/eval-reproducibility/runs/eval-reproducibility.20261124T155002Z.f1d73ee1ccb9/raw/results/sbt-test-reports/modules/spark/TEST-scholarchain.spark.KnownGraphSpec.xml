@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.spark.KnownGraphSpec" tests="13" errors="0" failures="0" skipped="0" time="33.54" timestamp="2026-11-24T10:12:37">
+          <testcase classname="scholarchain.spark.KnownGraphSpec" name="identity: accepted links merge, the unresolved mention stays its own researcher" time="12.82">
+                      
+                    </testcase><testcase classname="scholarchain.spark.KnownGraphSpec" name="job 1: unresolved mentions are preserved per window with their reason" time="0.362">
+                      
+                    </testcase><testcase classname="scholarchain.spark.KnownGraphSpec" name="job 1: authorship edges to missing nodes are counted and emitted, not silently dropped" time="0.891">
+                      
+                    </testcase><testcase classname="scholarchain.spark.KnownGraphSpec" name="job 1: researchers per window are the researchers with AUTHORED edges in that window" time="0.717">
+                      
+                    </testcase><testcase classname="scholarchain.spark.KnownGraphSpec" name="job 2: pair weights, first and last years, and representative works per window" time="0.144">
+                      
+                    </testcase><testcase classname="scholarchain.spark.KnownGraphSpec" name="job 2: every edge is in canonical order and the support table holds every joint work" time="0.306">
+                      
+                    </testcase><testcase classname="scholarchain.spark.KnownGraphSpec" name="job 2: identity resolution produces no self pair; every w3 slot pair is a real edge" time="0.095">
+                      
+                    </testcase><testcase classname="scholarchain.spark.KnownGraphSpec" name="job 2: a self pair in the mention identity is dropped and the duplicate pair collapses" time="2.635">
+                      
+                    </testcase><testcase classname="scholarchain.spark.KnownGraphSpec" name="job 3: P, C, T, A, M, W and the works responsible for M, per researcher and window" time="0.119">
+                      
+                    </testcase><testcase classname="scholarchain.spark.KnownGraphSpec" name="job outputs read twice are checkpointed: their plans start from the checkpoint" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.spark.KnownGraphSpec" name="job 3: W_r = T_r on consistent data, so no stats violation is emitted" time="0.523">
+                      
+                    </testcase><testcase classname="scholarchain.spark.KnownGraphSpec" name="every output row carries its window and the core provenance shape" time="0.723">
+                      
+                    </testcase><testcase classname="scholarchain.spark.KnownGraphSpec" name="identity: two slots of one source work in an accepted cluster block the merge" time="14.202">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

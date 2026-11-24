@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.sparkfixtures.PathsFixtureSpec" tests="5" errors="0" failures="0" skipped="0" time="15.651" timestamp="2026-11-24T10:24:58">
+          <testcase classname="scholarchain.sparkfixtures.PathsFixtureSpec" name="shortest distance, path count, and the deterministic lexicographic tie-break" time="15.044">
+                      
+                    </testcase><testcase classname="scholarchain.sparkfixtures.PathsFixtureSpec" name="depth bound: exactly max-depth hops is found, one hop more is not" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.sparkfixtures.PathsFixtureSpec" name="unreachable pairs and endpoints that are not researchers of the window" time="0.226">
+                      
+                    </testcase><testcase classname="scholarchain.sparkfixtures.PathsFixtureSpec" name="hop evidence: one row per hop with the coauthor edge, its weight, and its works" time="0.286">
+                      
+                    </testcase><testcase classname="scholarchain.sparkfixtures.PathsFixtureSpec" name="path-length estimate equals the exact answer on fully sampled components" time="0.093">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

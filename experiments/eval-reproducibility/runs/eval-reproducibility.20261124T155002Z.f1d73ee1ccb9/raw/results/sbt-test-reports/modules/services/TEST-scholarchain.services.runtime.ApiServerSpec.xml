@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.services.runtime.ApiServerSpec" tests="8" errors="0" failures="0" skipped="0" time="7.556" timestamp="2026-11-24T09:56:54">
+          <testcase classname="scholarchain.services.runtime.ApiServerSpec" name="starts from the packaged template on an ephemeral port and serves the ops routes" time="1.039">
+                      
+                    </testcase><testcase classname="scholarchain.services.runtime.ApiServerSpec" name="the installed shutdown hook (the SIGTERM path) stops the server and closes the port" time="0.504">
+                      
+                    </testcase><testcase classname="scholarchain.services.runtime.ApiServerSpec" name="usage and configuration problems exit with their codes before anything is built" time="0.242">
+                      
+                    </testcase><testcase classname="scholarchain.services.runtime.ApiServerSpec" name="a port already in use is a start failure (exit 1), with the adapters closed" time="0.371">
+                      
+                    </testcase><testcase classname="scholarchain.services.runtime.ApiServerSpec" name="graceful shutdown: new connections are refused, the in-flight query finishes with 200" time="0.264">
+                      
+                    </testcase><testcase classname="scholarchain.services.runtime.ApiServerSpec" name="graceful shutdown is bounded: a stuck request is cut off after the drain budget" time="1.457">
+                      
+                    </testcase><testcase classname="scholarchain.services.runtime.ApiServerSpec" name="R-P13-API-DRAIN: an interrupted drain still stops the server; a later call never hangs" time="0.578">
+                      
+                    </testcase><testcase classname="scholarchain.services.runtime.ApiServerSpec" name="R-P13-API-DRAIN: a blocking adapter close is abandoned at the close budget" time="3.101">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

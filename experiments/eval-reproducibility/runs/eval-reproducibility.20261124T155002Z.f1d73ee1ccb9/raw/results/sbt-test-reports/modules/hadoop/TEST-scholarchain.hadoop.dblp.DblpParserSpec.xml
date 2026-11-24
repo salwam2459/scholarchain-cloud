@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.hadoop.dblp.DblpParserSpec" tests="12" errors="0" failures="0" skipped="0" time="0.228" timestamp="2026-11-24T09:57:30">
+          <testcase classname="scholarchain.hadoop.dblp.DblpParserSpec" name="DTD entities: decimal and hex references resolve; parameter entities and comments are ignored" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpParserSpec" name="DTD entities: a value with markup or a bare ampersand is rejected at load time" time="0.005">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpParserSpec" name="DTD entities: the first declaration of a name wins (XML rule)" time="0.008">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpParserSpec" name="substitution turns entities into character references; built-ins stay; unknown fails" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpParserSpec" name="an entity whose value is '&lt;' is substituted as a character reference, never as markup" time="0.015">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpParserSpec" name="well-formed record: key, attributes, ordered authors, ORCID attribute, venue, links" time="0.023">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpParserSpec" name="multiline title with inline markup is flattened to its text" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpParserSpec" name="Unicode text in a UTF-8 record survives parsing" time="0.004">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpParserSpec" name="missing optional fields give empty vectors, not failures" time="0.077">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpParserSpec" name="repeated authors are all kept, in document order" time="0.041">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpParserSpec" name="malformed XML and undeclared entities are typed failures" time="0.014">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpParserSpec" name="a DOCTYPE or external entity inside a record is never processed" time="0.036">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

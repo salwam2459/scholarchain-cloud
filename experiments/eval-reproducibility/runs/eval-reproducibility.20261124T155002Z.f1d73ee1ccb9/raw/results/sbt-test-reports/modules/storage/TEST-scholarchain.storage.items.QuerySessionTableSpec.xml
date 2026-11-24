@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.items.QuerySessionTableSpec" tests="5" errors="0" failures="0" skipped="0" time="0.429" timestamp="2026-11-24T09:58:03">
+          <testcase classname="scholarchain.storage.items.QuerySessionTableSpec" name="a session query round-trips with its plan, provenance, TTL, and version 1" time="0.141">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.QuerySessionTableSpec" name="a retried create later is Unchanged (times are not content); a different plan conflicts" time="0.041">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.QuerySessionTableSpec" name="the answer is recorded under a version condition: once, idempotently, never replaced" time="0.082">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.QuerySessionTableSpec" name="expired items are not returned even before TTL deletion removes them" time="0.069">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.QuerySessionTableSpec" name="an invalid session ID, plan, or provenance is refused before any write" time="0.096">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

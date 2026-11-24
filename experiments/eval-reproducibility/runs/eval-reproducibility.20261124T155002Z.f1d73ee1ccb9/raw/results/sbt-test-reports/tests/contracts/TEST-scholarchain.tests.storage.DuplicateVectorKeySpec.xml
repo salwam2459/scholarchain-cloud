@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.storage.DuplicateVectorKeySpec" tests="9" errors="0" failures="0" skipped="0" time="2.206" timestamp="2026-11-24T10:16:07">
+          <testcase classname="scholarchain.tests.storage.DuplicateVectorKeySpec" name="R-DUP-KEY: keys are deterministic, fixed-length, and sensitive to every identifying part" time="0.076">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.DuplicateVectorKeySpec" name="R-DUP-KEY: the reserved separator cannot shift text between parts to collide two keys" time="0.014">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.DuplicateVectorKeySpec" name="R-DUP-BATCH: two documents with one key in the same batch are both refused, nothing sent" time="1.22">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.DuplicateVectorKeySpec" name="R-DUP-BATCH: identical duplicates (same text, same model) are refused too" time="0.112">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.DuplicateVectorKeySpec" name="R-DUP-BATCH: duplicates that would land in different batches are refused; others load" time="0.282">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.DuplicateVectorKeySpec" name="R-DUP-BATCH: the same source key in two different indexes is not a duplicate" time="0.194">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.DuplicateVectorKeySpec" name="R-DUP-LOAD: a later load with different text under a stored key is a conflict; kept" time="0.105">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.DuplicateVectorKeySpec" name="R-DUP-LOAD: a stored vector with unreadable metadata is never replaced" time="0.062">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.DuplicateVectorKeySpec" name="R-DUP-ROWS: two export rows with one summary ID fail the load and block registration" time="0.141">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

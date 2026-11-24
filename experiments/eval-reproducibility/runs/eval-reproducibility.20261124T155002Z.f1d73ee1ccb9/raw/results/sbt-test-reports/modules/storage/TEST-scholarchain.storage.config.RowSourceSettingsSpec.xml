@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.config.RowSourceSettingsSpec" tests="2" errors="0" failures="0" skipped="0" time="0.024" timestamp="2026-11-24T09:58:01">
+          <testcase classname="scholarchain.storage.config.RowSourceSettingsSpec" name="the JSON Lines and key-scan bounds are read from configuration" time="0.006">
+                      
+                    </testcase><testcase classname="scholarchain.storage.config.RowSourceSettingsSpec" name="loading fails closed: a missing key, the placeholder, a non-integer, or a value below 1" time="0.018">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

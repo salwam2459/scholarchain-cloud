@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.storage.BrokenFakeSelfCheckSpec" tests="8" errors="0" failures="0" skipped="0" time="0.442" timestamp="2026-11-24T10:16:28">
+          <testcase classname="scholarchain.tests.storage.BrokenFakeSelfCheckSpec" name="R-SELF-1: the conflict assertion passes on the faithful item store" time="0.04">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.BrokenFakeSelfCheckSpec" name="R-SELF-1: the conflict assertion fails on an item store that ignores conditions" time="0.13">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.BrokenFakeSelfCheckSpec" name="R-SELF-2: the never-overwrite assertion passes on the faithful object store" time="0.017">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.BrokenFakeSelfCheckSpec" name="R-SELF-2: it fails on a store with a stale HEAD that ignores If-None-Match" time="0.014">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.BrokenFakeSelfCheckSpec" name="R-SELF-3: the no-duplicate assertion passes on the faithful vector store" time="0.099">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.BrokenFakeSelfCheckSpec" name="R-SELF-3: it fails on a vector store whose reads miss existing keys (keeps duplicates)" time="0.133">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.BrokenFakeSelfCheckSpec" name="R-SELF-4: the batch accounting assertion passes on the faithful item store" time="0.005">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.BrokenFakeSelfCheckSpec" name="R-SELF-4: it fails on a store that drops items it reports as processed" time="0.004">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

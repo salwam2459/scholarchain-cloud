@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.hadoop.jobs.ChainSpec" tests="10" errors="0" failures="0" skipped="0" time="62.498" timestamp="2026-11-24T09:59:25">
+          <testcase classname="scholarchain.hadoop.jobs.ChainSpec" name="J02: one normalizer per source, duplicates merged, versioned rejects, hazards counted" time="19.261">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.jobs.ChainSpec" name="J03: identifiers indexed by normalized value; requested-DOI match counters" time="0.013">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.jobs.ChainSpec" name="J04: exact matches across sources; a conflicting identifier links nothing; unmatched records" time="0.015">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.jobs.ChainSpec" name="J04 conflict and duplicates: a work exactly linked to two works of one source is an exact conflict" time="1.301">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.jobs.ChainSpec" name="J05 and J06: bounded blocks give feature-only candidates; no decisions" time="0.039">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.jobs.ChainSpec" name="J05 oversize policy: a level-0 block above max-size is recorded, and a fallback key rescues a pair" time="18.466">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.jobs.ChainSpec" name="J09: partitioned export tables with a manifest; every record has provenance" time="0.012">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.jobs.ChainSpec" name="J09 author-affiliations: core records derived from source-extras, counted, in the manifest" time="0.018">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.jobs.ChainSpec" name="J09 author-affiliations: an invalid derived record is rejected, counted, and not exported" time="3.567">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.jobs.ChainSpec" name="determinism: a second full run (new run ID, other reducer counts) is logically equivalent" time="19.806">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

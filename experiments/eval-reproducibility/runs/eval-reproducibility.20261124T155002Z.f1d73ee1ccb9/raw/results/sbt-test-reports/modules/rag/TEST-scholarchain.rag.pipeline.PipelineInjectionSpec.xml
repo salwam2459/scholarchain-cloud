@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.rag.pipeline.PipelineInjectionSpec" tests="5" errors="0" failures="0" skipped="0" time="4.023" timestamp="2026-11-24T09:57:42">
+          <testcase classname="scholarchain.rag.pipeline.PipelineInjectionSpec" name="query text in the question never becomes a step, and the answer is the stored one" time="0.395">
+                      
+                    </testcase><testcase classname="scholarchain.rag.pipeline.PipelineInjectionSpec" name="a stored title that tries to close the data section stays escaped data, and a model that copies it is removed" time="0.707">
+                      
+                    </testcase><testcase classname="scholarchain.rag.pipeline.PipelineInjectionSpec" name="a hostile community label and display name are never shown and cannot carry numbers" time="0.598">
+                      
+                    </testcase><testcase classname="scholarchain.rag.pipeline.PipelineInjectionSpec" name="model output with invented numbers, fake evidence IDs, or semantic-only proof is removed or labeled" time="2.178">
+                      
+                    </testcase><testcase classname="scholarchain.rag.pipeline.PipelineInjectionSpec" name="an ambiguous name is never silently resolved, whatever the model would say" time="0.145">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

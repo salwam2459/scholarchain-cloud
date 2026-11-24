@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.sparkfixtures.ComponentsFixtureSpec" tests="4" errors="0" failures="0" skipped="0" time="17.893" timestamp="2026-11-24T10:21:07">
+          <testcase classname="scholarchain.sparkfixtures.ComponentsFixtureSpec" name="every researcher gets its component; isolated researchers are singletons" time="17.196">
+                      
+                    </testcase><testcase classname="scholarchain.sparkfixtures.ComponentsFixtureSpec" name="windows are independent graphs: shared IDs do not join components across windows" time="0.071">
+                      
+                    </testcase><testcase classname="scholarchain.sparkfixtures.ComponentsFixtureSpec" name="component table: one row per component with its size; no integrity violation" time="0.625">
+                      
+                    </testcase><testcase classname="scholarchain.sparkfixtures.ComponentsFixtureSpec" name="summary: largest-component fraction and singleton count per window" time="0.001">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

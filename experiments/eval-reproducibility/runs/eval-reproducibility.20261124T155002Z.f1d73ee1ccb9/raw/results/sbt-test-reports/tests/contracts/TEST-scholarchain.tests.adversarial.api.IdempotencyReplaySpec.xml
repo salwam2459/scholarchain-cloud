@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.adversarial.api.IdempotencyReplaySpec" tests="13" errors="0" failures="0" skipped="0" time="2.802" timestamp="2026-11-24T10:16:22">
+          <testcase classname="scholarchain.tests.adversarial.api.IdempotencyReplaySpec" name="R-ADV18-SYNC: a SYNC replay returns the identical body, marked replayed, with one run" time="0.143">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.IdempotencyReplaySpec" name="R-ADV18-NORM: whitespace and key order do not change the fingerprint (replay, one run)" time="0.127">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.IdempotencyReplaySpec" name="R-ADV18-REUSE: the same key with any changed field is 409 and starts nothing" time="0.297">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.IdempotencyReplaySpec" name="R-ADV18-CONC: 16 concurrent identical keyed requests make one job and one workflow run" time="0.221">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.IdempotencyReplaySpec" name="R-ADV18-CONC: concurrent different bodies under one key: one wins, the rest are 409" time="0.251">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.IdempotencyReplaySpec" name="R-ADV18-SYNC-CONC: concurrent SYNC replays wait for the one run and return its answer" time="0.44">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.IdempotencyReplaySpec" name="R-ADV18-CAP: a key refused with 429 keeps no record; the retry runs as an original" time="0.305">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.IdempotencyReplaySpec" name="R-ADV18-FULL: with every admission slot taken a 429 writes nothing; a bound key still replays" time="0.295">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.IdempotencyReplaySpec" name="R-ADV18-FAILED: replaying a failed SYNC job returns its error and never reruns it" time="0.143">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.IdempotencyReplaySpec" name="R-ADV18-EXPIRY: after idempotency retention the key is free for a new request" time="0.167">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.IdempotencyReplaySpec" name="R-ADV18-COLLIDE: a colliding generated query ID never overwrites or reruns a job" time="0.104">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.IdempotencyReplaySpec" name="R-ADV18-JOBS: repeated Jobs API reads are side-effect free and byte-identical" time="0.151">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.IdempotencyReplaySpec" name="R-ADV18-HDR: Idempotency-Key is honored only on POST /v1/query, never on GET routes" time="0.158">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

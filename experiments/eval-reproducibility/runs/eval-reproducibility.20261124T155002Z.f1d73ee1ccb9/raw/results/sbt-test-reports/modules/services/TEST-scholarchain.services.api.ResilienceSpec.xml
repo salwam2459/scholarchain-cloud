@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.services.api.ResilienceSpec" tests="13" errors="0" failures="0" skipped="0" time="2.498" timestamp="2026-11-24T09:56:46">
+          <testcase classname="scholarchain.services.api.ResilienceSpec" name="timeout and downstream failure: only transient failures are retried, at most max-attempts, with exponential backoff" time="0.018">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ResilienceSpec" name="timeout and downstream failure: non-transient failures, timeouts, storage-exhausted retries, and 4xx refusals are never retried" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ResilienceSpec" name="timeout and downstream failure: retries stop when another attempt would not fit the budget or the request deadline" time="0.014">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ResilienceSpec" name="timeout and downstream failure: an isolated attempt past attempt-timeout-millis is TimedOut and is not waited for" time="0.11">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ResilienceSpec" name="timeout and downstream failure: an exception inside an isolated attempt is Failed with its class, not its message" time="0.019">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ResilienceSpec" name="timeout and downstream failure: a full dependency pool refuses at once and does not count against the breaker" time="0.033">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ResilienceSpec" name="timeout and downstream failure: the breaker opens after failure-threshold failures, half-opens after open-millis, and recovers" time="0.041">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ResilienceSpec" name="timeout and downstream failure: half-open lets at most half-open-max-calls trials through at once" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ResilienceSpec" name="timeout and downstream failure: an unconfigured dependency fails closed" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ResilienceSpec" name="timeout and downstream failure: an open graph circuit is 503 CIRCUIT_OPEN with trace ID and Retry-After, readyz reports it, and a half-open trial recovers" time="0.701">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ResilienceSpec" name="timeout and downstream failure: an open workflow circuit refuses new queries with 503 CIRCUIT_OPEN before a job exists" time="0.608">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ResilienceSpec" name="timeout and downstream failure: retries compose with storage's retrier without multiplying" time="0.524">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ResilienceSpec" name="resilience settings are required per dependency and the workflow is never retried" time="0.424">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

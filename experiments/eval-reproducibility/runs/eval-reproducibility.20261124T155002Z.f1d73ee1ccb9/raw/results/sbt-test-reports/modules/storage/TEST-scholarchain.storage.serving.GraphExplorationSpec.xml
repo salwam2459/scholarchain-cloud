@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.serving.GraphExplorationSpec" tests="21" errors="0" failures="0" skipped="0" time="19.051" timestamp="2026-11-24T09:58:07">
+          <testcase classname="scholarchain.storage.serving.GraphExplorationSpec" name="the exploration templates are allowlisted, read-only, and use only their parameters" time="0.046">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.GraphExplorationSpec" name="node: a researcher with identity, one without, and a work are typed views with provenance" time="0.116">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.GraphExplorationSpec" name="node: an unknown node is None" time="0.028">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.GraphExplorationSpec" name="node: a malformed ID, an unsupported node type, or a deadline above the bound is refused before any call" time="0.025">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.GraphExplorationSpec" name="node: another run, a partial identity, or another node's row refuses the read" time="0.046">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.GraphExplorationSpec" name="node: a slow store is a Timeout naming the template; a store failure is Store" time="0.061">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.GraphExplorationSpec" name="neighbors depth 1: keyset pages in port order, no duplicates, no gaps, store-side cursor" time="0.192">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.GraphExplorationSpec" name="neighbors depth 2 and 3: exact breadth-first levels, witness paths, ordered pages" time="0.403">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.GraphExplorationSpec" name="neighbors: the witness parent is the strongest edge into the previous level, then the smallest ID" time="0.1">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.GraphExplorationSpec" name="neighbors: deeper pages are stable across page sizes (no duplicates or gaps)" time="4.886">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.GraphExplorationSpec" name="neighbors: an unknown start node is None; a researcher without edges has an empty page" time="0.019">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.GraphExplorationSpec" name="neighbors: bounds and malformed parameters are refused before any store call" time="0.009">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.GraphExplorationSpec" name="neighbors: a cursor of another request or another serving run is refused" time="0.075">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.GraphExplorationSpec" name="neighbors: more than max-fanout edges on an expanded node, or too many expanded nodes, is ScanBoundExceeded" time="0.181">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.GraphExplorationSpec" name="neighbors: a slow graph is a Timeout within the per-call deadline; a store failure is Store" time="0.118">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.GraphExplorationSpec" name="neighbors: an edge from another run or with wrong IDs refuses the whole page" time="0.03">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.GraphExplorationSpec" name="bounds that do not fit the graph allowlist are refused at construction" time="0.011">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.GraphExplorationSpec" name="the in-memory port agrees with the adapter on nodes, every page, and every error" time="12.592">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.GraphExplorationSpec" name="the cursor floor is derived from the longest core IDs and refused below it at build" time="0.017">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.GraphExplorationSpec" name="at the floor, a worst-case cursor (longest IDs, largest count) pages end to end" time="0.073">
+                      
+                    </testcase><testcase classname="scholarchain.storage.serving.GraphExplorationSpec" name="encode-time check: a cursor longer than max-cursor-bytes is a typed error, never emitted" time="0.023">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

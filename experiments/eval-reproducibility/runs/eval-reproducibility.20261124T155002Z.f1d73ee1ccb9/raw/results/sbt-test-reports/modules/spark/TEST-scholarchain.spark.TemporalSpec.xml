@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.spark.TemporalSpec" tests="4" errors="0" failures="0" skipped="0" time="4.924" timestamp="2026-11-24T10:00:51">
+          <testcase classname="scholarchain.spark.TemporalSpec" name="one row per researcher of either window, partitioned by the later window" time="4.921">
+                      
+                    </testcase><testcase classname="scholarchain.spark.TemporalSpec" name="breadth and team-size deltas are to minus from" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.spark.TemporalSpec" name="bridge deltas; null where a side is missing or the measure is undefined" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.spark.TemporalSpec" name="membership change by the documented overlap rule, never by matching IDs" time="0.001">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

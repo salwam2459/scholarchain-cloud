@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.er.policy.ErPolicySpec" tests="16" errors="0" failures="0" skipped="0" time="2.855" timestamp="2026-11-24T09:56:38">
+          <testcase classname="scholarchain.er.policy.ErPolicySpec" name="the versioned policy file loads through core's config with the er-v2 values" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.ErPolicySpec" name="core's environment variables override the file thresholds" time="0.067">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.ErPolicySpec" name="loading fails closed without the core group (no defaults in code)" time="0.042">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.ErPolicySpec" name="a missing weight fails closed" time="0.047">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.ErPolicySpec" name="the weights belong to the policy version: a version mismatch fails" time="0.105">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.ErPolicySpec" name="a blank, whitespace, or placeholder version key fails closed naming the key" time="0.423">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.ErPolicySpec" name="reject must be strictly below accept" time="0.055">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.ErPolicySpec" name="core's threshold ordering checks still apply" time="0.031">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.ErPolicySpec" name="an accepting rule's confidence below the accept threshold is refused" time="0.029">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.ErPolicySpec" name="out-of-range values are refused" time="0.194">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.ErPolicySpec" name="a deployment file overrides the policy resource" time="0.026">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.ErPolicySpec" name="render is stable and covers every value" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.ErPolicySpec" name="no label leakage: matching code never references gold or review data" time="0.059">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.ErPolicySpec" name="no label leakage: only the evaluation package reads labels, and no matching code uses it" time="1.769">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.ErPolicySpec" name="the leakage guard catches a matching source that names the evaluation package" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.ErPolicySpec" name="source reliabilities: curated sources at 1.0, aggregated OpenAlex lowest" time="0.001">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.spark.CorenessSpec" tests="8" errors="0" failures="0" skipped="0" time="5.31" timestamp="2026-11-24T10:00:15">
+          <testcase classname="scholarchain.spark.CorenessSpec" name="path: coreness 1 everywhere" time="3.18">
+                      
+                    </testcase><testcase classname="scholarchain.spark.CorenessSpec" name="triangle plus pendant: 2 on the triangle (including the degree-3 vertex), 1 on the pendant" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.spark.CorenessSpec" name="5-clique: coreness 4" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.spark.CorenessSpec" name="two 4-cliques joined by a bridge: coreness 3, also on the degree-4 bridge endpoints" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.spark.CorenessSpec" name="star and isolated researcher: leaves and centre 1, isolated 0; one row per researcher" time="0.543">
+                      
+                    </testcase><testcase classname="scholarchain.spark.CorenessSpec" name="iterations per window: a clique is final at its degrees, others need one update" time="0.0">
+                      
+                    </testcase><testcase classname="scholarchain.spark.CorenessSpec" name="h-index expression on known lists" time="0.064">
+                      
+                    </testcase><testcase classname="scholarchain.spark.CorenessSpec" name="not converging within the bound is an error, not a partial result" time="1.517">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

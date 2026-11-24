@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.spark.UpstreamRunIdsSpec" tests="4" errors="0" failures="0" skipped="0" time="0.015" timestamp="2026-11-24T10:00:10">
+          <testcase classname="scholarchain.spark.UpstreamRunIdsSpec" name="a zero-row ER decision table is valid input" time="0.009">
+                      
+                    </testcase><testcase classname="scholarchain.spark.UpstreamRunIdsSpec" name="matching run IDs pass" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.spark.UpstreamRunIdsSpec" name="an export with no valid record fails closed with a message naming the condition" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.spark.UpstreamRunIdsSpec" name="non-empty tables still must carry exactly their report's run ID" time="0.003">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.rag.evidence.EvidenceInjectionSpec" tests="4" errors="0" failures="0" skipped="0" time="4.365" timestamp="2026-11-24T09:57:41">
+          <testcase classname="scholarchain.rag.evidence.EvidenceInjectionSpec" name="hostile chunks are retrieved as inert TEXT_CHUNK text and add no deterministic evidence" time="2.122">
+                      
+                    </testcase><testcase classname="scholarchain.rag.evidence.EvidenceInjectionSpec" name="the semantic context labels the planted text untrusted and its store facts stay unverified" time="0.32">
+                      
+                    </testcase><testcase classname="scholarchain.rag.evidence.EvidenceInjectionSpec" name="a text object that is itself forged bundle JSON is dropped and never becomes evidence" time="1.492">
+                      
+                    </testcase><testcase classname="scholarchain.rag.evidence.EvidenceInjectionSpec" name="a hostile question is only embedded: it selects no step and reaches no store as code" time="0.431">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

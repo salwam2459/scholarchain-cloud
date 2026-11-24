@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.config.StorageLoaderUnknownKeysSpec" tests="10" errors="0" failures="0" skipped="0" time="3.392" timestamp="2026-11-24T09:58:06">
+          <testcase classname="scholarchain.storage.config.StorageLoaderUnknownKeysSpec" name="the complete sections of every storage reader hold no unknown key and load" time="0.109">
+                      
+                    </testcase><testcase classname="scholarchain.storage.config.StorageLoaderUnknownKeysSpec" name="R-P13-CONF-REFUSE: a misspelt key in each storage-loader subsection is refused" time="0.916">
+                      
+                    </testcase><testcase classname="scholarchain.storage.config.StorageLoaderUnknownKeysSpec" name="every unknown key is listed, sorted by path, and nothing else is" time="0.045">
+                      
+                    </testcase><testcase classname="scholarchain.storage.config.StorageLoaderUnknownKeysSpec" name="a misspelt index spec key or per-index cap is refused, once" time="0.082">
+                      
+                    </testcase><testcase classname="scholarchain.storage.config.StorageLoaderUnknownKeysSpec" name="a null value, an empty object, and a section given as a value are refused" time="0.184">
+                      
+                    </testcase><testcase classname="scholarchain.storage.config.StorageLoaderUnknownKeysSpec" name="a problem names the key path only, never the value, and bounds the path" time="0.082">
+                      
+                    </testcase><testcase classname="scholarchain.storage.config.StorageLoaderUnknownKeysSpec" name="the known keys are recorded from every storage reader, below the section only" time="0.021">
+                      
+                    </testcase><testcase classname="scholarchain.storage.config.StorageLoaderUnknownKeysSpec" name="the shipped configurations are found" time="1.748">
+                      
+                    </testcase><testcase classname="scholarchain.storage.config.StorageLoaderUnknownKeysSpec" name="every shipped HOCON configuration that sets storage-loader keys holds no unknown key" time="0.123">
+                      
+                    </testcase><testcase classname="scholarchain.storage.config.StorageLoaderUnknownKeysSpec" name="the packaged template refuses each contract-test typo" time="0.082">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

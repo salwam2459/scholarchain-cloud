@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.adversarial.edges.UnresolvedConflictingEndpointSpec" tests="12" errors="0" failures="0" skipped="0" time="0.257" timestamp="2026-11-24T10:16:21">
+          <testcase classname="scholarchain.tests.adversarial.edges.UnresolvedConflictingEndpointSpec" name="R-EDGE-1: a same-slot cross-source pair with different ORCIDs is CONFLICT, not merged" time="0.04">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.edges.UnresolvedConflictingEndpointSpec" name="R-EDGE-1: an ORCID conflict marked only in the J06 flags still wins over context" time="0.027">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.edges.UnresolvedConflictingEndpointSpec" name="R-EDGE-2: one ORCID in URL, lowercase, and padded spellings agrees and is ACCEPTED" time="0.026">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.edges.UnresolvedConflictingEndpointSpec" name="R-EDGE-2: an invalid ORCID (wrong check character) is audited and is no evidence" time="0.009">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.edges.UnresolvedConflictingEndpointSpec" name="R-EDGE-3: endpoints missing from the context with name-only J06 features stay apart" time="0.016">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.edges.UnresolvedConflictingEndpointSpec" name="R-EDGE-4: a valid researcher edge validates (control) and its ID is recomputable" time="0.042">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.edges.UnresolvedConflictingEndpointSpec" name="R-EDGE-4: mention IDs (unresolved endpoints) are refused as researcher endpoints" time="0.007">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.edges.UnresolvedConflictingEndpointSpec" name="R-EDGE-4: one resolved and one unresolved endpoint: only the mention endpoint is refused" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.edges.UnresolvedConflictingEndpointSpec" name="R-EDGE-4: a merge-induced self pair is refused at every layer, by the pair check" time="0.009">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.edges.UnresolvedConflictingEndpointSpec" name="R-EDGE-4: a reversed pair and a forged edge ID are refused, never reordered" time="0.008">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.edges.UnresolvedConflictingEndpointSpec" name="R-EDGE-5: a mention pair whose IDs do not match positions or work is refused" time="0.049">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.edges.UnresolvedConflictingEndpointSpec" name="R-EDGE-6: a forged or tampered decision record fails core validation" time="0.022">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.hadoop.AdversarialGiantTeamSpec" tests="10" errors="0" failures="0" skipped="0" time="3.348" timestamp="2026-11-24T10:16:10">
+          <testcase classname="scholarchain.tests.hadoop.AdversarialGiantTeamSpec" name="R-GT-2: the configured threshold and cap are coherent (cap &gt;= threshold &gt;= 2)" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialGiantTeamSpec" name="R-GT-2: policy boundaries sit exactly at the configured threshold and cap" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialGiantTeamSpec" name="R-GT-1: hand-checkable and boundary team sizes give exactly n(n-1)/2 canonical pairs" time="0.289">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialGiantTeamSpec" name="R-GT-1: a team exactly at the expansion cap is fully expanded" time="1.513">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialGiantTeamSpec" name="R-GT-2: a team one above the cap is not expanded; its would-be pairs are n(n-1)/2" time="0.012">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialGiantTeamSpec" name="R-GT-1: pair counts never overflow, even for teams beyond Int pair range" time="0.0">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialGiantTeamSpec" name="R-GT-1: slot input order does not change the expansion (deterministic output)" time="0.092">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialGiantTeamSpec" name="R-GT-1: a giant team of one repeated name still yields n(n-1)/2 pairs (mention IDs differ)" time="0.479">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialGiantTeamSpec" name="R-GT-1: identity-level duplicates become self pairs and are dropped, not emitted" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialGiantTeamSpec" name="R-GT-3: J01 keeps a team one above the cap with positions 1..n and distinct mention IDs" time="0.956">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.spark.PathsSpec" tests="11" errors="0" failures="0" skipped="0" time="126.938" timestamp="2026-11-24T10:15:52">
+          <testcase classname="scholarchain.spark.PathsSpec" name="ties: the lexicographically smallest shortest path, with the number of shortest paths" time="15.328">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PathsSpec" name="depth bound: a path of exactly max-depth hops is found, a longer one is not" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PathsSpec" name="unreachable pairs and endpoints outside the window" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PathsSpec" name="windows are independent graphs" time="0.0">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PathsSpec" name="hop evidence: one row per hop with the coauthor edge, its weight, and its works" time="0.879">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PathsSpec" name="estimate on a 6-cycle from one sampled source: the exact mean 9/5, as for any source" time="9.666">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PathsSpec" name="estimate with every member sampled is exact: path P4 20/12, star K1,3 18/12" time="9.46">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PathsSpec" name="estimate sampling follows the documented seeded SHA-256 rank" time="42.888">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PathsSpec" name="long searches stay bounded: every pass cuts the plan even without a reliable checkpoint" time="48.707">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PathsSpec" name="benchmark file: valid lines parse in order; blank lines are skipped" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PathsSpec" name="benchmark file: malformed, duplicate, self, unknown-field, and over-cap input is rejected" time="0.006">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

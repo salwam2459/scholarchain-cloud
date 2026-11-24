@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.rag.answer.AnswerSynthesisSpec" tests="9" errors="0" failures="0" skipped="0" time="2.757" timestamp="2026-11-24T09:57:38">
+          <testcase classname="scholarchain.rag.answer.AnswerSynthesisSpec" name="a schema-valid draft parses and round-trips" time="0.005">
+                      
+                    </testcase><testcase classname="scholarchain.rag.answer.AnswerSynthesisSpec" name="the schema has no summary or reasoning member: extra, missing, or malformed members are rejected" time="0.064">
+                      
+                    </testcase><testcase classname="scholarchain.rag.answer.AnswerSynthesisSpec" name="the packaged prompt equals the reviewed prompt and the schemas match the parser and request writer" time="0.409">
+                      
+                    </testcase><testcase classname="scholarchain.rag.answer.AnswerSynthesisSpec" name="the bundle travels only as escaped JSON inside the one data section, deterministic and semantic apart" time="0.825">
+                      
+                    </testcase><testcase classname="scholarchain.rag.answer.AnswerSynthesisSpec" name="malformed output is retried only within the bound, and then the answer abstains" time="0.464">
+                      
+                    </testcase><testcase classname="scholarchain.rag.answer.AnswerSynthesisSpec" name="a prompt over the token budget is never sent" time="0.249">
+                      
+                    </testcase><testcase classname="scholarchain.rag.answer.AnswerSynthesisSpec" name="ambiguous and unresolved names abstain without a model call and list candidates without choosing" time="0.199">
+                      
+                    </testcase><testcase classname="scholarchain.rag.answer.AnswerSynthesisSpec" name="insufficient graph evidence abstains: retrieved text never stands in for a graph fact" time="0.093">
+                      
+                    </testcase><testcase classname="scholarchain.rag.answer.AnswerSynthesisSpec" name="the faithful fake model's draft verifies and the answer explains the measures it reports" time="0.449">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

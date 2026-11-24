@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.hadoop.jobs.DblpExtractJobSpec" tests="11" errors="0" failures="0" skipped="0" time="44.437" timestamp="2026-11-24T09:58:15">
+          <testcase classname="scholarchain.hadoop.jobs.DblpExtractJobSpec" name="J01 end to end: works, mentions, venues, rejects, and counters on the main fixture" time="4.884">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.jobs.DblpExtractJobSpec" name="deterministic output: many small splits give byte-identical part files to one split" time="6.147">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.jobs.DblpExtractJobSpec" name="idempotent: the same run ID and snapshot reuse the finished output; a partial one is refused" time="4.289">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.jobs.DblpExtractJobSpec" name="duplicates are counted once and conflicting records with one key go to rejects" time="3.908">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.jobs.DblpExtractJobSpec" name="gzip input is read whole by one mapper and gives the same works as plain input" time="3.095">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.jobs.DblpExtractJobSpec" name="repair D1: an unclosed record is rejected as UNCLOSED_RECORD and later records are kept, the same for one split, many splits, and gzip" time="12.91">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.jobs.DblpExtractJobSpec" name="an oversize record is rejected with its size and does not stop the job" time="2.863">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.jobs.DblpExtractJobSpec" name="UTF-8 input with non-Latin text is decoded with the configured charset" time="3.434">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.jobs.DblpExtractJobSpec" name="work-links side record: ee, url, record type, publtype, input file, per work ID" time="0.086">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.jobs.DblpExtractJobSpec" name="several inputs in one run: one snapshot, per-input counters, input files recorded" time="2.782">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.jobs.DblpExtractJobSpec" name="configuration errors fail before any job is submitted" time="0.039">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

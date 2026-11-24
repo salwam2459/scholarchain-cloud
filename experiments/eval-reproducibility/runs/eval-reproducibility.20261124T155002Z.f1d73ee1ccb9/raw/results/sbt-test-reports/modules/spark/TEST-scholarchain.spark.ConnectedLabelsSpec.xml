@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.spark.ConnectedLabelsSpec" tests="5" errors="0" failures="0" skipped="0" time="33.068" timestamp="2026-11-24T10:00:01">
+          <testcase classname="scholarchain.spark.ConnectedLabelsSpec" name="a chain and a separate pair: every vertex takes its component's smallest ID" time="24.47">
+                      
+                    </testcase><testcase classname="scholarchain.spark.ConnectedLabelsSpec" name="a triangle with a self loop and duplicate edges is one component" time="2.628">
+                      
+                    </testcase><testcase classname="scholarchain.spark.ConnectedLabelsSpec" name="checkpointing every iteration gives the same labels" time="3.38">
+                      
+                    </testcase><testcase classname="scholarchain.spark.ConnectedLabelsSpec" name="not converging within the iteration bound is an error, not a partial result" time="2.066">
+                      
+                    </testcase><testcase classname="scholarchain.spark.ConnectedLabelsSpec" name="no edges: no labels" time="0.524">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

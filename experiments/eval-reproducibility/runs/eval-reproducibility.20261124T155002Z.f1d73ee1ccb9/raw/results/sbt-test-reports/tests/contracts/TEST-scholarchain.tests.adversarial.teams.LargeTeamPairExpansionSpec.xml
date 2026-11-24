@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.adversarial.teams.LargeTeamPairExpansionSpec" tests="5" errors="0" failures="0" skipped="0" time="42.976" timestamp="2026-11-24T10:16:24">
+          <testcase classname="scholarchain.tests.adversarial.teams.LargeTeamPairExpansionSpec" name="R-LT-1: teams of 2, 3, threshold, threshold + 1, and the cap expand into valid pairs" time="26.216">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.teams.LargeTeamPairExpansionSpec" name="R-LT-2: in a team at the cap every member is in exactly n - 1 pairs, positions intact" time="16.754">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.teams.LargeTeamPairExpansionSpec" name="R-LT-3: a reordered, gapped, or repeating team member list is refused by core" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.teams.LargeTeamPairExpansionSpec" name="R-LT-4: duplicate slot positions are refused by the expansion" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.teams.LargeTeamPairExpansionSpec" name="R-LT-5: the expansion bound is exact at the cap and the would-be count above it" time="0.001">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

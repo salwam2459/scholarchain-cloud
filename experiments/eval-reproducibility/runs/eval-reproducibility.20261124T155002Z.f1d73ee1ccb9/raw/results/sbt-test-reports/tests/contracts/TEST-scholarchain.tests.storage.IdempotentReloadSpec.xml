@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.storage.IdempotentReloadSpec" tests="8" errors="0" failures="0" skipped="0" time="2.617" timestamp="2026-11-24T10:16:18">
+          <testcase classname="scholarchain.tests.storage.IdempotentReloadSpec" name="R-IDEM-S3: restaging the same run writes nothing and reports only Unchanged" time="0.465">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.IdempotentReloadSpec" name="R-IDEM-S3: a run whose files exceed the single-PUT bound reloads idempotently (multipart)" time="0.221">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.IdempotentReloadSpec" name="R-IDEM-DDB: reloading the DynamoDB manifest creates nothing and leaves identical tables" time="0.046">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.IdempotentReloadSpec" name="R-IDEM-NEP: reloading the Neptune manifest stages nothing new and starts no job" time="0.325">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.IdempotentReloadSpec" name="R-IDEM-NEP: staged CSV holds each node and edge ID exactly once, equal to the Spark IDs" time="0.546">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.IdempotentReloadSpec" name="R-IDEM-VEC: reloading the vector manifest sends no PutVectors and rewrites no text" time="0.167">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.IdempotentReloadSpec" name="R-IDEM-VEC: a second VectorWriter call with the same documents is a no-op" time="0.055">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.IdempotentReloadSpec" name="R-IDEM-ALL: loading all four targets twice leaves one item per key and no new writes" time="0.792">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

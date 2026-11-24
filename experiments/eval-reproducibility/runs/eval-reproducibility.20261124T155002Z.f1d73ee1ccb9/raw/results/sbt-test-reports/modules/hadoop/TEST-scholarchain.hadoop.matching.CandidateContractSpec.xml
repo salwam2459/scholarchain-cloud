@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.hadoop.matching.CandidateContractSpec" tests="4" errors="0" failures="0" skipped="0" time="0.152" timestamp="2026-11-24T09:58:15">
+          <testcase classname="scholarchain.hadoop.matching.CandidateContractSpec" name="a valid pair encodes to a core MatchCandidate that decodes with the core validator" time="0.105">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.matching.CandidateContractSpec" name="a candidate the core validator refuses is a Left (rejected), never JSON" time="0.015">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.matching.CandidateContractSpec" name="an unknown source or family token is a Left naming the field" time="0.016">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.matching.CandidateContractSpec" name="repair D2: a soft hyphen or joiner inside a title word does not change work keys" time="0.016">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

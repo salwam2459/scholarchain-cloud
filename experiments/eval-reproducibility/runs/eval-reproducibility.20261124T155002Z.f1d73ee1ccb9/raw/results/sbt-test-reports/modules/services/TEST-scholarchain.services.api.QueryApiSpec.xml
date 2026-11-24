@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.services.api.QueryApiSpec" tests="25" errors="0" failures="0" skipped="0" time="8.873" timestamp="2026-11-24T09:56:48">
+          <testcase classname="scholarchain.services.api.QueryApiSpec" name="a synchronous query returns 200 with the verified, evidence-backed answer" time="0.407">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.QueryApiSpec" name="a caller's sessionId is used for the workflow run and returned" time="0.275">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.QueryApiSpec" name="a synchronous abstention without a bundle is 200 ABSTAINED with a null answer and reasons" time="0.285">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.QueryApiSpec" name="an asynchronous query: 202 job reference, job status through RUNNING to SUCCEEDED, result" time="0.49">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.QueryApiSpec" name="a job result whose stored item has no answer returns the workflow's answer and the audit failure" time="0.41">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.QueryApiSpec" name="a job result whose answer store is unavailable is 503 with the job ID" time="0.503">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.QueryApiSpec" name="invalid JSON is 400 INVALID_JSON with the trace ID, and the workflow is not run" time="0.181">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.QueryApiSpec" name="schema violations are 400 INVALID_REQUEST listing every problem field" time="0.183">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.QueryApiSpec" name="a body that is not application/json is 415; a body above max-request-bytes is 413" time="0.119">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.QueryApiSpec" name="an unsupported query constraint is 422 UNSUPPORTED_CONSTRAINT and is never ignored" time="0.206">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.QueryApiSpec" name="the supported timeoutMillis constraint sets the job deadline" time="0.177">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.QueryApiSpec" name="a repeated request with the same Idempotency-Key and body returns the original answer without re-running" time="0.36">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.QueryApiSpec" name="an asynchronous replay returns the original job reference; another key starts a new job" time="0.301">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.QueryApiSpec" name="an Idempotency-Key reused with a different body is 409 IDEMPOTENCY_KEY_REUSED" time="0.388">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.QueryApiSpec" name="a malformed or repeated Idempotency-Key is 400 INVALID_HEADER" time="0.169">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.QueryApiSpec" name="a request without the API key is 401 with a challenge, and nothing runs" time="0.099">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.QueryApiSpec" name="a wrong or repeated API key is 401, and neither key is echoed" time="0.087">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.QueryApiSpec" name="unknown /v1 paths need the key before they report 404, and a wrong method is 405" time="0.116">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.QueryApiSpec" name="an unknown, malformed, or over-long job ID is 404 JOB_NOT_FOUND on both job routes" time="0.196">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.QueryApiSpec" name="a synchronous query past its deadline is 504 TIMEOUT with its job ID, and the job is FAILED" time="0.52">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.QueryApiSpec" name="an asynchronous job past its deadline becomes FAILED with TIMEOUT" time="0.257">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.QueryApiSpec" name="a job waiting for a worker is QUEUED; past its deadline it never starts" time="2.506">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.QueryApiSpec" name="a workflow failure is 502 DOWNSTREAM_FAILURE without the exception message, and the job is FAILED" time="0.188">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.QueryApiSpec" name="a full executor is 429 CAPACITY_EXCEEDED with Retry-After, and the refused key can be retried" time="0.297">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.QueryApiSpec" name="a caller's X-Request-Id and W3C traceparent are used; unsafe ones are replaced" time="0.153">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

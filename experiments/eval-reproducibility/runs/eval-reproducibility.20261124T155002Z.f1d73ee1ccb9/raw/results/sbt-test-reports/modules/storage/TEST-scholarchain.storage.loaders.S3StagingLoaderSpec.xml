@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.loaders.S3StagingLoaderSpec" tests="12" errors="0" failures="0" skipped="0" time="2.241" timestamp="2026-11-24T09:58:09">
+          <testcase classname="scholarchain.storage.loaders.S3StagingLoaderSpec" name="a valid Spark run is staged under versioned graph-zone keys with provenance, then a staging manifest" time="0.286">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.S3StagingLoaderSpec" name="reloading the same run is idempotent: everything Unchanged and no write calls" time="0.324">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.S3StagingLoaderSpec" name="a table file whose bytes differ from the Spark ExportFile.sha256 is rejected; no staging manifest" time="0.175">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.S3StagingLoaderSpec" name="a run whose content changed under the same run ID is rejected as a key conflict" time="0.308">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.S3StagingLoaderSpec" name="a load manifest that fails core validation is refused and nothing is written" time="0.048">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.S3StagingLoaderSpec" name="a malformed, missing, or wrong-target load manifest is refused" time="0.043">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.S3StagingLoaderSpec" name="a run manifest that fails validation or disagrees with the load manifest is refused" time="0.163">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.S3StagingLoaderSpec" name="a declared file that is missing from the run directory is rejected, others still stage" time="0.153">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.S3StagingLoaderSpec" name="transient store failures are retried within the bound and recorded in the ledger" time="0.421">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.S3StagingLoaderSpec" name="a ledger that cannot record makes the load Incomplete even when every object stored" time="0.279">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.S3StagingLoaderSpec" name="an oversized descriptor is refused without being read into memory" time="0.04">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.S3StagingLoaderSpec" name="the staging key matches the layout for the reports zone" time="0.001">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

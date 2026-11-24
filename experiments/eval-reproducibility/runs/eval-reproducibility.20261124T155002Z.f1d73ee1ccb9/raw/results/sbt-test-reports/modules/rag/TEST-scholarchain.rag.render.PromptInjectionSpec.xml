@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.rag.render.PromptInjectionSpec" tests="6" errors="0" failures="0" skipped="0" time="0.802" timestamp="2026-11-24T09:57:32">
+          <testcase classname="scholarchain.rag.render.PromptInjectionSpec" name="a hostile title stays one escaped semantic value and cannot forge facts or headers" time="0.155">
+                      
+                    </testcase><testcase classname="scholarchain.rag.render.PromptInjectionSpec" name="a hostile venue name is neutralized the same way" time="0.062">
+                      
+                    </testcase><testcase classname="scholarchain.rag.render.PromptInjectionSpec" name="a hostile display name is neutralized, and the profile's metrics are unchanged" time="0.136">
+                      
+                    </testcase><testcase classname="scholarchain.rag.render.PromptInjectionSpec" name="hostile labels from the label index are neutralized" time="0.053">
+                      
+                    </testcase><testcase classname="scholarchain.rag.render.PromptInjectionSpec" name="a hostile abstract is chunked as data: every chunk is one line and the store facts are untouched" time="0.236">
+                      
+                    </testcase><testcase classname="scholarchain.rag.render.PromptInjectionSpec" name="hostile text reaches the semantic context only as labeled untrusted data" time="0.16">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

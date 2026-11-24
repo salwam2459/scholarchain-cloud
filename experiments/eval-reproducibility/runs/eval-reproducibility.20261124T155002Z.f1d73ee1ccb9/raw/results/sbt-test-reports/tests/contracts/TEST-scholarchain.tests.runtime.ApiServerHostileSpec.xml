@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.runtime.ApiServerHostileSpec" tests="15" errors="0" failures="0" skipped="0" time="18.258" timestamp="2026-11-24T10:16:18">
+          <testcase classname="scholarchain.tests.runtime.ApiServerHostileSpec" name="R-P13-API-AUTH: missing, wrong, near-miss, duplicated, or misplaced keys are 401" time="0.761">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.ApiServerHostileSpec" name="R-P13-API-AUTH: control: the right key (header name in any case) is not 401" time="0.421">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.ApiServerHostileSpec" name="R-P13-API-SIZE: a body above max-request-bytes is 413 with a trace ID; the bound is exact" time="0.18">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.ApiServerHostileSpec" name="R-P13-API-SIZE: a declared huge body is refused at once, without waiting for it" time="0.281">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.ApiServerHostileSpec" name="R-P13-API-SIZE: a chunked body above the bound is 413" time="0.26">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.ApiServerHostileSpec" name="R-P13-API-MALFORMED: malformed or invalid bodies are 400 with a trace ID, never echoed" time="0.596">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.ApiServerHostileSpec" name="R-P13-API-MALFORMED: hostile trace and request ID headers are never echoed unbounded" time="0.331">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.ApiServerHostileSpec" name="R-P13-API-TIMEOUT: over HTTP a slow workflow is a 504 TIMEOUT at the sync timeout" time="1.433">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.ApiServerHostileSpec" name="R-P13-API-TIMEOUT: clients that stall mid-request do not block the health check" time="11.864">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.ApiServerHostileSpec" name="R-P13-API-DRAIN: the hook refuses new connections and lets the in-flight request finish" time="0.392">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.ApiServerHostileSpec" name="R-P13-API-DRAIN: a stuck in-flight request is cut off at the drain budget, idempotently" time="1.352">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.ApiServerHostileSpec" name="R-P13-API-DRAIN: an idle server drains at once, not after the 20 s template budget" time="0.075">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.ApiServerHostileSpec" name="R-P13-API-METRICS: /metrics is 404 like an unknown path while metrics are disabled" time="0.135">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.ApiServerHostileSpec" name="R-P13-API-METRICS: control: enabled metrics need the key and serve Prometheus text" time="0.09">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.ApiServerHostileSpec" name="R-P13-API-USAGE: hostile command lines exit 2 before anything is built, bounded output" time="0.087">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

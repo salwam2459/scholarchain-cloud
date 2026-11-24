@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.sparkfixtures.CommunitiesFixtureSpec" tests="7" errors="0" failures="0" skipped="0" time="41.644" timestamp="2026-11-24T10:20:35">
+          <testcase classname="scholarchain.sparkfixtures.CommunitiesFixtureSpec" name="two dense groups joined by one bridge edge are two communities" time="13.747">
+                      
+                    </testcase><testcase classname="scholarchain.sparkfixtures.CommunitiesFixtureSpec" name="community table: sizes, internal and cross-community edge counts, component" time="0.634">
+                      
+                    </testcase><testcase classname="scholarchain.sparkfixtures.CommunitiesFixtureSpec" name="cross-community edges: exactly the bridge d-e with both communities and its weight" time="0.071">
+                      
+                    </testcase><testcase classname="scholarchain.sparkfixtures.CommunitiesFixtureSpec" name="communities never span components; the integrity check is empty" time="0.559">
+                      
+                    </testcase><testcase classname="scholarchain.sparkfixtures.CommunitiesFixtureSpec" name="bridge measures by hand: bridge endpoints, inner members, isolated researcher" time="0.345">
+                      
+                    </testcase><testcase classname="scholarchain.sparkfixtures.CommunitiesFixtureSpec" name="tie: m joins exactly one triangle community, and the measures follow by hand" time="0.161">
+                      
+                    </testcase><testcase classname="scholarchain.sparkfixtures.CommunitiesFixtureSpec" name="determinism: the same seed gives the same assignment; IDs depend only on members" time="26.127">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

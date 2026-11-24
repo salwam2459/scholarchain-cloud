@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.er.evaluation.EvaluationMetricsSpec" tests="24" errors="0" failures="0" skipped="0" time="0.596" timestamp="2026-11-24T09:56:37">
+          <testcase classname="scholarchain.er.evaluation.EvaluationMetricsSpec" name="headline treatment: UNRESOLVED counted as not merged, over every labeled pair" time="0.037">
+                      
+                    </testcase><testcase classname="scholarchain.er.evaluation.EvaluationMetricsSpec" name="decided-only treatment leaves UNRESOLVED out; precision is identical in both" time="0.005">
+                      
+                    </testcase><testcase classname="scholarchain.er.evaluation.EvaluationMetricsSpec" name="coverage and unresolved rate are over labeled pairs and add up to 1" time="0.084">
+                      
+                    </testcase><testcase classname="scholarchain.er.evaluation.EvaluationMetricsSpec" name="zero denominators give no value rather than a number" time="0.013">
+                      
+                    </testcase><testcase classname="scholarchain.er.evaluation.EvaluationMetricsSpec" name="unsure pairs are counted but change no metric" time="0.016">
+                      
+                    </testcase><testcase classname="scholarchain.er.evaluation.EvaluationMetricsSpec" name="label parsing: exact lowercase tokens, surrounding blanks ignored, others refused" time="0.006">
+                      
+                    </testcase><testcase classname="scholarchain.er.evaluation.EvaluationMetricsSpec" name="a CONFLICT is never a merge: gold same + CONFLICT is a false negative in both treatments" time="0.013">
+                      
+                    </testcase><testcase classname="scholarchain.er.evaluation.EvaluationMetricsSpec" name="UNRESOLVED is its own column: a false negative only under the headline treatment" time="0.012">
+                      
+                    </testcase><testcase classname="scholarchain.er.evaluation.EvaluationMetricsSpec" name="error kinds: FP = different+ACCEPTED, FN = same+REJECTED/CONFLICT, same+UNRESOLVED apart" time="0.012">
+                      
+                    </testcase><testcase classname="scholarchain.er.evaluation.EvaluationMetricsSpec" name="Wilson interval: bounded, contains the share, narrower with more pairs" time="0.009">
+                      
+                    </testcase><testcase classname="scholarchain.er.evaluation.EvaluationMetricsSpec" name="stratum weights are N / labeled pairs, and the weighted matrix uses them" time="0.059">
+                      
+                    </testcase><testcase classname="scholarchain.er.evaluation.EvaluationMetricsSpec" name="weights fail closed when a stratum has gold pairs but no or too little population" time="0.032">
+                      
+                    </testcase><testcase classname="scholarchain.er.evaluation.EvaluationMetricsSpec" name="a stratum with population but no labeled pair is reported as not represented" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.er.evaluation.EvaluationMetricsSpec" name="sweep moves probabilistic outcomes with the thresholds, from the recorded score" time="0.02">
+                      
+                    </testcase><testcase classname="scholarchain.er.evaluation.EvaluationMetricsSpec" name="sweep keeps the source-ID guard: an accept with a disagreeing source ID stays UNRESOLVED" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.er.evaluation.EvaluationMetricsSpec" name="exact-ID, deterministic, and conflict decisions never move with the thresholds" time="0.017">
+                      
+                    </testcase><testcase classname="scholarchain.er.evaluation.EvaluationMetricsSpec" name="scored decisions come from rules fired and reason codes as written" time="0.01">
+                      
+                    </testcase><testcase classname="scholarchain.er.evaluation.EvaluationMetricsSpec" name="the sweep reapplies the er-rules-v2 given-name guard from GIVEN_NAMES_DIFFER" time="0.008">
+                      
+                    </testcase><testcase classname="scholarchain.er.evaluation.EvaluationMetricsSpec" name="sweep self-check flags an outcome it cannot reproduce at the recorded thresholds" time="0.019">
+                      
+                    </testcase><testcase classname="scholarchain.er.evaluation.EvaluationMetricsSpec" name="grid pairs every accept with every strictly lower reject" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.er.evaluation.EvaluationMetricsSpec" name="run sweep: fixed decisions counted once, moving decisions reclassified per point" time="0.104">
+                      
+                    </testcase><testcase classname="scholarchain.er.evaluation.EvaluationMetricsSpec" name="the evaluation config loads and holds the recorded thresholds in its grid" time="0.057">
+                      
+                    </testcase><testcase classname="scholarchain.er.evaluation.EvaluationMetricsSpec" name="the evaluation config fails closed on an empty or out-of-range grid" time="0.011">
+                      
+                    </testcase><testcase classname="scholarchain.er.evaluation.EvaluationMetricsSpec" name="a blank, whitespace, or placeholder evaluation version fails closed naming the key" time="0.048">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

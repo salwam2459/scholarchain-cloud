@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.rag.evidence.EvidenceBuilderAgentSpec" tests="8" errors="0" failures="0" skipped="0" time="12.854" timestamp="2026-11-24T09:57:26">
+          <testcase classname="scholarchain.rag.evidence.EvidenceBuilderAgentSpec" name="it assembles a valid v2 bundle: identity, metrics, paths, communities, works, semantics" time="1.525">
+                      
+                    </testcase><testcase classname="scholarchain.rag.evidence.EvidenceBuilderAgentSpec" name="a semantic item never lands in the deterministic section, even when a graph run carries one" time="3.972">
+                      
+                    </testcase><testcase classname="scholarchain.rag.evidence.EvidenceBuilderAgentSpec" name="duplicates by evidence ID are removed, keeping the first (highest priority)" time="0.602">
+                      
+                    </testcase><testcase classname="scholarchain.rag.evidence.EvidenceBuilderAgentSpec" name="maxEvidenceItems keeps the highest-priority items and records every cut item" time="2.555">
+                      
+                    </testcase><testcase classname="scholarchain.rag.evidence.EvidenceBuilderAgentSpec" name="the semantic item bound and the token budget are applied, skipping only what does not fit" time="3.093">
+                      
+                    </testcase><testcase classname="scholarchain.rag.evidence.EvidenceBuilderAgentSpec" name="unresolved names, refused or missing stages, and graph gaps are recorded explicitly" time="0.847">
+                      
+                    </testcase><testcase classname="scholarchain.rag.evidence.EvidenceBuilderAgentSpec" name="store failures leave identity evidence only, and no evidence at all is an explicit Empty" time="0.169">
+                      
+                    </testcase><testcase classname="scholarchain.rag.evidence.EvidenceBuilderAgentSpec" name="the builder refuses an invalid or tampered plan and a resolution for other names" time="0.091">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

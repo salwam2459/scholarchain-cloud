@@ -1,0 +1,70 @@
+scope	name	metric	a1	replay	kind	result
+job	j01-dblp-extract	MAP_INPUT_RECORDS	15000	15000	compared	equal
+job	j01-dblp-extract	MAP_OUTPUT_RECORDS	29868	29868	compared	equal
+job	j01-dblp-extract	REDUCE_INPUT_RECORDS	14946	14946	compared	equal
+job	j01-dblp-extract	REDUCE_OUTPUT_RECORDS	0	0	compared	equal
+job	j01-dblp-extract	SPILLED_RECORDS	29892	29892	information	
+job	j01-dblp-extract	REDUCE_SHUFFLE_BYTES	6671393	6697138	information	
+job	j02-source-normalize	MAP_INPUT_RECORDS	1395	1395	compared	equal
+job	j02-source-normalize	MAP_OUTPUT_RECORDS	2292	2292	compared	equal
+job	j02-source-normalize	REDUCE_INPUT_RECORDS	2292	2292	compared	equal
+job	j02-source-normalize	REDUCE_OUTPUT_RECORDS	0	0	compared	equal
+job	j02-source-normalize	SPILLED_RECORDS	4584	4584	information	
+job	j02-source-normalize	REDUCE_SHUFFLE_BYTES	518867	522461	information	
+job	j03-exact-identifier-index	MAP_INPUT_RECORDS	15727	15727	compared	equal
+job	j03-exact-identifier-index	MAP_OUTPUT_RECORDS	43366	43366	compared	equal
+job	j03-exact-identifier-index	REDUCE_INPUT_RECORDS	43366	43366	compared	equal
+job	j03-exact-identifier-index	REDUCE_OUTPUT_RECORDS	0	0	compared	equal
+job	j03-exact-identifier-index	SPILLED_RECORDS	86732	86732	information	
+job	j03-exact-identifier-index	REDUCE_SHUFFLE_BYTES	1732729	1732729	information	
+job	j04-exact-identifier-join	MAP_INPUT_RECORDS	53342	53342	compared	equal
+job	j04-exact-identifier-join	MAP_OUTPUT_RECORDS	116621	116621	compared	equal
+job	j04-exact-identifier-join	REDUCE_INPUT_RECORDS	116621	116621	compared	equal
+job	j04-exact-identifier-join	REDUCE_OUTPUT_RECORDS	0	0	compared	equal
+job	j04-exact-identifier-join	SPILLED_RECORDS	233242	233242	information	
+job	j04-exact-identifier-join	REDUCE_SHUFFLE_BYTES	19039089	19040085	information	
+job	j05-blocking-key	MAP_INPUT_RECORDS	63027	63027	compared	equal
+job	j05-blocking-key	MAP_OUTPUT_RECORDS	341880	341880	compared	equal
+job	j05-blocking-key	REDUCE_INPUT_RECORDS	341880	341880	compared	equal
+job	j05-blocking-key	REDUCE_OUTPUT_RECORDS	0	0	compared	equal
+job	j05-blocking-key	SPILLED_RECORDS	683760	683760	information	
+job	j05-blocking-key	REDUCE_SHUFFLE_BYTES	38249870	38249870	information	
+job	j06-candidate-join	MAP_INPUT_RECORDS	38626	38626	compared	equal
+job	j06-candidate-join	MAP_OUTPUT_RECORDS	863181	863181	compared	equal
+job	j06-candidate-join	REDUCE_INPUT_RECORDS	863181	863181	compared	equal
+job	j06-candidate-join	REDUCE_OUTPUT_RECORDS	0	0	compared	equal
+job	j06-candidate-join	SPILLED_RECORDS	2571545	2571545	information	
+job	j06-candidate-join	REDUCE_SHUFFLE_BYTES	154643996	154642702	information	
+job	j07-publication-team	MAP_INPUT_RECORDS	14934	14934	compared	equal
+job	j07-publication-team	MAP_OUTPUT_RECORDS	14934	14934	compared	equal
+job	j07-publication-team	REDUCE_INPUT_RECORDS	14934	14934	compared	equal
+job	j07-publication-team	REDUCE_OUTPUT_RECORDS	0	0	compared	equal
+job	j07-publication-team	SPILLED_RECORDS	29868	29868	information	
+job	j07-publication-team	REDUCE_SHUFFLE_BYTES	6048465	6092369	information	
+job	j08-coauthor-pair-expansion	MAP_INPUT_RECORDS	14923	14923	compared	equal
+job	j08-coauthor-pair-expansion	MAP_OUTPUT_RECORDS	14923	14923	compared	equal
+job	j08-coauthor-pair-expansion	REDUCE_INPUT_RECORDS	14923	14923	compared	equal
+job	j08-coauthor-pair-expansion	REDUCE_OUTPUT_RECORDS	0	0	compared	equal
+job	j08-coauthor-pair-expansion	SPILLED_RECORDS	29846	29846	information	
+job	j08-coauthor-pair-expansion	REDUCE_SHUFFLE_BYTES	2874506	2914143	information	
+job	j09-graph-candidate-export	MAP_INPUT_RECORDS	671637	671637	compared	equal
+job	j09-graph-candidate-export	MAP_OUTPUT_RECORDS	672529	672529	compared	equal
+job	j09-graph-candidate-export	REDUCE_INPUT_RECORDS	672529	672529	compared	equal
+job	j09-graph-candidate-export	REDUCE_OUTPUT_RECORDS	0	0	compared	equal
+job	j09-graph-candidate-export	SPILLED_RECORDS	1713553	1713553	information	
+job	j09-graph-candidate-export	REDUCE_SHUFFLE_BYTES	75932770	75967166	information	
+table	abstracts	records	194	194	compared	equal
+table	author-affiliations	records	892	892	compared	equal
+table	author-mentions	records	54787	54787	compared	equal
+table	author-paper	records	53391	53391	compared	equal
+table	exact-matches	records	23230	23230	compared	equal
+table	institutions	records	405	405	compared	equal
+table	match-candidates	records	384514	384514	compared	equal
+table	orcid-profiles	records	199	199	compared	equal
+table	pair-candidates	records	109129	109129	compared	equal
+table	source-extras	records	394	394	compared	equal
+table	teams	records	14923	14923	compared	equal
+table	topics	records	160	160	compared	equal
+table	venues	records	49	49	compared	equal
+table	work-links	records	14934	14934	compared	equal
+table	works	records	15328	15328	compared	equal

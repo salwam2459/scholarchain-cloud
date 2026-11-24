@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.rag.agents.AgentSettingsSpec" tests="8" errors="0" failures="0" skipped="0" time="0.607" timestamp="2026-11-24T09:57:37">
+          <testcase classname="scholarchain.rag.agents.AgentSettingsSpec" name="the test configuration loads with the configured values and core's windows" time="0.036">
+                      
+                    </testcase><testcase classname="scholarchain.rag.agents.AgentSettingsSpec" name="limits and retries above core bounds are refused" time="0.091">
+                      
+                    </testcase><testcase classname="scholarchain.rag.agents.AgentSettingsSpec" name="the planner's worst-case spend must fit core's token budget" time="0.092">
+                      
+                    </testcase><testcase classname="scholarchain.rag.agents.AgentSettingsSpec" name="missing keys, placeholders, bad numbers, and unknown versions fail closed" time="0.104">
+                      
+                    </testcase><testcase classname="scholarchain.rag.agents.AgentSettingsSpec" name="the audit group loads the serving run ID and snapshot and fails closed" time="0.104">
+                      
+                    </testcase><testcase classname="scholarchain.rag.agents.AgentSettingsSpec" name="the semantic and evidence groups load, stay inside core bounds, and fail closed" time="0.08">
+                      
+                    </testcase><testcase classname="scholarchain.rag.agents.AgentSettingsSpec" name="the plan's vector limit must fit storage's max-top-k" time="0.018">
+                      
+                    </testcase><testcase classname="scholarchain.rag.agents.AgentSettingsSpec" name="the synthesis and verification groups load and fail closed; model spend fits the query budget" time="0.082">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

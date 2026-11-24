@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.adversarial.xml.TruncatedDblpXmlSpec" tests="9" errors="0" failures="0" skipped="0" time="6.274" timestamp="2026-11-24T10:16:12">
+          <testcase classname="scholarchain.tests.adversarial.xml.TruncatedDblpXmlSpec" name="R-XML-T1: every proper byte prefix of a valid record is a parse reject, never an accept" time="1.185">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.xml.TruncatedDblpXmlSpec" name="R-XML-T2: a dump cut at every byte keeps earlier records Complete, the cut one TRUNCATED" time="4.15">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.xml.TruncatedDblpXmlSpec" name="R-XML-T2: two-way splits of a truncated dump read the same records as one scan" time="0.862">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.xml.TruncatedDblpXmlSpec" name="R-XML-T1: a record cut inside a 4-byte UTF-8 character is TRUNCATED and not parsed" time="0.037">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.xml.TruncatedDblpXmlSpec" name="R-XML-T3: '&lt;/article &gt;' and '&lt;/article\n&gt;' (well-formed end tags) close the record" time="0.012">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.xml.TruncatedDblpXmlSpec" name="R-XML-T4: a closing tag inside CDATA or a comment never yields a partial accept" time="0.015">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.xml.TruncatedDblpXmlSpec" name="R-XML-T1: a record whose end tag names another record type is MALFORMED_XML" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.xml.TruncatedDblpXmlSpec" name="R-XML-T1: a stray end tag and garbage between records are skipped, records kept" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.xml.TruncatedDblpXmlSpec" name="R-XML-T1: a nested record is UNCLOSED; duplicated fields are flagged, never silent" time="0.008">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.runtime.LoaderMainHostileSpec" tests="16" errors="0" failures="0" skipped="0" time="10.389" timestamp="2026-11-24T10:16:15">
+          <testcase classname="scholarchain.tests.runtime.LoaderMainHostileSpec" name="R-P13-LOADER-USAGE: missing, duplicate, valueless, unknown, or extra arguments exit 2" time="0.165">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.LoaderMainHostileSpec" name="R-P13-LOADER-USAGE: a manifest path of another target, or a near-miss path, exits 2" time="0.042">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.LoaderMainHostileSpec" name="R-P13-LOADER-USAGE: a malformed S3 URI or a missing local run directory exits 2, unread" time="2.013">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.LoaderMainHostileSpec" name="R-P13-LOADER-USAGE: a location that is no valid local path (s3:/ typo) is 2, never 1" time="0.011">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.LoaderMainHostileSpec" name="R-P13-LOADER-BOUNDED: over-long arguments are refused (exit 2) and never echoed whole" time="0.169">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.LoaderMainHostileSpec" name="R-P13-LOADER-CONFIG: a refused configuration exits 3 before any store is contacted" time="1.34">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.LoaderMainHostileSpec" name="R-P13-LOADER-CONFIG: --config overrides the environment file; a bad --config exits 3" time="0.018">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.LoaderMainHostileSpec" name="R-P13-LOADER-CONFIG: a usage error is reported first (exit 2) even with no configuration" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.LoaderMainHostileSpec" name="R-P13-LOADER-RUNID: an S3 manifest of another run is exit 4 with reads only" time="3.032">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.LoaderMainHostileSpec" name="R-P13-LOADER-RUNID: a local manifest of another run is exit 4 and builds no store" time="2.933">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.LoaderMainHostileSpec" name="R-P13-LOADER-RUNID: a missing manifest is exit 4; one above max-manifest-bytes is exit 4" time="0.231">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.LoaderMainHostileSpec" name="R-P13-LOADER-RUNID: duplicate runId keys never let another run's manifest load" time="0.1">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.LoaderMainHostileSpec" name="R-P13-LOADER-RUNID: a transient failure reading the manifest is RETRYABLE (5), unwritten" time="0.13">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.LoaderMainHostileSpec" name="R-P13-LOADER-TRAVERSAL: '..' in an S3 manifest location never writes or leaves the bucket" time="0.065">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.LoaderMainHostileSpec" name="R-P13-LOADER-TRAVERSAL: '..' in a local manifest location never writes or succeeds" time="0.072">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.LoaderMainHostileSpec" name="control: a manifest of the right run passes the run-ID check and reaches the loader" time="0.067">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

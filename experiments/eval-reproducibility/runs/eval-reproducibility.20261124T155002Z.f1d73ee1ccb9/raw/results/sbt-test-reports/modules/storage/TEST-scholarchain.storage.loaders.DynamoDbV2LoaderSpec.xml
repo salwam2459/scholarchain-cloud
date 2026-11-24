@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.loaders.DynamoDbV2LoaderSpec" tests="9" errors="0" failures="0" skipped="0" time="1.243" timestamp="2026-11-24T09:58:04">
+          <testcase classname="scholarchain.storage.loaders.DynamoDbV2LoaderSpec" name="v2 item keys, including the derived comparisonWindowKey, are checked and registered" time="0.33">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.DynamoDbV2LoaderSpec" name="a duplicate item key in the rows is refused although the manifest reports 0" time="0.173">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.DynamoDbV2LoaderSpec" name="a duplicate across windows is found too: the scan covers the whole table" time="0.142">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.DynamoDbV2LoaderSpec" name="a null or empty key value is refused" time="0.127">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.DynamoDbV2LoaderSpec" name="a v2 manifest without a configured key scan is refused, mapping by mapping" time="0.132">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.DynamoDbV2LoaderSpec" name="a table above item-key-scan.max-rows-per-table is refused before any row is read" time="0.116">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.DynamoDbV2LoaderSpec" name="a tampered JSON Lines copy refuses the mapping" time="0.124">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.DynamoDbV2LoaderSpec" name="a v1 manifest keeps the v1 rule and needs no key scan" time="0.071">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.DynamoDbV2LoaderSpec" name="ItemKeyCoverage: a measured duplicateItemKeys must be 0; v1 still needs coverage" time="0.028">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

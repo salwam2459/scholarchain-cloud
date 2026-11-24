@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.hadoop.sources.AffiliationExportSpec" tests="7" errors="0" failures="0" skipped="0" time="0.083" timestamp="2026-11-24T09:59:25">
+          <testcase classname="scholarchain.hadoop.sources.AffiliationExportSpec" name="OpenAlex: institution IDs and raw strings become one valid record per affiliated mention" time="0.017">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.sources.AffiliationExportSpec" name="OpenAlex: raw strings are deduplicated and sorted, institution IDs sorted" time="0.006">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.sources.AffiliationExportSpec" name="Crossref: raw-only affiliations give a record with no institution IDs, cleaned" time="0.01">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.sources.AffiliationExportSpec" name="a mention without any affiliation produces no record, and is counted" time="0.008">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.sources.AffiliationExportSpec" name="truncation to the contract bounds is counted per list, and long strings are cut" time="0.016">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.sources.AffiliationExportSpec" name="a record that fails core validation is returned as invalid, never as a record" time="0.016">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.sources.AffiliationExportSpec" name="deterministic: entry and list order do not change the records" time="0.01">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

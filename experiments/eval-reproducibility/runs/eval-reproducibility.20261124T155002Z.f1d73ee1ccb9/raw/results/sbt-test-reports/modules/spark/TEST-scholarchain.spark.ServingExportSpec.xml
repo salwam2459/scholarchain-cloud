@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.spark.ServingExportSpec" tests="10" errors="0" failures="0" skipped="0" time="9.021" timestamp="2026-11-24T10:00:10">
+          <testcase classname="scholarchain.spark.ServingExportSpec" name="the ranked metrics are exactly core's researcher-level metrics, in order" time="0.294">
+                      
+                    </testcase><testcase classname="scholarchain.spark.ServingExportSpec" name="rankings: value descending then researcherId ascending, with the cut tie made explicit" time="4.28">
+                      
+                    </testcase><testcase classname="scholarchain.spark.ServingExportSpec" name="rankings: double values are exact (canonical MetricValue), and nulls are not ranked" time="0.004">
+                      
+                    </testcase><testcase classname="scholarchain.spark.ServingExportSpec" name="rankings: keys, bound, typed values, versions, and copied provenance" time="0.934">
+                      
+                    </testcase><testcase classname="scholarchain.spark.ServingExportSpec" name="rankings: a larger top-k keeps the whole tie, and top-k below 1 is refused" time="1.98">
+                      
+                    </testcase><testcase classname="scholarchain.spark.ServingExportSpec" name="rankings: a value without a canonical form (NaN) fails the run instead of vanishing" time="0.491">
+                      
+                    </testcase><testcase classname="scholarchain.spark.ServingExportSpec" name="flat stats: scalar prefixed columns, the bounded work-ID list, and flat provenance" time="0.991">
+                      
+                    </testcase><testcase classname="scholarchain.spark.ServingExportSpec" name="a flat table whose source schema changed fails instead of loading a wrong type" time="0.024">
+                      
+                    </testcase><testcase classname="scholarchain.spark.ServingExportSpec" name="node properties: the flat tables and researcher-identity load together" time="0.019">
+                      
+                    </testcase><testcase classname="scholarchain.spark.ServingExportSpec" name="node properties: the Phase 8 failure (shared names, struct and array columns) is caught" time="0.004">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

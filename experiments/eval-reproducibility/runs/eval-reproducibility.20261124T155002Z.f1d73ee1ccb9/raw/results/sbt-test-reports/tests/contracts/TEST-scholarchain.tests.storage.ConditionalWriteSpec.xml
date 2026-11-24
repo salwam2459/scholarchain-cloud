@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.storage.ConditionalWriteSpec" tests="22" errors="0" failures="0" skipped="0" time="2.818" timestamp="2026-11-24T10:16:07">
+          <testcase classname="scholarchain.tests.storage.ConditionalWriteSpec" name="R-COND-CREATE: create once, identical retry Unchanged, conflicting write kept out" time="1.475">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ConditionalWriteSpec" name="R-COND-CREATE: a new policy version or run is added beside the old decision" time="0.082">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ConditionalWriteSpec" name="R-COND-CREATE: key components that contain the separator are refused (no prefix clash)" time="0.019">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ConditionalWriteSpec" name="R-COND-CREATE: an item whose stored hash does not match its content is a conflict" time="0.053">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ConditionalWriteSpec" name="R-COND-LOST: a create whose response was lost resolves to Unchanged on retry" time="0.047">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ConditionalWriteSpec" name="R-COND-LOST: a lost create racing a different concurrent write ends as Conflict" time="0.061">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ConditionalWriteSpec" name="R-COND-LOST: an answer update whose response was lost resolves to Unchanged" time="0.282">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ConditionalWriteSpec" name="R-COND-UPDATE: the answer is recorded once, conditioned on version and no answer" time="0.027">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ConditionalWriteSpec" name="R-COND-UPDATE: a stale expected version is a conflict even when no answer is stored" time="0.016">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ConditionalWriteSpec" name="R-COND-UPDATE: an answer for a missing session is ITEM_MISSING and creates nothing" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ConditionalWriteSpec" name="R-COND-UPDATE: a retried session create is Unchanged later; another plan is a Conflict" time="0.027">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ConditionalWriteSpec" name="R-COND-UPDATE: the answer is attached under the bundle hash; others are conflicts" time="0.203">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ConditionalWriteSpec" name="R-COND-UPDATE: an answer citing evidence outside the bundle is refused without a write" time="0.028">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ConditionalWriteSpec" name="R-COND-UPDATE: a different bundle under an existing bundle ID is a Conflict, never stored" time="0.037">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ConditionalWriteSpec" name="R-COND-UPDATE: a different registry description of the same table is a Conflict" time="0.093">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ConditionalWriteSpec" name="R-COND-BATCH: UnprocessedItems are resubmitted alone until written, within the budget" time="0.053">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ConditionalWriteSpec" name="R-COND-BATCH: persistent UnprocessedItems stop at max-attempts and are reported" time="0.044">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ConditionalWriteSpec" name="R-COND-BATCH: duplicate keys, oversized items, and foreign unprocessed items are refused" time="0.022">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ConditionalWriteSpec" name="R-COND-TTL: only QuerySession has a TTL; its items expire at created + configured TTL" time="0.121">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ConditionalWriteSpec" name="R-COND-TTL: a TTL attribute on a non-TTL table, or a missing one on QuerySession, is refused" time="0.033">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ConditionalWriteSpec" name="R-COND-TTL: reads ignore an expired session even before TTL deletion removes it" time="0.017">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.ConditionalWriteSpec" name="R-COND-KEYS: the documented access patterns are served by the keys alone" time="0.075">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

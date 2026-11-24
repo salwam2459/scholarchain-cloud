@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.services.api.HttpTransportSpec" tests="1" errors="0" failures="0" skipped="0" time="1.813" timestamp="2026-11-24T09:56:41">
+          <testcase classname="scholarchain.services.api.HttpTransportSpec" name="a synchronous query, invalid JSON, a missing key, and an oversized body over HTTP" time="1.813">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.adversarial.names.CommonNameReorderedAuthorSpec" tests="10" errors="0" failures="0" skipped="0" time="0.889" timestamp="2026-11-24T10:16:10">
+          <testcase classname="scholarchain.tests.adversarial.names.CommonNameReorderedAuthorSpec" name="R-CN-ER-1: order, case, and suffix variants of one name give one ER name key" time="0.004">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.names.CommonNameReorderedAuthorSpec" name="R-CN-ER-2: name-only evidence between two common-name mentions is never ACCEPTED" time="0.608">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.names.CommonNameReorderedAuthorSpec" name="R-CN-ER-2: a common name in the same venue and year, with no shared coauthor, is not merged" time="0.023">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.names.CommonNameReorderedAuthorSpec" name="R-CN-ER-3: different dblp homonym numbers stay apart even with all other evidence equal" time="0.02">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.names.CommonNameReorderedAuthorSpec" name="R-CN-ER-4: the same slot of one work in two sources is ACCEPTED (control case)" time="0.016">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.names.CommonNameReorderedAuthorSpec" name="R-CN-ER-4: with context, 'Wei Wang' is never merged with 'Wen Wang' of a reordered list" time="0.027">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.names.CommonNameReorderedAuthorSpec" name="R-CN-ER-4: without context, 'Wei Wang' is never merged with coauthor 'Wen Wang'" time="0.006">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.names.CommonNameReorderedAuthorSpec" name="R-CN-ER-4: with context, different-slot coauthors of one paper are not ACCEPTED" time="0.013">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.names.CommonNameReorderedAuthorSpec" name="R-CN-ER-5: J01 mention IDs follow source order; name pairs do not depend on the order" time="0.147">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.names.CommonNameReorderedAuthorSpec" name="R-CN-ER-6: two 'Wei Wang's on one paper are two mentions, one pair, and never a candidate" time="0.025">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

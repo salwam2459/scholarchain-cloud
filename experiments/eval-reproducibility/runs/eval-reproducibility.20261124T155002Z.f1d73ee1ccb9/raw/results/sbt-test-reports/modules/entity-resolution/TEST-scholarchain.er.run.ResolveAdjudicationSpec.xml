@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.er.run.ResolveAdjudicationSpec" tests="7" errors="0" failures="0" skipped="0" time="3.472" timestamp="2026-11-24T09:56:39">
+          <testcase classname="scholarchain.er.run.ResolveAdjudicationSpec" name="the hand-built input has 6 band-eligible pairs and 3 that are not" time="0.078">
+                      
+                    </testcase><testcase classname="scholarchain.er.run.ResolveAdjudicationSpec" name="the runner sends only band-eligible pairs, at most the configured cap" time="0.776">
+                      
+                    </testcase><testcase classname="scholarchain.er.run.ResolveAdjudicationSpec" name="with the default cap of 500 every eligible pair is sent once and none is over the cap" time="0.644">
+                      
+                    </testcase><testcase classname="scholarchain.er.run.ResolveAdjudicationSpec" name="the all-abstain run leaves every base decision unchanged and adjudicates to UNRESOLVED" time="0.913">
+                      
+                    </testcase><testcase classname="scholarchain.er.run.ResolveAdjudicationSpec" name="the adjudication output files are written and match the summary counts" time="0.918">
+                      
+                    </testcase><testcase classname="scholarchain.er.run.ResolveAdjudicationSpec" name="the client must be named explicitly and only the all-abstain fake is accepted" time="0.111">
+                      
+                    </testcase><testcase classname="scholarchain.er.run.ResolveAdjudicationSpec" name="a cap of 0 from configuration is refused before any output is written" time="0.032">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

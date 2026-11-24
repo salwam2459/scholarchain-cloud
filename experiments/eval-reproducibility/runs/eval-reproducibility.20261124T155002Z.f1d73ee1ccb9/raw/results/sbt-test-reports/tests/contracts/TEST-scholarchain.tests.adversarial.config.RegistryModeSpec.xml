@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.adversarial.config.RegistryModeSpec" tests="8" errors="0" failures="0" skipped="0" time="1.084" timestamp="2026-11-24T10:16:20">
+          <testcase classname="scholarchain.tests.adversarial.config.RegistryModeSpec" name="R-ADV21-API-MODE-BUILD: durable without a registry does not start, naming the key" time="0.104">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.config.RegistryModeSpec" name="R-ADV21-API-MODE-BUILD: in-process-local with a passed registry does not start" time="0.065">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.config.RegistryModeSpec" name="R-ADV21-API-MODE-BUILD: exactly the two agreeing compositions start and serve" time="0.148">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.config.RegistryModeSpec" name="R-ADV21-API-MODE-VALUE: missing, blank, unset, and hostile values fail at the key, unechoed" time="0.385">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.config.RegistryModeSpec" name="R-ADV21-API-MODE-VALUE: the shipped example alone (registry-mode __UNSET__) never loads" time="0.018">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.config.RegistryModeSpec" name="R-ADV21-API-MODE-READY: /readyz reports in-process-local for the kit's local opt-in" time="0.064">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.config.RegistryModeSpec" name="R-ADV21-API-MODE-READY: /readyz reports durable on both tasks over one shared registry" time="0.214">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.config.RegistryModeSpec" name="R-ADV21-API-MODE-READY: a NOT_READY task still reports its mode as a closed token" time="0.086">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.services.api.ExplainApiSpec" tests="9" errors="0" failures="0" skipped="0" time="1.529" timestamp="2026-11-24T09:56:57">
+          <testcase classname="scholarchain.services.api.ExplainApiSpec" name="an answered query's explanation holds every audited field and its evidence scores" time="0.288">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ExplainApiSpec" name="an abstained query's explanation has its plan, no bundle, and the abstention" time="0.137">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ExplainApiSpec" name="an audit whose bundle is not stored has scoresAvailable false; a mismatched bundle is 502" time="0.215">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ExplainApiSpec" name="an unknown query is 404 QUERY_NOT_FOUND; a malformed one is 404 without a lookup" time="0.152">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ExplainApiSpec" name="explain needs the API key" time="0.197">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ExplainApiSpec" name="a query ID with audits in two sessions is 409 QUERY_AMBIGUOUS without the session IDs" time="0.111">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ExplainApiSpec" name="audit store failures are 503 or 502 without store messages" time="0.138">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ExplainApiSpec" name="the audit lookup is a readiness probe: its failure makes readyz 503" time="0.123">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ExplainApiSpec" name="explain traffic is metered under its route template and its own dependency" time="0.168">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

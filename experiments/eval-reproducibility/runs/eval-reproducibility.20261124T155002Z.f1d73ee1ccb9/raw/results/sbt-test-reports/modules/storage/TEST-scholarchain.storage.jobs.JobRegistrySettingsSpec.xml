@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.jobs.JobRegistrySettingsSpec" tests="3" errors="0" failures="0" skipped="0" time="0.715" timestamp="2026-11-24T09:57:50">
+          <testcase classname="scholarchain.storage.jobs.JobRegistrySettingsSpec" name="a complete section loads and resolves with the table prefix" time="0.555">
+                      
+                    </testcase><testcase classname="scholarchain.storage.jobs.JobRegistrySettingsSpec" name="missing, placeholder, unsafe, reused, and inconsistent values are refused" time="0.126">
+                      
+                    </testcase><testcase classname="scholarchain.storage.jobs.JobRegistrySettingsSpec" name="both retentions are bounded at 2592000 s (30 days) at load, naming the key" time="0.034">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

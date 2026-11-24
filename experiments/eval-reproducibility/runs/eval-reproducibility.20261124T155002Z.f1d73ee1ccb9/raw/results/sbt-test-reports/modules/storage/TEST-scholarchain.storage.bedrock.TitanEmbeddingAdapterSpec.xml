@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.bedrock.TitanEmbeddingAdapterSpec" tests="8" errors="0" failures="0" skipped="0" time="0.43" timestamp="2026-11-24T09:58:04">
+          <testcase classname="scholarchain.storage.bedrock.TitanEmbeddingAdapterSpec" name="the request is Titan V2 JSON with the configured model, dimensions, and normalization" time="0.193">
+                      
+                    </testcase><testcase classname="scholarchain.storage.bedrock.TitanEmbeddingAdapterSpec" name="the response gives the vector and the reported input token count" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.storage.bedrock.TitanEmbeddingAdapterSpec" name="a dimension mismatch or a broken response is Malformed and never retried" time="0.029">
+                      
+                    </testcase><testcase classname="scholarchain.storage.bedrock.TitanEmbeddingAdapterSpec" name="throttling is transient: the shared Retrier retries it with full jitter, bounded" time="0.103">
+                      
+                    </testcase><testcase classname="scholarchain.storage.bedrock.TitanEmbeddingAdapterSpec" name="5xx responses, model timeouts, and client I/O failures are transient" time="0.04">
+                      
+                    </testcase><testcase classname="scholarchain.storage.bedrock.TitanEmbeddingAdapterSpec" name="a validation error is permanent, not retried, and never echoes the input text" time="0.024">
+                      
+                    </testcase><testcase classname="scholarchain.storage.bedrock.TitanEmbeddingAdapterSpec" name="an empty or over-long input is refused before any call" time="0.023">
+                      
+                    </testcase><testcase classname="scholarchain.storage.bedrock.TitanEmbeddingAdapterSpec" name="a binding must use an allowed dimension and a model version that names its model" time="0.015">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

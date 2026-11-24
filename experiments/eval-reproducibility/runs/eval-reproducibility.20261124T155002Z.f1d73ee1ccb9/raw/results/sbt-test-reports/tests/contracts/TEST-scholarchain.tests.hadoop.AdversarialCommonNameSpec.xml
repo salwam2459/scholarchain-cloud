@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.hadoop.AdversarialCommonNameSpec" tests="7" errors="0" failures="0" skipped="0" time="0.779" timestamp="2026-11-24T10:16:11">
+          <testcase classname="scholarchain.tests.hadoop.AdversarialCommonNameSpec" name="R-CN-1: the configured bounds are the documented local values and are coherent" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialCommonNameSpec" name="R-CN-1: spelling variants of a common name all fall into one level-0 block key" time="0.015">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialCommonNameSpec" name="R-CN-1: max-size + 50 'Wei Wang' mentions overflow the level-0 key; fallbacks stay bounded" time="0.414">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialCommonNameSpec" name="R-CN-2: a common-name member with no year, venue, or usable coauthors keeps only M0" time="0.005">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialCommonNameSpec" name="R-CN-3: coauthor fallbacks are capped at max-coauthor-keys, sorted, and skip the own surname" time="0.333">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialCommonNameSpec" name="R-CN-1: single-token and one-letter names do not create a catch-all block" time="0.006">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialCommonNameSpec" name="R-CN-1: common short titles get no work key instead of one giant block" time="0.005">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

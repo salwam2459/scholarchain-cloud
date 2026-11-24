@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.graph.CypherGuardLexingSpec" tests="10" errors="0" failures="0" skipped="0" time="0.068" timestamp="2026-11-24T09:58:06">
+          <testcase classname="scholarchain.storage.graph.CypherGuardLexingSpec" name="a line comment ends at a bare CR, so a write after it is seen" time="0.006">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.CypherGuardLexingSpec" name="a line comment ended by CR cannot make a later quote look like a literal opener" time="0.004">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.CypherGuardLexingSpec" name="other line terminators and control characters are refused anywhere" time="0.019">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.CypherGuardLexingSpec" name="a line terminator that some lexers honour cannot hide or unhide a literal" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.CypherGuardLexingSpec" name="block comments: unterminated and nested ones are refused, plain ones are blanked" time="0.006">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.CypherGuardLexingSpec" name="string escapes: only grammar escapes are accepted, others are refused" time="0.016">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.CypherGuardLexingSpec" name="a doubled quote is refused, so no lexer reading of it can hide a write" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.CypherGuardLexingSpec" name="backtick names: doubled backticks escape, backslash is ordinary, unterminated refused" time="0.005">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.CypherGuardLexingSpec" name="non-ASCII outside literals is refused; inside literals and comments it is data" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.CypherGuardLexingSpec" name="every allowlisted template still passes the stricter lexing" time="0.006">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

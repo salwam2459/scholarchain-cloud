@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.rag.answer.ClaimVerificationSpec" tests="12" errors="0" failures="0" skipped="0" time="17.344" timestamp="2026-11-24T09:57:11">
+          <testcase classname="scholarchain.rag.answer.ClaimVerificationSpec" name="a stored metric value cited with its exact value and window is VERIFIED" time="13.873">
+                      
+                    </testcase><testcase classname="scholarchain.rag.answer.ClaimVerificationSpec" name="another value for the same stored metric is CONFLICTING; an invented number is UNSUPPORTED" time="0.058">
+                      
+                    </testcase><testcase classname="scholarchain.rag.answer.ClaimVerificationSpec" name="a cited evidence ID that is not in the bundle makes the claim UNSUPPORTED" time="0.02">
+                      
+                    </testcase><testcase classname="scholarchain.rag.answer.ClaimVerificationSpec" name="semantic context never verifies a number or a graph fact, even when the value is right" time="0.024">
+                      
+                    </testcase><testcase classname="scholarchain.rag.answer.ClaimVerificationSpec" name="a rounded non-integral value is accepted only at the configured precision; assertions are exact" time="0.394">
+                      
+                    </testcase><testcase classname="scholarchain.rag.answer.ClaimVerificationSpec" name="a stored rank verifies; another rank conflicts" time="0.27">
+                      
+                    </testcase><testcase classname="scholarchain.rag.answer.ClaimVerificationSpec" name="a path verifies with every hop's edge in the bundle; a different length conflicts; an unstored path is unsupported" time="1.249">
+                      
+                    </testcase><testcase classname="scholarchain.rag.answer.ClaimVerificationSpec" name="edges, memberships, identities, and publications are checked against the stored facts" time="0.091">
+                      
+                    </testcase><testcase classname="scholarchain.rag.answer.ClaimVerificationSpec" name="numbers inside a vouched stored name are not read, but a number outside the name still must be covered" time="0.791">
+                      
+                    </testcase><testcase classname="scholarchain.rag.answer.ClaimVerificationSpec" name="claim text with markup, links, template braces, or control characters is UNSUPPORTED" time="0.036">
+                      
+                    </testcase><testcase classname="scholarchain.rag.answer.ClaimVerificationSpec" name="an assertion about a candidate of an unresolved name is UNSUPPORTED; the candidate itself verifies" time="0.468">
+                      
+                    </testcase><testcase classname="scholarchain.rag.answer.ClaimVerificationSpec" name="verification is deterministic and independent of claim order" time="0.07">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

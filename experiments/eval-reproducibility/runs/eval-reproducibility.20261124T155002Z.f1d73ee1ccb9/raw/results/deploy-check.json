@@ -1,0 +1,533 @@
+{
+  "commit": "11874a93ce3bfa525b48de15ec461a1547593c56",
+  "newDeployment": false,
+  "records": [
+    {
+      "apiService": null,
+      "applied": "1",
+      "approvedGitShaMatches": true,
+      "fromApprovedPlan": false,
+      "gate": {
+        "approvedOn": "2026-11-15",
+        "approver": "salwa",
+        "environment": "course",
+        "file": "docs/agent-runs/phase-14/human-gate.md",
+        "gitSha": "d246edc30295b67a97319e63861d9e74635867be",
+        "line": 11
+      },
+      "gateRecords": 1,
+      "gitSha": "d246edc30295b67a97319e63861d9e74635867be",
+      "loggedPlanSha256": "263f647618c79442038e0910860eeb933cdf1bdc6a77d81e3c7288c8151317cc",
+      "record": "20261117T023727Z-db74100a779d",
+      "revoked": false,
+      "status": "FAILED",
+      "tfplanMatchesLog": true,
+      "tfplanSha256": "263f647618c79442038e0910860eeb933cdf1bdc6a77d81e3c7288c8151317cc"
+    },
+    {
+      "apiService": null,
+      "applied": "0",
+      "approvedGitShaMatches": true,
+      "fromApprovedPlan": false,
+      "gate": {
+        "approvedOn": "2026-11-18",
+        "approver": "salwa",
+        "environment": "course",
+        "file": "docs/agent-runs/phase-14/human-gate.md",
+        "gitSha": "66bfb3cd54960cff230ecc8b623ff7763a3404f8",
+        "line": 25
+      },
+      "gateRecords": 1,
+      "gitSha": "66bfb3cd54960cff230ecc8b623ff7763a3404f8",
+      "loggedPlanSha256": "2a34c3bb92840d0d9e254ecf73148f58da638c36367fdd0469196d5f5567ea30",
+      "record": "20261118T220530Z-b35d515d7d1a",
+      "revoked": false,
+      "status": "REFUSED",
+      "tfplanMatchesLog": true,
+      "tfplanSha256": "2a34c3bb92840d0d9e254ecf73148f58da638c36367fdd0469196d5f5567ea30"
+    },
+    {
+      "apiService": null,
+      "applied": "1",
+      "approvedGitShaMatches": true,
+      "fromApprovedPlan": false,
+      "gate": {
+        "approvedOn": "2026-11-18",
+        "approver": "salwa",
+        "environment": "course",
+        "file": "docs/agent-runs/phase-14/human-gate.md",
+        "gitSha": "66bfb3cd54960cff230ecc8b623ff7763a3404f8",
+        "line": 25
+      },
+      "gateRecords": 1,
+      "gitSha": "66bfb3cd54960cff230ecc8b623ff7763a3404f8",
+      "loggedPlanSha256": "2a34c3bb92840d0d9e254ecf73148f58da638c36367fdd0469196d5f5567ea30",
+      "record": "20261118T222717Z-b35d515d7d1a",
+      "revoked": false,
+      "status": "FAILED",
+      "tfplanMatchesLog": true,
+      "tfplanSha256": "2a34c3bb92840d0d9e254ecf73148f58da638c36367fdd0469196d5f5567ea30"
+    },
+    {
+      "apiService": "none",
+      "applied": null,
+      "approvedGitShaMatches": true,
+      "fromApprovedPlan": true,
+      "gate": {
+        "approvedOn": "2026-11-18",
+        "approver": "salwa",
+        "environment": "course",
+        "file": "docs/agent-runs/phase-14/human-gate.md",
+        "gitSha": "45f89530fcc2bcf6f3dbc4706637fc993cc6ffa5",
+        "line": 35
+      },
+      "gateRecords": 1,
+      "gitSha": "45f89530fcc2bcf6f3dbc4706637fc993cc6ffa5",
+      "loggedPlanSha256": "4cae98c039fac825c5049515df669b88bd312c8274f16a42672cdf235d7935ca",
+      "record": "20261119T015149Z-66994c9f3e38",
+      "revoked": false,
+      "status": "DEPLOYED",
+      "tfplanMatchesLog": true,
+      "tfplanSha256": "4cae98c039fac825c5049515df669b88bd312c8274f16a42672cdf235d7935ca"
+    },
+    {
+      "apiService": null,
+      "applied": "1",
+      "approvedGitShaMatches": true,
+      "fromApprovedPlan": false,
+      "gate": {
+        "approvedOn": "2026-11-18",
+        "approver": "salwa",
+        "environment": "course",
+        "file": "docs/agent-runs/phase-14/human-gate.md",
+        "gitSha": "2ca0fcc54bcd52c40a4ad4e7d35a0acc2849169d",
+        "line": 45
+      },
+      "gateRecords": 1,
+      "gitSha": "2ca0fcc54bcd52c40a4ad4e7d35a0acc2849169d",
+      "loggedPlanSha256": "9e2c97f30b4372a24eb6fbc9d89467ab0366124c9151c1127083237ed31c00f8",
+      "record": "20261119T024418Z-d127e986f348",
+      "revoked": false,
+      "status": "FAILED",
+      "tfplanMatchesLog": true,
+      "tfplanSha256": "9e2c97f30b4372a24eb6fbc9d89467ab0366124c9151c1127083237ed31c00f8"
+    },
+    {
+      "apiService": "none",
+      "applied": null,
+      "approvedGitShaMatches": true,
+      "fromApprovedPlan": true,
+      "gate": {
+        "approvedOn": "2026-11-18",
+        "approver": "salwa",
+        "environment": "course",
+        "file": "docs/agent-runs/phase-14/human-gate.md",
+        "gitSha": "8eb047fc4a978e39a7bf6902736b61d8c3475e20",
+        "line": 53
+      },
+      "gateRecords": 1,
+      "gitSha": "8eb047fc4a978e39a7bf6902736b61d8c3475e20",
+      "loggedPlanSha256": "442c4bd5dc9f52849903e4c36c29695d2a3addb98dc6fa9bde6665bb4731843f",
+      "record": "20261119T045008Z-546464eb861c",
+      "revoked": false,
+      "status": "DEPLOYED",
+      "tfplanMatchesLog": true,
+      "tfplanSha256": "442c4bd5dc9f52849903e4c36c29695d2a3addb98dc6fa9bde6665bb4731843f"
+    },
+    {
+      "apiService": "none",
+      "applied": null,
+      "approvedGitShaMatches": true,
+      "fromApprovedPlan": true,
+      "gate": {
+        "approvedOn": "2026-11-19",
+        "approver": "salwa",
+        "environment": "course",
+        "file": "docs/agent-runs/phase-15/human-gate.md",
+        "gitSha": "c2408390337f4475e3440825a5471265ac1e97c9",
+        "line": 5
+      },
+      "gateRecords": 1,
+      "gitSha": "c2408390337f4475e3440825a5471265ac1e97c9",
+      "loggedPlanSha256": "8a3cb9516023c21704912b82e1c5be59b3c62759e5de2d91087d9dd97c55c71d",
+      "record": "20261120T044015Z-56927928ead7",
+      "revoked": false,
+      "status": "DEPLOYED",
+      "tfplanMatchesLog": true,
+      "tfplanSha256": "8a3cb9516023c21704912b82e1c5be59b3c62759e5de2d91087d9dd97c55c71d"
+    },
+    {
+      "apiService": null,
+      "applied": "1",
+      "approvedGitShaMatches": true,
+      "fromApprovedPlan": false,
+      "gate": {
+        "approvedOn": "2026-11-19",
+        "approver": "salwa",
+        "environment": "course",
+        "file": "docs/agent-runs/phase-15/human-gate.md",
+        "gitSha": "0bb9f63e6e0d62cbeedaed358e3f2c0011846954",
+        "line": 11
+      },
+      "gateRecords": 1,
+      "gitSha": "0bb9f63e6e0d62cbeedaed358e3f2c0011846954",
+      "loggedPlanSha256": "cde183d62c99efbd2d258df7b84dae3f5ac8e6cfbbbf84cf05e620b8e2bdd2cf",
+      "record": "20261120T202324Z-44646716ecb6",
+      "revoked": false,
+      "status": "FAILED",
+      "tfplanMatchesLog": true,
+      "tfplanSha256": "cde183d62c99efbd2d258df7b84dae3f5ac8e6cfbbbf84cf05e620b8e2bdd2cf"
+    },
+    {
+      "apiService": null,
+      "applied": "0",
+      "approvedGitShaMatches": true,
+      "fromApprovedPlan": false,
+      "gate": {
+        "approvedOn": "2026-11-20",
+        "approver": "salwa",
+        "environment": "course",
+        "file": "docs/agent-runs/phase-15/human-gate.md",
+        "gitSha": "0fffff248c127fbe06baede01c028cff4a84a72f",
+        "line": 17
+      },
+      "gateRecords": 1,
+      "gitSha": "0fffff248c127fbe06baede01c028cff4a84a72f",
+      "loggedPlanSha256": "b0a38774884a531e95c20f5a3156e9aa80ab601e8bce113d3fdc2615eba54ef7",
+      "record": "20261120T225854Z-bf24747f8226",
+      "revoked": false,
+      "status": "REFUSED",
+      "tfplanMatchesLog": true,
+      "tfplanSha256": "b0a38774884a531e95c20f5a3156e9aa80ab601e8bce113d3fdc2615eba54ef7"
+    },
+    {
+      "apiService": null,
+      "applied": "0",
+      "approvedGitShaMatches": true,
+      "fromApprovedPlan": false,
+      "gate": {
+        "approvedOn": "2026-11-20",
+        "approver": "salwa",
+        "environment": "course",
+        "file": "docs/agent-runs/phase-15/human-gate.md",
+        "gitSha": "0fffff248c127fbe06baede01c028cff4a84a72f",
+        "line": 17
+      },
+      "gateRecords": 1,
+      "gitSha": "0fffff248c127fbe06baede01c028cff4a84a72f",
+      "loggedPlanSha256": "b0a38774884a531e95c20f5a3156e9aa80ab601e8bce113d3fdc2615eba54ef7",
+      "record": "20261120T230625Z-c632fce8ce2d",
+      "revoked": false,
+      "status": "REFUSED",
+      "tfplanMatchesLog": true,
+      "tfplanSha256": "b0a38774884a531e95c20f5a3156e9aa80ab601e8bce113d3fdc2615eba54ef7"
+    },
+    {
+      "apiService": null,
+      "applied": "0",
+      "approvedGitShaMatches": true,
+      "fromApprovedPlan": false,
+      "gate": {
+        "approvedOn": "2026-11-20",
+        "approver": "salwa",
+        "environment": "course",
+        "file": "docs/agent-runs/phase-15/human-gate.md",
+        "gitSha": "0fffff248c127fbe06baede01c028cff4a84a72f",
+        "line": 17
+      },
+      "gateRecords": 1,
+      "gitSha": "0fffff248c127fbe06baede01c028cff4a84a72f",
+      "loggedPlanSha256": "b0a38774884a531e95c20f5a3156e9aa80ab601e8bce113d3fdc2615eba54ef7",
+      "record": "20261120T230908Z-c632fce8ce2d",
+      "revoked": false,
+      "status": "REFUSED",
+      "tfplanMatchesLog": true,
+      "tfplanSha256": "b0a38774884a531e95c20f5a3156e9aa80ab601e8bce113d3fdc2615eba54ef7"
+    },
+    {
+      "apiService": "none",
+      "applied": null,
+      "approvedGitShaMatches": true,
+      "fromApprovedPlan": true,
+      "gate": {
+        "approvedOn": "2026-11-20",
+        "approver": "salwa",
+        "environment": "course",
+        "file": "docs/agent-runs/phase-15/human-gate.md",
+        "gitSha": "0fffff248c127fbe06baede01c028cff4a84a72f",
+        "line": 17
+      },
+      "gateRecords": 1,
+      "gitSha": "0fffff248c127fbe06baede01c028cff4a84a72f",
+      "loggedPlanSha256": "b0a38774884a531e95c20f5a3156e9aa80ab601e8bce113d3fdc2615eba54ef7",
+      "record": "20261120T231715Z-c632fce8ce2d",
+      "revoked": false,
+      "status": "DEPLOYED",
+      "tfplanMatchesLog": true,
+      "tfplanSha256": "b0a38774884a531e95c20f5a3156e9aa80ab601e8bce113d3fdc2615eba54ef7"
+    },
+    {
+      "apiService": "none",
+      "applied": null,
+      "approvedGitShaMatches": true,
+      "fromApprovedPlan": true,
+      "gate": {
+        "approvedOn": "2026-11-20",
+        "approver": "salwa",
+        "environment": "course",
+        "file": "docs/agent-runs/phase-15/human-gate.md",
+        "gitSha": "fcc8bd6eec7bad3f37aae8f2328bbb8f39a225b5",
+        "line": 41
+      },
+      "gateRecords": 1,
+      "gitSha": "fcc8bd6eec7bad3f37aae8f2328bbb8f39a225b5",
+      "loggedPlanSha256": "19c85547bd88d94fcba75cbed4b00d786ca37f938d81a37167d46575c554ec7c",
+      "record": "20261121T044058Z-36e9b7e28dca",
+      "revoked": false,
+      "status": "DEPLOYED",
+      "tfplanMatchesLog": true,
+      "tfplanSha256": "19c85547bd88d94fcba75cbed4b00d786ca37f938d81a37167d46575c554ec7c"
+    },
+    {
+      "apiService": "none",
+      "applied": null,
+      "approvedGitShaMatches": true,
+      "fromApprovedPlan": true,
+      "gate": {
+        "approvedOn": "2026-11-21",
+        "approver": "salwa",
+        "environment": "course",
+        "file": "docs/agent-runs/phase-15/human-gate.md",
+        "gitSha": "7a9c0fecd5ec96ff58de16b01030901cda0baadb",
+        "line": 53
+      },
+      "gateRecords": 1,
+      "gitSha": "7a9c0fecd5ec96ff58de16b01030901cda0baadb",
+      "loggedPlanSha256": "ce6aaaae0b84a03f13fe8cbf5044163939410554e82d336ae0a08ad5d1f23a63",
+      "record": "20261121T060652Z-20122aab289c",
+      "revoked": false,
+      "status": "DEPLOYED",
+      "tfplanMatchesLog": true,
+      "tfplanSha256": "ce6aaaae0b84a03f13fe8cbf5044163939410554e82d336ae0a08ad5d1f23a63"
+    },
+    {
+      "apiService": "none",
+      "applied": null,
+      "approvedGitShaMatches": true,
+      "fromApprovedPlan": true,
+      "gate": {
+        "approvedOn": "2026-11-21",
+        "approver": "salwa",
+        "environment": "course",
+        "file": "docs/agent-runs/phase-15/human-gate.md",
+        "gitSha": "7bf9ac8969dba283014acab929839199ab657cb7",
+        "line": 65
+      },
+      "gateRecords": 1,
+      "gitSha": "7bf9ac8969dba283014acab929839199ab657cb7",
+      "loggedPlanSha256": "cdb60efb556ed4b5abcbed2ff69101cd9a4201117e707ef9b28728ea0ab32409",
+      "record": "20261121T193823Z-9052a7501956",
+      "revoked": false,
+      "status": "DEPLOYED",
+      "tfplanMatchesLog": true,
+      "tfplanSha256": "cdb60efb556ed4b5abcbed2ff69101cd9a4201117e707ef9b28728ea0ab32409"
+    },
+    {
+      "apiService": "none",
+      "applied": null,
+      "approvedGitShaMatches": true,
+      "fromApprovedPlan": true,
+      "gate": {
+        "approvedOn": "2026-11-21",
+        "approver": "salwa",
+        "environment": "course",
+        "file": "docs/agent-runs/phase-15/human-gate.md",
+        "gitSha": "707f485b1b3c9889d39293170602a2012a52c8cf",
+        "line": 77
+      },
+      "gateRecords": 1,
+      "gitSha": "707f485b1b3c9889d39293170602a2012a52c8cf",
+      "loggedPlanSha256": "02e1d2b442f223d4036e3b9df8b7ed6943490d099caf88853448bd15856496c0",
+      "record": "20261121T205036Z-9764cb3d548f",
+      "revoked": false,
+      "status": "DEPLOYED",
+      "tfplanMatchesLog": true,
+      "tfplanSha256": "02e1d2b442f223d4036e3b9df8b7ed6943490d099caf88853448bd15856496c0"
+    },
+    {
+      "apiService": "none",
+      "applied": null,
+      "approvedGitShaMatches": true,
+      "fromApprovedPlan": true,
+      "gate": {
+        "approvedOn": "2026-11-21",
+        "approver": "salwa",
+        "environment": "course",
+        "file": "docs/agent-runs/phase-15/human-gate.md",
+        "gitSha": "4a2ae1e745882b6e320bdfcdc4d66083c390f52c",
+        "line": 89
+      },
+      "gateRecords": 1,
+      "gitSha": "4a2ae1e745882b6e320bdfcdc4d66083c390f52c",
+      "loggedPlanSha256": "98fe1c2fa84de69b8ba7c75673d2707823cb0dee09309cc546df318c670b43fb",
+      "record": "20261122T012854Z-7e4ad21bb4f6",
+      "revoked": false,
+      "status": "DEPLOYED",
+      "tfplanMatchesLog": true,
+      "tfplanSha256": "98fe1c2fa84de69b8ba7c75673d2707823cb0dee09309cc546df318c670b43fb"
+    },
+    {
+      "apiService": "none",
+      "applied": null,
+      "approvedGitShaMatches": true,
+      "fromApprovedPlan": true,
+      "gate": {
+        "approvedOn": "2026-11-21",
+        "approver": "salwa",
+        "environment": "course",
+        "file": "docs/agent-runs/phase-15/human-gate.md",
+        "gitSha": "7e4ad21bb4f6a804e73776cdaba150a86fb911b7",
+        "line": 112
+      },
+      "gateRecords": 1,
+      "gitSha": "7e4ad21bb4f6a804e73776cdaba150a86fb911b7",
+      "loggedPlanSha256": "b36a308a74d6c3e532ef9f54fced3813ac7fc91f81de482562e59ec4c9c13aab",
+      "record": "20261122T043544Z-988d6d2842d6",
+      "revoked": false,
+      "status": "DEPLOYED",
+      "tfplanMatchesLog": true,
+      "tfplanSha256": "b36a308a74d6c3e532ef9f54fced3813ac7fc91f81de482562e59ec4c9c13aab"
+    },
+    {
+      "apiService": null,
+      "applied": "0",
+      "approvedGitShaMatches": false,
+      "fromApprovedPlan": false,
+      "gate": {
+        "approvedOn": "2026-11-22",
+        "approver": "salwa",
+        "environment": "course",
+        "file": "docs/agent-runs/phase-15/human-gate.md",
+        "gitSha": "5f3246cdc5848569482dc0ed7ec8f67bad0a3252",
+        "line": 120
+      },
+      "gateRecords": 1,
+      "gitSha": null,
+      "loggedPlanSha256": "b9c2498581375541660d319941933db6397d54adbbe253cfdb4711f300e4966e",
+      "record": "20261123T024927Z-575932ccb16a",
+      "revoked": false,
+      "status": "REFUSED",
+      "tfplanMatchesLog": true,
+      "tfplanSha256": "b9c2498581375541660d319941933db6397d54adbbe253cfdb4711f300e4966e"
+    },
+    {
+      "apiService": null,
+      "applied": "0",
+      "approvedGitShaMatches": true,
+      "fromApprovedPlan": false,
+      "gate": {
+        "approvedOn": "2026-11-22",
+        "approver": "salwa",
+        "environment": "course",
+        "file": "docs/agent-runs/phase-15/human-gate.md",
+        "gitSha": "575932ccb16ad186f1da7d69f973305137210dbf",
+        "line": 138
+      },
+      "gateRecords": 1,
+      "gitSha": "575932ccb16ad186f1da7d69f973305137210dbf",
+      "loggedPlanSha256": "cc49a93818a328c16246a0b60d00598d4849decbcac0fe534620869b07c73c30",
+      "record": "20261123T030849Z-575932ccb16a",
+      "revoked": false,
+      "status": "REFUSED",
+      "tfplanMatchesLog": true,
+      "tfplanSha256": "cc49a93818a328c16246a0b60d00598d4849decbcac0fe534620869b07c73c30"
+    },
+    {
+      "apiService": "none",
+      "applied": null,
+      "approvedGitShaMatches": true,
+      "fromApprovedPlan": true,
+      "gate": {
+        "approvedOn": "2026-11-22",
+        "approver": "salwa",
+        "environment": "course",
+        "file": "docs/agent-runs/phase-15/human-gate.md",
+        "gitSha": "575932ccb16ad186f1da7d69f973305137210dbf",
+        "line": 138
+      },
+      "gateRecords": 1,
+      "gitSha": "575932ccb16ad186f1da7d69f973305137210dbf",
+      "loggedPlanSha256": "cc49a93818a328c16246a0b60d00598d4849decbcac0fe534620869b07c73c30",
+      "record": "20261123T031537Z-b67f1df0e61e",
+      "revoked": false,
+      "status": "DEPLOYED",
+      "tfplanMatchesLog": true,
+      "tfplanSha256": "cc49a93818a328c16246a0b60d00598d4849decbcac0fe534620869b07c73c30"
+    },
+    {
+      "apiService": "none",
+      "applied": null,
+      "approvedGitShaMatches": true,
+      "fromApprovedPlan": true,
+      "gate": {
+        "approvedOn": "2026-11-23",
+        "approver": "salwa",
+        "environment": "course",
+        "file": "docs/agent-runs/phase-15/human-gate.md",
+        "gitSha": "454535a4b4a1807333fca80d864c32056e9216a0",
+        "line": 141
+      },
+      "gateRecords": 1,
+      "gitSha": "454535a4b4a1807333fca80d864c32056e9216a0",
+      "loggedPlanSha256": "026479b17737ecff017ada540c6986d69c658147d1e23cf5b5929a1b08818272",
+      "record": "20261123T132802Z-faa1f815a4cd",
+      "revoked": false,
+      "status": "DEPLOYED",
+      "tfplanMatchesLog": true,
+      "tfplanSha256": "026479b17737ecff017ada540c6986d69c658147d1e23cf5b5929a1b08818272"
+    },
+    {
+      "apiService": "none",
+      "applied": null,
+      "approvedGitShaMatches": true,
+      "fromApprovedPlan": true,
+      "gate": {
+        "approvedOn": "2026-11-23",
+        "approver": "salwa",
+        "environment": "course",
+        "file": "docs/agent-runs/phase-15/human-gate.md",
+        "gitSha": "e243ec634326655eef3d1eb3043776af8d65d9a9",
+        "line": 149
+      },
+      "gateRecords": 1,
+      "gitSha": "e243ec634326655eef3d1eb3043776af8d65d9a9",
+      "loggedPlanSha256": "e936f743696ffbd393bd1e24029965d6c5c28812b36fbaf0d3323e1b7a6ca6f4",
+      "record": "20261123T143603Z-efd9cb6d036f",
+      "revoked": false,
+      "status": "DEPLOYED",
+      "tfplanMatchesLog": true,
+      "tfplanSha256": "e936f743696ffbd393bd1e24029965d6c5c28812b36fbaf0d3323e1b7a6ca6f4"
+    }
+  ],
+  "result": "every deployment is from an approved plan",
+  "rule": "DEPLOYED, sha256(plan.tfplan) equals the logged plan_sha256, an unrevoked PLAN-APPROVED record names it, and its git_sha equals the deployed git_sha",
+  "schemaVersion": "eval-deploy-check-v1",
+  "summary": {
+    "apiServiceValues": [
+      "none"
+    ],
+    "byStatus": {
+      "DEPLOYED": 13,
+      "FAILED": 4,
+      "REFUSED": 6
+    },
+    "deployed": 13,
+    "deployedFromApprovedPlan": 13,
+    "records": 23,
+    "releasesAtCommit": [
+      "releases/.gitkeep"
+    ],
+    "tfplanMismatches": 0,
+    "tfplanMismatchesAllRecords": 0
+  }
+}

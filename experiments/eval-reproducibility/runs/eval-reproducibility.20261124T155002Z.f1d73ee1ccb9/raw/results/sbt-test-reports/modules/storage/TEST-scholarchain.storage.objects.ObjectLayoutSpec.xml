@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.objects.ObjectLayoutSpec" tests="6" errors="0" failures="0" skipped="0" time="0.04" timestamp="2026-11-24T09:58:11">
+          <testcase classname="scholarchain.storage.objects.ObjectLayoutSpec" name="the key layout is root/zone/product/snapshot/schema/run/name" time="0.005">
+                      
+                    </testcase><testcase classname="scholarchain.storage.objects.ObjectLayoutSpec" name="each zone has its own prefix, and the raw zone lives in the raw bucket" time="0.005">
+                      
+                    </testcase><testcase classname="scholarchain.storage.objects.ObjectLayoutSpec" name="keys are deterministic: same inputs, same key; any changed input, a different key" time="0.011">
+                      
+                    </testcase><testcase classname="scholarchain.storage.objects.ObjectLayoutSpec" name="unsafe parts are refused rather than rewritten" time="0.004">
+                      
+                    </testcase><testcase classname="scholarchain.storage.objects.ObjectLayoutSpec" name="keys longer than the configured bound are refused" time="0.012">
+                      
+                    </testcase><testcase classname="scholarchain.storage.objects.ObjectLayoutSpec" name="content-addressed names derive from the content hash only" time="0.003">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

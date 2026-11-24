@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.rag.graph.GraphRoutingSpec" tests="5" errors="0" failures="0" skipped="0" time="0.111" timestamp="2026-11-24T09:57:41">
+          <testcase classname="scholarchain.rag.graph.GraphRoutingSpec" name="every graph or metric step of every intent has exactly one graph agent" time="0.015">
+                      
+                    </testcase><testcase classname="scholarchain.rag.graph.GraphRoutingSpec" name="bridge ranking reads both stored rankings, so degree and bridge standing are comparable" time="0.009">
+                      
+                    </testcase><testcase classname="scholarchain.rag.graph.GraphRoutingSpec" name="windows: the comparison windows, else the plan window, else the default window" time="0.039">
+                      
+                    </testcase><testcase classname="scholarchain.rag.graph.GraphRoutingSpec" name="source URIs encode every value, so a label cannot add or change a parameter" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.rag.graph.GraphRoutingSpec" name="graph settings load, and misfits with storage's read bounds are reported" time="0.047">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

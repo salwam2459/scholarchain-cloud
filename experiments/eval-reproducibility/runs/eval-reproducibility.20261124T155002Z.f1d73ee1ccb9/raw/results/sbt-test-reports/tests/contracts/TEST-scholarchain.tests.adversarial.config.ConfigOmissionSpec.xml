@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.adversarial.config.ConfigOmissionSpec" tests="17" errors="0" failures="0" skipped="0" time="8.745" timestamp="2026-11-24T10:16:27">
+          <testcase classname="scholarchain.tests.adversarial.config.ConfigOmissionSpec" name="R-ADV21-CORE: precondition: core loads with every key set from the environment" time="0.049">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.config.ConfigOmissionSpec" name="R-ADV21-CORE: each key blank, whitespace, or __UNSET__ in the environment fails at that key" time="1.547">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.config.ConfigOmissionSpec" name="R-ADV21-CORE: typed core keys refuse values that are not their type or bound" time="0.15">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.config.ConfigOmissionSpec" name="R-ADV21-API: every scholarchain.api key fails closed when removed, blank, or __UNSET__" time="1.438">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.config.ConfigOmissionSpec" name="R-ADV21-API: a missing, blank, or unset API key environment variable fails at its name" time="0.014">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.config.ConfigOmissionSpec" name="R-ADV21-API-RANGE: both registry retentions above 2592000 s are refused, naming the key" time="0.063">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.config.ConfigOmissionSpec" name="R-ADV21-API-RANGE: at exactly 2592000 s the API starts and answers replays and queries" time="0.101">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.config.ConfigOmissionSpec" name="R-ADV21-API-REGISTRY: every job-registry key fails closed when removed, blank, or unset" time="0.112">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.config.ConfigOmissionSpec" name="R-ADV21-API-REGISTRY: each job-registry edit is refused for that section alone" time="0.096">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.config.ConfigOmissionSpec" name="R-ADV21-INGEST: the ingestion startup file fails closed key by key (storage, rag, ingestion)" time="3.429">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.config.ConfigOmissionSpec" name="R-ADV21-STORAGE: every scholarchain.storage-loader key fails closed" time="0.709">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.config.ConfigOmissionSpec" name="R-ADV21-RAG: every scholarchain.rag key fails closed" time="0.02">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.config.ConfigOmissionSpec" name="R-ADV21-AGENTS: every scholarchain.rag.agents key fails closed" time="0.2">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.config.ConfigOmissionSpec" name="R-ADV21-ER: every er-policy key fails closed" time="0.688">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.config.ConfigOmissionSpec" name="R-ADV21-ER: every er-adjudication key fails closed (config and prompt, as at startup)" time="0.042">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.config.ConfigOmissionSpec" name="R-ADV21-ER-PROV: a blank adjudication or policy version never reaches the loaded config" time="0.005">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.config.ConfigOmissionSpec" name="R-ADV21-ER: every evaluation and review-queue key fails closed" time="0.082">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.er.policy.ScoringSpec" tests="11" errors="0" failures="0" skipped="0" time="0.029" timestamp="2026-11-24T09:56:39">
+          <testcase classname="scholarchain.er.policy.ScoringSpec" name="accept threshold is inclusive" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.ScoringSpec" name="reject threshold is inclusive" time="0.0">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.ScoringSpec" name="the LLM band is inclusive at both ends and lies inside the unresolved range" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.ScoringSpec" name="no evidence leaves the prior; missing features are not counted as non-matches" time="0.006">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.ScoringSpec" name="each feature adds match * f - nonMatch * (1 - f)" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.ScoringSpec" name="source reliability shrinks the score toward 0.5" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.ScoringSpec" name="non-scored features (ORCID agreement) add no evidence" time="0.005">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.ScoringSpec" name="an identical name alone stays unresolved (a matching name is not identity)" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.ScoringSpec" name="different first initials push a same-family pair to rejection" time="0.005">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.ScoringSpec" name="an identical name with two shared coauthors in the same venue is accepted" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.ScoringSpec" name="scoring is deterministic" time="0.006">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.rag.evaluation.RetrievalEvaluationSpec" tests="6" errors="0" failures="0" skipped="0" time="9.08" timestamp="2026-11-24T09:57:39">
+          <testcase classname="scholarchain.rag.evaluation.RetrievalEvaluationSpec" name="graph evidence is correct against the known graph" time="0.437">
+                      
+                    </testcase><testcase classname="scholarchain.rag.evaluation.RetrievalEvaluationSpec" name="the graph evaluation detects wrong values, wrong path lengths, wrong communities, and gaps" time="0.72">
+                      
+                    </testcase><testcase classname="scholarchain.rag.evaluation.RetrievalEvaluationSpec" name="the graph evaluation does not depend on semantic retrieval" time="1.271">
+                      
+                    </testcase><testcase classname="scholarchain.rag.evaluation.RetrievalEvaluationSpec" name="semantic retrieval finds every labelled document of the real fixture within the top 5" time="1.093">
+                      
+                    </testcase><testcase classname="scholarchain.rag.evaluation.RetrievalEvaluationSpec" name="the semantic evaluation does not depend on graph retrieval" time="5.372">
+                      
+                    </testcase><testcase classname="scholarchain.rag.evaluation.RetrievalEvaluationSpec" name="the semantic metrics follow their definitions" time="0.187">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.vectors.VectorMetadataSpec" tests="5" errors="0" failures="0" skipped="0" time="0.111" timestamp="2026-11-24T09:58:05">
+          <testcase classname="scholarchain.storage.vectors.VectorMetadataSpec" name="metadata round-trips through its encoded form" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.storage.vectors.VectorMetadataSpec" name="the keys partition into the declared filterable and non-filterable sets" time="0.004">
+                      
+                    </testcase><testcase classname="scholarchain.storage.vectors.VectorMetadataSpec" name="each missing required key is named" time="0.021">
+                      
+                    </testcase><testcase classname="scholarchain.storage.vectors.VectorMetadataSpec" name="malformed values, wrong types, and unknown keys are refused" time="0.07">
+                      
+                    </testcase><testcase classname="scholarchain.storage.vectors.VectorMetadataSpec" name="budgets count total and filterable bytes and the number of keys" time="0.013">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

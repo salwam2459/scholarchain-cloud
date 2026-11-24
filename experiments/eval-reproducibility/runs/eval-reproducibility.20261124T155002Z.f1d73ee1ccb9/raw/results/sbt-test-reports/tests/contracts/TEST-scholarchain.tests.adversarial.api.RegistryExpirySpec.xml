@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.adversarial.api.RegistryExpirySpec" tests="6" errors="0" failures="0" skipped="0" time="0.336" timestamp="2026-11-24T10:16:24">
+          <testcase classname="scholarchain.tests.adversarial.api.RegistryExpirySpec" name="R-ADV19-EXPIRY-LOAD: precondition: the shipped section loads directly through storage" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.RegistryExpirySpec" name="R-ADV19-EXPIRY-LOAD: out-of-range and malformed retentions are refused naming the key" time="0.027">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.RegistryExpirySpec" name="R-ADV19-EXPIRY-LOAD: the exact bound loads, and its expiry is now + 30 days" time="0.018">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.RegistryExpirySpec" name="R-ADV19-EXPIRY-OP: an overflowing transition of another task's job is InvalidRequest" time="0.146">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.RegistryExpirySpec" name="R-ADV19-EXPIRY-OP: a claim at the end of time is InvalidRequest even with bounded settings" time="0.044">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.RegistryExpirySpec" name="R-ADV19-EXPIRY-API: a durable API over an overflowing registry fails typed, runs nothing" time="0.099">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

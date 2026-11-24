@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.spark.IdentityRulesSpec" tests="8" errors="0" failures="0" skipped="0" time="0.01" timestamp="2026-11-24T10:16:02">
+          <testcase classname="scholarchain.spark.IdentityRulesSpec" name="a mention without any decision is preserved with NO_MATCH_CANDIDATE" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.spark.IdentityRulesSpec" name="a mention with only non-ACCEPTED decisions names each outcome it has" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.spark.IdentityRulesSpec" name="a contradicted cluster member names the contradicting outcomes and an ORCID conflict" time="0.0">
+                      
+                    </testcase><testcase classname="scholarchain.spark.IdentityRulesSpec" name="a contradicted cluster with two slots of one source work names that conflict" time="0.0">
+                      
+                    </testcase><testcase classname="scholarchain.spark.IdentityRulesSpec" name="a cleanly merged mention has no reason code" time="0.0">
+                      
+                    </testcase><testcase classname="scholarchain.spark.IdentityRulesSpec" name="researcher IDs come from core: ORCID-based or identity-based" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.spark.IdentityRulesSpec" name="external IDs: normalized ORCID plus the source person key under its scheme" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.spark.IdentityRulesSpec" name="edge IDs are core CoauthorEdgeId values and reject a non-canonical pair" time="0.003">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.dynamodb.DynamoDbItemStoreSpec" tests="4" errors="0" failures="0" skipped="0" time="0.191" timestamp="2026-11-24T09:58:06">
+          <testcase classname="scholarchain.storage.dynamodb.DynamoDbItemStoreSpec" name="a failed condition expression is PreconditionFailed, never retried" time="0.088">
+                      
+                    </testcase><testcase classname="scholarchain.storage.dynamodb.DynamoDbItemStoreSpec" name="throttling, capacity, and server errors are transient; client I/O failures are transient" time="0.033">
+                      
+                    </testcase><testcase classname="scholarchain.storage.dynamodb.DynamoDbItemStoreSpec" name="a missing table, validation errors, and access errors are permanent" time="0.016">
+                      
+                    </testcase><testcase classname="scholarchain.storage.dynamodb.DynamoDbItemStoreSpec" name="port attribute values round-trip through SDK values; other SDK types are refused" time="0.054">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

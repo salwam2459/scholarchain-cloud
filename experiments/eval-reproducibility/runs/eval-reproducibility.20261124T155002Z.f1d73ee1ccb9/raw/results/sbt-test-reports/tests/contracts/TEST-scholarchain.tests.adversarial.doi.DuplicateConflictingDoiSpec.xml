@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.adversarial.doi.DuplicateConflictingDoiSpec" tests="10" errors="0" failures="0" skipped="0" time="0.391" timestamp="2026-11-24T10:16:21">
+          <testcase classname="scholarchain.tests.adversarial.doi.DuplicateConflictingDoiSpec" name="R-DOI-1: every spelling of one DOI normalizes to one join key in core, Hadoop, and ER" time="0.026">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.doi.DuplicateConflictingDoiSpec" name="R-DOI-1: a DBLP and a Crossref record of one DOI in different spellings are ACCEPTED" time="0.065">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.doi.DuplicateConflictingDoiSpec" name="R-DOI-2: different DOIs on records identical in every other field are a CONFLICT" time="0.039">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.doi.DuplicateConflictingDoiSpec" name="R-DOI-2: the same DOI but different arXiv IDs is a CONFLICT that records the agreement" time="0.052">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.doi.DuplicateConflictingDoiSpec" name="R-DOI-3: context says the DOIs agree, the J06 flags say they differ: CONFLICT" time="0.024">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.doi.DuplicateConflictingDoiSpec" name="R-DOI-3: internally inconsistent J06 flags (equal but not both known) are no evidence" time="0.015">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.doi.DuplicateConflictingDoiSpec" name="R-DOI-4: an unparseable DOI on one side is audited and gives no ID evidence" time="0.061">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.doi.DuplicateConflictingDoiSpec" name="R-DOI-5: invisible or non-ASCII space noise never yields a third, distinct DOI" time="0.049">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.doi.DuplicateConflictingDoiSpec" name="R-DOI-5: a DOI from a dblp &lt;ee&gt; link and from Crossref meet for every spelling" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.doi.DuplicateConflictingDoiSpec" name="R-DOI-6: two different copies under one work ID never union their DOIs in the context" time="0.059">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

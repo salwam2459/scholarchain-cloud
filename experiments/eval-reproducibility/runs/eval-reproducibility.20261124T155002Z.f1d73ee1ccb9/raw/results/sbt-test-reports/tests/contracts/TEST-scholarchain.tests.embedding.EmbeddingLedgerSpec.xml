@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.embedding.EmbeddingLedgerSpec" tests="7" errors="0" failures="0" skipped="0" time="3.488" timestamp="2026-11-24T10:16:07">
+          <testcase classname="scholarchain.tests.embedding.EmbeddingLedgerSpec" name="R-P8-LED-1: a model refusal is recorded with its reason; the rerun embeds only it" time="2.203">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.EmbeddingLedgerSpec" name="R-P8-LED-2: throttled InvokeModel calls are retried and every retry is in the ledger" time="0.137">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.EmbeddingLedgerSpec" name="R-P8-LED-2: throttled PutVectors calls are retried and reach the ledger" time="0.187">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.EmbeddingLedgerSpec" name="R-P8-LED-3: RetriesExhausted is recorded as EMBEDDING_FAILED after max-attempts calls" time="0.14">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.EmbeddingLedgerSpec" name="R-P8-LED-4: no text or embedding input reaches the ledger events or the summary" time="0.246">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.EmbeddingLedgerSpec" name="R-P8-LED-4: the production DynamoDB RunLedger items hold no text either" time="0.332">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.EmbeddingLedgerSpec" name="R-P8-LED-5: one run SUMMARY and one FINISHED event agree with the summary" time="0.243">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

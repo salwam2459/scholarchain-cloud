@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.ports.StoragePortSurfaceSpec" tests="7" errors="0" failures="0" skipped="0" time="0.141" timestamp="2026-11-24T09:58:04">
+          <testcase classname="scholarchain.storage.ports.StoragePortSurfaceSpec" name="the port keys are exactly the vector-metadata-v1 wire names" time="0.019">
+                      
+                    </testcase><testcase classname="scholarchain.storage.ports.StoragePortSurfaceSpec" name="the internal schema and the port share every key, set, and the version" time="0.004">
+                      
+                    </testcase><testcase classname="scholarchain.storage.ports.StoragePortSurfaceSpec" name="what the encoder writes is described by the port keys, with the port's value types" time="0.016">
+                      
+                    </testcase><testcase classname="scholarchain.storage.ports.StoragePortSurfaceSpec" name="a window filter on the port keys selects the stored window" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.storage.ports.StoragePortSurfaceSpec" name="the port size estimate is the schema's, so consumers budget what storage enforces" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.storage.ports.StoragePortSurfaceSpec" name="the vector-store limits view reports exactly the configured S3 Vectors bounds" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.storage.ports.StoragePortSurfaceSpec" name="the embedding limits view reports exactly the configured Bedrock bounds" time="0.097">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

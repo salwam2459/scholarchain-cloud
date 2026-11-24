@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.runtime.HttpIdempotencySmokeContractSpec" tests="7" errors="0" failures="0" skipped="0" time="4.744" timestamp="2026-11-24T10:16:15">
+          <testcase classname="scholarchain.tests.runtime.HttpIdempotencySmokeContractSpec" name="R-P13-IDEM-HTTP: the same key and body replay over HTTP with Idempotent-Replayed: true" time="2.667">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.HttpIdempotencySmokeContractSpec" name="R-P13-IDEM-HTTP: an ASYNC replay returns the same job, marked replayed" time="0.347">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.HttpIdempotencySmokeContractSpec" name="R-P13-IDEM-HTTP: the same key with another body is 409 and runs nothing more" time="0.246">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.HttpIdempotencySmokeContractSpec" name="R-P13-IDEM-HTTP: without a key, two equal POSTs are two runs, neither marked replayed" time="0.317">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.HttpIdempotencySmokeContractSpec" name="R-P13-IDEM-HTTP: a replay needs the key too: the same Idempotency-Key unauthenticated is 401" time="0.198">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.HttpIdempotencySmokeContractSpec" name="R-P13-SMOKE-CONTRACT: every non-query check of smoke-test.sh holds on the packaged server" time="0.818">
+                      
+                    </testcase><testcase classname="scholarchain.tests.runtime.HttpIdempotencySmokeContractSpec" name="R-P13-SMOKE-CONTRACT: the smoke query shape answers 200 query-response-v1" time="0.151">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

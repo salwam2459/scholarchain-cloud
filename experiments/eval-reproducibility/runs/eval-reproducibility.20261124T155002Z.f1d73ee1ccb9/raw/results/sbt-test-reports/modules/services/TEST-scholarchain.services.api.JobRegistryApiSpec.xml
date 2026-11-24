@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.services.api.JobRegistryApiSpec" tests="16" errors="0" failures="0" skipped="0" time="5.288" timestamp="2026-11-24T09:56:56">
+          <testcase classname="scholarchain.services.api.JobRegistryApiSpec" name="a SYNC retry with the same Idempotency-Key on task B replays task A's job" time="0.458">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.JobRegistryApiSpec" name="an ASYNC retry on task B returns task A's job reference without a second run" time="0.441">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.JobRegistryApiSpec" name="GET /v1/jobs/{id} and its result on task B find a job task A ran" time="0.297">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.JobRegistryApiSpec" name="the same Idempotency-Key with a different body on task B is 409 and starts nothing" time="0.356">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.JobRegistryApiSpec" name="a SYNC replay on task B while task A still runs the job waits for A's answer" time="0.513">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.JobRegistryApiSpec" name="concurrent identical keyed requests spread over two tasks make one job and one run" time="0.38">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.JobRegistryApiSpec" name="a key whose first request stopped before its job was created is run by the retry" time="0.266">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.JobRegistryApiSpec" name="a job left RUNNING by a stopped task is FAILED with TIMEOUT on any task after its deadline" time="0.178">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.JobRegistryApiSpec" name="a registry timeout is 504 TIMEOUT with a trace ID; the refused query keeps no slot" time="1.257">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.JobRegistryApiSpec" name="a throttled registry is 503 DOWNSTREAM_UNAVAILABLE with Retry-After; a failing one 502" time="0.091">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.JobRegistryApiSpec" name="a failing registry opens its circuit: 503 CIRCUIT_OPEN, and readyz reports it DOWN" time="0.13">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.JobRegistryApiSpec" name="readyz probes the job registry: a failing registry is DOWN with a closed reason" time="0.171">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.JobRegistryApiSpec" name="a generated job ID already in use is 500 INTERNAL and the existing job is untouched" time="0.381">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.JobRegistryApiSpec" name="a query refused for capacity writes nothing to the registry" time="0.158">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.JobRegistryApiSpec" name="closing the application closes the registry it runs on" time="0.068">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.JobRegistryApiSpec" name="a job record is stored as api-job-record-v1 and read back unchanged" time="0.143">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

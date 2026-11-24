@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.loaders.LoadJobPollerSpec" tests="5" errors="0" failures="0" skipped="0" time="0.068" timestamp="2026-11-24T09:57:58">
+          <testcase classname="scholarchain.storage.loaders.LoadJobPollerSpec" name="a job that never finishes stops at max-polls, sleeping the poll interval between polls" time="0.009">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.LoadJobPollerSpec" name="a job that completes within the bound stops polling at completion" time="0.038">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.LoadJobPollerSpec" name="a failed job's error log is captured, bounded by errors-per-page" time="0.014">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.LoadJobPollerSpec" name="an unknown status is a terminal failure, not a reason to keep polling" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.LoadJobPollerSpec" name="transient status errors are retried within the budget and reported; then it gives up" time="0.005">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

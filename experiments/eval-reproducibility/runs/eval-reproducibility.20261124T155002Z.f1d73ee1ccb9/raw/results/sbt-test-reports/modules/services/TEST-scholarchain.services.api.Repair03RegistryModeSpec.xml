@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.services.api.Repair03RegistryModeSpec" tests="8" errors="0" failures="0" skipped="0" time="1.245" timestamp="2026-11-24T09:56:47">
+          <testcase classname="scholarchain.services.api.Repair03RegistryModeSpec" name="N5: the example ships registry-mode unset, and an unset mode refuses the start" time="0.138">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.Repair03RegistryModeSpec" name="N5: a missing registry-mode refuses the start naming the key (there is no default)" time="0.063">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.Repair03RegistryModeSpec" name="N5: an unknown registry-mode is refused without echoing the value" time="0.09">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.Repair03RegistryModeSpec" name="N5: durable without a registry does not start, naming the key and the missing port" time="0.17">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.Repair03RegistryModeSpec" name="N5: in-process-local refuses a passed registry (the mode would misreport)" time="0.22">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.Repair03RegistryModeSpec" name="N5: durable with a registry starts and /readyz reports jobRegistry = durable" time="0.304">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.Repair03RegistryModeSpec" name="N5: the explicit in-process-local opt-in starts and /readyz reports it" time="0.256">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.Repair03RegistryModeSpec" name="N5: every mode and registry combination is decided, and only two start" time="0.004">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

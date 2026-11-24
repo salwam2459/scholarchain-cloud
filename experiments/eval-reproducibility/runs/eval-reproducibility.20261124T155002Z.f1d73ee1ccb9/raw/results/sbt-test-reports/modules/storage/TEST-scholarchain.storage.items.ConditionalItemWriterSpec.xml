@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.items.ConditionalItemWriterSpec" tests="9" errors="0" failures="0" skipped="0" time="0.418" timestamp="2026-11-24T09:58:02">
+          <testcase classname="scholarchain.storage.items.ConditionalItemWriterSpec" name="a conditional create stores the item with its content hash and provenance" time="0.059">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.ConditionalItemWriterSpec" name="a duplicate identical write is Unchanged and writes nothing" time="0.052">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.ConditionalItemWriterSpec" name="a conflicting write is a Conflict and the stored item is not overwritten" time="0.025">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.ConditionalItemWriterSpec" name="an item whose stored hash does not match its content is a Conflict, never Unchanged" time="0.036">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.ConditionalItemWriterSpec" name="a put whose response was lost is retried and resolves to Unchanged" time="0.037">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.ConditionalItemWriterSpec" name="transient failures stop after the configured attempts and are a StoreFailure reject" time="0.039">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.ConditionalItemWriterSpec" name="items without provenance, with the wrong schema, oversized, or with long keys are refused unwritten" time="0.037">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.ConditionalItemWriterSpec" name="a TTL attribute is refused on a table without TTL and required on the TTL table" time="0.049">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.ConditionalItemWriterSpec" name="an update applies only when its condition holds; a failed condition is Conflict or Unchanged" time="0.084">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

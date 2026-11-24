@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.adversarial.api.CrossTaskRegistrySpec" tests="9" errors="0" failures="0" skipped="0" time="3.534" timestamp="2026-11-24T10:16:20">
+          <testcase classname="scholarchain.tests.adversarial.api.CrossTaskRegistrySpec" name="R-ADV18-XTASK-REPLAY: a SYNC retry on task B returns task A's answer; B runs nothing" time="0.222">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.CrossTaskRegistrySpec" name="R-ADV18-XTASK-REPLAY: an ASYNC retry on task B returns A's job ID without a second run" time="0.273">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.CrossTaskRegistrySpec" name="R-ADV18-XTASK-GET: GET /v1/jobs/{id} and its result on task B find A's job" time="0.217">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.CrossTaskRegistrySpec" name="R-ADV18-XTASK-REUSE: the same key with a different body on task B is 409, no run" time="0.234">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.CrossTaskRegistrySpec" name="R-ADV19-REGISTRY: a failing claim of a keyed query is a typed error; nothing runs" time="0.541">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.CrossTaskRegistrySpec" name="R-ADV19-REGISTRY: a failing job create is a typed error; the key is given back" time="0.736">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.CrossTaskRegistrySpec" name="R-ADV19-REGISTRY: an unkeyed query whose create fails is a typed error and runs nothing" time="0.18">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.CrossTaskRegistrySpec" name="R-ADV19-REGISTRY: a failing job read on GET /v1/jobs/{id} and /result is a typed error" time="0.789">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.CrossTaskRegistrySpec" name="R-ADV19-REGISTRY: a failing key lookup while admission is full is a typed error" time="0.342">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

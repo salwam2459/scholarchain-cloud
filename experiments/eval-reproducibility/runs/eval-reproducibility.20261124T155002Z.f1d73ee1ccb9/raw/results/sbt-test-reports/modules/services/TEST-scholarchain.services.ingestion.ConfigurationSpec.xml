@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.services.ingestion.ConfigurationSpec" tests="4" errors="0" failures="0" skipped="0" time="0.444" timestamp="2026-11-24T09:56:54">
+          <testcase classname="scholarchain.services.ingestion.ConfigurationSpec" name="the example, with its deployment values set, passes every startup cross-check" time="0.095">
+                      
+                    </testcase><testcase classname="scholarchain.services.ingestion.ConfigurationSpec" name="the example alone is refused, naming each deployment-specific key" time="0.14">
+                      
+                    </testcase><testcase classname="scholarchain.services.ingestion.ConfigurationSpec" name="the run directory comes from the environment over the file" time="0.174">
+                      
+                    </testcase><testcase classname="scholarchain.services.ingestion.ConfigurationSpec" name="pricing: unset keys are unpriced, set keys must be decimals with a currency" time="0.035">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

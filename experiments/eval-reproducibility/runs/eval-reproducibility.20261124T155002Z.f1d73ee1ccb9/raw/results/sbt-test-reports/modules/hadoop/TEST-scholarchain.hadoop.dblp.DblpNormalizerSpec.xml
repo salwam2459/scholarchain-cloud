@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.hadoop.dblp.DblpNormalizerSpec" tests="14" errors="0" failures="0" skipped="0" time="0.274" timestamp="2026-11-24T09:57:27">
+          <testcase classname="scholarchain.hadoop.dblp.DblpNormalizerSpec" name="a well-formed article becomes a valid WorkRecord with ordered AuthorMentions" time="0.04">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpNormalizerSpec" name="every produced record carries provenance with run ID, snapshot, producer, and version" time="0.034">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpNormalizerSpec" name="venue: dblp-venue namespace, key from the record key, name from booktitle or journal" time="0.045">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpNormalizerSpec" name="stored title, raw names, and venue name keep every character; only keys are folded" time="0.017">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpNormalizerSpec" name="links side record keeps every ee and url, the record type, publtype, and mdate" time="0.021">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpNormalizerSpec" name="year 0000 is below core's minimum: the work is kept with no year and YEAR_OUT_OF_RANGE" time="0.01">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpNormalizerSpec" name="arXiv IDs come from ee links" time="0.01">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpNormalizerSpec" name="repeated author names stay separate mentions; field issues are reported, not hidden" time="0.01">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpNormalizerSpec" name="a work with no authors is accepted and flagged" time="0.008">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpNormalizerSpec" name="missing key and missing title reject the record with a reason" time="0.007">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpNormalizerSpec" name="element and key-prefix filters skip records instead of rejecting them" time="0.01">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpNormalizerSpec" name="an author with an empty name fails core validation and rejects the whole record" time="0.023">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpNormalizerSpec" name="several distinct DOIs keep the first and flag MULTIPLE_DOIS; a bad DOI link is dropped" time="0.015">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.dblp.DblpNormalizerSpec" name="normalization is deterministic: the same record gives the same JSON" time="0.024">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

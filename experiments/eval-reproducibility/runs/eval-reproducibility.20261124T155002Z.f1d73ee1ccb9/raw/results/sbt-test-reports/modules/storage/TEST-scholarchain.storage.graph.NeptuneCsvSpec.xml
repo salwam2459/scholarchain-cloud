@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.graph.NeptuneCsvSpec" tests="7" errors="0" failures="0" skipped="0" time="0.088" timestamp="2026-11-24T09:58:05">
+          <testcase classname="scholarchain.storage.graph.NeptuneCsvSpec" name="node files have the openCypher header, typed property columns, and quoted strings" time="0.008">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.NeptuneCsvSpec" name="edge files have :ID, :START_ID, :END_ID, :TYPE and the coauthor-edge properties" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.NeptuneCsvSpec" name="serialization round trip: parsed records equal the written records" time="0.033">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.NeptuneCsvSpec" name="files are deterministic, grouped by property set, and split at max-rows-per-file" time="0.025">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.NeptuneCsvSpec" name="the parser refuses unquoted strings, quoted numbers, bad types, and ragged rows" time="0.008">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.NeptuneCsvSpec" name="values with control characters, oversize strings, bad names, or NaN are refused" time="0.007">
+                      
+                    </testcase><testcase classname="scholarchain.storage.graph.NeptuneCsvSpec" name="an edge whose ID is not the recomputed GraphEdgeId is detected" time="0.004">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

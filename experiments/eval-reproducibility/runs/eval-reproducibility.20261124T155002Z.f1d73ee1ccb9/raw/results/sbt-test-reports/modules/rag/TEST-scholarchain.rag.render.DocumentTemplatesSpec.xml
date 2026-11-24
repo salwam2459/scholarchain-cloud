@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.rag.render.DocumentTemplatesSpec" tests="14" errors="0" failures="0" skipped="0" time="4.754" timestamp="2026-11-24T09:57:39">
+          <testcase classname="scholarchain.rag.render.DocumentTemplatesSpec" name="every real fixture row renders, with the template of its document type, and every institution row too" time="0.722">
+                      
+                    </testcase><testcase classname="scholarchain.rag.render.DocumentTemplatesSpec" name="rendering is deterministic: same inputs give byte-identical text and the same hash" time="1.196">
+                      
+                    </testcase><testcase classname="scholarchain.rag.render.DocumentTemplatesSpec" name="documents parse back to exactly what was rendered, and only canonical text parses" time="1.153">
+                      
+                    </testcase><testcase classname="scholarchain.rag.render.DocumentTemplatesSpec" name="a researcher profile: name and representative work titles are semantic, every metric is a store fact with evidence" time="0.051">
+                      
+                    </testcase><testcase classname="scholarchain.rag.render.DocumentTemplatesSpec" name="the embedding input carries semantic lines only, never store facts" time="0.032">
+                      
+                    </testcase><testcase classname="scholarchain.rag.render.DocumentTemplatesSpec" name="two profiles that differ only in a metric value have different text but the same embedding input" time="0.111">
+                      
+                    </testcase><testcase classname="scholarchain.rag.render.DocumentTemplatesSpec" name="a community document names its members from the label index and lists member IDs as filter attributes" time="0.015">
+                      
+                    </testcase><testcase classname="scholarchain.rag.render.DocumentTemplatesSpec" name="a collaboration path document names source, target, steps, and works; status and hops stay store facts" time="0.017">
+                      
+                    </testcase><testcase classname="scholarchain.rag.render.DocumentTemplatesSpec" name="a path whose endpoints have no label still renders, with its kind phrase as embedding input" time="0.006">
+                      
+                    </testcase><testcase classname="scholarchain.rag.render.DocumentTemplatesSpec" name="a work without an abstract is a title and venue document" time="0.009">
+                      
+                    </testcase><testcase classname="scholarchain.rag.render.DocumentTemplatesSpec" name="an institution summary is institution level only: no topic IDs" time="0.063">
+                      
+                    </testcase><testcase classname="scholarchain.rag.render.DocumentTemplatesSpec" name="filter attributes fit storage's vector-metadata-v1 schema and every row has a distinct vector key" time="1.175">
+                      
+                    </testcase><testcase classname="scholarchain.rag.render.DocumentTemplatesSpec" name="rows are refused, never repaired: wrong index, malformed facts, unknown evidence table, oversized documents" time="0.187">
+                      
+                    </testcase><testcase classname="scholarchain.rag.render.DocumentTemplatesSpec" name="label lines and filter ID lists are bounded by configuration" time="0.017">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

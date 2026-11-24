@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.items.RunLedgerTableSpec" tests="16" errors="0" failures="0" skipped="0" time="1.369" timestamp="2026-11-24T09:57:59">
+          <testcase classname="scholarchain.storage.items.RunLedgerTableSpec" name="every event type round-trips through its ledger item, with provenance attributes" time="0.221">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.RunLedgerTableSpec" name="an embedding Summary event and an EMBEDDING_FAILED reject round-trip with exact counters" time="0.108">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.RunLedgerTableSpec" name="events are buffered, written in batches, and flushed on the terminal event" time="0.082">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.RunLedgerTableSpec" name="sort keys order by recording time and stay unique across sessions" time="0.054">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.RunLedgerTableSpec" name="the ledger's own UnprocessedItems retries are recorded as RETRIED events in the table" time="0.103">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.RunLedgerTableSpec" name="a failed flush keeps every event buffered, and a later flush writes them" time="0.064">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.RunLedgerTableSpec" name="a full buffer refuses new events with an error instead of dropping them silently" time="0.082">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.RunLedgerTableSpec" name="long free text is cut with its length and hash, so the item always fits" time="0.107">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.RunLedgerTableSpec" name="capped measures UTF-8 bytes: multi-byte text is cut to the byte budget, not the char count" time="0.02">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.RunLedgerTableSpec" name="capped never splits a code point: surrogate pairs and 3-byte chars at every budget" time="0.03">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.RunLedgerTableSpec" name="a multi-byte subject written twice and a multi-byte detail still fit one item" time="0.052">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.RunLedgerTableSpec" name="astral-plane subject and retry error fit and read back as the same event type" time="0.061">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.RunLedgerTableSpec" name="a long refused-manifest error list stays a valid JSON array within the cap" time="0.103">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.RunLedgerTableSpec" name="an item that still cannot fit falls back to hash references and does not block the buffer" time="0.137">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.RunLedgerTableSpec" name="when even the fallback cannot fit, the event is refused and never buffered" time="0.051">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.RunLedgerTableSpec" name="a session ID must be 32 lowercase hex characters" time="0.094">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

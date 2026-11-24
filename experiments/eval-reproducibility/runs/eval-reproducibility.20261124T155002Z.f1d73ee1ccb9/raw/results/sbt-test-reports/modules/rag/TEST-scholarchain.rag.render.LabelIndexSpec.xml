@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.rag.render.LabelIndexSpec" tests="3" errors="0" failures="0" skipped="0" time="0.027" timestamp="2026-11-24T09:57:39">
+          <testcase classname="scholarchain.rag.render.LabelIndexSpec" name="a lookup prefers the document's window, then the widest window, independent of row order" time="0.008">
+                      
+                    </testcase><testcase classname="scholarchain.rag.render.LabelIndexSpec" name="work labels carry the venue name of the same window" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.rag.render.LabelIndexSpec" name="conflicting labels, incomplete rows, and too many rows refuse the build" time="0.018">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

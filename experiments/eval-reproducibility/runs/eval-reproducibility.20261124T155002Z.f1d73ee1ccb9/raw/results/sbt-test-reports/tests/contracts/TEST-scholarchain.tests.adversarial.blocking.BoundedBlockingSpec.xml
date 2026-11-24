@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.adversarial.blocking.BoundedBlockingSpec" tests="5" errors="0" failures="0" skipped="0" time="2.118" timestamp="2026-11-24T10:16:13">
+          <testcase classname="scholarchain.tests.adversarial.blocking.BoundedBlockingSpec" name="R-BLK-1: a mention emits at most 3 + max-coauthor-keys keys for any team or coauthor list" time="1.642">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.blocking.BoundedBlockingSpec" name="R-BLK-2: oversize groups are exactly those above max-size; expandable pairs stay bounded" time="0.276">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.blocking.BoundedBlockingSpec" name="R-BLK-3: a common title, year, and first author put every work key of a member oversize" time="0.171">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.blocking.BoundedBlockingSpec" name="R-BLK-4: hostile names and titles cannot forge block-key separators or keys" time="0.025">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.blocking.BoundedBlockingSpec" name="R-BLK-5: spelling variants of a common name cannot escape the oversize level-0 key" time="0.004">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

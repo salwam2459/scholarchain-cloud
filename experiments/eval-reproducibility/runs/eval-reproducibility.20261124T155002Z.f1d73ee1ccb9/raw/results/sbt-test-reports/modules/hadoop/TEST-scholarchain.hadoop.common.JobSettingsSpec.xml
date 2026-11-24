@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.hadoop.common.JobSettingsSpec" tests="7" errors="0" failures="0" skipped="0" time="0.086" timestamp="2026-11-24T09:58:22">
+          <testcase classname="scholarchain.hadoop.common.JobSettingsSpec" name="a complete configuration parses into typed settings" time="0.008">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.common.JobSettingsSpec" name="conf/local-bounded.xml plus the five per-run keys gives valid settings, and holds no paths" time="0.017">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.common.JobSettingsSpec" name="an empty configuration fails closed and names every missing key" time="0.008">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.common.JobSettingsSpec" name="bad values are refused with the key in the message" time="0.028">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.common.JobSettingsSpec" name="'*' selects every key prefix and 'none' disables final-output compression" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.common.JobSettingsSpec" name="output layout: job / snapshot / run token, with ':' mapped to '-' one to one" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.common.JobSettingsSpec" name="partitioner: depends only on key bytes and reducer count, always in range" time="0.021">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

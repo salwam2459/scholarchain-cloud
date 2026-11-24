@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.embedding.MetricsNotFromSimilaritySpec" tests="5" errors="0" failures="0" skipped="0" time="0.471" timestamp="2026-11-24T10:16:25">
+          <testcase classname="scholarchain.tests.embedding.MetricsNotFromSimilaritySpec" name="R-P8-MET-1: the embedding input contains no metric value or name; the text quotes each" time="0.041">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.MetricsNotFromSimilaritySpec" name="R-P8-MET-2: documents differing only in metrics embed identically but hash differently" time="0.039">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.MetricsNotFromSimilaritySpec" name="R-P8-MET-2: a changed metric under a stored key is KEY_CONFLICT, the old text is kept" time="0.135">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.MetricsNotFromSimilaritySpec" name="R-P8-MET-3: context store facts carry origin and evidence and are marked for verification" time="0.239">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.MetricsNotFromSimilaritySpec" name="R-P8-MET-4: a fact citing a table outside the fact-origin rule refuses the row" time="0.017">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

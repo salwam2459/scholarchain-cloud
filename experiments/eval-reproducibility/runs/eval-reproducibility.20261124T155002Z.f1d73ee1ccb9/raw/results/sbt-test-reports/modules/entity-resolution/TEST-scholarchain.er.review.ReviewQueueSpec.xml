@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.er.review.ReviewQueueSpec" tests="15" errors="0" failures="0" skipped="0" time="16.062" timestamp="2026-11-24T09:56:37">
+          <testcase classname="scholarchain.er.review.ReviewQueueSpec" name="the shipped config loads: 220 pairs, at most 20 CONFLICT pairs, every stratum quoted" time="0.052">
+                      
+                    </testcase><testcase classname="scholarchain.er.review.ReviewQueueSpec" name="a blank sampler version or a bad quota fails closed naming the exact HOCON path" time="0.071">
+                      
+                    </testcase><testcase classname="scholarchain.er.review.ReviewQueueSpec" name="the CONFLICT cap: a config whose CONFLICT quotas exceed max-conflict-pairs is refused" time="0.042">
+                      
+                    </testcase><testcase classname="scholarchain.er.review.ReviewQueueSpec" name="the CONFLICT cap holds in the sample, with more CONFLICT decisions than the cap" time="4.385">
+                      
+                    </testcase><testcase classname="scholarchain.er.review.ReviewQueueSpec" name="strata come from the match path of the rules fired, and match DecisionEngine's paths" time="0.081">
+                      
+                    </testcase><testcase classname="scholarchain.er.review.ReviewQueueSpec" name="sampling is deterministic for a fixed seed and independent of input order" time="7.897">
+                      
+                    </testcase><testcase classname="scholarchain.er.review.ReviewQueueSpec" name="a stratum smaller than its quota is taken whole and its shortfall is reported" time="1.107">
+                      
+                    </testcase><testcase classname="scholarchain.er.review.ReviewQueueSpec" name="the label CSV has no decision, score, rule, reason, feature, path, or stratum column" time="0.136">
+                      
+                    </testcase><testcase classname="scholarchain.er.review.ReviewQueueSpec" name="row order and pair IDs do not follow the strata" time="0.056">
+                      
+                    </testcase><testcase classname="scholarchain.er.review.ReviewQueueSpec" name="CSV escaping: commas, quotes, newlines, non-ASCII, and formula triggers round trip" time="0.121">
+                      
+                    </testcase><testcase classname="scholarchain.er.review.ReviewQueueSpec" name="every row traces to the J06 candidate, the mentions, and the works it came from" time="0.177">
+                      
+                    </testcase><testcase classname="scholarchain.er.review.ReviewQueueSpec" name="a decision without its J06 candidate breaks the trace and nothing is written" time="1.914">
+                      
+                    </testcase><testcase classname="scholarchain.er.review.ReviewQueueSpec" name="an existing output directory is refused, so a labeled file is never overwritten" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.er.review.ReviewQueueSpec" name="coauthor lists are bounded and say how many were left out" time="0.014">
+                      
+                    </testcase><testcase classname="scholarchain.er.review.ReviewQueueSpec" name="argument errors are reported" time="0.007">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

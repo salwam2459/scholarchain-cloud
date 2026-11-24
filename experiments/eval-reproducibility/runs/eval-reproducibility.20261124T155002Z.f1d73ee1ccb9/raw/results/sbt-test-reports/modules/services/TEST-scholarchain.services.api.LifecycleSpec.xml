@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.services.api.LifecycleSpec" tests="2" errors="0" failures="0" skipped="0" time="4.655" timestamp="2026-11-24T09:56:48">
+          <testcase classname="scholarchain.services.api.LifecycleSpec" name="full query-to-evidence lifecycle with fakes: synchronous query, evidence, explain" time="2.75">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.LifecycleSpec" name="full query-to-evidence lifecycle with fakes: asynchronous query, job, result, evidence" time="1.905">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

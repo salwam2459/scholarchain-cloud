@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.sparkfixtures.CollaborationFixtureSpec" tests="11" errors="0" failures="0" skipped="0" time="57.138" timestamp="2026-11-24T10:19:53">
+          <testcase classname="scholarchain.sparkfixtures.CollaborationFixtureSpec" name="identity: only ACCEPTED links merge; REJECTED, UNRESOLVED, CONFLICT never do" time="14.463">
+                      
+                    </testcase><testcase classname="scholarchain.sparkfixtures.CollaborationFixtureSpec" name="job 2: pair weights, first and last years per window, outside years excluded" time="0.258">
+                      
+                    </testcase><testcase classname="scholarchain.sparkfixtures.CollaborationFixtureSpec" name="job 2: one canonical edge per pair (reversed pair merged), core edge IDs" time="0.054">
+                      
+                    </testcase><testcase classname="scholarchain.sparkfixtures.CollaborationFixtureSpec" name="job 2: support rows and representative works for A-B; no support from w5 or w6" time="0.199">
+                      
+                    </testcase><testcase classname="scholarchain.sparkfixtures.CollaborationFixtureSpec" name="job 2: pair counters by hand; no self pair, no within-work duplicate" time="0.233">
+                      
+                    </testcase><testcase classname="scholarchain.sparkfixtures.CollaborationFixtureSpec" name="job 3: P, C, T, A, M, M works, W per researcher and window, by hand" time="0.146">
+                      
+                    </testcase><testcase classname="scholarchain.sparkfixtures.CollaborationFixtureSpec" name="job 3: W_r equals T_r on consistent data, so no stats violation is emitted" time="0.799">
+                      
+                    </testcase><testcase classname="scholarchain.sparkfixtures.CollaborationFixtureSpec" name="job 1: researchers per window are those with AUTHORED works in the window" time="0.253">
+                      
+                    </testcase><testcase classname="scholarchain.sparkfixtures.CollaborationFixtureSpec" name="job 9: presence, deltas, and component overlap for W1 &gt; W2, by hand" time="24.014">
+                      
+                    </testcase><testcase classname="scholarchain.sparkfixtures.CollaborationFixtureSpec" name="R1: two slots of one work never merge; the whole cluster is 5 singletons" time="16.047">
+                      
+                    </testcase><testcase classname="scholarchain.sparkfixtures.CollaborationFixtureSpec" name="R1: the a3-a4 pair is a real A3-A4 edge, never a dropped self pair" time="0.672">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

@@ -1,0 +1,633 @@
+{
+  "a1Derived": "exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4",
+  "countsCompared": 51,
+  "differences": [],
+  "jobsCompared": 9,
+  "replayRunId": "run:v1:75a6e71cf864c26e83c6ade02599839f31cf36caccdb27b1ea2e8dc1a5d55bf4",
+  "result": "equal record counts",
+  "rows": [
+    {
+      "a1": 15000,
+      "kind": "compared",
+      "metric": "MAP_INPUT_RECORDS",
+      "name": "j01-dblp-extract",
+      "replay": 15000,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 29868,
+      "kind": "compared",
+      "metric": "MAP_OUTPUT_RECORDS",
+      "name": "j01-dblp-extract",
+      "replay": 29868,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 14946,
+      "kind": "compared",
+      "metric": "REDUCE_INPUT_RECORDS",
+      "name": "j01-dblp-extract",
+      "replay": 14946,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 0,
+      "kind": "compared",
+      "metric": "REDUCE_OUTPUT_RECORDS",
+      "name": "j01-dblp-extract",
+      "replay": 0,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 29892,
+      "kind": "information",
+      "metric": "SPILLED_RECORDS",
+      "name": "j01-dblp-extract",
+      "replay": 29892,
+      "result": "",
+      "scope": "job"
+    },
+    {
+      "a1": 6671393,
+      "kind": "information",
+      "metric": "REDUCE_SHUFFLE_BYTES",
+      "name": "j01-dblp-extract",
+      "replay": 6697138,
+      "result": "",
+      "scope": "job"
+    },
+    {
+      "a1": 1395,
+      "kind": "compared",
+      "metric": "MAP_INPUT_RECORDS",
+      "name": "j02-source-normalize",
+      "replay": 1395,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 2292,
+      "kind": "compared",
+      "metric": "MAP_OUTPUT_RECORDS",
+      "name": "j02-source-normalize",
+      "replay": 2292,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 2292,
+      "kind": "compared",
+      "metric": "REDUCE_INPUT_RECORDS",
+      "name": "j02-source-normalize",
+      "replay": 2292,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 0,
+      "kind": "compared",
+      "metric": "REDUCE_OUTPUT_RECORDS",
+      "name": "j02-source-normalize",
+      "replay": 0,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 4584,
+      "kind": "information",
+      "metric": "SPILLED_RECORDS",
+      "name": "j02-source-normalize",
+      "replay": 4584,
+      "result": "",
+      "scope": "job"
+    },
+    {
+      "a1": 518867,
+      "kind": "information",
+      "metric": "REDUCE_SHUFFLE_BYTES",
+      "name": "j02-source-normalize",
+      "replay": 522461,
+      "result": "",
+      "scope": "job"
+    },
+    {
+      "a1": 15727,
+      "kind": "compared",
+      "metric": "MAP_INPUT_RECORDS",
+      "name": "j03-exact-identifier-index",
+      "replay": 15727,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 43366,
+      "kind": "compared",
+      "metric": "MAP_OUTPUT_RECORDS",
+      "name": "j03-exact-identifier-index",
+      "replay": 43366,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 43366,
+      "kind": "compared",
+      "metric": "REDUCE_INPUT_RECORDS",
+      "name": "j03-exact-identifier-index",
+      "replay": 43366,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 0,
+      "kind": "compared",
+      "metric": "REDUCE_OUTPUT_RECORDS",
+      "name": "j03-exact-identifier-index",
+      "replay": 0,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 86732,
+      "kind": "information",
+      "metric": "SPILLED_RECORDS",
+      "name": "j03-exact-identifier-index",
+      "replay": 86732,
+      "result": "",
+      "scope": "job"
+    },
+    {
+      "a1": 1732729,
+      "kind": "information",
+      "metric": "REDUCE_SHUFFLE_BYTES",
+      "name": "j03-exact-identifier-index",
+      "replay": 1732729,
+      "result": "",
+      "scope": "job"
+    },
+    {
+      "a1": 53342,
+      "kind": "compared",
+      "metric": "MAP_INPUT_RECORDS",
+      "name": "j04-exact-identifier-join",
+      "replay": 53342,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 116621,
+      "kind": "compared",
+      "metric": "MAP_OUTPUT_RECORDS",
+      "name": "j04-exact-identifier-join",
+      "replay": 116621,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 116621,
+      "kind": "compared",
+      "metric": "REDUCE_INPUT_RECORDS",
+      "name": "j04-exact-identifier-join",
+      "replay": 116621,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 0,
+      "kind": "compared",
+      "metric": "REDUCE_OUTPUT_RECORDS",
+      "name": "j04-exact-identifier-join",
+      "replay": 0,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 233242,
+      "kind": "information",
+      "metric": "SPILLED_RECORDS",
+      "name": "j04-exact-identifier-join",
+      "replay": 233242,
+      "result": "",
+      "scope": "job"
+    },
+    {
+      "a1": 19039089,
+      "kind": "information",
+      "metric": "REDUCE_SHUFFLE_BYTES",
+      "name": "j04-exact-identifier-join",
+      "replay": 19040085,
+      "result": "",
+      "scope": "job"
+    },
+    {
+      "a1": 63027,
+      "kind": "compared",
+      "metric": "MAP_INPUT_RECORDS",
+      "name": "j05-blocking-key",
+      "replay": 63027,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 341880,
+      "kind": "compared",
+      "metric": "MAP_OUTPUT_RECORDS",
+      "name": "j05-blocking-key",
+      "replay": 341880,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 341880,
+      "kind": "compared",
+      "metric": "REDUCE_INPUT_RECORDS",
+      "name": "j05-blocking-key",
+      "replay": 341880,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 0,
+      "kind": "compared",
+      "metric": "REDUCE_OUTPUT_RECORDS",
+      "name": "j05-blocking-key",
+      "replay": 0,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 683760,
+      "kind": "information",
+      "metric": "SPILLED_RECORDS",
+      "name": "j05-blocking-key",
+      "replay": 683760,
+      "result": "",
+      "scope": "job"
+    },
+    {
+      "a1": 38249870,
+      "kind": "information",
+      "metric": "REDUCE_SHUFFLE_BYTES",
+      "name": "j05-blocking-key",
+      "replay": 38249870,
+      "result": "",
+      "scope": "job"
+    },
+    {
+      "a1": 38626,
+      "kind": "compared",
+      "metric": "MAP_INPUT_RECORDS",
+      "name": "j06-candidate-join",
+      "replay": 38626,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 863181,
+      "kind": "compared",
+      "metric": "MAP_OUTPUT_RECORDS",
+      "name": "j06-candidate-join",
+      "replay": 863181,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 863181,
+      "kind": "compared",
+      "metric": "REDUCE_INPUT_RECORDS",
+      "name": "j06-candidate-join",
+      "replay": 863181,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 0,
+      "kind": "compared",
+      "metric": "REDUCE_OUTPUT_RECORDS",
+      "name": "j06-candidate-join",
+      "replay": 0,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 2571545,
+      "kind": "information",
+      "metric": "SPILLED_RECORDS",
+      "name": "j06-candidate-join",
+      "replay": 2571545,
+      "result": "",
+      "scope": "job"
+    },
+    {
+      "a1": 154643996,
+      "kind": "information",
+      "metric": "REDUCE_SHUFFLE_BYTES",
+      "name": "j06-candidate-join",
+      "replay": 154642702,
+      "result": "",
+      "scope": "job"
+    },
+    {
+      "a1": 14934,
+      "kind": "compared",
+      "metric": "MAP_INPUT_RECORDS",
+      "name": "j07-publication-team",
+      "replay": 14934,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 14934,
+      "kind": "compared",
+      "metric": "MAP_OUTPUT_RECORDS",
+      "name": "j07-publication-team",
+      "replay": 14934,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 14934,
+      "kind": "compared",
+      "metric": "REDUCE_INPUT_RECORDS",
+      "name": "j07-publication-team",
+      "replay": 14934,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 0,
+      "kind": "compared",
+      "metric": "REDUCE_OUTPUT_RECORDS",
+      "name": "j07-publication-team",
+      "replay": 0,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 29868,
+      "kind": "information",
+      "metric": "SPILLED_RECORDS",
+      "name": "j07-publication-team",
+      "replay": 29868,
+      "result": "",
+      "scope": "job"
+    },
+    {
+      "a1": 6048465,
+      "kind": "information",
+      "metric": "REDUCE_SHUFFLE_BYTES",
+      "name": "j07-publication-team",
+      "replay": 6092369,
+      "result": "",
+      "scope": "job"
+    },
+    {
+      "a1": 14923,
+      "kind": "compared",
+      "metric": "MAP_INPUT_RECORDS",
+      "name": "j08-coauthor-pair-expansion",
+      "replay": 14923,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 14923,
+      "kind": "compared",
+      "metric": "MAP_OUTPUT_RECORDS",
+      "name": "j08-coauthor-pair-expansion",
+      "replay": 14923,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 14923,
+      "kind": "compared",
+      "metric": "REDUCE_INPUT_RECORDS",
+      "name": "j08-coauthor-pair-expansion",
+      "replay": 14923,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 0,
+      "kind": "compared",
+      "metric": "REDUCE_OUTPUT_RECORDS",
+      "name": "j08-coauthor-pair-expansion",
+      "replay": 0,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 29846,
+      "kind": "information",
+      "metric": "SPILLED_RECORDS",
+      "name": "j08-coauthor-pair-expansion",
+      "replay": 29846,
+      "result": "",
+      "scope": "job"
+    },
+    {
+      "a1": 2874506,
+      "kind": "information",
+      "metric": "REDUCE_SHUFFLE_BYTES",
+      "name": "j08-coauthor-pair-expansion",
+      "replay": 2914143,
+      "result": "",
+      "scope": "job"
+    },
+    {
+      "a1": 671637,
+      "kind": "compared",
+      "metric": "MAP_INPUT_RECORDS",
+      "name": "j09-graph-candidate-export",
+      "replay": 671637,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 672529,
+      "kind": "compared",
+      "metric": "MAP_OUTPUT_RECORDS",
+      "name": "j09-graph-candidate-export",
+      "replay": 672529,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 672529,
+      "kind": "compared",
+      "metric": "REDUCE_INPUT_RECORDS",
+      "name": "j09-graph-candidate-export",
+      "replay": 672529,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 0,
+      "kind": "compared",
+      "metric": "REDUCE_OUTPUT_RECORDS",
+      "name": "j09-graph-candidate-export",
+      "replay": 0,
+      "result": "equal",
+      "scope": "job"
+    },
+    {
+      "a1": 1713553,
+      "kind": "information",
+      "metric": "SPILLED_RECORDS",
+      "name": "j09-graph-candidate-export",
+      "replay": 1713553,
+      "result": "",
+      "scope": "job"
+    },
+    {
+      "a1": 75932770,
+      "kind": "information",
+      "metric": "REDUCE_SHUFFLE_BYTES",
+      "name": "j09-graph-candidate-export",
+      "replay": 75967166,
+      "result": "",
+      "scope": "job"
+    },
+    {
+      "a1": 194,
+      "kind": "compared",
+      "metric": "records",
+      "name": "abstracts",
+      "replay": 194,
+      "result": "equal",
+      "scope": "table"
+    },
+    {
+      "a1": 892,
+      "kind": "compared",
+      "metric": "records",
+      "name": "author-affiliations",
+      "replay": 892,
+      "result": "equal",
+      "scope": "table"
+    },
+    {
+      "a1": 54787,
+      "kind": "compared",
+      "metric": "records",
+      "name": "author-mentions",
+      "replay": 54787,
+      "result": "equal",
+      "scope": "table"
+    },
+    {
+      "a1": 53391,
+      "kind": "compared",
+      "metric": "records",
+      "name": "author-paper",
+      "replay": 53391,
+      "result": "equal",
+      "scope": "table"
+    },
+    {
+      "a1": 23230,
+      "kind": "compared",
+      "metric": "records",
+      "name": "exact-matches",
+      "replay": 23230,
+      "result": "equal",
+      "scope": "table"
+    },
+    {
+      "a1": 405,
+      "kind": "compared",
+      "metric": "records",
+      "name": "institutions",
+      "replay": 405,
+      "result": "equal",
+      "scope": "table"
+    },
+    {
+      "a1": 384514,
+      "kind": "compared",
+      "metric": "records",
+      "name": "match-candidates",
+      "replay": 384514,
+      "result": "equal",
+      "scope": "table"
+    },
+    {
+      "a1": 199,
+      "kind": "compared",
+      "metric": "records",
+      "name": "orcid-profiles",
+      "replay": 199,
+      "result": "equal",
+      "scope": "table"
+    },
+    {
+      "a1": 109129,
+      "kind": "compared",
+      "metric": "records",
+      "name": "pair-candidates",
+      "replay": 109129,
+      "result": "equal",
+      "scope": "table"
+    },
+    {
+      "a1": 394,
+      "kind": "compared",
+      "metric": "records",
+      "name": "source-extras",
+      "replay": 394,
+      "result": "equal",
+      "scope": "table"
+    },
+    {
+      "a1": 14923,
+      "kind": "compared",
+      "metric": "records",
+      "name": "teams",
+      "replay": 14923,
+      "result": "equal",
+      "scope": "table"
+    },
+    {
+      "a1": 160,
+      "kind": "compared",
+      "metric": "records",
+      "name": "topics",
+      "replay": 160,
+      "result": "equal",
+      "scope": "table"
+    },
+    {
+      "a1": 49,
+      "kind": "compared",
+      "metric": "records",
+      "name": "venues",
+      "replay": 49,
+      "result": "equal",
+      "scope": "table"
+    },
+    {
+      "a1": 14934,
+      "kind": "compared",
+      "metric": "records",
+      "name": "work-links",
+      "replay": 14934,
+      "result": "equal",
+      "scope": "table"
+    },
+    {
+      "a1": 15328,
+      "kind": "compared",
+      "metric": "records",
+      "name": "works",
+      "replay": 15328,
+      "result": "equal",
+      "scope": "table"
+    }
+  ],
+  "rule": "per job MAP_INPUT_RECORDS, MAP_OUTPUT_RECORDS, REDUCE_INPUT_RECORDS, REDUCE_OUTPUT_RECORDS and per J09 export table records must be equal; SPILLED_RECORDS, REDUCE_SHUFFLE_BYTES are information only",
+  "schemaVersion": "eval-hadoop-replay-v1"
+}

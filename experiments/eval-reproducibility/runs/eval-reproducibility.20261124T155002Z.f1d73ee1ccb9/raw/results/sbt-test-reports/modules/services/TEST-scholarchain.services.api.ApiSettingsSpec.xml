@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.services.api.ApiSettingsSpec" tests="9" errors="0" failures="0" skipped="0" time="2.268" timestamp="2026-11-24T09:56:45">
+          <testcase classname="scholarchain.services.api.ApiSettingsSpec" name="the example with its deployment values set loads every bound from configuration" time="0.167">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ApiSettingsSpec" name="the unedited example refuses to start: host and port are still __UNSET__" time="0.154">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ApiSettingsSpec" name="a missing or short API key refuses the start without printing the value" time="0.326">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ApiSettingsSpec" name="bounds that cannot hold are refused" time="0.087">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ApiSettingsSpec" name="graph defaults above their maxima and a malformed default window are refused" time="0.06">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ApiSettingsSpec" name="a job or key retention above 30 days (up to Long.MaxValue) is refused, naming the key" time="0.39">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ApiSettingsSpec" name="the job-registry section is required and its identifiers must hold the API's" time="0.452">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ApiSettingsSpec" name="a secret pasted into any text setting is refused without being echoed" time="0.627">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.ApiSettingsSpec" name="every error code has one status in the typed model" time="0.005">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

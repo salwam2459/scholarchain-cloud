@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.automation.AutomationStaticContractSpec" tests="17" errors="0" failures="0" skipped="0" time="1.512" timestamp="2026-11-24T10:16:15">
+          <testcase classname="scholarchain.tests.automation.AutomationStaticContractSpec" name="R-P13-SH-STRICT: every executable script starts in strict mode" time="0.179">
+                      
+                    </testcase><testcase classname="scholarchain.tests.automation.AutomationStaticContractSpec" name="R-P13-SH-STRICT: no script or library turns strict mode off for good" time="0.262">
+                      
+                    </testcase><testcase classname="scholarchain.tests.automation.AutomationStaticContractSpec" name="R-P13-SH-APPLY: terraform apply runs only in deploy.sh and the human-only cleanup library" time="0.707">
+                      
+                    </testcase><testcase classname="scholarchain.tests.automation.AutomationStaticContractSpec" name="R-P13-SH-APPLY: plan.sh never applies; it saves the plan and prints applied=no" time="0.007">
+                      
+                    </testcase><testcase classname="scholarchain.tests.automation.AutomationStaticContractSpec" name="R-P13-SH-APPLY: deploy.sh applies only after the clean-tree, checksum, and approval gates" time="0.024">
+                      
+                    </testcase><testcase classname="scholarchain.tests.automation.AutomationStaticContractSpec" name="R-P13-SH-APPLY: the cleanup destroy applies only after the typed confirmation" time="0.032">
+                      
+                    </testcase><testcase classname="scholarchain.tests.automation.AutomationStaticContractSpec" name="R-P13-SH-AWS-TIMEOUT: every local aws CLI invocation runs under timeout" time="0.24">
+                      
+                    </testcase><testcase classname="scholarchain.tests.automation.AutomationStaticContractSpec" name="R-P13-SH-APPLY (scanner self-test): an apply hidden after a comment ending in \ is flagged" time="0.005">
+                      
+                    </testcase><testcase classname="scholarchain.tests.automation.AutomationStaticContractSpec" name="R-P13-SH-AWS-TIMEOUT (scanner self-test): an aws call hidden after a comment ending in \" time="0.006">
+                      
+                    </testcase><testcase classname="scholarchain.tests.automation.AutomationStaticContractSpec" name="R-P13-SH-STRICT (scanner self-test): a set +e hidden after a comment ending in \" time="0.005">
+                      
+                    </testcase><testcase classname="scholarchain.tests.automation.AutomationStaticContractSpec" name="R-P13-SH (scanner self-test): real continuations stay joined; quoted hashes are code" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.tests.automation.AutomationStaticContractSpec" name="R-P13-TF-WORKLOADS: course and prod commands are exactly -main &lt;the workload's class&gt;" time="0.01">
+                      
+                    </testcase><testcase classname="scholarchain.tests.automation.AutomationStaticContractSpec" name="R-P13-TF-WORKLOADS: every workload class exists in modules/services with a static main" time="0.005">
+                      
+                    </testcase><testcase classname="scholarchain.tests.automation.AutomationStaticContractSpec" name="R-P13-TF-WORKLOADS: the compute precondition map names the same classes; no entryPoint" time="0.007">
+                      
+                    </testcase><testcase classname="scholarchain.tests.automation.AutomationStaticContractSpec" name="R-P13-TF-WORKLOADS: the Step Functions loader command is accepted by LoaderMain" time="0.008">
+                      
+                    </testcase><testcase classname="scholarchain.tests.automation.AutomationStaticContractSpec" name="R-P13-TF-WORKLOADS: the Step Functions ingestion commands are accepted by the ingestion CLI" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.tests.automation.AutomationStaticContractSpec" name="R-P13-SMOKE-BOUND: smoke-test.sh's query timeout bound fits the template sync timeout" time="0.011">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

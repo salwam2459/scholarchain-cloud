@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.embedding.KeyTextIntegritySpec" tests="9" errors="0" failures="0" skipped="0" time="1.401" timestamp="2026-11-24T10:16:26">
+          <testcase classname="scholarchain.tests.embedding.KeyTextIntegritySpec" name="R-P8-KEY-1: every vector stores the model version and a pointer to its exact text" time="0.137">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.KeyTextIntegritySpec" name="R-P8-KEY-2: changed text under an existing key is KEY_CONFLICT; nothing is overwritten" time="0.155">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.KeyTextIntegritySpec" name="R-P8-KEY-3: the same text under a new model version is MODEL_VERSION_CONFLICT" time="0.117">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.KeyTextIntegritySpec" name="R-P8-KEY-4: unchanged text under a new plan costs 0 model calls and 0 tokens" time="0.254">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.KeyTextIntegritySpec" name="R-P8-KEY-4: a rerun of the same plan resumes checkpoints without any model call" time="0.071">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.KeyTextIntegritySpec" name="R-P8-KEY-5: crash right after a text PUT; the rerun completes the clean-run state" time="0.312">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.KeyTextIntegritySpec" name="R-P8-KEY-5: crash right after a PutVectors; stored vectors are not embedded again" time="0.125">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.KeyTextIntegritySpec" name="R-P8-KEY-5: crash right before a batch checkpoint; the rerun re-checks, no model call" time="0.093">
+                      
+                    </testcase><testcase classname="scholarchain.tests.embedding.KeyTextIntegritySpec" name="R-P8-KEY-5: a failed checkpoint write leaves the batch pending; the rerun finishes it" time="0.137">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

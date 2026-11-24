@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.adversarial.knowngraph.KCoreKnownGraphSpec" tests="4" errors="0" failures="0" skipped="0" time="4.286" timestamp="2026-11-24T10:18:56">
+          <testcase classname="scholarchain.tests.adversarial.knowngraph.KCoreKnownGraphSpec" name="R-KCORE: a K4 with a path tail: the K4 is the 3-core, the tail stays at 1" time="3.733">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.knowngraph.KCoreKnownGraphSpec" name="R-KCORE: a degree-3 vertex hanging on two K4 vertices has coreness 2, not 3" time="0.001">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.knowngraph.KCoreKnownGraphSpec" name="R-KCORE: a 6-cycle is a 2-core; K3,3 is a 3-core without any triangle" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.knowngraph.KCoreKnownGraphSpec" name="R-KCORE: duplicate, reversed, self-loop, and heavy rows do not inflate coreness" time="0.55">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

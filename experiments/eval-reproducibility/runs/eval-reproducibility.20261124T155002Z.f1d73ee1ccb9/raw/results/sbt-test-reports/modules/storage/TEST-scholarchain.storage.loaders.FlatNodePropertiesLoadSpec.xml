@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.loaders.FlatNodePropertiesLoadSpec" tests="2" errors="0" failures="0" skipped="0" time="7.383" timestamp="2026-11-24T09:57:51">
+          <testcase classname="scholarchain.storage.loaders.FlatNodePropertiesLoadSpec" name="the five flat tables and the identity table load as RESEARCHER properties with 0 rejects" time="4.961">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.FlatNodePropertiesLoadSpec" name="an analytic (non-flat) table with a struct column is still refused as UNSUPPORTED_MAPPING" time="2.422">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

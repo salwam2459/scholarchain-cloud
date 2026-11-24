@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.storage.StoreFailureSpec" tests="16" errors="0" failures="0" skipped="0" time="1.872" timestamp="2026-11-24T10:16:22">
+          <testcase classname="scholarchain.tests.storage.StoreFailureSpec" name="R-FAIL-EXHAUST: a persistent transient error is retried max-attempts times, then rejected" time="0.006">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.StoreFailureSpec" name="R-FAIL-EXHAUST: the backoff ceiling never exceeds max-delay-ms however many attempts" time="0.004">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.StoreFailureSpec" name="R-FAIL-PERM: permanent, integrity, and precondition errors are not retried" time="0.024">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.StoreFailureSpec" name="R-FAIL-EXHAUST: S3 staging records every retry and reject and writes no staging manifest" time="0.122">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.StoreFailureSpec" name="R-FAIL-PARTIAL: a failed second PutVectors batch is recorded per vector; rerun completes" time="0.074">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.StoreFailureSpec" name="R-FAIL-EXHAUST: transient PutVectors failures exhaust the budget and reject the batch" time="0.047">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.StoreFailureSpec" name="R-FAIL-PARTIAL: a vector load with a failed batch is Incomplete and registers nothing" time="0.128">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.StoreFailureSpec" name="R-FAIL-PARTIAL: a DynamoDB registry outage is recorded, the load is Incomplete, rerun works" time="0.047">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.StoreFailureSpec" name="R-FAIL-LEDGER: events survive a ledger outage and are written once after it heals" time="0.017">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.StoreFailureSpec" name="R-FAIL-LEDGER: unprocessed ledger items stay buffered and are written by a later flush" time="0.025">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.StoreFailureSpec" name="R-FAIL-LEDGER: beyond ledger-buffer-max-items new events are refused, not silently lost" time="0.217">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.StoreFailureSpec" name="R-FAIL-LEDGER: an event with a long multi-byte subject still fits one ledger item" time="0.049">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.StoreFailureSpec" name="R-FAIL-NEP: a failed load job is recorded with its error log; no marker; no registration" time="0.623">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.StoreFailureSpec" name="R-FAIL-NEP: a job still running after max-polls is LOAD_NOT_FINISHED, polled a bounded time" time="0.157">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.StoreFailureSpec" name="R-FAIL-NEP: an unknown job status fails closed; a start outage is recorded" time="0.289">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.StoreFailureSpec" name="R-FAIL-NEP: a ledger that cannot record surfaces as ledger errors and an Incomplete load" time="0.043">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

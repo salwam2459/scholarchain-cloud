@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.adversarial.identity.ConflictEndpointGraphSpec" tests="5" errors="0" failures="0" skipped="0" time="41.445" timestamp="2026-11-24T10:21:48">
+          <testcase classname="scholarchain.tests.adversarial.identity.ConflictEndpointGraphSpec" name="R-ID-GRAPH: contradicted clusters stay apart; the ghost decision merges nothing" time="11.827">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.identity.ConflictEndpointGraphSpec" name="R-ID-GRAPH: edges and degrees follow the unmerged endpoints" time="0.954">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.identity.ConflictEndpointGraphSpec" name="R-ID-GRAPH: components and paths never cross a CONFLICT" time="10.679">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.identity.ConflictEndpointGraphSpec" name="R-ID-SAMEWORK: two slots of one work linked through a third mention never merge" time="14.388">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.identity.ConflictEndpointGraphSpec" name="R-ID-SAMEWORK: the x1 slot pair stays a real edge; components stay apart" time="3.597">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

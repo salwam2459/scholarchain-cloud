@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.adversarial.empty.EmptyDisconnectedGraphSpec" tests="3" errors="0" failures="0" skipped="0" time="56.285" timestamp="2026-11-24T10:18:52">
+          <testcase classname="scholarchain.tests.adversarial.empty.EmptyDisconnectedGraphSpec" name="R-EMPTY: 30 components with 10 isolated researchers, and an empty window" time="25.425">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.empty.EmptyDisconnectedGraphSpec" name="R-EMPTY: an empty pair table with single-author works gives zero-valued stats" time="19.041">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.empty.EmptyDisconnectedGraphSpec" name="R-EMPTY: an empty pair table under multi-author works is reported, not invented" time="11.819">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

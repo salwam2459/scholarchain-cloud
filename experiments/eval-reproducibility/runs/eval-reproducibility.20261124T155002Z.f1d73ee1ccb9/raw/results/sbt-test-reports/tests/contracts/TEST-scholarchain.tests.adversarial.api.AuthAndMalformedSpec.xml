@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.adversarial.api.AuthAndMalformedSpec" tests="17" errors="0" failures="0" skipped="0" time="1.661" timestamp="2026-11-24T10:16:26">
+          <testcase classname="scholarchain.tests.adversarial.api.AuthAndMalformedSpec" name="R-ADV19-AUTH: every business route refuses each hostile credential with 401 and no call" time="0.242">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.AuthAndMalformedSpec" name="R-ADV19-AUTH: a key in the query string or the body never authenticates" time="0.017">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.AuthAndMalformedSpec" name="R-ADV19-ROTATE: a rotated (expired) key is refused; only the current key authenticates" time="0.03">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.AuthAndMalformedSpec" name="R-ADV19-PATH: path tricks never bypass auth or reach another route" time="0.09">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.AuthAndMalformedSpec" name="R-ADV19-SCOPE: the single API key grants exactly the documented business routes" time="0.067">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.AuthAndMalformedSpec" name="R-ADV19-HEALTH: health and readiness bodies expose no config, key, or store detail" time="0.075">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.AuthAndMalformedSpec" name="R-ADV19-BODY: structurally hostile JSON is a typed 400 and never runs the workflow" time="0.276">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.AuthAndMalformedSpec" name="R-ADV19-BODY: an extra field is named in details; every problem is listed at once" time="0.017">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.AuthAndMalformedSpec" name="R-ADV19-UTF8: invalid UTF-8 (overlong, lone surrogate, truncated) is 400 INVALID_JSON" time="0.023">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.AuthAndMalformedSpec" name="R-ADV19-TYPE: wrong, missing, repeated, or look-alike Content-Types are 415" time="0.064">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.AuthAndMalformedSpec" name="R-ADV19-SIZE: the body bound is exact, checked before parsing, and after auth" time="0.076">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.AuthAndMalformedSpec" name="R-ADV19-CHARS: max-question-chars counts code points (astral characters included)" time="0.163">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.AuthAndMalformedSpec" name="R-ADV19-SURROGATE: a lone UTF-16 surrogate escape in the question is 400, never run" time="0.052">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.AuthAndMalformedSpec" name="R-ADV19-SURROGATE: two different lone-surrogate questions never share one fingerprint" time="0.044">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.AuthAndMalformedSpec" name="R-ADV19-HDR: a malformed, oversized, or repeated Idempotency-Key is 400 before any job" time="0.096">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.AuthAndMalformedSpec" name="R-ADV19-PAGE: unbounded or overflowing graph parameters are refused, never clamped" time="0.233">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.api.AuthAndMalformedSpec" name="R-ADV19-PAGE: node lookup refuses unknown parameters and malformed node IDs without a call" time="0.096">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

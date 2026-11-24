@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.adversarial.llm.LlmMalformedOutputSpec" tests="13" errors="0" failures="0" skipped="0" time="0.854" timestamp="2026-11-24T10:16:25">
+          <testcase classname="scholarchain.tests.adversarial.llm.LlmMalformedOutputSpec" name="R-ADV13-ER-JSON: preconditions: the pair is in the band and a valid accept is ACCEPTED" time="0.325">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.llm.LlmMalformedOutputSpec" name="R-ADV13-ER-JSON: hostile response shapes are rejected and leave the pair UNRESOLVED" time="0.255">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.llm.LlmMalformedOutputSpec" name="R-ADV13-ER-CALL: a throwing client and a null response text leave the pair UNRESOLVED" time="0.029">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.llm.LlmMalformedOutputSpec" name="R-ADV13-ER-CALL: an invalid reply is never cached; a poisoned cache entry never accepts" time="0.017">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.llm.LlmMalformedOutputSpec" name="R-ADV13-ER-CALL: a cached accept from another model version is not used" time="0.019">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.llm.LlmMalformedOutputSpec" name="R-ADV13-ER-RUN: a foreign-run base is refused despite a warm cache; no call, no cache use" time="0.023">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.llm.LlmMalformedOutputSpec" name="R-ADV13-ER-RUN: a foreign-run base outside the band still refuses the whole run" time="0.018">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.llm.LlmMalformedOutputSpec" name="R-ADV13-ER-RUN: run IDs differing only in case or whitespace are another run" time="0.016">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.llm.LlmMalformedOutputSpec" name="R-ADV13-DRAFT: preconditions: the base draft parses" time="0.016">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.llm.LlmMalformedOutputSpec" name="R-ADV13-DRAFT: hostile drafts are rejected with the matching code" time="0.08">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.llm.LlmMalformedOutputSpec" name="R-ADV13-CALL: invalid replies, throws, and foreign model versions stop at max-attempts" time="0.044">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.llm.LlmMalformedOutputSpec" name="R-ADV13-CALL: a valid reply after an invalid one is used, and no third call is made" time="0.004">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.llm.LlmMalformedOutputSpec" name="R-ADV13-FAB: a fabricated, well-formed evidence ID is CITATION_NOT_IN_BUNDLE" time="0.008">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

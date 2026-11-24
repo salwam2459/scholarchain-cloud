@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.items.EvidenceLookupSpec" tests="12" errors="0" failures="0" skipped="0" time="1.779" timestamp="2026-11-24T09:58:02">
+          <testcase classname="scholarchain.storage.items.EvidenceLookupSpec" name="a put writes one pointer per evidence item, with provenance and the item hash, and no text" time="0.13">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.EvidenceLookupSpec" name="pointer writes are idempotent conditional creates: a re-put is Unchanged and adds nothing" time="0.104">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.EvidenceLookupSpec" name="a put interrupted after the bundle fails, and a retried put completes the pointers" time="0.267">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.EvidenceLookupSpec" name="a different pointer under the key is a Conflict, is not overwritten, and fails the put" time="0.042">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.EvidenceLookupSpec" name="found: the item from the first citing bundle, every citing bundle in bundle ID order" time="0.104">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.EvidenceLookupSpec" name="citations are bounded by max-citations and report truncation, across query pages" time="0.138">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.EvidenceLookupSpec" name="not found: an evidence ID no stored bundle cites is None" time="0.055">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.EvidenceLookupSpec" name="an ID that is not a core evidence ID is refused before any store call" time="0.064">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.EvidenceLookupSpec" name="a tampered pointer, a pointer to a missing bundle, or a changed item refuses the read" time="0.42">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.EvidenceLookupSpec" name="a store failure is Store after the bounded retries; a transient failure is retried" time="0.254">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.EvidenceLookupSpec" name="a slow store is a Timeout naming the step in flight" time="0.134">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.EvidenceLookupSpec" name="bundle reads never return pointer items: a pointer partition has no bundles" time="0.067">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

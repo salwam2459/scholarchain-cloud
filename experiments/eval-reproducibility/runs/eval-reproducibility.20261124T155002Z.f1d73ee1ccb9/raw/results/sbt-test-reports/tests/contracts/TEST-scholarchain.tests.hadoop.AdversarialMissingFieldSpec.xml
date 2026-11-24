@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.hadoop.AdversarialMissingFieldSpec" tests="23" errors="0" failures="0" skipped="0" time="0.471" timestamp="2026-11-24T10:16:25">
+          <testcase classname="scholarchain.tests.hadoop.AdversarialMissingFieldSpec" name="R-MISS-1: absent, empty, and blank key attributes are MISSING_KEY with no key" time="0.051">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialMissingFieldSpec" name="R-MISS-1: absent, empty, blank, and markup-only titles are MISSING_TITLE with the key" time="0.062">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialMissingFieldSpec" name="R-MISS-1: a record with only key and title is accepted with exactly the missing-field issues" time="0.023">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialMissingFieldSpec" name="R-MISS-1: empty, padded, non-ASCII, and out-of-range years give the documented issue" time="0.062">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialMissingFieldSpec" name="R-MISS-1: blank venue, two-segment key, and missing ee give no venue and no DOI" time="0.016">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialMissingFieldSpec" name="R-MISS-1: DOI links that are not 10.x/y DOIs are dropped with DOI_INVALID_DROPPED, record kept" time="0.016">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialMissingFieldSpec" name="R-MISS-1: blank author names reject the whole record as SCHEMA_FAILURE" time="0.027">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialMissingFieldSpec" name="R-MISS-1: an invalid ORCID attribute is dropped and flagged, never guessed" time="0.015">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialMissingFieldSpec" name="R-MISS-2: OpenAlex envelopes without a usable requested DOI are MISSING_KEY" time="0.018">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialMissingFieldSpec" name="R-MISS-2: OpenAlex records without a valid W ID are MISSING_KEY under the requested DOI" time="0.013">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialMissingFieldSpec" name="R-MISS-2: OpenAlex non-200, string status, and missing or null record are UNSUPPORTED_ENVELOPE" time="0.012">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialMissingFieldSpec" name="R-MISS-2: OpenAlex without title or with an unnamed author is rejected, not trimmed" time="0.013">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialMissingFieldSpec" name="R-MISS-2: OpenAlex missing returned DOI, year, and authors are counted issues on an accept" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialMissingFieldSpec" name="R-MISS-2: an invalid OpenAlex author ID is dropped and flagged, the mention is kept" time="0.008">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialMissingFieldSpec" name="R-MISS-2: Crossref records without a valid DOI are MISSING_KEY under the requested DOI" time="0.005">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialMissingFieldSpec" name="R-MISS-2: Crossref empty, blank, and non-string titles are MISSING_TITLE" time="0.006">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialMissingFieldSpec" name="R-MISS-2: a Crossref author with no given, family, or name is MISSING_AUTHOR_NAME" time="0.005">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialMissingFieldSpec" name="R-MISS-2: a Crossref record without issued or published dates is accepted with YEAR_MISSING" time="0.006">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialMissingFieldSpec" name="R-MISS-2: ORCID envelopes without a valid requested iD are MISSING_KEY" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialMissingFieldSpec" name="R-MISS-2: an ORCID record without its own iD is MISSING_KEY; non-200 is UNSUPPORTED_ENVELOPE" time="0.004">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialMissingFieldSpec" name="R-MISS-2: non-object JSON lines are MALFORMED_JSON for all three source normalizers" time="0.024">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialMissingFieldSpec" name="R-MISS-2: DOI-request and fetch-status rows with missing columns or keys are rejected" time="0.041">
+                      
+                    </testcase><testcase classname="scholarchain.tests.hadoop.AdversarialMissingFieldSpec" name="R-MISS-1: every DBLP adversarial record yields exactly one explicit outcome" time="0.039">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.config.ExplorationSettingsSpec" tests="2" errors="0" failures="0" skipped="0" time="0.082" timestamp="2026-11-24T09:58:09">
+          <testcase classname="scholarchain.storage.config.ExplorationSettingsSpec" name="complete sections load every bound" time="0.023">
+                      
+                    </testcase><testcase classname="scholarchain.storage.config.ExplorationSettingsSpec" name="missing, placeholder, non-positive, or malformed values are refused" time="0.059">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

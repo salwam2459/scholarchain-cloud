@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.adversarial.knowngraph.DegreeHostilePairsSpec" tests="3" errors="0" failures="0" skipped="0" time="13.973" timestamp="2026-11-24T10:20:49">
+          <testcase classname="scholarchain.tests.adversarial.knowngraph.DegreeHostilePairsSpec" name="R-DEG: replayed, reversed, and self pairs never add an edge or a joint work" time="13.059">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.knowngraph.DegreeHostilePairsSpec" name="R-DEG: C_r (distinct coauthors) and W_r (joint works) per researcher, by hand" time="0.717">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.knowngraph.DegreeHostilePairsSpec" name="R-DEG: each hostile row is accounted for: self pair, violations, and counters" time="0.197">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

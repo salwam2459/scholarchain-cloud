@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.adversarial.claims.UnsupportedClaimSpec" tests="13" errors="0" failures="0" skipped="0" time="0.11" timestamp="2026-11-24T10:16:19">
+          <testcase classname="scholarchain.tests.adversarial.claims.UnsupportedClaimSpec" name="R-ADV14-SRC: a TEXT_CHUNK item is refused as deterministic evidence, even when valid" time="0.008">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.claims.UnsupportedClaimSpec" name="R-ADV14-SRC: a metric stated only in retrieved text never verifies the metric" time="0.014">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.claims.UnsupportedClaimSpec" name="R-ADV14-CITE: a claim with no citation is NO_CITATION, whatever its assertions say" time="0.007">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.claims.UnsupportedClaimSpec" name="R-ADV14-CITE: citing an item that does not support the assertion is never VERIFIED" time="0.016">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.claims.UnsupportedClaimSpec" name="R-ADV14-CITE: a value that contradicts the stored one is CONFLICTING, even if cited" time="0.009">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.claims.UnsupportedClaimSpec" name="R-ADV14-CITE: the right value in another window or for another researcher is not support" time="0.007">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.claims.UnsupportedClaimSpec" name="R-ADV14-TEXT: an uncovered number in text or uncertainty makes a verified claim UNSUPPORTED" time="0.01">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.claims.UnsupportedClaimSpec" name="R-ADV14-TEXT: a comparative or superlative claim is never VERIFIED" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.claims.UnsupportedClaimSpec" name="R-ADV14-TEXT: an ID in the text that no supported assertion names is MENTION_NOT_BOUND" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.claims.UnsupportedClaimSpec" name="R-ADV14-TEXT: a descriptive claim without assertions is at most PARTIALLY_SUPPORTED" time="0.005">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.claims.UnsupportedClaimSpec" name="R-ADV14-TEXT: markup, links, and template braces in claim text are TEXT_UNSAFE" time="0.01">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.claims.UnsupportedClaimSpec" name="R-ADV14-COMPOSE: removed claims never show their text; no survivor abstains" time="0.012">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.claims.UnsupportedClaimSpec" name="R-ADV14-COMPOSE: a VERIFIED claim is shown from the assertion, not the model's words" time="0.007">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

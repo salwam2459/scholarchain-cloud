@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.spark.PipelineSpec" tests="30" errors="0" failures="0" skipped="0" time="541.773" timestamp="2026-11-24T10:09:53">
+          <testcase classname="scholarchain.spark.PipelineSpec" name="writes every table partitioned by window under the run's snapshot and run ID" time="162.659">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PipelineSpec" name="the summary reports rejects, identity, contract checks, and zero dangling edges" time="0.013">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PipelineSpec" name="jobs 4, 6, 7, 8: per-window graph results, parameters, and zero coverage gaps" time="0.588">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PipelineSpec" name="the run manifest is a valid core RunManifest" time="0.004">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PipelineSpec" name="an existing run output is never overwritten" time="1.108">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PipelineSpec" name="a second attempt with another nonce gives a new run ID and identical tables" time="151.921">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PipelineSpec" name="job 5: benchmark statuses per window, the tie-free path through Ann, and hop evidence" time="1.757">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PipelineSpec" name="job 9: the 2001-2002 &gt; 2003-2004 comparison, with presence, deltas, and overlap" time="0.3">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PipelineSpec" name="job 10: summaries hold only written values, and every evidence pointer resolves" time="0.771">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PipelineSpec" name="job 10: one WORK summary per works row and window, title and venue as the only text" time="1.041">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PipelineSpec" name="job 10: one INSTITUTION summary per institutions row and window, institution facts only" time="0.373">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PipelineSpec" name="job 10: verification resolves the nested provenance.sourceDataset pointer, and a change" time="5.826">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PipelineSpec" name="job 10: verification catches a changed fact value and a changed pointer value" time="21.565">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PipelineSpec" name="job 11: load manifests list every table with row counts and checksums of the files" time="6.348">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PipelineSpec" name="job 11: every load manifest decodes and validates as a core v2 LoadManifest" time="0.155">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PipelineSpec" name="job 11: researcher-identity is a RESEARCHER node-property table of scalar columns" time="0.607">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PipelineSpec" name="researcher-identity: affiliations from the decoded J09 author-affiliations table" time="0.322">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PipelineSpec" name="job 11: no RESEARCHER node property repeats across mappings, and every column is scalar" time="0.012">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PipelineSpec" name="job 11: flat metric tables copy their source rows and values exactly" time="5.195">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PipelineSpec" name="job 11: rankings hold the top-k stored values per metric and window, ties explicit" time="10.362">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PipelineSpec" name="job 2: coauthor-edge-support rows carry the supporting work's year and title" time="1.166">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PipelineSpec" name="job 11: DynamoDB item keys are unique over the whole table, across all windows" time="8.933">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PipelineSpec" name="job 11: item-key duplicates are counted over all windows, not per window" time="0.33">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PipelineSpec" name="job 11: a JSON Lines copy writes nulls explicitly, also inside structs and arrays" time="1.136">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PipelineSpec" name="job 11: PUBLISHED_IN names the works policy version column, and it is never null" time="0.431">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PipelineSpec" name="job 11: JSON Lines copies hold the Parquet rows per window, with nulls and structs" time="15.74">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PipelineSpec" name="the reproduction manifest records arguments, config, parameters, and input checksums" time="0.012">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PipelineSpec" name="a malformed benchmark file fails the run before any output is written" time="1.128">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PipelineSpec" name="a zero-row ER decision table is valid input: every mention is its own researcher" time="140.103">
+                      
+                    </testcase><testcase classname="scholarchain.spark.PipelineSpec" name="a completely empty Hadoop export fails closed, naming the condition" time="1.867">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

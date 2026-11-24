@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.services.ingestion.IngestSmokeSpec" tests="5" errors="0" failures="0" skipped="0" time="47.577" timestamp="2026-11-24T09:56:49">
+          <testcase classname="scholarchain.services.ingestion.IngestSmokeSpec" name="ingest writes every planned document, prints the summary and the DONE line, and reruns idempotently" time="12.885">
+                      
+                    </testcase><testcase classname="scholarchain.services.ingestion.IngestSmokeSpec" name="the cost estimate multiplies the counts by the configured prices" time="8.306">
+                      
+                    </testcase><testcase classname="scholarchain.services.ingestion.IngestSmokeSpec" name="smoke passes all nine cases against the ingested index and checks every hit's text" time="11.44">
+                      
+                    </testcase><testcase classname="scholarchain.services.ingestion.IngestSmokeSpec" name="smoke fails when a hit's text no longer matches its SHA-256, and refuses missing indexes" time="5.137">
+                      
+                    </testcase><testcase classname="scholarchain.services.ingestion.IngestSmokeSpec" name="no output of any mode contains embedding input, rendered text, query text, or label text" time="9.809">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

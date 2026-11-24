@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.storage.MalformedMetadataSpec" tests="26" errors="0" failures="0" skipped="0" time="10.402" timestamp="2026-11-24T10:16:08">
+          <testcase classname="scholarchain.tests.storage.MalformedMetadataSpec" name="R-META-VEC: the baseline metadata decodes (so each mutation below is the cause)" time="0.566">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.MalformedMetadataSpec" name="R-META-VEC: an unknown key is refused, including a key that would carry text" time="0.009">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.MalformedMetadataSpec" name="R-META-VEC: a wrong value type is refused for every typed key" time="0.013">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.MalformedMetadataSpec" name="R-META-VEC: every required key, when missing, is named in the refusal" time="0.024">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.MalformedMetadataSpec" name="R-META-VEC: malformed values are refused (IDs, hash, run ID, window, schema, lists)" time="0.021">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.MalformedMetadataSpec" name="R-META-VEC: a value above max-value-bytes is refused, not truncated" time="0.007">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.MalformedMetadataSpec" name="R-META-VEC: metadata over the total or filterable budget is reported as a problem" time="0.026">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.MalformedMetadataSpec" name="R-META-TEXT: text above max-text-bytes is refused TOO_LARGE and nothing is written" time="0.255">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.MalformedMetadataSpec" name="R-META-TEXT: accepted long text lives in S3; the vector holds only its key and hash" time="0.406">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.MalformedMetadataSpec" name="R-META-TEXT: a subject ID too long for metadata is refused before any write" time="0.177">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.MalformedMetadataSpec" name="R-META-TEXT: a query result that carries text in its metadata is refused as a whole" time="0.057">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.MalformedMetadataSpec" name="R-META-S3: missing or empty provenance fields are refused before any store call" time="0.017">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.MalformedMetadataSpec" name="R-META-S3: non-ASCII or oversized provenance is refused, not rewritten" time="0.013">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.MalformedMetadataSpec" name="R-META-S3: decode names every missing metadata key" time="0.018">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.MalformedMetadataSpec" name="R-META-S3: an existing object without ScholarChain metadata is a conflict, kept as is" time="0.011">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.MalformedMetadataSpec" name="R-META-S3: an existing object with different content is a conflict, never overwritten" time="0.007">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.MalformedMetadataSpec" name="R-META-S3: a declared hash or length that disagrees with the content is refused" time="0.007">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.MalformedMetadataSpec" name="R-META-LM: the S3 staging loader refuses every malformed manifest before any write" time="2.721">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.MalformedMetadataSpec" name="R-META-LM: the DynamoDB loader refuses every malformed manifest before any write" time="1.018">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.MalformedMetadataSpec" name="R-META-LM: the Neptune loader refuses every malformed manifest before any store call" time="1.648">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.MalformedMetadataSpec" name="R-META-LM: the vector loader refuses every malformed manifest before any store call" time="2.757">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.MalformedMetadataSpec" name="R-META-LM: a manifest of another target at a loader's path is refused" time="0.142">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.MalformedMetadataSpec" name="R-META-LM: Neptune refuses configured windows the manifest lacks, before staging" time="0.06">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.MalformedMetadataSpec" name="R-META-LM: the vector loader refuses a missing or redefined index; it never creates one" time="0.082">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.MalformedMetadataSpec" name="R-META-LM: a table file whose bytes differ from the manifest hash is refused, not loaded" time="0.256">
+                      
+                    </testcase><testcase classname="scholarchain.tests.storage.MalformedMetadataSpec" name="R-META-LM: a DynamoDB item key that does not cover the unique key is NON_UNIQUE_ITEM_KEY" time="0.084">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

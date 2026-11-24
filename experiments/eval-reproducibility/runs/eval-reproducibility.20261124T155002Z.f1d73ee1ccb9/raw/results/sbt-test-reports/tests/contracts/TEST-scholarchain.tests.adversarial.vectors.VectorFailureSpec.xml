@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.adversarial.vectors.VectorFailureSpec" tests="6" errors="0" failures="0" skipped="0" time="0.184" timestamp="2026-11-24T10:16:28">
+          <testcase classname="scholarchain.tests.adversarial.vectors.VectorFailureSpec" name="R-ADV17-LOST: a lost PutVectors response is retried idempotently: no duplicate, no loss" time="0.063">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.vectors.VectorFailureSpec" name="R-ADV17-RETRY: transient PutVectors errors back off within max-delay, then succeed" time="0.024">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.vectors.VectorFailureSpec" name="R-ADV17-GET: a throttled GetVectors check is bounded and nothing is written blind" time="0.021">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.vectors.VectorFailureSpec" name="R-ADV17-TEXT: a throttled text PUT stops its batch before PutVectors" time="0.025">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.vectors.VectorFailureSpec" name="R-ADV11-STALE: an older-model vector is never overwritten by a faulty reload" time="0.035">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.vectors.VectorFailureSpec" name="R-ADV11-DUPHIT: a query result that repeats a vector key is refused or deduplicated" time="0.016">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

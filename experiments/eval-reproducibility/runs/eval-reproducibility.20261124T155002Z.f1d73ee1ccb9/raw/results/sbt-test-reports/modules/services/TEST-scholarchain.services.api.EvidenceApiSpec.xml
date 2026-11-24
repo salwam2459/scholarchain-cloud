@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.services.api.EvidenceApiSpec" tests="6" errors="0" failures="0" skipped="0" time="1.019" timestamp="2026-11-24T09:56:55">
+          <testcase classname="scholarchain.services.api.EvidenceApiSpec" name="evidence cited by an answer is returned with provenance, source record, and source URI" time="0.261">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.EvidenceApiSpec" name="text evidence returns its text pointer and compact content cut to max-content-chars" time="0.304">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.EvidenceApiSpec" name="graph path evidence returns its full path; an item in two bundles lists both citations" time="0.191">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.EvidenceApiSpec" name="missing evidence is 404 EVIDENCE_NOT_FOUND; a malformed ID is 404 without a store call" time="0.118">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.EvidenceApiSpec" name="the evidence route needs the API key" time="0.062">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.EvidenceApiSpec" name="an unavailable evidence store is 503 and a failing one 502, without store messages" time="0.083">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.services.api.HttpBehaviorSpec" tests="4" errors="0" failures="0" skipped="0" time="6.619" timestamp="2026-11-24T09:56:40">
+          <testcase classname="scholarchain.services.api.HttpBehaviorSpec" name="every business route is versioned under /v1 and needs the API key; only ops routes are open" time="2.851">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.HttpBehaviorSpec" name="every response and every error class carries the request and trace IDs" time="2.318">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.HttpBehaviorSpec" name="a handler exception is 500 INTERNAL with the trace ID and no exception detail" time="0.214">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.HttpBehaviorSpec" name="no secrets, credentials, or request bodies in the logs across mixed traffic" time="1.236">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.items.InMemoryQueryAuditsSpec" tests="2" errors="0" failures="0" skipped="0" time="0.245" timestamp="2026-11-24T09:58:01">
+          <testcase classname="scholarchain.storage.items.InMemoryQueryAuditsSpec" name="both fixtures round-trip; a retry is Unchanged; a different audit is a Conflict" time="0.137">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.InMemoryQueryAuditsSpec" name="it applies the table's rules: same hash and size, same refusals" time="0.108">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

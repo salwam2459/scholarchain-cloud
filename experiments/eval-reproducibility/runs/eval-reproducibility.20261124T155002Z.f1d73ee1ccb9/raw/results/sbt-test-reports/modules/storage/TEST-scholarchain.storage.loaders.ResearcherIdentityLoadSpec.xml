@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.loaders.ResearcherIdentityLoadSpec" tests="6" errors="0" failures="0" skipped="0" time="7.107" timestamp="2026-11-24T09:57:59">
+          <testcase classname="scholarchain.storage.loaders.ResearcherIdentityLoadSpec" name="Spark's researcher-identity mapping loads: every column becomes a typed property" time="1.291">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.ResearcherIdentityLoadSpec" name="the candidate read returns both dblp homonyms, typed, ordered by ID, with every field" time="0.938">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.ResearcherIdentityLoadSpec" name="more matches than the limit are cut and flagged truncated; no match is empty" time="0.988">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.ResearcherIdentityLoadSpec" name="a researcher absent from the metrics window gets no identity and is invisible by name" time="2.254">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.ResearcherIdentityLoadSpec" name="an identity row with a list property over max-property-value-bytes is rejected whole" time="1.215">
+                      
+                    </testcase><testcase classname="scholarchain.storage.loaders.ResearcherIdentityLoadSpec" name="pre-existing: a metric table with a provenance struct is refused; identity still loads" time="0.421">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

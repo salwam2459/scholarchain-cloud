@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.rag.benchmark.BenchmarkSuiteSpec" tests="4" errors="0" failures="0" skipped="0" time="20.589" timestamp="2026-11-24T09:57:36">
+          <testcase classname="scholarchain.rag.benchmark.BenchmarkSuiteSpec" name="every benchmark question produces a valid persisted QueryAudit equal to its record" time="17.626">
+                      
+                    </testcase><testcase classname="scholarchain.rag.benchmark.BenchmarkSuiteSpec" name="the suite holds at least 30 versioned questions with versioned expected outcomes" time="0.032">
+                      
+                    </testcase><testcase classname="scholarchain.rag.benchmark.BenchmarkSuiteSpec" name="the benchmark runs end to end and meets the gate; every result is reported" time="1.383">
+                      
+                    </testcase><testcase classname="scholarchain.rag.benchmark.BenchmarkSuiteSpec" name="the shown-claim gate is independent of the verifier: an always-VERIFIED verifier fails it" time="1.548">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

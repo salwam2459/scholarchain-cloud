@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.tests.adversarial.knowngraph.BridgeMeasureKnownGraphSpec" tests="4" errors="0" failures="0" skipped="0" time="1.794" timestamp="2026-11-24T10:25:54">
+          <testcase classname="scholarchain.tests.adversarial.knowngraph.BridgeMeasureKnownGraphSpec" name="R-BRIDGE: a cycle inside one community has no cross-community coauthor" time="0.876">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.knowngraph.BridgeMeasureKnownGraphSpec" name="R-BRIDGE: a star centre spanning four communities, measures by hand" time="0.003">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.knowngraph.BridgeMeasureKnownGraphSpec" name="R-BRIDGE: an articulation researcher between two triangles, and an isolated one" time="0.233">
+                      
+                    </testcase><testcase classname="scholarchain.tests.adversarial.knowngraph.BridgeMeasureKnownGraphSpec" name="R-BRIDGE: a duplicated edge row is reported as a degree mismatch, not hidden" time="0.682">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

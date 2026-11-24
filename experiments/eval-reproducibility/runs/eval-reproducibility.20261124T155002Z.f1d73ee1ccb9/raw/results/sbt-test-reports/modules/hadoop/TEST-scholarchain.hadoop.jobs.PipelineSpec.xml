@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.hadoop.jobs.PipelineSpec" tests="6" errors="0" failures="0" skipped="0" time="46.155" timestamp="2026-11-24T09:57:27">
+          <testcase classname="scholarchain.hadoop.jobs.PipelineSpec" name="J07: teams and author-paper records for every work with authors, with counters" time="18.53">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.jobs.PipelineSpec" name="J08: n(n-1)/2 pairs per team (1, 2, 3, 6 authors), valid, with provenance and counters" time="0.102">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.jobs.PipelineSpec" name="J08 oversize policy: a team above the expansion cap is recorded, not expanded" time="10.548">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.jobs.PipelineSpec" name="determinism: a second run (new run ID, other reducer counts) gives the same logical output" time="12.912">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.jobs.PipelineSpec" name="idempotent: rerunning the same run ID reuses every finished job" time="0.158">
+                      
+                    </testcase><testcase classname="scholarchain.hadoop.jobs.PipelineSpec" name="J07 and J08 rejects: malformed, missing key, snapshot mismatch, conflict, duplicate, mixed source" time="3.905">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

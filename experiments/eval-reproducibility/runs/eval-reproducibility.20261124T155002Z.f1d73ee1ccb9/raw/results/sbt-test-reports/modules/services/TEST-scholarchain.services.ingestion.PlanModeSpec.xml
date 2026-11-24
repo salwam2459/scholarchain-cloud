@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.services.ingestion.PlanModeSpec" tests="7" errors="0" failures="0" skipped="0" time="20.763" timestamp="2026-11-24T09:56:49">
+          <testcase classname="scholarchain.services.ingestion.PlanModeSpec" name="plan (the default mode) builds the plan offline and constructs no AWS client" time="6.397">
+                      
+                    </testcase><testcase classname="scholarchain.services.ingestion.PlanModeSpec" name="plan is deterministic: the same inputs give the same plan ID" time="6.875">
+                      
+                    </testcase><testcase classname="scholarchain.services.ingestion.PlanModeSpec" name="the selection caps bound the plan and the smoke coverage reports missing subjects" time="4.259">
+                      
+                    </testcase><testcase classname="scholarchain.services.ingestion.PlanModeSpec" name="ingest and smoke refuse to start without --execute, before any backend exists" time="0.259">
+                      
+                    </testcase><testcase classname="scholarchain.services.ingestion.PlanModeSpec" name="a configuration cross-check failure refuses to start with a non-zero exit" time="2.223">
+                      
+                    </testcase><testcase classname="scholarchain.services.ingestion.PlanModeSpec" name="plan refuses an S3 run directory and a missing one, offline" time="0.326">
+                      
+                    </testcase><testcase classname="scholarchain.services.ingestion.PlanModeSpec" name="a tampered JSON Lines file is refused by the plan" time="0.424">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

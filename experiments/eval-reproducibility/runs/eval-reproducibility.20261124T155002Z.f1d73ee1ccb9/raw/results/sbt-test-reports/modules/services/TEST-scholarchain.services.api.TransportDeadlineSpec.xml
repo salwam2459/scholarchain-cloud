@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.services.api.TransportDeadlineSpec" tests="7" errors="0" failures="0" skipped="0" time="2.83" timestamp="2026-11-24T09:56:51">
+          <testcase classname="scholarchain.services.api.TransportDeadlineSpec" name="a client stalled in its headers is closed at the read deadline; /healthz is answered" time="0.511">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.TransportDeadlineSpec" name="a client stalled in its body is closed at the read deadline, and gets no response" time="0.464">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.TransportDeadlineSpec" name="after the 413 of a huge declared body the connection closes; the body is never awaited" time="0.274">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.TransportDeadlineSpec" name="a client still sending a body far above the bound reads its whole 413 (no reset)" time="0.223">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.TransportDeadlineSpec" name="with oversize-linger-millis = 0 the connection closes right after the 413" time="0.037">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.TransportDeadlineSpec" name="a slow client within the deadline is served, and keep-alive requests each get a deadline" time="0.843">
+                      
+                    </testcase><testcase classname="scholarchain.services.api.TransportDeadlineSpec" name="the deadline settings are required, bounded, and cross-checked" time="0.478">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

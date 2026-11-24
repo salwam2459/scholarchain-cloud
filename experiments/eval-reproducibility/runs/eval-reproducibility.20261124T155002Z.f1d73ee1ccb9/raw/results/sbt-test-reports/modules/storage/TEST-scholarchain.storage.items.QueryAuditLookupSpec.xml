@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.storage.items.QueryAuditLookupSpec" tests="11" errors="0" failures="0" skipped="0" time="2.347" timestamp="2026-11-24T09:57:57">
+          <testcase classname="scholarchain.storage.items.QueryAuditLookupSpec" name="found: the audit by query ID equals the audit by key; the pointer holds keys, hash, and provenance" time="0.918">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.QueryAuditLookupSpec" name="not found: an unrecorded query ID is None" time="0.184">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.QueryAuditLookupSpec" name="an identical retry is Unchanged and writes no second pointer" time="0.114">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.QueryAuditLookupSpec" name="an interrupted record (audit stored, pointer write failed) is completed by the retry" time="0.189">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.QueryAuditLookupSpec" name="a different pointer under the key is a Conflict and is kept" time="0.111">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.QueryAuditLookupSpec" name="a pointer is never returned by get, list, or recorded" time="0.326">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.QueryAuditLookupSpec" name="a malformed query ID is refused without a store call" time="0.111">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.QueryAuditLookupSpec" name="store failures: permanent at once; transient after the bounded retries" time="0.158">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.QueryAuditLookupSpec" name="one query ID in two sessions is AmbiguousQuery, never a guess" time="0.088">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.QueryAuditLookupSpec" name="integrity: a tampered pointer, a pointer to a missing audit, or another audit refuses the read" time="0.07">
+                      
+                    </testcase><testcase classname="scholarchain.storage.items.QueryAuditLookupSpec" name="the in-memory port agrees with the table" time="0.078">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

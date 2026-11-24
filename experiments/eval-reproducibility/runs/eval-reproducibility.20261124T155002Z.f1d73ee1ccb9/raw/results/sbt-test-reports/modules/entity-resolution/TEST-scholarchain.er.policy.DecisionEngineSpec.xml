@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.er.policy.DecisionEngineSpec" tests="24" errors="0" failures="0" skipped="0" time="0.899" timestamp="2026-11-24T09:56:37">
+          <testcase classname="scholarchain.er.policy.DecisionEngineSpec" name="different ORCIDs (J06 flags) give CONFLICT, even with evidence that would accept" time="0.178">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.DecisionEngineSpec" name="different ORCIDs from context give CONFLICT even when a source ID agrees" time="0.023">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.DecisionEngineSpec" name="context and J06 that contradict on ORCID are treated as a conflict, never an agreement" time="0.014">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.DecisionEngineSpec" name="an unsupported ORCID conflict is still CONFLICT, marked as not supported" time="0.013">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.DecisionEngineSpec" name="equal ORCIDs give ACCEPTED on the exact-ID path with the configured confidence" time="0.023">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.DecisionEngineSpec" name="equal ORCIDs with different first initials give CONFLICT (name contradiction)" time="0.018">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.DecisionEngineSpec" name="an equal OpenAlex author ID gives ACCEPTED with the source-ID confidence" time="0.021">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.DecisionEngineSpec" name="equal dblp homonym keys accept; different ones are negative evidence, not a conflict" time="0.031">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.DecisionEngineSpec" name="a score above accept never overrules a source split: different homonyms stay UNRESOLVED" time="0.101">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.DecisionEngineSpec" name="the same work in two sources, same author slot, gives ACCEPTED (deterministic)" time="0.046">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.DecisionEngineSpec" name="the deterministic rule needs the same slot, the same year, and two sources" time="0.103">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.DecisionEngineSpec" name="without context the deterministic rule uses the J06 title, year, and coauthor features" time="0.058">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.DecisionEngineSpec" name="given-name conflict: full first given names that differ conflict; initials never do" time="0.015">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.DecisionEngineSpec" name="D1: a reordered author list never gives a deterministic accept across given names" time="0.024">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.DecisionEngineSpec" name="D1: without context the deterministic rule needs J06 firstTokenEqual, and never accepts" time="0.042">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.DecisionEngineSpec" name="D2: different-slot coauthors with conflicting given names are not accepted by score" time="0.014">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.DecisionEngineSpec" name="a given-name conflict with a score below accept keeps its outcome and is not band-eligible" time="0.013">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.DecisionEngineSpec" name="an identical name alone is UNRESOLVED on the probabilistic path; LLM band marking is consistent" time="0.01">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.DecisionEngineSpec" name="strong evidence is ACCEPTED and different first initials are REJECTED" time="0.026">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.DecisionEngineSpec" name="an environment threshold change moves the same candidate across the boundary" time="0.044">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.DecisionEngineSpec" name="work candidates: DOI conflict, arXiv agreement, and no ID" time="0.024">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.DecisionEngineSpec" name="a work pair sharing arXiv but with different DOIs is a CONFLICT, not a merge" time="0.011">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.DecisionEngineSpec" name="every decision is a valid core MatchDecision with full audit fields" time="0.017">
+                      
+                    </testcase><testcase classname="scholarchain.er.policy.DecisionEngineSpec" name="decisions are deterministic for deterministic input" time="0.03">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>

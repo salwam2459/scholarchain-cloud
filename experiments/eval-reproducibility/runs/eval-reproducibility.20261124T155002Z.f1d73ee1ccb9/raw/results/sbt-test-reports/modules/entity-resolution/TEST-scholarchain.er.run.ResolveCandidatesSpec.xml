@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="scholarchain.er.run.ResolveCandidatesSpec" tests="5" errors="0" failures="0" skipped="0" time="2.047" timestamp="2026-11-24T09:56:37">
+          <testcase classname="scholarchain.er.run.ResolveCandidatesSpec" name="the runner decides every valid candidate and rejects invalid lines" time="1.275">
+                      
+                    </testcase><testcase classname="scholarchain.er.run.ResolveCandidatesSpec" name="two runs with the same inputs, nonce, and instant write identical decisions" time="0.197">
+                      
+                    </testcase><testcase classname="scholarchain.er.run.ResolveCandidatesSpec" name="a different attempt nonce gives a different run ID and decision IDs" time="0.391">
+                      
+                    </testcase><testcase classname="scholarchain.er.run.ResolveCandidatesSpec" name="an existing output directory is refused (no overwrite)" time="0.002">
+                      
+                    </testcase><testcase classname="scholarchain.er.run.ResolveCandidatesSpec" name="argument errors are reported" time="0.182">
+                      
+                    </testcase>
+          <system-out />
+          <system-err />
+        </testsuite>
