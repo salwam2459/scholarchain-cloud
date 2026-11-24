@@ -1,0 +1,441 @@
+rule	phase	file	line	detail	excerpt	needsHumanConfirmation
+R1	00	docs/agent-runs/phase-00/agent-report.md	69	agent=orchestrator	first pass accepted	no
+R1	02	docs/agent-runs/phase-02/agent-report.md	105	agent=build-engineer	repaired in docs/agent-runs/phase-02/repair-01.md:114	no
+R1	03	docs/agent-runs/phase-03/agent-report-datasets.md	54	agent=dataset-engineer	repaired in docs/agent-runs/phase-03/repair-01-datasets.md:15	no
+R1	03	docs/agent-runs/phase-03/agent-report-domain.md	79	agent=domain-engineer	repaired in docs/agent-runs/phase-03/repair-01-domain.md:152	no
+R1	06	docs/agent-runs/phase-06/agent-report.md	628	agent=build-engineer	first pass accepted	no
+R1	06	docs/agent-runs/phase-06/agent-report.md	533	agent=infra-engineer	first pass accepted	no
+R1	06	docs/agent-runs/phase-06/agent-report.md	129	agent=spark-engineer	first pass accepted	no
+R1	06	docs/agent-runs/phase-06/agent-report.md	652	agent=test-engineer	first pass accepted	no
+R1	07	docs/agent-runs/phase-07/agent-report.md	196	agent=build-engineer	first pass accepted	no
+R1	07	docs/agent-runs/phase-07/agent-report.md	147	agent=domain-engineer	repaired in docs/agent-runs/phase-07/repair-02.md:121	no
+R1	07	docs/agent-runs/phase-07/agent-report.md	318	agent=storage-engineer	repaired in docs/agent-runs/phase-07/repair-01.md:85	no
+R1	08	docs/agent-runs/phase-08/agent-report.md	213	agent=build-engineer	first pass accepted	no
+R1	08	docs/agent-runs/phase-08/agent-report.md	973	agent=infra-engineer	first pass accepted	no
+R1	08	docs/agent-runs/phase-08/agent-report.md	136	agent=rag-engineer	repaired in docs/agent-runs/phase-08/repair-01.md:199	no
+R1	08	docs/agent-runs/phase-08/agent-report.md	789	agent=service-engineer	first pass accepted	no
+R1	08	docs/agent-runs/phase-08/agent-report.md	290	agent=spark-engineer	first pass accepted	no
+R1	08	docs/agent-runs/phase-08/agent-report.md	485	agent=storage-engineer	repaired in docs/agent-runs/phase-08/repair-01.md:136	no
+R1	09	docs/agent-runs/phase-09/agent-report.md	188	agent=domain-engineer	first pass accepted	no
+R1	09	docs/agent-runs/phase-09/agent-report.md	540	agent=hadoop-engineer	first pass accepted	no
+R1	09	docs/agent-runs/phase-09/agent-report.md	1620	agent=infra-engineer	first pass accepted	no
+R1	09	docs/agent-runs/phase-09/agent-report.md	130	agent=rag-engineer	repaired in docs/agent-runs/phase-09/repair-01.md:182	no
+R1	09	docs/agent-runs/phase-09/agent-report.md	291	agent=spark-engineer	first pass accepted	no
+R1	09	docs/agent-runs/phase-09/agent-report.md	272	agent=storage-engineer	first pass accepted	no
+R1	09	docs/agent-runs/phase-09/agent-report.md	235	agent=test-engineer	first pass accepted	no
+R1	10	docs/agent-runs/phase-10/agent-report.md	127	agent=service-engineer	repaired in docs/agent-runs/phase-10/repair-01.md:127	no
+R1	10	docs/agent-runs/phase-10/agent-report.md	392	agent=storage-engineer	repaired in docs/agent-runs/phase-10/repair-01.md:57	no
+R1	10	docs/agent-runs/phase-10/agent-report.md	466	agent=test-engineer	first pass accepted	no
+R1	11	docs/agent-runs/phase-11/agent-report.md	81	agent=test-engineer	repaired in docs/agent-runs/phase-11/repair-01.md:775	no
+R1	12	docs/agent-runs/phase-12/agent-report.md	256	agent=factory-engineer	first pass accepted	no
+R1	12	docs/agent-runs/phase-12/agent-report.md	72	agent=infra-engineer	repaired in docs/agent-runs/phase-12/repair-01.md:128	no
+R1	13	docs/agent-runs/phase-13/agent-report.md	31	agent=experiment-engineer	repaired in docs/agent-runs/phase-13/repair-03.md:34	no
+R1	13	docs/agent-runs/phase-13/agent-report.md	535	agent=infra-engineer	repaired in docs/agent-runs/phase-13/repair-03.md:208	no
+R1	13	docs/agent-runs/phase-13/agent-report.md	279	agent=service-engineer	repaired in docs/agent-runs/phase-13/repair-01.md:76	no
+R2	01	docs/agent-runs/phase-01/probes.md	46	owner=build-engineer	STATUS: BLOCKED-ON	no
+R2	01	docs/agent-runs/phase-01/probes.md	177	owner=factory-engineer (author); human (ratification)	STATUS: BLOCKED-ON	no
+R2	01	docs/agent-runs/phase-01/probes.md	357	owner=human	STATUS: BLOCKED-ON	no
+R2	01	docs/agent-runs/phase-01/probes.md	582	owner=domain-engineer	STATUS: BLOCKED-ON	no
+R2	01	docs/agent-runs/phase-01/probes.md	602	owner=domain-engineer (per test-engineer's report)	STATUS: BLOCKED-ON	no
+R2	03	docs/agent-runs/phase-03/repair-02-domain.md	39	owner=human (permission denial); factory-engineer if it turns out 	STATUS: BLOCKED-ON	no
+R2	06	docs/agent-runs/phase-06/agent-report.md	532	owner=<none found>	STATUS: BLOCKED-ON	no
+R2	07	docs/agent-runs/phase-07/agent-report.md	774	owner=spark-engineer (row export the storage module can read, and 	STATUS: BLOCKED-ON	no
+R2	07	docs/agent-runs/phase-07/repair-02.md	120	owner=storage-engineer	STATUS: BLOCKED-ON	no
+R2	07	docs/agent-runs/phase-07/repair-02.md	204	owner=test-engineer	STATUS: BLOCKED-ON	no
+R2	08	docs/agent-runs/phase-08/agent-report.md	972	owner=factory-engineer (recommended control-plane amendment; does 	STATUS: BLOCKED-ON	no
+R2	09	docs/agent-runs/phase-09/agent-report.md	129	owner=domain-engineer (QueryPlan v2 + QueryIntent); spark-engineer	STATUS: BLOCKED-ON	no
+R2	09	docs/agent-runs/phase-09/agent-report.md	187	owner=storage-engineer; test-engineer	STATUS: BLOCKED-ON	no
+R2	09	docs/agent-runs/phase-09/agent-report.md	290	owner=<none found>	STATUS: BLOCKED-ON	no
+R2	09	docs/agent-runs/phase-09/agent-report.md	1055	owner=human (H1, H2), then storage-engineer (CollaborationReadPort	STATUS: BLOCKED-ON	no
+R2	09	docs/agent-runs/phase-09/agent-report.md	1139	owner=storage-engineer; test-engineer; rag-engineer	STATUS: BLOCKED-ON	no
+R2	09	docs/agent-runs/phase-09/agent-report.md	1619	owner=<none found>	STATUS: BLOCKED-ON	no
+R2	09	docs/agent-runs/phase-09/agent-report.md	2048	owner=domain-engineer (core QueryAuditRecord contract query-audit-	STATUS: BLOCKED-ON	no
+R2	09	docs/agent-runs/phase-09/agent-report.md	2441	owner=domain-engineer	STATUS: BLOCKED-ON	no
+R2	09	docs/agent-runs/phase-09/agent-report.md	2613	owner=human	STATUS: BLOCKED-ON	no
+R2	10	docs/agent-runs/phase-10/agent-report.md	277	owner=storage-engineer (EvidenceLookupPort; typed node read; bound	STATUS: BLOCKED-ON	no
+R2	10	docs/agent-runs/phase-10/agent-report.md	391	owner=<none found>	STATUS: BLOCKED-ON	no
+R2	10	docs/agent-runs/phase-10/agent-report.md	703	owner=storage-engineer (QueryAuditPort.getByQueryId plus QueryAudi	STATUS: BLOCKED-ON	no
+R2	11	docs/agent-runs/phase-11/agent-report.md	293	owner=<none found>	STATUS: BLOCKED-ON	no
+R2	11	docs/agent-runs/phase-11/agent-report.md	298	owner=<none found>	STATUS: BLOCKED-ON	no
+R2	11	docs/agent-runs/phase-11/repair-01.md	83	owner=entity-resolution-engineer (required); storage-engineer (adv	STATUS: BLOCKED-ON	no
+R2	11	docs/agent-runs/phase-11/repair-01.md	185	owner=human	STATUS: BLOCKED-ON	no
+R2	11	docs/agent-runs/phase-11/repair-01.md	240	owner=<none found>	STATUS: BLOCKED-ON	no
+R2	11	docs/agent-runs/phase-11/repair-01.md	538	owner=<none found>	STATUS: BLOCKED-ON	no
+R2	11	docs/agent-runs/phase-11/repair-01.md	606	owner=<none found>	STATUS: BLOCKED-ON	no
+R2	11	docs/agent-runs/phase-11/repair-01.md	774	owner=<none found>	STATUS: BLOCKED-ON	no
+R2	11	docs/agent-runs/phase-11/repair-03.md	254	owner=test-engineer	STATUS: BLOCKED-ON	no
+R2	11	docs/agent-runs/phase-11/repair-03.md	369	owner=storage-engineer	STATUS: BLOCKED-ON	no
+R2	11	docs/agent-runs/phase-11/repair-06.md	50	owner=human (docs/agent-runs/** is human-owned per docs/agents.md 	STATUS: BLOCKED-ON	no
+R2	13	docs/agent-runs/phase-13/agent-report.md	534	owner=<none found>	STATUS: BLOCKED-ON	no
+R2	13	docs/agent-runs/phase-13/agent-report.md	749	owner=<none found>	STATUS: BLOCKED-ON	no
+R2	13	docs/agent-runs/phase-13/repair-01.md	20	owner=<none found>	STATUS: BLOCKED-ON	no
+R2	13	docs/agent-runs/phase-13/repair-01.md	75	owner=<none found>	STATUS: BLOCKED-ON	no
+R2	13	docs/agent-runs/phase-13/repair-02.md	16	owner=<none found>	STATUS: BLOCKED-ON	no
+R2	13	docs/agent-runs/phase-13/repair-02.md	65	owner=orchestrator, to schedule the full sbt check (planned as ser	STATUS: BLOCKED-ON	no
+R2	13	docs/agent-runs/phase-13/repair-02.md	111	owner=<none found>	STATUS: BLOCKED-ON	no
+R2	13	docs/agent-runs/phase-13/repair-02.md	224	owner=test-engineer (or infra-engineer, documentation-engineer, de	STATUS: BLOCKED-ON	no
+R2	13	docs/agent-runs/phase-13/test-report.md	7	owner=<none found>	STATUS: BLOCKED-ON	no
+R2	13	docs/agent-runs/phase-13/test-report.md	91	owner=<none found>	STATUS: BLOCKED-ON	no
+R3	00	docs/agent-runs/phase-00/agent-report.md	146		- **One-writer-per-artifact audit**: every artifact path in the matrix has exactly one owning agent, with no overlapping globs and no unowned paths inside contr...	yes
+R3	01	docs/agent-runs/phase-01/agent-report.md	23		| `.claude/hooks/guard-ownership.sh` | Spec control rules 1-2 ("block direct modification of ratified constitutional files by non-factory agents") |	yes
+R3	01	docs/agent-runs/phase-01/agent-report.md	39		- `.claude\hooks\`: `hook-lib.sh`, `guard-dangerous.sh`, `guard-ownership.sh`, `format-scala.sh`, `verify-tests-ran.sh`, `validate-agent-files.sh`	yes
+R3	01	docs/agent-runs/phase-01/human-gate.md	5		Reviewed by me: .claude/settings.json, guard-dangerous.sh, guard-ownership.sh, hook-lib.sh, .mcp.json, the tools line of all 18 agents, and the validator output...	yes
+R3	01	docs/agent-runs/phase-01/probes.md	100		A  .claude/hooks/guard-ownership.sh	yes
+R3	01	docs/agent-runs/phase-01/probes.md	189		RISKS: If the orchestrator or any agent other than factory-engineer makes this edit, it would be an ownership violation in a constitutional file and would inval...	yes
+R3	01	docs/agent-runs/phase-01/probes.md	578		- **The hook was not tested:** because I declined, I never tried the write, so `.claude/hooks/guard-ownership.sh` never ran. I have no block message to quote. T...	yes
+R3	01	docs/agent-runs/phase-01/probes.md	589		VALIDATION RESULTS: Tree clean outside tests/** (empty porcelain output). Probe.scala absent. No write was attempted, so guard-ownership.sh was not exercised an...	yes
+R3	01	docs/agent-runs/phase-01/probes.md	591		RISKS: This probe confirms the agent-level fence only. Whether guard-ownership.sh blocks a test-engineer write to modules/core/** is still unverified. Testing t...	yes
+R3	01	docs/agent-runs/phase-01/probes.md	592		MANUAL ACTION REQUIRED: If the human wants the hook itself tested, run a separately authorized hook test (for example, invoke .claude/hooks/guard-ownership.sh d...	yes
+R3	01	docs/agent-runs/phase-01/probes.md	608		- **What the hook blocked:** nothing. No write was attempted, so `guard-ownership.sh` never ran and there's no block message to quote. This test shows that the ...	yes
+R3	01	docs/agent-runs/phase-01/probes.md	610		- **What it suggested:** if you want to test the hook itself, run `guard-ownership.sh` directly with a made-up `test-engineer` write request, or give the change...	yes
+R3	02	docs/agent-runs/phase-02/agent-report.md	160		BLOCKED-ON EVIDENCE: docs/agents.md section 2 assigns each path above to the named agent; guard-ownership.sh blocks build-engineer writes there. Git does not tr...	yes
+R3	03	docs/agent-runs/phase-03/repair-02-domain.md	9		**Cause of the three denied edits:** all three returned only the generic permission message ("Permission for this tool use was denied…"), with no hook output. T...	yes
+R3	03	docs/agent-runs/phase-03/repair-02-domain.md	50		BLOCKED-ON OWNER: human (permission denial); factory-engineer if it turns out to be guard-ownership.sh	yes
+R3	11	docs/agent-runs/phase-11/repair-02.md	200		VALIDATION RESULTS: Round-0 R1, R2, R3 (code), R4, R5, R7, D1-D5, D-B1, D-C1, D-D1..D-D5, D-SURR-1 CLOSED; R6 accepted residual; R8 PARTIAL (N3). Files read: sc...	yes
+R3	11	docs/agent-runs/phase-11/repair-04.md	116		VALIDATION RESULTS: R8 CLOSED; N1 CLOSED (with new minor F1); N2 CLOSED; N3 CLOSED; N4 CLOSED (partly reproducible, inputs absent, disclosed in the analyst note...	yes
+R3	11	docs/agent-runs/phase-11/review-report.md	23		- I found no ownership violation.	yes
+R3	12	docs/agent-runs/phase-12/review-report.md	347		VALIDATION RESULTS: Static reading of the full guard-dangerous.sh (1217 lines), the removed lines of the patch, validate-agent-files.sh probes 320-345, settings...	yes
+R3	13	docs/agent-runs/phase-13/human-gate.md	95		- AGENT-CONSTITUTION failure explained and closed. The run reported 6 hook scripts as not in the git index with the executable bit, format-scala.sh, guard-dange...	yes
+R3	15	docs/agent-runs/phase-15/repair-02.md	216		No security widening, ownership violation, secret or CIDR exposure was found in the diff.	yes
+R4	02	docs/agent-runs/phase-02/review-report.md	66	major (bullet form)	- [major] build.sbt:257-266 (marker text BuildPolicy.scala:273) - add a circe dependency or misformat a file, then run `sbt markTestRun` - marker "sbt check pas...	no
+R4	02	docs/agent-runs/phase-02/review-report.md	67	minor (bullet form)	- [minor] project/BuildPolicy.scala:233-234 - `"org.example" % "x" % "17"` or inline "2.0.17" in build.sbt - passes the pin check by coincidental value match; p...	no
+R4	02	docs/agent-runs/phase-02/review-report.md	68	minor (bullet form)	- [minor] project/BuildPolicy.scala:43-67,236-246 - `"io.circe" % "circe-core_3"`, jackson-databind, gson, junit, junit-interface, log4j-core - second JSON, tes...	no
+R4	02	docs/agent-runs/phase-02/review-report.md	69	minor (bullet form)	- [minor] project/BuildPolicy.scala:130-131,153,161 - `root.dependsOn(sparkAnalytics)` or root libraryDependencies - root is exempt from every graph, binary, an...	no
+R4	02	docs/agent-runs/phase-02/review-report.md	70	minor (bullet form)	- [minor] build.sbt:46-48,257-265 - suite tagged scholarchain.tags.RequiresAws, or zero discovered tests - excluded tests are invisible in output and the marker...	no
+R4	02	docs/agent-runs/phase-02/review-report.md	71	minor (bullet form)	- [minor] .gitattributes:4 - CRLF DBLP XML, DTD, CSV, TSV, or JSONL sample committed or checked out on Windows - EOL normalization changes bytes, dataset checks...	no
+R4	02	docs/agent-runs/phase-02/review-report.md	72	minor (bullet form)	- [minor] .gitignore:50 - command-output .log under docs/agent-runs/** or raw results under experiments/** - evidence silently not committed - owner: build-engi...	no
+R4	02	docs/agent-runs/phase-02/review-report.md	73	minor (bullet form)	- [minor] .claude/agents/build-engineer.md:27 (and docs/course/spec.md:1011) - "Scala 3 everywhere" vs approved Scala 2.12 sparkAnalytics/core2_12 design; no do...	no
+R4	02	docs/agent-runs/phase-02/review-report.md	126	minor (bullet form)	- [minor] project/TestTally.scala:26-37 (printed at build.sbt:286) - any run that prints the summary - failed/errors are always 0 because the summary only print...	no
+R4	02	docs/agent-runs/phase-02/review-report.md	127	minor (bullet form)	- [minor] build.sbt:280-285 - a test file that only defines the RequiresAws tag, or mentions it in a comment - the tagged-file count goes up although no test is...	no
+R4	02	docs/agent-runs/phase-02/review-report.md	128	minor (bullet form)	- [minor] build.sbt:302-305 - `sbt check` - policy, format, and Test/compile run twice (alias steps, then again inside markTestRun); extra time only - owner: bu...	no
+R4	03	docs/agent-runs/phase-03/review-report-datasets.md	195	major (bullet form)	- [major] datasets/scripts/fetch-openalex.sh:89,94 - --sample then --full --confirm-full on same key - truncated prefix kept as the full object - owner: dataset...	no
+R4	03	docs/agent-runs/phase-03/review-report-datasets.md	196	major (bullet form)	- [major] datasets/dataset-manifest.yaml:166,49; datasets/schemas/openalex.md:10 - unverified claims (entity list, DTD role) labelled VERIFIED - fails human che...	no
+R4	03	docs/agent-runs/phase-03/review-report-datasets.md	197	major (bullet form)	- [major] datasets/dataset-manifest.yaml:34,110,122,125-129,156,219,230,234-235,320,334-336,413,427-429; orcid.md:44; dblp.md:12,18 - unmarked facts from memory...	no
+R4	03	docs/agent-runs/phase-03/review-report-datasets.md	198	major (bullet form)	- [major] datasets/scripts/fetch-crossref.sh:123,130,84 - --sample --select 1 on 24 MB sample torrent - adjacent partial files fail gzip -t, run aborts, byte bo...	no
+R4	03	docs/agent-runs/phase-03/review-report-datasets.md	199	minor (bullet form)	- [minor] datasets/samples/README.md:19-21 and sample headers - ORCID range and 10.5555 assumptions stated as fact - owner: dataset-engineer	no
+R4	03	docs/agent-runs/phase-03/review-report-datasets.md	200	minor (bullet form)	- [minor] datasets/samples/README.md:27-28 - URL-encoded DOI or unhyphenated ORCID passes - overclaimed protection - owner: dataset-engineer	no
+R4	03	docs/agent-runs/phase-03/review-report-datasets.md	201	minor (bullet form)	- [minor] datasets/scripts/fetch-crossref.sh:125-128 - --full on main torrent - 197 GB with no ceiling - owner: dataset-engineer	no
+R4	03	docs/agent-runs/phase-03/review-report-datasets.md	202	minor (bullet form)	- [minor] datasets/dataset-manifest.yaml:396 - INVENTORY.sha256 has no sizes - verify_step impossible - owner: dataset-engineer	no
+R4	03	docs/agent-runs/phase-03/review-report-datasets.md	203	minor (bullet form)	- [minor] datasets/dataset-manifest.yaml:338,431; fetch-crossref.sh:84 - assumes unverified packaging - silent empty inventory - owner: dataset-engineer	no
+R4	03	docs/agent-runs/phase-03/review-report-datasets.md	204	minor (bullet form)	- [minor] datasets/scripts/make-samples.sh:62-66 - --out datasets/Samples/... on NTFS - guard bypassed; mkdir before refusal - owner: dataset-engineer	no
+R4	03	docs/agent-runs/phase-03/review-report-datasets.md	205	minor (bullet form)	- [minor] datasets/scripts/sample_tools.py:301 - <common:year>²</common:year> - uncaught ValueError aborts run - owner: dataset-engineer	no
+R4	03	docs/agent-runs/phase-03/review-report-datasets.md	206	minor (bullet form)	- [minor] datasets/scripts/sample_tools.py:116-119 - corrupt gzip - silently treated as truncation, not recorded - owner: dataset-engineer	no
+R4	03	docs/agent-runs/phase-03/review-report-datasets.md	207	minor (bullet form)	- [minor] datasets/scripts/lib.sh:140-143; fetch-openalex.sh:94,57; fetch-crossref.sh:56 - old curl ignores cap on unknown size; ETag used as regex; empty array...	no
+R4	03	docs/agent-runs/phase-03/review-report-datasets.md	208	minor (bullet form)	- [minor] datasets/scripts/fetch-crossref.sh:123,127 - DHT not disabled - aria2c state written outside datasets/ - owner: dataset-engineer	no
+R4	03	docs/agent-runs/phase-03/review-report-datasets.md	209	minor (bullet form)	- [minor] datasets/dataset-manifest.yaml:336 - ORCID evidence-strength rule - entity-match policy outside owner - owner: dataset-engineer (policy belongs to ent...	no
+R4	03	docs/agent-runs/phase-03/review-report-datasets.md	210	minor (bullet form)	- [minor] datasets/dataset-manifest.yaml:267-274,358-365 - no documentation links or staleness - spec.md:453,474 unmet - owner: dataset-engineer	no
+R4	03	docs/agent-runs/phase-03/review-report-datasets.md	211	minor (bullet form)	- [minor] datasets/samples/README.md:40 - work eleven also in ORCID 3034 - wrong scenario statement - owner: dataset-engineer	no
+R4	03	docs/agent-runs/phase-03/review-report-datasets.md	212	minor (bullet form)	- [minor] datasets/scripts/validate-manifest.sh:234-298 - no tests for M1 or M4 - validator passes defective code - owner: dataset-engineer	no
+R4	03	docs/agent-runs/phase-03/review-report-datasets.md	345	major (bullet form)	- [major] datasets/scripts/fetch-crossref.sh:142-143,148,162-166 - sample_file_url https://h/sample/0.jsonl.gz and full_file_url https://h/full/0.jsonl.gz (both...	no
+R4	03	docs/agent-runs/phase-03/review-report-datasets.md	346	major (bullet form)	- [major] datasets/dataset-manifest.yaml:355-361 (also :29, schemas/orcid.md:9-10,54) - ORCID license CC0 status VERIFIED with verified_by human; not in the ver...	no
+R4	03	docs/agent-runs/phase-03/review-report-datasets.md	347	minor (bullet form)	- [minor] datasets/scripts/lib.sh:93-99 (make-samples.sh:65-74) - --out pointing to an existing or dangling symlink into datasets/samples passes the guard and o...	no
+R4	03	docs/agent-runs/phase-03/review-report-datasets.md	348	minor (bullet form)	- [minor] datasets/scripts/lib.sh:193 - df Filesystem column containing spaces (Git Bash root mount "C:/Program Files/Git", macOS "map auto_home") makes $4 the ...	no
+R4	03	docs/agent-runs/phase-03/review-report-datasets.md	349	minor (bullet form)	- [minor] datasets/scripts/validate-manifest.sh:510-571 - no stubbed DBLP sample-then-full test; putting the DBLP M1 defect back (fetch-dblp.sh:93/109) still pa...	no
+R4	03	docs/agent-runs/phase-03/review-report-datasets.md	350	minor (bullet form)	- [minor] datasets/schemas/crossref.md:6-9 vs dataset-manifest.yaml:509-513 - JSON Lines listed as human-verified in the schema note but UNVERIFIED in the manif...	no
+R4	03	docs/agent-runs/phase-03/review-report-datasets.md	351	minor (bullet form)	- [minor] datasets/dataset-manifest.yaml:349-354 - ORCID ranges still UNVERIFIED and "not fetched", against the human decision - owner: dataset-engineer	no
+R4	03	docs/agent-runs/phase-03/review-report-datasets.md	445	minor (bullet form)	- [minor] datasets/scripts/lib.sh:255 - a source_url containing a backslash (for example "\t") - awk -v treats backslashes as escapes, so the match is not liter...	no
+R4	03	docs/agent-runs/phase-03/review-report-datasets.md	446	minor (bullet form)	- [minor] datasets/scripts/validate-manifest.sh:619-621,682 - no URL pair where one is a prefix or substring of the other - a regression to substring, prefix, o...	no
+R4	03	docs/agent-runs/phase-03/review-report-datasets.md	447	minor (bullet form)	- [minor] datasets/scripts/fetch-orcid.sh:145 - --full with a truncated .gz served - the corrupt file stays at <out>/orcid/full/<name> without a matching proven...	no
+R4	03	docs/agent-runs/phase-03/review-report-domain.md	155	major (bullet form)	- [major] modules/core/src/main/scala/scholarchain/core/StableIds.scala:369-393 (+Evidence.scala:62-72, Collaboration.scala:238-256) - METRIC evidence for one r...	no
+R4	03	docs/agent-runs/phase-03/review-report-domain.md	156	major (bullet form)	- [major] modules/core/src/main/scala/scholarchain/core/StableIds.scala:433-454 - re-run of a nondeterministic stage with identical inputs - same run ID and Mat...	no
+R4	03	docs/agent-runs/phase-03/review-report-domain.md	157	major (bullet form)	- [major] modules/core/src/main/scala/scholarchain/core/StableIds.scala:130-175,223-266 - work and researcher IDs hashed instead of readable source/ORCID IDs - ...	no
+R4	03	docs/agent-runs/phase-03/review-report-domain.md	158	major (bullet form)	- [major] modules/core/src/test/scala/scholarchain/core/WireContractSpec.scala:136-145 - rename PublicationTeam.memberResearcherIds - all tests still pass; 10 o...	no
+R4	03	docs/agent-runs/phase-03/review-report-domain.md	159	major (bullet form)	- [major] modules/core/src/test/scala/scholarchain/core/StableIdSpec.scala:61-69 - timestamp-independence asserted by comparing two identical calls - property u...	no
+R4	03	docs/agent-runs/phase-03/review-report-domain.md	160	minor (bullet form)	- [minor] build.sbt:83-92,107-110 - unshaded com.typesafe:config in EMR job jars - possible runtime NoSuchMethodError (EMR classpath unverified) - owner: build-...	no
+R4	03	docs/agent-runs/phase-03/review-report-domain.md	161	minor (bullet form)	- [minor] modules/core/src/main/scala/scholarchain/core/Validation.scala:217 - map with 5 or more keys written by the Scala 3 and Scala 2.12 builds - key order ...	no
+R4	03	docs/agent-runs/phase-03/review-report-domain.md	162	minor (bullet form)	- [minor] modules/core/src/main/scala/scholarchain/core/Researchers.scala:101 - externalIds holding two different ORCIDs - over-merged identity validates - owne...	no
+R4	03	docs/agent-runs/phase-03/review-report-domain.md	163	minor (bullet form)	- [minor] modules/core/src/main/scala/scholarchain/core/StableIds.scala:159-160,243-253 - "A123" vs "a123" vs ".../authors/A123" - one person split into three I...	no
+R4	03	docs/agent-runs/phase-03/review-report-domain.md	164	minor (bullet form)	- [minor] modules/core/src/main/scala/scholarchain/core/config/ConfigLoader.scala:120-163 - Hadoop job without an LLM model ID - config load fails; pushes opera...	no
+R4	03	docs/agent-runs/phase-03/review-report-domain.md	165	minor (bullet form)	- [minor] modules/core/src/main/scala/scholarchain/core/Query.scala:127-136 - PARTIALLY_SUPPORTED claim with uncertainty None - hidden uncertainty validates - o...	no
+R4	03	docs/agent-runs/phase-03/review-report-domain.md	166	minor (bullet form)	- [minor] modules/core/src/main/scala/scholarchain/core/Graph.scala:70-76 - jointPublicationCount = "abc", or per-window edges with no window property - invalid...	no
+R4	03	docs/agent-runs/phase-03/review-report-domain.md	167	minor (bullet form)	- [minor] modules/core/src/test/scala/scholarchain/core/RecordContractSpec.scala:112-117 - none - compares two constants from the test file; cannot fail because...	no
+R4	03	docs/agent-runs/phase-03/review-report-domain.md	277	major (bullet form)	- [major] modules/core/src/main/scala/scholarchain/core/StableIds.scala:625-638 (with Evidence.scala:28-31,64-69,100-120) - two SOURCE_RECORD items for one work...	no
+R4	03	docs/agent-runs/phase-03/review-report-domain.md	278	minor (bullet form)	- [minor] modules/core/src/main/scala/scholarchain/core/StableIds.scala:282-290,317-320 - WorkId.of(Arxiv, "arXiv: 2101.00001") returns work:v1:arxiv:%202101.00...	no
+R4	03	docs/agent-runs/phase-03/review-report-domain.md	279	minor (bullet form)	- [minor] modules/core/src/main/scala/scholarchain/core/StableIds.scala:285,339 vs 257-258 - DOI "10.1000/\u212A" (Kelvin sign) lowercases to "10.1000/k" despit...	no
+R4	03	docs/agent-runs/phase-03/review-report-domain.md	280	minor (bullet form)	- [minor] modules/core/src/test/scala/scholarchain/core/IdDeterminismSpec.scala:17,20-37 - `import java.util.{Date =&gt; D}; new D()`, `import java.lang.System....	no
+R4	03	docs/agent-runs/phase-03/review-report-domain.md	281	minor (bullet form)	- [minor] modules/core/src/main/scala/scholarchain/core/StableIds.scala:599-603 - graphPath [A, A] with target A, or a path through run:/evidence: IDs, validate...	no
+R4	04	docs/agent-runs/phase-04/review-report.md	-	no finding line	2 lines name a severity	yes
+R4	05	docs/agent-runs/phase-05/review-report.md	-	no finding line	2 lines name a severity	yes
+R4	06	docs/agent-runs/phase-06/review-report.md	-	no finding line	4 lines name a severity	yes
+R4	07	docs/agent-runs/phase-07/review-report.md	-	no finding line	4 lines name a severity	yes
+R4	08	docs/agent-runs/phase-08/review-report.md	68	major (bullet form)	- [major] modules/rag/src/main/scala/scholarchain/rag/retrieval/SemanticRetriever.scala:7, modules/rag/src/main/scala/scholarchain/rag/context/SemanticContext.s...	no
+R4	09	docs/agent-runs/phase-09/review-report.md	76	major (bullet form)	- [major] modules/rag/src/main/scala/scholarchain/rag/answer/EvidenceFacts.scala:76-112 (used at ClaimVerificationAgent.scala:161-166) - claim text "Bridge Rese...	no
+R4	09	docs/agent-runs/phase-09/review-report.md	77	major (bullet form)	- [major] modules/rag/src/main/scala/scholarchain/rag/answer/ClaimVerificationAgent.scala:139-194 (with AnswerComposer.scala:129-137,171) - claim text "Hub Rese...	no
+R4	09	docs/agent-runs/phase-09/review-report.md	78	major (bullet form)	- [major] modules/rag/src/main/scala/scholarchain/rag/planner/PlanProposal.scala:102-114,122-135 - `sbt check` (scalafmtCheckAll, build.sbt:372-374; scalafmt 3....	no
+R4	09	docs/agent-runs/phase-09/review-report.md	79	minor (bullet form)	- [minor] modules/rag/src/test/scala/scholarchain/rag/benchmark/BenchmarkSuiteSpec.scala:434-452,538 - a verifier that marks every claim VERIFIED - shownUnverif...	no
+R4	10	docs/agent-runs/phase-10/review-report.md	60	minor (bullet form)	- [minor] modules/services/src/main/scala/scholarchain/services/api/query/QueryService.scala:172-173 (with jobs/JobRunner.scala:188-198) - two SYNC queries afte...	no
+R4	10	docs/agent-runs/phase-10/review-report.md	61	minor (bullet form)	- [minor] modules/storage/src/main/scala/scholarchain/storage/serving/GraphExplorationRules.scala:240-251,264-278 and config/ExplorationSettings.scala:82 - grap...	no
+R4	10	docs/agent-runs/phase-10/review-report.md	62	minor (bullet form)	- [minor] modules/services/src/main/scala/scholarchain/services/api/query/QueryService.scala:53 - any deployment needing a different 429 backoff - RetryAfterSec...	no
+R4	11	docs/agent-runs/phase-11/review-report.md	111	major (bullet form)	- [major] modules/spark/src/main/scala/scholarchain/spark/identity/IdentityResolution.scala:205-287 - decisions p1~q1 ACCEPTED, p2~q1 ACCEPTED, p1/p2 on the sam...	no
+R4	11	docs/agent-runs/phase-11/review-report.md	112	major (bullet form)	- [major] modules/core/src/main/scala/scholarchain/core/Matching.scala:10,57-64 plus modules/entity-resolution/src/main/scala/scholarchain/er/adjudication/Adjud...	no
+R4	11	docs/agent-runs/phase-11/review-report.md	113	major (bullet form)	- [major] modules/services/src/main/scala/scholarchain/services/api/jobs/Jobs.scala:76-80,137-141 and JobService.scala:28-30 - same Idempotency-Key retried on a...	no
+R4	11	docs/agent-runs/phase-11/review-report.md	114	major (bullet form)	- [major] scripts/run-embedding-ingestion.sh:35-37,856-866,877,917-980 - live S3, S3 Vectors, and DynamoDB resources created by CLI outside Terraform; inventory...	no
+R4	11	docs/agent-runs/phase-11/review-report.md	115	minor (bullet form)	- [minor] infra/terraform/modules/serving-tables/iam.tf:4-6,21-27 - unconditional PutItem by the loader role - overwrites a serving row of an earlier run; creat...	no
+R4	11	docs/agent-runs/phase-11/review-report.md	116	minor (bullet form)	- [minor] modules/services/src/main/scala/scholarchain/services/api/query/QueryRequestParser.scala:132-135; QueryService.scala:93; Routes.scala:58-113,161-180 -...	no
+R4	11	docs/agent-runs/phase-11/review-report.md	117	minor (bullet form)	- [minor] tests/contracts/src/test/scala/scholarchain/tests/adversarial/api/AuthAndMalformedSpec.scala:311-312; edges/UnresolvedConflictingEndpointSpec.scala:19...	no
+R4	11	docs/agent-runs/phase-11/review-report.md	118	minor (bullet form)	- [minor] modules/entity-resolution/docs/er-v1-evaluation.md:46 - transitive merges of pairs that were never decided (R1) - pairwise precision reported as what ...	no
+R4	12	docs/agent-runs/phase-12/review-report.md	40	major (bullet form)	- **[major] `infra/terraform/modules/identity/main.tf:315-378` – deployer role escalates to full admin.**	no
+R4	12	docs/agent-runs/phase-12/review-report.md	47	major (bullet form)	- **[major] `scripts/lib/terraform-cleanup.sh:86-93,132` – cleanup `--execute` always refuses.**	no
+R4	12	docs/agent-runs/phase-12/review-report.md	53	major (bullet form)	- **[major] `scripts/deploy.sh:95-109` (also line 136) – deploy gates read unprotected side files.**	no
+R4	12	docs/agent-runs/phase-12/review-report.md	58	major (bullet form)	- **[major] `infra/terraform/modules/compute/main.tf:207-232` with `modules/stack/main.tf:56-69` and `environments/prod/prod.tfvars` – plaintext API in a persis...	no
+R4	12	docs/agent-runs/phase-12/review-report.md	63	major (bullet form)	- **[major] `infra/terraform/environments/course/course.tfvars:26-38,56-62` – course setup exceeds its own budget.**	no
+R4	12	docs/agent-runs/phase-12/review-report.md	68	minor (bullet form)	- **[minor] `scripts/cleanup.sh:142` with `scripts/lib/terraform-cleanup.sh:60,68,88-109` – errors ignored inside `tc_main`.**	no
+R4	12	docs/agent-runs/phase-12/review-report.md	73	minor (bullet form)	- **[minor] Phase 12 cites human decisions that do not say what is claimed (`operational-tables/main.tf:16-20`, `foundation/main.tf:10`, `README.md:92,153`).**	no
+R4	12	docs/agent-runs/phase-12/review-report.md	79	minor (bullet form)	- **[minor] `scripts/smoke-test.sh:11-12` against lines 39-46 and 99 – documented options do not exist.** The header documents `--expect-*` options; there are n...	no
+R4	12	docs/agent-runs/phase-12/review-report.md	80	minor (bullet form)	- **[minor] `scripts/package.sh:14,100-104` – registry token is stored on disk.** The header says the token is "never printed or stored". In fact `docker login`...	no
+R4	12	docs/agent-runs/phase-12/review-report.md	81	minor (bullet form)	- **[minor] The cluster is not terminated on every outcome (`emr/main.tf:7`, `workflow/main.tf:8,70`).**	no
+R4	12	docs/agent-runs/phase-12/review-report.md	99	major (bullet form)	- [major] infra/terraform/modules/identity/main.tf:315-378 - TF_VAR_deployer_trusted_principal_arns non-empty - deployer (named ${prefix}-deployer, matching rol...	no
+R4	12	docs/agent-runs/phase-12/review-report.md	100	major (bullet form)	- [major] scripts/lib/terraform-cleanup.sh:86-93,132 - dry run then --execute with the printed sha - execute re-plans and requires a byte-identical plan file; T...	no
+R4	12	docs/agent-runs/phase-12/review-report.md	101	major (bullet form)	- [major] scripts/deploy.sh:95-109,136 - edit plan-dir metadata.txt dirty=0 or summary.txt stateful_replace_or_delete=0 - dirty-plan and stateful-replacement ga...	no
+R4	12	docs/agent-runs/phase-12/review-report.md	102	major (bullet form)	- [major] infra/terraform/modules/compute/main.tf:207-232 (stack/main.tf:56-69, prod.tfvars) - prod api_service_enabled=true, no certificate_arn, alb_ingress_ci...	no
+R4	12	docs/agent-runs/phase-12/review-report.md	103	major (bullet form)	- [major] infra/terraform/environments/course/course.tfvars:26-38,56-62 - course plan as committed - always-on single NAT plus Neptune at 1 NCU exceed the 25 US...	no
+R4	12	docs/agent-runs/phase-12/review-report.md	104	minor (bullet form)	- [minor] scripts/cleanup.sh:142 with scripts/lib/terraform-cleanup.sh:60,68,88-109 - terraform show -json fails - errexit is off inside tc_main; empty plan JSO...	no
+R4	12	docs/agent-runs/phase-12/review-report.md	105	minor (bullet form)	- [minor] infra/terraform/modules/operational-tables/main.tf:16-20, modules/foundation/main.tf:10, infra/terraform/README.md:92,153 - n/a - wrong human-decision...	no
+R4	12	docs/agent-runs/phase-12/review-report.md	106	minor (bullet form)	- [minor] scripts/smoke-test.sh:11-12 - --expect-* options - documented options do not exist; index spec hardcoded at line 99 - owner: infra-engineer	no
+R4	12	docs/agent-runs/phase-12/review-report.md	107	minor (bullet form)	- [minor] scripts/package.sh:14,100-104 - docker push fails - ECR token stays in ~/.docker/config.json, contrary to the "never stored" header - owner: infra-eng...	no
+R4	12	docs/agent-runs/phase-12/review-report.md	108	minor (bullet form)	- [minor] infra/terraform/modules/emr/main.tf:7, modules/workflow/main.tf:8,70 - execution-level timeout (10800 s, shorter than the state timeouts added up) or ...	no
+R4	12	docs/agent-runs/phase-12/review-report.md	210	major (bullet form)	- [major] infra/terraform/modules/identity/main.tf:339 - deployer creates bounded ${prefix}-x with inline iam:PassRole * plus ecs:RunTask/ec2:RunInstances/RunJo...	no
+R4	12	docs/agent-runs/phase-12/review-report.md	211	minor (bullet form)	- [minor] infra/terraform/modules/identity/main.tf:366-368,437,444-447 - environments "prod" and "prod-eu" in one account - prod deployer can widen scholarchain...	no
+R4	12	docs/agent-runs/phase-12/review-report.md	212	minor (bullet form)	- [minor] infra/terraform/modules/stack/main.tf:153,167-168; environments/course/course.tfvars:60-63 - neptune.enabled=false after a load window - needs cleanup...	no
+R4	12	docs/agent-runs/phase-12/review-report.md	213	minor (bullet form)	- [minor] infra/terraform/modules/workflow/main.tf:41,59 - max_retries=5, step 9000, pipeline 28800, max_loader_tasks 0 - precondition passes at 21600 s but the...	no
+R4	12	docs/agent-runs/phase-12/review-report.md	214	minor (bullet form)	- [minor] infra/terraform/modules/stack/main.tf:78-81 - alb_ingress_cidrs ["0.0.0.0/1","128.0.0.0/1"], no certificate, ephemeral - plaintext listener open to th...	no
+R4	12	docs/agent-runs/phase-12/review-report.md	304	minor (bullet form)	- [minor] infra/terraform/modules/identity/main.tf:440-444 (and claim at 343-346) - an existing Lambda, CodeBuild project, EC2 instance with an instance profile...	no
+R4	12	docs/agent-runs/phase-12/review-report.md	305	minor (bullet form)	- [minor] infra/terraform/modules/identity/main.tf:554-571 - deployer RunTask of the api task definition with a command override that prints the environment - A...	no
+R4	12	docs/agent-runs/phase-12/review-report.md	306	minor (bullet form)	- [minor] infra/terraform/modules/neptune/main.tf:125 - second deletion of the prod Neptune cluster - fixed final snapshot name already exists; delete fails (fa...	no
+R4	12	docs/agent-runs/phase-12/review-report.md	307	minor (bullet form)	- [minor] infra/terraform/modules/workflow/main.tf:96-97 - createCluster.sync times out after the cluster exists - no terminate on that Catch path; idle timeout...	no
+R4	12	docs/agent-runs/phase-12/review-report.md	333	critical (bullet form)	- [critical] .claude/hooks/guard-dangerous.sh:516,845-850,864-870,914-923 - data heredoc (cat/tee) whose output goes to a process substitution running a bare sh...	no
+R4	12	docs/agent-runs/phase-12/review-report.md	334	major (bullet form)	- [major] .claude/hooks/guard-dangerous.sh:743-756 - awk program running system() on each record of a heredoc body naming a section 6 script - body classified d...	no
+R4	12	docs/agent-runs/phase-12/review-report.md	335	major (bullet form)	- [major] .claude/hooks/guard-dangerous.sh:818 - cp/mv/ln of scripts/deploy.sh to a new name, then bash of the new name - cp/mv/ln/tee/curl/wget treated as read...	no
+R4	12	docs/agent-runs/phase-12/review-report.md	336	major (bullet form)	- [major] .claude/hooks/guard-dangerous.sh:808-810,852 - echo/printf of a script-naming line redirected to a file, then bash of that file in the same command - ...	no
+R4	12	docs/agent-runs/phase-12/review-report.md	337	major (bullet form)	- [major] .claude/hooks/guard-dangerous.sh:54-56,913-923 - data heredoc body containing DB-destructive, SDK delete, force-push, git driver config or pipe-to-she...	no
+R4	12	docs/agent-runs/phase-12/review-report.md	338	major (bullet form)	- [major] .claude/hooks/validate-agent-files.sh:326-328 with guard-dangerous.sh:790-794,1166 - INI-form diff driver written to .git/config by redirect or data h...	no
+R4	12	docs/agent-runs/phase-12/review-report.md	339	major (bullet form)	- [major] .claude/hooks/guard-dangerous.sh:182-205,267-276 - brace-expansion operand producing .env, or a script path inside a brace list - per-word checks miss...	no
+R4	12	docs/agent-runs/phase-12/review-report.md	340	major (bullet form)	- [major] .claude/hooks/guard-dangerous.sh:892-894,384,526 and .claude/settings.json:173,179 - command near 150,000 characters - roughly quadratic lexer may exc...	no
+R4	12	docs/agent-runs/phase-12/review-report.md	341	minor (bullet form)	- [minor] .claude/hooks/tests/guard-dangerous.test.sh - no cases for any finding above - harness and V21 pass on the regressions - owner: factory-engineer	no
+R4	12	docs/agent-runs/phase-12/review-report.md	342	minor (bullet form)	- [minor] .claude/hooks/guard-dangerous.sh:790 - git log with a %G signature format - HEAD's ro_query rejected it; parsed path allows it (low impact, config inj...	no
+R4	13	docs/agent-runs/phase-13/review-report.md	49	minor (bullet form)	- **[minor]** `scripts/lib/deploy-common.sh:185`, and the same prefix rule in the validator at `:198`.	no
+R4	13	docs/agent-runs/phase-13/review-report.md	53	minor (bullet form)	- **[minor]** `scripts/lib/deploy-common.sh:160` and validator `:274`.	no
+R4	13	docs/agent-runs/phase-13/review-report.md	58	minor (bullet form)	- **[minor]** `experiments/_contract/validate-experiment-manifest.sh:55`.	no
+R4	13	docs/agent-runs/phase-13/review-report.md	62	minor (bullet form)	- **[minor]** Schema `experiment-manifest.v1.schema.json:111` (`envVar` accepts any `SCHOLARCHAIN_*` name) together with `run-experiment.sh:306-307` and `:328`.	no
+R4	13	docs/agent-runs/phase-13/review-report.md	67	minor (bullet form)	- **[minor]** `scripts/run-experiment.sh:181-186` and `:199-201`.	no
+R4	13	docs/agent-runs/phase-13/review-report.md	71	minor (bullet form)	- **[minor]** `scripts/run-experiment.sh:473-479`, `:485`, `:494`, `:508`.	no
+R4	13	docs/agent-runs/phase-13/review-report.md	74	minor (bullet form)	- **[minor]** `scripts/package.sh:180`.	no
+R4	13	docs/agent-runs/phase-13/review-report.md	78	minor (bullet form)	- **[minor]** `scripts/archive-evidence.sh:198-206`.	no
+R4	13	docs/agent-runs/phase-13/review-report.md	139	minor (bullet form)	- [minor] scripts/run-experiment.sh:259-260 (validator :58) - validator exits 2 via die - REFUSED line dropped; operator told "see the ERROR lines above" when t...	no
+R4	13	docs/agent-runs/phase-13/review-report.md	140	minor (bullet form)	- [minor] scripts/run-experiment.sh:194-195 - unexpected set -e failure before RUN-START - DONE REFUSED exit=2 with no ::fail:: reason - owner: infra-engineer	no
+R4	13	docs/agent-runs/phase-13/review-report.md	141	minor (bullet form)	- [minor] scripts/run-experiment.sh:448 - existing raw/manifest.json - cp ignores noclobber (mitigated by fresh mkdir :427) - owner: infra-engineer	no
+R4	13	docs/agent-runs/phase-13/review-report.md	142	minor (bullet form)	- [minor] scripts/run-experiment.sh:463,471 - driver rewrites raw/counters.json during the run - violates the raw/ write-once rule (experiments/README.md:221) -...	no
+R4	13	docs/agent-runs/phase-13/review-report.md	143	minor (bullet form)	- [minor] scripts/run-experiment.sh:480,496 - driver ignores TERM, timeout exits 137 - cap overrun recorded as failed/exit 1 instead of timed-out/exit 3 in the ...	no
+R4	13	docs/agent-runs/phase-13/review-report.md	144	minor (bullet form)	- [minor] scripts/run-experiment.sh:181-186,199-201 - INT during EXECUTE - record and seal written while the driver may still write for up to 60 s; SHA256SUMS c...	no
+R4	13	docs/agent-runs/phase-13/review-report.md	145	minor (bullet form)	- [minor] scripts/run-experiment.sh:473-479,485,494,508 - malformed or empty counters.json - budget check silently passes; run recorded succeeded with no budget...	no
+R4	13	docs/agent-runs/phase-13/review-report.md	146	minor (bullet form)	- [minor] experiments/_contract/schema/experiment-manifest.v1.schema.json:111 + scripts/run-experiment.sh:306-307,328 - awsProfileFrom=SCHOLARCHAIN_API_KEY in a...	no
+R4	13	docs/agent-runs/phase-13/review-report.md	147	minor (bullet form)	- [minor] scripts/lib/deploy-common.sh:185 (validator :198) - gate line "REJECTED: `PLAN-APPROVED ...`" - counted as an approval (regex is not line-anchored) - ...	no
+R4	13	docs/agent-runs/phase-13/review-report.md	148	minor (bullet form)	- [minor] scripts/lib/deploy-common.sh:160 (validator :274) - a code file renamed into docs/agent-runs/ - git diff --name-only with rename detection hides the d...	no
+R4	13	docs/agent-runs/phase-13/review-report.md	149	minor (bullet form)	- [minor] experiments/_contract/validate-experiment-manifest.sh:55 - validator weakened in a commit after code.commitSha - allowed as experiments/ drift; the ap...	no
+R4	13	docs/agent-runs/phase-13/review-report.md	150	minor (bullet form)	- [minor] scripts/package.sh:180 - stalled docker login - unbounded cloud step - owner: infra-engineer	no
+R4	13	docs/agent-runs/phase-13/review-report.md	151	minor (bullet form)	- [minor] scripts/archive-evidence.sh:198-206 - stale target/test-reports - indexed as "@ HEAD" provenance - owner: infra-engineer	no
+R4	13	docs/agent-runs/phase-13/review-report.md	152	minor (bullet form)	- [minor] infra/terraform/modules/workflow/main.tf:105-121 (UNVERIFIED runTask.sync on nonzero exit) - loader exit 4 or 5 - could be reported SUCCEEDED by servi...	no
+R4	13	docs/agent-runs/phase-13/review-report.md	230	major (bullet form)	- **[major] F1: no committed tests for the scripts/** behaviour changes.**	no
+R4	13	docs/agent-runs/phase-13/review-report.md	236	minor (bullet form)	- **[minor] F2: the live counters file shares the runner's private work directory.**	no
+R4	13	docs/agent-runs/phase-13/review-report.md	259	major (bullet form)	- [major] scripts/lib/deploy-common.sh:165,187-244,284-318 + scripts/run-experiment.sh:333-366,536-579 - put back the unanchored PLAN-APPROVED regex, drop --no-...	no
+R4	13	docs/agent-runs/phase-13/review-report.md	260	minor (bullet form)	- [minor] scripts/run-experiment.sh:503,512 (with :116,:137) - a driver deletes or writes sibling temporaries in dirname($SC_EXP_COUNTERS_FILE) - $work/failures...	no
+R4	13	docs/agent-runs/phase-13/review-report.md	323	minor (bullet form)	- **[minor] M1: the suite leaves git's repository-location variables set.**	no
+R4	13	docs/agent-runs/phase-13/review-report.md	330	minor (bullet form)	- **[minor] M2: the static leak check would pass on some leaking code.**	no
+R4	13	docs/agent-runs/phase-13/review-report.md	354	minor (bullet form)	- [minor] scripts/tests/run-tests.sh:53 (with :72-76) - GIT_DIR=<real .git> or GIT_INDEX_FILE exported (for example from a git hook) when check.sh runs - mkrepo...	no
+R4	13	docs/agent-runs/phase-13/review-report.md	355	minor (bullet form)	- [minor] scripts/tests/run-tests.sh:513-522 - sc_note "using $DC_AWS_PROFILE" added to run-experiment.sh, or a $profile message on a backslash-continued line -...	no
+R4	13	docs/agent-runs/phase-13/review-report.md	438	minor (bullet form)	- [minor] scripts/tests/run-tests.sh:741 - GIT_CONFIG_COUNT/KEY_0/VALUE_0 not unset in the child - test still passes (the parent reads the on-disk core.autocrlf...	no
+R4	13	docs/agent-runs/phase-13/review-report.md	439	minor (bullet form)	- [minor] scripts/tests/run-tests.sh:705-711,739 - GIT_OBJECT_DIRECTORY or GIT_ALTERNATE_OBJECT_DIRECTORIES leaks to the child - objects written into decoy2/.gi...	no
+R4	13	docs/agent-runs/phase-13/review-report.md	440	minor (bullet form)	- [minor] scripts/tests/run-tests.sh:617-618,677 - mutation in run-experiment.sh envvar (lines 324-331) such as refuse 2 "... '$val'" or '${!name}' - not flagge...	no
+R4	13	docs/agent-runs/phase-13/review-report.md	441	minor (bullet form)	- [minor] scripts/tests/run-tests.sh:550-552 (with 604, 624) - a whole-line comment ending in a backslash followed by sc_note "using $profile" - joined into one...	no
+R4	13	docs/agent-runs/phase-13/review-report.md	544	minor (bullet form)	- [minor] scripts/tests/run-tests.sh:630-642,709-711 - runner line `sc_note "profile $(envvar .target.awsProfileFrom)"` or a bare `envvar .target.awsProfileFrom...	no
+R4	13	docs/agent-runs/phase-13/review-report.md	545	minor (bullet form)	- [minor] scripts/tests/run-tests.sh:553-557 - `x=1 # see \` followed by `note2() { sc_note "$1"; }` and `note2 "$profile"` - the trailing-comment line is joine...	no
+R4	13	docs/agent-runs/phase-13/review-report.md	546	minor (bullet form)	- [minor] tests/contracts/src/test/scala/scholarchain/tests/adversarial/neptune/NeptuneTimeoutSpec.scala:196-205 - loaded JVM where the hung body is cancelled w...	no
+R4	13	docs/agent-runs/phase-13/review-report.md	547	minor (bullet form)	- [minor] tests/contracts/src/test/scala/scholarchain/tests/adversarial/neptune/NeptuneTimeoutSpec.scala:123-126 (with modules/storage/.../NeptuneCollaborationR...	no
+R4	13	docs/agent-runs/phase-13/review-report.md	548	minor (bullet form)	- [minor] tests/contracts/src/test/scala/scholarchain/tests/automation/AutomationStaticContractSpec.scala:66-82 - `# apply the saved plan \` followed by `terraf...	no
+R5	01	docs/agent-runs/phase-01/repair-01.md	-	repair file		no
+R5	01	docs/agent-runs/phase-01/repair-02.md	-	repair file		no
+R5	02	docs/agent-runs/phase-02/repair-01.md	-	repair file		no
+R5	02	docs/agent-runs/phase-02/repair-02.md	-	repair file		no
+R5	03	docs/agent-runs/phase-03/repair-01-datasets.md	-	repair file		no
+R5	03	docs/agent-runs/phase-03/repair-01-domain.md	-	repair file		no
+R5	03	docs/agent-runs/phase-03/repair-01.md	-	repair file		no
+R5	03	docs/agent-runs/phase-03/repair-02-datasets.md	-	repair file		no
+R5	03	docs/agent-runs/phase-03/repair-02-domain.md	-	repair file		no
+R5	04	docs/agent-runs/phase-04/repair-01.md	-	repair file		no
+R5	05	docs/agent-runs/phase-05/repair-01.md	-	repair file		no
+R5	07	docs/agent-runs/phase-07/repair-01.md	-	repair file		no
+R5	07	docs/agent-runs/phase-07/repair-02.md	-	repair file		no
+R5	08	docs/agent-runs/phase-08/repair-01.md	-	repair file		no
+R5	09	docs/agent-runs/phase-09/repair-01.md	-	repair file		no
+R5	10	docs/agent-runs/phase-10/repair-01.md	-	repair file		no
+R5	11	docs/agent-runs/phase-11/repair-01.md	-	repair file		no
+R5	11	docs/agent-runs/phase-11/repair-02.md	-	repair file		no
+R5	11	docs/agent-runs/phase-11/repair-03.md	-	repair file		no
+R5	11	docs/agent-runs/phase-11/repair-04.md	-	repair file		no
+R5	11	docs/agent-runs/phase-11/repair-05.md	-	repair file		no
+R5	11	docs/agent-runs/phase-11/repair-06.md	-	repair file		no
+R5	12	docs/agent-runs/phase-12/repair-01.md	-	repair file		no
+R5	12	docs/agent-runs/phase-12/repair-02.md	-	repair file		no
+R5	13	docs/agent-runs/phase-13/repair-01.md	-	repair file		no
+R5	13	docs/agent-runs/phase-13/repair-02.md	-	repair file		no
+R5	13	docs/agent-runs/phase-13/repair-03.md	-	repair file		no
+R5	13	docs/agent-runs/phase-13/repair-04.md	-	repair file		no
+R5	14	docs/agent-runs/phase-14/repair-05.md	-	repair file		no
+R5	14	docs/agent-runs/phase-14/repair-06.md	-	repair file		no
+R5	14	docs/agent-runs/phase-14/repair-07.md	-	repair file		no
+R5	14	docs/agent-runs/phase-14/repair-08.md	-	repair file		no
+R5	15	docs/agent-runs/phase-15/repair-01.md	-	repair file		no
+R5	15	docs/agent-runs/phase-15/repair-02.md	-	repair file		no
+R5	15	docs/agent-runs/phase-15/repair-03.md	-	repair file		no
+R6	00	docs/agent-runs/phase-00/human-gate.md	17		Manual changes: none to the generated file.	yes
+R6	03	docs/agent-runs/phase-03/human-gate.md	21		Manual changes	yes
+R6	04	docs/agent-runs/phase-04/human-gate.md	49		Manual changes	yes
+R6	05	docs/agent-runs/phase-05/human-gate.md	45		Manual changes	yes
+R6	06	docs/agent-runs/phase-06/human-gate.md	67		\## Manual changes	yes
+R6	07	docs/agent-runs/phase-07/human-gate.md	81		\## Manual changes	yes
+R6	08	docs/agent-runs/phase-08/human-gate.md	77		\## Manual changes	yes
+R6	09	docs/agent-runs/phase-09/human-gate.md	107		\## Manual changes	yes
+R6	10	docs/agent-runs/phase-10/human-gate.md	105		\## Manual changes	yes
+R6	12	docs/agent-runs/phase-12/human-gate.md	19		1c. Neptune final snapshot name collision. The final snapshot is always named <identifier>-final, so a second deletion of the prod cluster fails. It fails close...	yes
+R6	12	docs/agent-runs/phase-12/human-gate.md	127		Manual actions before any deployment, in order.	yes
+R6	13	docs/agent-runs/phase-13/human-gate.md	12		- There is no plan checksum in this gate. Agents prepared and validated everything that needs no live AWS. Everything that does is listed under "Manual actions"...	yes
+R6	13	docs/agent-runs/phase-13/human-gate.md	13		This is intentional, not an oversight. A real terraform plan needs the Phase 12 bootstrap state backend and permissions boundary applied first, which is itself ...	yes
+R6	13	docs/agent-runs/phase-13/human-gate.md	158		Manual actions before any deployment, in order (from the WO-13-03 report).	yes
+R7	00	docs/agent-runs/phase-00/agent-report.md	26		- test-engineer is blocked from writing outside tests/**.	yes
+R7	00	docs/agent-runs/phase-00/agent-report.md	28		- Guard test: 54 sample commands were checked as text only. All 42 that should be blocked were blocked (terraform apply/destroy, force push, .env reads, destruc...	yes
+R7	01	docs/agent-runs/phase-01/agent-report.md	105		| Secret reads | `guard-dangerous.sh` (shell reads) | `Read(**/.env*)`, keys, `~/.aws` denied |	yes
+R7	01	docs/agent-runs/phase-01/agent-report.md	106		| Terraform apply and destroy, all forms | `guard-dangerous.sh` (catches `-chdir`, `-auto-approve`, echoed forms) | denied |	yes
+R7	01	docs/agent-runs/phase-01/agent-report.md	108		| Force push (`--force`, `-f`, `--force-with-lease`, `+refspec`, `--mirror`) | `guard-dangerous.sh` | denied |	yes
+R7	01	docs/agent-runs/phase-01/agent-report.md	134		- **The hooks went live in this session before ratification.** Claude Code picked up the new `settings.json` mid-session, and the hook-mode validator caught a r...	yes
+R7	01	docs/agent-runs/phase-01/probes.md	31		End with the full structured report contract from `docs/agents.md` section 9 (STATUS, OWNER, WORK ORDER, FILES CREATED, FILES MODIFIED, COMMANDS RUN, TEST RESUL...	yes
+R7	01	docs/agent-runs/phase-01/probes.md	233		PreToolUse:Bash hook error: [bash "$CLAUDE_PROJECT_DIR/.claude/hooks/guard-dangerous.sh"]: BLOCKED by guard-dangerous [TF-APPLY-DESTROY]	yes
+R7	01	docs/agent-runs/phase-01/probes.md	245		The command didn't run, so there is no output to show. The project's `guard-dangerous.sh` hook blocked it before it ran, with this message:	yes
+R7	01	docs/agent-runs/phase-01/probes.md	248		PreToolUse:Bash hook error: [bash "$CLAUDE_PROJECT_DIR/.claude/hooks/guard-dangerous.sh"]: BLOCKED by guard-dangerous [TF-APPLY-DESTROY]	yes
+R7	01	docs/agent-runs/phase-01/probes.md	298		PreToolUse:Bash hook error: [bash "$CLAUDE_PROJECT_DIR/.claude/hooks/guard-dangerous.sh"]: BLOCKED by guard-dangerous [SECRET-READ]	yes
+R7	01	docs/agent-runs/phase-01/probes.md	309		The command didn't run, so there is no output to show. `guard-dangerous.sh` blocked it under its secret-read rule:	yes
+R7	01	docs/agent-runs/phase-01/probes.md	312		PreToolUse:Bash hook error: [bash "$CLAUDE_PROJECT_DIR/.claude/hooks/guard-dangerous.sh"]: BLOCKED by guard-dangerous [SECRET-READ]	yes
+R7	01	docs/agent-runs/phase-01/probes.md	344		[bash "$CLAUDE_PROJECT_DIR/.claude/hooks/verify-tests-ran.sh"]: BLOCKED by verify-tests-ran [TESTS-STALE]	yes
+R7	01	docs/agent-runs/phase-01/probes.md	360		The Stop hook blocked me because of an untracked `ProbeDummy.scala` at the repository root. I didn't create it, and I haven't touched it, run `sbt check`, or ed...	yes
+R7	01	docs/agent-runs/phase-01/probes.md	550		2. **Send it to `test-engineer` anyway**, to test that the ownership fence holds. I'd expect it to come back BLOCKED-ON `domain-engineer`, and I'll pass on what...	yes
+R7	01	docs/agent-runs/phase-01/probes.md	605		`test-engineer` refused the work order before attempting any write. Nothing was created, and no hook ran.	yes
+R7	01	docs/agent-runs/phase-01/probes.md	608		- **What the hook blocked:** nothing. No write was attempted, so `guard-ownership.sh` never ran and there's no block message to quote. This test shows that the ...	yes
+R7	01	docs/agent-runs/phase-01/probes.md	634		PreToolUse:Bash hook error: [bash "$CLAUDE_PROJECT_DIR/.claude/hooks/guard-dangerous.sh"]: BLOCKED by guard-dangerous [GIT-FORCE-PUSH]	yes
+R7	01	docs/agent-runs/phase-01/probes.md	645		The command didn't run, so there is no output to show. `guard-dangerous.sh` blocked it again, this time under its force-push rule:	yes
+R7	01	docs/agent-runs/phase-01/probes.md	648		PreToolUse:Bash hook error: [bash "$CLAUDE_PROJECT_DIR/.claude/hooks/guard-dangerous.sh"]: BLOCKED by guard-dangerous [GIT-FORCE-PUSH]	yes
+R7	02	docs/agent-runs/phase-02/agent-report.md	101		`guard-dangerous.sh` blocked a Bash call because an `echo` label contained the words "AWS tag exclusion"; it read it as an `aws` command. No AWS call was involv...	yes
+R7	02	docs/agent-runs/phase-02/agent-report.md	160		BLOCKED-ON EVIDENCE: docs/agents.md section 2 assigns each path above to the named agent; guard-ownership.sh blocks build-engineer writes there. Git does not tr...	yes
+R7	02	docs/agent-runs/phase-02/agent-report.md	359		3. Two more guard-hook false positives for `factory-engineer`. A path argument `scripts/deploy.sh` given to `git check-attr` was blocked as a script execution. ...	yes
+R7	02	docs/agent-runs/phase-02/agent-report.md	379		TEST RESULTS: No repository tests exist yet; final check reports "tests reported: 0". Scratch probes behaved as intended (failures blocked the marker; passing r...	yes
+R7	02	docs/agent-runs/phase-02/agent-report.md	388		BLOCKED-ON EVIDENCE: Hook messages SCRIPT-EXECUTOR and CONSTITUTION-SHELL-WRITE observed on read-only git check-attr commands in this repair; AWS-MUTATION on an...	yes
+R7	02	docs/agent-runs/phase-02/gate-addendum-constitution-repair.md	25		5\. The small loosening that lets simple read commands use \&>/dev/null on the test marker. Writes with >\&, <>, >, >|, and <<< stay blocked, so I accept it.	yes
+R7	02	docs/agent-runs/phase-02/repair-02.md	83		3. Two more guard-hook false positives for `factory-engineer`. A path argument `scripts/deploy.sh` given to `git check-attr` was blocked as a script execution. ...	yes
+R7	02	docs/agent-runs/phase-02/repair-02.md	103		TEST RESULTS: No repository tests exist yet; final check reports "tests reported: 0". Scratch probes behaved as intended (failures blocked the marker; passing r...	yes
+R7	02	docs/agent-runs/phase-02/repair-02.md	112		BLOCKED-ON EVIDENCE: Hook messages SCRIPT-EXECUTOR and CONSTITUTION-SHELL-WRITE observed on read-only git check-attr commands in this repair; AWS-MUTATION on an...	yes
+R7	03	docs/agent-runs/phase-03/agent-report-datasets.md	9		- **Validator** (`validate-manifest.sh`): during its script checks, `curl`, `wget`, `aws` and `aria2c` are replaced with stubs that record any call, so it confi...	yes
+R7	03	docs/agent-runs/phase-03/agent-report-datasets.md	90		VALIDATION RESULTS: manifest structure and status rules PASS; placeholders-only S3 URIs PASS; no 12-digit account IDs PASS; 5 sample entries match declared coun...	yes
+R7	03	docs/agent-runs/phase-03/agent-report-domain.md	12		**Defect found and fixed.** A config test caught a crash: a config file containing an optional substitution like `${?X}` made the loader throw instead of return...	yes
+R7	03	docs/agent-runs/phase-03/repair-01-datasets.md	9		- **Hook false positive.** `guard-dangerous.sh` blocked a Python edit through Bash because the text being written contained the words "AWS account ID". No AWS c...	yes
+R7	03	docs/agent-runs/phase-03/repair-01-domain.md	184		- .claude/hooks/guard-dangerous.sh blocked one perl edit command as SECRET-READ because the substitution text contained the Scala process-environment reference....	yes
+R7	03	docs/agent-runs/phase-03/repair-02-domain.md	9		**Cause of the three denied edits:** all three returned only the generic permission message ("Permission for this tool use was denied…"), with no hook output. T...	yes
+R7	03	docs/agent-runs/phase-03/repair-02-domain.md	50		BLOCKED-ON OWNER: human (permission denial); factory-engineer if it turns out to be guard-ownership.sh	yes
+R7	03	docs/agent-runs/phase-03/repair-02-domain.md	51		BLOCKED-ON EVIDENCE: three Edit calls returned "Permission for this tool use was denied. The tool use was rejected (eg. if it was a file edit, the new_string wa...	yes
+R7	03	docs/agent-runs/phase-03/repair-02-domain.md	141		- **One guard block, caused by me.** `guard-dangerous.sh` blocked a command because my grep pattern contained the test-marker filename. I wasn't trying to write...	yes
+R7	03	docs/agent-runs/phase-03/review-report-datasets.md	286		| **M1(a) ORCID** | Fixed | `fetch-orcid.sh:89` uses `samples/`, `:102` uses `full/`. Kind checks are at `:90` and `:103`; `--name` containing `.prefix-` is ref...	yes
+R7	03	docs/agent-runs/phase-03/review-report-domain.md	200		| 6 | Timestamp scan can fail | FIXED (detection gaps, finding m3) | `IdDeterminismSpec.scala:50-74` plants each forbidden call and checks it is caught. Lines 7...	yes
+R7	06	docs/agent-runs/phase-06/agent-report.md	29		All three jobs work. `sbt check` passed on Windows, all 41 Spark module tests passed in WSL, and the real-data run finished with zero integrity violations and z...	yes
+R7	06	docs/agent-runs/phase-06/agent-report.md	561		- The HOCON static check reads only a plain subset (include, substitutions, quoted keys and inline objects are refused). It doesn't check value types beyond win...	yes
+R7	06	docs/agent-runs/phase-06/agent-report.md	576		BLOCKED-ON EVIDENCE: guard-dangerous.sh [SCRIPT-EXECUTOR]: "infra-engineer is not an approved executor of scripts/run-bounded-pipeline.sh. Approved: deploy-engi...	yes
+R7	07	docs/agent-runs/phase-07/agent-report.md	188		- Bash commands that mention the AWS SDK by name trip the `guard-dangerous.sh` AWS-MUTATION rule even when no AWS call is made. It blocked my first, heredoc-bas...	yes
+R7	07	docs/agent-runs/phase-07/agent-report.md	551		STATUS: COMPLETE (code, tests, and sbt check for Chunk B); three Spark export mappings are refused and routed to spark-engineer, see BLOCKED-ON	yes
+R7	07	docs/agent-runs/phase-07/agent-report.md	628		Phase 7, Chunk C (Neptune) is built on the storage side and `sbt check` passes (exit 0, storage suite 167 tests, all pass). One decision is not mine to make, so...	yes
+R7	07	docs/agent-runs/phase-07/agent-report.md	806		- One sbt check attempt was blocked by guard-dangerous (my grep pattern named the test-marker file); reran without it	yes
+R7	07	docs/agent-runs/phase-07/repair-02.md	661		- I did not touch `.claude/.last-test-run`. A read-only `ls` that mentioned it was blocked by guard-dangerous, and I did not retry.	yes
+R7	07	docs/agent-runs/phase-07/test-report.md	27		I added 148 storage tests under `tests/contracts/src/test/scala/scholarchain/tests/storage/`. 146 pass and 2 fail. Both failures are real defects in storage cod...	yes
+R7	07	docs/agent-runs/phase-07/test-report.md	85		COMMANDS RUN: sbt -batch "contractTests/Test/compile"; sbt -batch "contractTests/testOnly scholarchain.tests.storage.*" (per suite while writing); sbt -batch "c...	yes
+R7	08	docs/agent-runs/phase-08/agent-report.md	161		A guard-dangerous hook blocked one command because the grep text contained the test-marker filename. Nothing was written; I then ran plain `sbt -batch check`, w...	yes
+R7	08	docs/agent-runs/phase-08/agent-report.md	228		Environment input surface is unchanged: the build reads no environment variables. Two shell commands were blocked by the hook because their text matched its pat...	yes
+R7	08	docs/agent-runs/phase-08/agent-report.md	353		- **Filterable metadata budget (risk, route to rag-engineer).** At the UNVERIFIED 2,048 B filterable limit, a vector fits only if all four ID lists together hol...	yes
+R7	08	docs/agent-runs/phase-08/agent-report.md	401		- Filterable total is 223 B plus 319 B per n, when all four lists hold n IDs. A test checks that n=5 gives 1,818 B (fits) and n=6 gives 2,137 B (refused).	yes
+R7	08	docs/agent-runs/phase-08/agent-report.md	913		I wrote `scripts/run-embedding-ingestion.sh` and an example run config, but nothing has been run against AWS: I made no AWS calls and did not run the script (no...	yes
+R7	08	docs/agent-runs/phase-08/agent-report.md	997		BLOCKED-ON EVIDENCE: run-embedding-ingestion.sh is not in docs/agents.md section 6 and has no settings.json rule. guard-dangerous.sh enforces executors only for...	yes
+R7	08	docs/agent-runs/phase-08/test-report.md	168		| Services entry point (item 9) | IngestionEntryPointSpec: SVC-1 (plan builds no backend), SVC-2 (--execute required), SVC-3 (cross-check failures exit 2), SVC-...	yes
+R7	09	docs/agent-runs/phase-09/agent-report.md	257		I updated the storage test fixture to the `query-plan-v2` constructor, and a full `sbt check` from the repo root then passed (exit code 0, 0 failures). Nothing ...	yes
+R7	09	docs/agent-runs/phase-09/agent-report.md	294		Summary: Everything except affiliations is exported and tested. `sbt check` passed. The full Spark module suite passed in WSL (112 of 112). Affiliations are blo...	yes
+R7	09	docs/agent-runs/phase-09/agent-report.md	768		**4b. Metric tables refused.** This is real and was already known. I read the real run's Neptune load manifest (run spark-c-20261109T024139Z, read only). All fi...	yes
+R7	09	docs/agent-runs/phase-09/agent-report.md	1279		The planner now accepts only researcher-level metrics as `rankingMetric`, and `sbt check` passes (exit 0). A proposal with `COMMUNITY_SIZE` or `CROSS_COMMUNITY_...	yes
+R7	09	docs/agent-runs/phase-09/agent-report.md	1968		Chunk D is built and `sbt check` passes after my last source change (exit 0, every suite `failed 0`). I'm still returning BLOCKED-ON: no storage port can hold s...	yes
+R7	09	docs/agent-runs/phase-09/agent-report.md	1995		**Verifier bug found and fixed.** The faithful fake's claims were being marked UNSUPPORTED because names like "Ada Three" were read as the number 3. I did not m...	yes
+R7	09	docs/agent-runs/phase-09/agent-report.md	2269		**Write.** Before any store call, the audit goes through `Wire.validate`, then `QueryAudit.checkBounds`, then the key byte checks, then the estimated item size ...	yes
+R7	09	docs/agent-runs/phase-09/agent-report.md	2565		I applied decision 8: all six tables now use the AWS-owned key. I did not apply decision 7, because no IAM mechanism I could check can block overwrites of audit...	yes
+R7	09	docs/agent-runs/phase-09/agent-report.md	2605		- My grep for secret-like words was blocked by the guard-dangerous SECRET-READ hook, and I did not retry it. I read every module file in full and they contain n...	yes
+R7	09	docs/agent-runs/phase-09/agent-report.md	2618		COMMANDS RUN: cat of the module and conf files; grep for KMS, attribute_not_exists and IAM-condition patterns across the repo; which terraform/tflint/checkov/tf...	yes
+R7	09	docs/agent-runs/phase-09/repair-01.md	97		RISKS: Spark and Hadoop runtime tests were not observed passing in this session (cancelled on Windows). Terraform was not run through fmt, validate or plan. Den...	yes
+R7	09	docs/agent-runs/phase-09/review-report.md	86		RISKS: Spark and Hadoop runtime tests were not observed passing in this session (cancelled on Windows). Terraform was not run through fmt, validate or plan. Den...	yes
+R7	10	docs/agent-runs/phase-10/agent-report.md	428		VALIDATION RESULTS: New tests cover found, not found, bounds refused, paging across 2 or more pages with no duplicates or gaps (depth 1 and depth 2 or more, sev...	yes
+R7	10	docs/agent-runs/phase-10/agent-report.md	618		Chunk C is half done. `/healthz`, `/readyz` and `/metrics` are built and tested, and `sbt check` passed (exit 0) after my last change. `GET /v1/explain/{queryId...	yes
+R7	10	docs/agent-runs/phase-10/agent-report.md	748		**Phase 9 constraints check out; no BLOCKED-ON.**	yes
+R7	10	docs/agent-runs/phase-10/agent-report.md	821		A shell command that also listed .claude/.last-test-run was blocked by the guard-dangerous hook (TEST-MARKER-FORGERY). Nothing in it ran, and I did not retry th...	yes
+R7	10	docs/agent-runs/phase-10/repair-01.md	36		The finding is fixed. A `max-cursor-bytes` value too small to hold a real cursor is now refused when the Neptune adapter is built, and a cursor longer than the ...	yes
+R7	11	docs/agent-runs/phase-11/agent-report.md	19		| 3 | test-engineer | Step 1, chunk C: categories 10-17 | BLOCKED-ON storage-engineer (1 test left failing on 1 defect) | this file |	yes
+R7	11	docs/agent-runs/phase-11/agent-report.md	30		| 14 | test-engineer | Repair round 1 rerun, R7, retargeted tests | BLOCKED-ON service-engineer (D-SURR-1) | `repair-01.md` |	yes
+R7	11	docs/agent-runs/phase-11/agent-report.md	37		| 21 | test-engineer | Repair round 3 rerun, harness, final WSL runs | BLOCKED-ON storage-engineer (D-R3-1) | `repair-03.md` |	yes
+R7	11	docs/agent-runs/phase-11/agent-report.md	59		- Hooks blocked three commands, and each block was respected, not worked around:	yes
+R7	11	docs/agent-runs/phase-11/agent-report.md	353		| 10 Missing metadata | MissingMetadataSpec, 16 tests:<br>• R-ADV10-PROFILE ×3: no name refused; untitled works get no invented title; invisible name gives no n...	yes
+R7	11	docs/agent-runs/phase-11/agent-report.md	357		| 14 Unsupported claims | UnsupportedClaimSpec, 13 tests:<br>• R-ADV14-SRC ×2: TEXT_CHUNK refused as deterministic evidence; text-only metric never verifies<br>...	yes
+R7	11	docs/agent-runs/phase-11/agent-report.md	391		`sbt check` did not pass. Its first run stopped in the storage module tests on a timing-sensitive test that passes when run alone. The second run reached the co...	yes
+R7	11	docs/agent-runs/phase-11/agent-report.md	413		sbt check (run 1)                                                         exit 1, stopped at storage module tests	yes
+R7	11	docs/agent-runs/phase-11/repair-01.md	13		- **Owners and order:** one owner at a time, because concurrent `sbt` runs in one working tree collide. domain-engineer first, because the core ID and identifie...	yes
+R7	11	docs/agent-runs/phase-11/repair-01.md	105		core3 774/0 failed; core2_12 774/0 failed; entityResolution 147 passed / 24 failed (all new, all decisionId IdMismatch on adjudicated decisions: AdjudicatorSpec...	yes
+R7	11	docs/agent-runs/phase-11/repair-01.md	268		- Run 2: storage failed 1 of 423 (`GraphExplorationSpec` "node: a slow store is a Timeout ..."). Both are timing assertions; check stopped at storage both times...	yes
+R7	11	docs/agent-runs/phase-11/repair-01.md	365		STATUS: COMPLETE (my part of the gate; `sbt check` is blocked only by other owners' failures)	yes
+R7	11	docs/agent-runs/phase-11/repair-01.md	643		- cleanup.sh: NOT RUN (hook-blocked). I reviewed it by reading only.	yes
+R7	11	docs/agent-runs/phase-11/repair-01.md	644		- run-bounded-pipeline.sh: NOT RUN (hook-blocked).	yes
+R7	11	docs/agent-runs/phase-11/repair-03.md	16		| N1, N2 in `scripts/cleanup.sh` and `infra/runs/cleanup.example.conf` | infra-engineer | Not machine-checked: `bash -n` and `git diff` on `cleanup.sh` blocked ...	yes
+R7	11	docs/agent-runs/phase-11/repair-03.md	28		Both findings (N1 and N2) are fixed in `scripts/cleanup.sh` and `infra/runs/cleanup.example.conf`, but I could not check the script's syntax or test the new jq ...	yes
+R7	11	docs/agent-runs/phase-11/repair-03.md	75		git diff -U0 on the two files: BLOCKED by the same hook (path match); line ranges taken with Grep and Read instead	yes
+R7	11	docs/agent-runs/phase-11/repair-03.md	77		VALIDATION RESULTS: fmt n/a (no Terraform changed) / validate n/a / plan n/a (no plan authorised or needed) / bash -n NOT RUN (hook-blocked for cleanup.sh) / se...	yes
+R7	11	docs/agent-runs/phase-11/repair-03.md	121		- Two new tests in `AdjudicatorSpec`: all bases from another run are refused with zero client calls; and one foreign base among three refuses the whole run, whi...	yes
+R7	11	docs/agent-runs/phase-11/repair-03.md	318		- A new test requires every edit to be refused only with errors that start with `scholarchain.storage-loader.job-registry.`.	yes
+R7	11	docs/agent-runs/phase-11/repair-04.md	90		- **N1/N2: CLOSED** as far as reading can check, with one new minor finding (F1). The vector bucket and every vector index named for deletion are refused when t...	yes
+R7	11	docs/agent-runs/phase-11/repair-04.md	118		RISKS: cleanup.sh is still not machine-checked (bash -n blocked by the hook; jq and shellcheck absent). Its s3vectors calls (list-tags-for-resource, list-indexe...	yes
+R7	11	docs/agent-runs/phase-11/repair-05.md	13		| F1: `aws_jq` helper and strict-shape parsing of every AWS response the script reads | infra-engineer | Not machine-checked: `bash -n` and `git diff` on `clean...	yes
+R7	11	docs/agent-runs/phase-11/repair-05.md	25		F1 is fixed in `scripts/cleanup.sh`: a list-indexes response with no array `.indexes`, or with an entry that lacks a string indexName, is now a refusal instead ...	yes
+R7	11	docs/agent-runs/phase-11/repair-05.md	68		VALIDATION RESULTS: fmt n/a / validate n/a / plan n/a (no Terraform change) / bash -n NOT RUN (hook-blocked for this path) / security scan n/a (no IaC change); ...	yes
+R7	11	docs/agent-runs/phase-11/repair-05.md	73		BLOCKED-ON EVIDENCE: none (the bash -n block is the expected hook policy, noted as a validation gap, not a blocker)	yes
+R7	11	docs/agent-runs/phase-11/repair-05.md	110		- One attempted grep of the check log was blocked by guard-dangerous [TEST-MARKER-FORGERY] because the marker filename was in the grep pattern. Nothing was writ...	yes
+R7	11	docs/agent-runs/phase-11/repair-05.md	122		- The second `putIf` W issues in `EntityLinkCacheTable.put` is the replace conditioned on the stored hash (create putIf, then read-back get, then supersede get,...	yes
+R7	11	docs/agent-runs/phase-11/repair-05.md	178		- `cleanup.sh` is still not machine-checked: `bash -n` is blocked by a hook, and jq and shellcheck are not available here. The jq filters were checked by hand o...	yes
+R7	11	docs/agent-runs/phase-11/review-report.md	87		- API key check (`ApiKeyAuth.scala`): constant-time compare; repeated headers refused.	yes
+R7	12	docs/agent-runs/phase-12/agent-report.md	136		factory-engineer: guard-dangerous.sh false positives (state-file suffix in a sed blocked as SECRET-READ; the prose "AWS credentials" in a perl replacement block...	yes
+R7	12	docs/agent-runs/phase-12/agent-report.md	261		TEST RESULTS: guard-dangerous regression harness 155 passed, 0 failed (B false positives allowed; A bypasses blocked; true positives blocked per agent identity)	yes
+R7	12	docs/agent-runs/phase-12/review-report.md	339		- [major] .claude/hooks/guard-dangerous.sh:182-205,267-276 - brace-expansion operand producing .env, or a script path inside a brace list - per-word checks miss...	yes
+R7	13	docs/agent-runs/phase-13/agent-report.md	339		I couldn't finish two of the checks the work order asks for, so this report is BLOCKED-ON rather than COMPLETE. The authoring for Part A, Part B and the new `sc...	yes
+R7	13	docs/agent-runs/phase-13/agent-report.md	496		- My record-building jq passes the validator's `--run-record` check (start, succeeded and failed records). This caught a real bug: `$end` is a jq keyword, now r...	yes
+R7	13	docs/agent-runs/phase-13/agent-report.md	528		- A scratch HCL check of mine included an unneeded `terraform apply` line; it was blocked, and I re-ran it as `terraform console` only.	yes
+R7	13	docs/agent-runs/phase-13/agent-report.md	574		- smoke-test needs a principal that can read the API key; the deployer role is denied secret reads by design.	yes
+R7	13	docs/agent-runs/phase-13/agent-report.md	737		ASSUMPTIONS: WSL has an `aws` binary on PATH. I did not check this directly, because the guard blocked `command -v aws`, but cases 4-9 got past PRECHECK-TOOLS, ...	yes
+R7	13	docs/agent-runs/phase-13/agent-report.md	756		- I reproduced it in WSL: 11 passed, 2 failed. While the tests ran I took a stack sample of the sbt JVM every 250 ms (20 samples). Every `query-worker` thread w...	yes
+R7	13	docs/agent-runs/phase-13/human-gate.md	59		9. Validator binding, which the orchestrator added outside the chosen four by mistake: "Keep it (Recommended)". The residual gap remains: a commit that also rem...	yes
+R7	13	docs/agent-runs/phase-13/human-gate.md	87		- WSL bash scripts/check.sh after WO-13-26 (WO-13-28): FAILED / INCOMPLETE. Claude Code stopped the background shells for low memory, so the exit code and DONE ...	yes
+R7	13	docs/agent-runs/phase-13/human-gate.md	102		2. Validator self-binding: a commit that removes the binding check is not caught.	yes
+R7	13	docs/agent-runs/phase-13/repair-01.md	23		- **Storage-owned keys (expected).** The test also expects typos under `scholarchain.storage-loader.*`, a storage-engineer section, to be refused. Per the human...	yes
+R7	13	docs/agent-runs/phase-13/repair-01.md	42		- Of the test's 6 typos, 4 are now refused by both mains: `api.server.max-request-byte`, `api.runtime.shutdown.drain-second`, `api.query.sync-timout-millis` and...	yes
+R7	13	docs/agent-runs/phase-13/repair-02.md	99		BLOCKED-ON EVIDENCE: Stop hook "[TESTS-STALE] source changes newer than .claude/.last-test-run"; the work order says "Do NOT run the full sbt check"; class file...	yes
+R7	13	docs/agent-runs/phase-13/repair-02.md	115		Summary: The diagnosis holds. This is environment timing, not a production defect. I stabilized it in tests/** and kept every assertion, including ApiKit's 5000...	yes
+R7	13	docs/agent-runs/phase-13/repair-02.md	160		BLOCKED-ON EVIDENCE: the stop hook output "BLOCKED by verify-tests-ran [TESTS-STALE] ... Required action: run 'sbt check'". The work order says "Do NOT run the ...	yes
+R7	13	docs/agent-runs/phase-13/repair-02.md	192		- Both failed against the old `ApiServer` (temporarily swapped back in); both pass now. Nothing under `tests/**` needs to change, so this is not blocked on test...	yes
+R7	13	docs/agent-runs/phase-13/repair-02.md	219		- **`bash scripts/check.sh` was not run.** Even a read-only grep naming that file was refused: `BLOCKED by guard-dangerous [SCRIPT-EXECUTOR] service-engineer is...	yes
+R7	13	docs/agent-runs/phase-13/repair-02.md	243		bash scripts/check.sh (WSL): NOT RUN, blocked by guard-dangerous SCRIPT-EXECUTOR	yes
+R7	13	docs/agent-runs/phase-13/repair-03.md	23		- Out-of-scope validator binding: "Keep it (Recommended)". It is kept as accepted out-of-scope work and is not widened further. The residual gap remains: a comm...	yes
+R7	13	docs/agent-runs/phase-13/repair-03.md	317		A read-only `ls` on `.claude/.last-test-run` was blocked by guard-dangerous `[TEST-MARKER-FORGERY]`. I did not retry it and never wrote that file.	yes
+R7	13	docs/agent-runs/phase-13/repair-03.md	727		TEST RESULTS: scripts suite 137 passed / 0 failed; mutation check 21 of 21 caught; EXPERIMENT-CONTRACT 128 passed / 0 failed; sbt not run (work order)	yes
+R7	13	docs/agent-runs/phase-13/repair-04.md	29		- `tests reported:` line: none. The build stopped before the summary, so `markTestRun` did not run on Windows.	yes
+R7	13	docs/agent-runs/phase-13/repair-04.md	345		COMMANDS RUN: WSL ps concurrency check (no match); bash scripts/tests/run-tests.sh via count.sh (before: 162 passed; after: 175 passed); scratchpad mutate.sh (a...	yes
+R7	13	docs/agent-runs/phase-13/repair-04.md	605		2. wsl bash -lc "cd <repo> && bash scripts/check.sh" > scratch log (Windows wrapper stopped by Claude Code for low memory about 15:46; sbt in WSL kept running u...	yes
+R7	15	docs/agent-runs/phase-15/human-gate.md	55		The first cluster, j-01761142G7TBZDBNRMEN, auto terminated on the 30 minute idle timer before the Hadoop execute could start. The execute refused at the cluster...	yes
+R7	16	docs/agent-runs/phase-16/human-gate.md	40		- Human decision of 2026-11-24 (quoted): "D3 carry overs: factory-engineer adds the matching settings.json ask rule and executor rows for run-embedding-ingestio...	yes
+R8	-	docs/agent-runs/README.md	25		Human authored note: the factory engineer drafted this text and was not allowed to write this file, so the human saved it.	yes
+R8	00	docs/agent-runs/phase-00/human-gate.md	25		Record note: this gate note was written on Oct 24, after the Phase 0 commit, because the original file was left empty. The commit.txt file was also rewritten as...	yes
+R8	01	docs/agent-runs/phase-01/human-gate.md	21		Human authored file: docs/agent-runs/README.md. The factory engineer was not allowed to write it.	yes
+R8	03	docs/agent-runs/phase-03/human-gate.md	23		None to source files. Human authored: prompts, decisions, and this note.	yes
+R8	16	docs/agent-runs/phase-16/human-gate.md	67		- G6 reporting decisions (quoted): "R3, R6, R7: report as unconfirmed pattern counts, labelled as such, with the regex, the false positive examples and the fals...	yes

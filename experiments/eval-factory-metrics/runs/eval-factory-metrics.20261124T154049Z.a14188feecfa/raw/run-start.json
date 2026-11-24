@@ -1,0 +1,67 @@
+{
+  "approval": {
+    "approvedCostBoundUsd": "0.00",
+    "approvedOn": "2026-11-24",
+    "approver": "salwa",
+    "gateFile": "docs/agent-runs/phase-16/human-gate.md",
+    "gateFileBlobSha": "b51b8d83c52348463b99fd7716b89f9380ffd2d3",
+    "phase": "phase-16"
+  },
+  "clock": {
+    "method": "timedatectl-ntp-synchronized",
+    "synchronized": true
+  },
+  "code": {
+    "commitSha": "9565ab2c030bb07705f2f0eda67682c4d20a6225",
+    "headSha": "9a6ea73492771273184e6ab095030c98ad227c93",
+    "treeClean": true
+  },
+  "datasetSnapshot": "dblp-2026-11-05",
+  "environment": "local",
+  "experimentId": "eval-factory-metrics",
+  "failures": [],
+  "host": "Linux 6.18.58.1-microsoft-standard-WSL2",
+  "inputs": {
+    "count": 0,
+    "file": "inputs.tsv",
+    "sha256": "a77a67535c3401f682f4f04728eaaf8e15c145836704546cff2d37164b50ab70"
+  },
+  "kind": "evaluation",
+  "limitsApplied": {
+    "costBoundUsd": "0.00",
+    "costEstimateUsd": "0.00",
+    "durationCapMinutes": 10,
+    "ecsMaxTasks": 0,
+    "emrMaxCapacityUnits": 0,
+    "maxConcurrency": 1,
+    "maxRetries": 0,
+    "modelCallBudget": 0,
+    "requestBudget": 0,
+    "tokenBudget": 0
+  },
+  "manifest": {
+    "path": "experiments/eval-factory-metrics/manifest.json",
+    "sha256": "48cf21aa6b7ddb68e68304a81d3bc8b3ed2f40627dfe1ed1fc8095eec1884f02"
+  },
+  "outputs": {
+    "rawResults": {
+      "localPath": "experiments/eval-factory-metrics/runs/eval-factory-metrics.20261124T154049Z.a14188feecfa/raw/"
+    }
+  },
+  "recordType": "start",
+  "region": "none (local run, no AWS call)",
+  "runId": "eval-factory-metrics.20261124T154049Z.a14188feecfa",
+  "schemaVersion": "scholarchain-eval-run-record-v1",
+  "startedAt": "2026-11-24T15:40:49Z",
+  "timeoutSecondsApplied": 600,
+  "toolVersions": {
+    "bash": "5.1.16",
+    "driverSha256": "ee4c1a21c184d77bd324bc5e7a5ce03be02d31912fbaa22d307ce764dfd9b100",
+    "git": "2.34.1",
+    "java": "17.0.21",
+    "jq": "1.6",
+    "python3": "3.10.12",
+    "runnerSha256": "77878f5da87df04c06ecd3c38f89600a0d001ad850dc97f5e95e31691dac3fe8",
+    "validatorSha256": "960cfd1e547e462ac3b2ed1024f762c62e99c1ce040551fb6a64359d1063def5"
+  }
+}
