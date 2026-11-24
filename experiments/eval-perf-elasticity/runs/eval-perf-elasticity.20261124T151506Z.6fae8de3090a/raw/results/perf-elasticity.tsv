@@ -1,0 +1,70 @@
+label	runId	outcome	metric	value	unit	note
+A1	exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4	partial	hadoop.pipelineStepWall	780	seconds	COMPLETED
+A1	exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4	partial	spark.pipelineStepWall	248	seconds	FAILED
+A1	exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4	partial	hadoop.inputRecordsPerSecond	1139.2448717948719	records-per-second	
+A1	exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4	partial	hadoop.exportedRecordsPerSecond	862.2166666666667	records-per-second	
+A1	exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4	partial	hadoop.NUM_FAILED_MAPS	0	count	0 of 9 jobs report the counter
+A1	exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4	partial	hadoop.NUM_FAILED_REDUCES	0	count	0 of 9 jobs report the counter
+A1	exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4	partial	hadoop.NUM_KILLED_MAPS	6	count	6 of 9 jobs report the counter
+A1	exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4	partial	hadoop.NUM_KILLED_REDUCES	6	count	6 of 9 jobs report the counter
+A1	exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4	partial	stepsNotCompleted	1	count	
+A1	exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4	partial	runFailuresRecorded	5	count	
+A1	exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4	partial	estimatedCostUsdSum	2.16	usd	estimate, not billed
+A1	exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4	partial	latency.p50		milliseconds	not available
+A1	exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4	partial	latency.p95		milliseconds	not available
+A1	exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4	partial	latency.p99		milliseconds	not available
+A1	exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4	partial	recoveryTime		seconds	not measured
+A2	exp-a-pipeline-baseline.20261121T211814Z.fae3f2d19dde	partial	spark.pipelineStepWall	20	seconds	FAILED
+A2	exp-a-pipeline-baseline.20261121T211814Z.fae3f2d19dde	partial	hadoop.NUM_FAILED_MAPS	0	count	0 of 0 jobs report the counter
+A2	exp-a-pipeline-baseline.20261121T211814Z.fae3f2d19dde	partial	hadoop.NUM_FAILED_REDUCES	0	count	0 of 0 jobs report the counter
+A2	exp-a-pipeline-baseline.20261121T211814Z.fae3f2d19dde	partial	hadoop.NUM_KILLED_MAPS	0	count	0 of 0 jobs report the counter
+A2	exp-a-pipeline-baseline.20261121T211814Z.fae3f2d19dde	partial	hadoop.NUM_KILLED_REDUCES	0	count	0 of 0 jobs report the counter
+A2	exp-a-pipeline-baseline.20261121T211814Z.fae3f2d19dde	partial	stepsNotCompleted	1	count	
+A2	exp-a-pipeline-baseline.20261121T211814Z.fae3f2d19dde	partial	runFailuresRecorded	13	count	
+A2	exp-a-pipeline-baseline.20261121T211814Z.fae3f2d19dde	partial	estimatedCostUsdSum	1.08	usd	estimate, not billed
+A2	exp-a-pipeline-baseline.20261121T211814Z.fae3f2d19dde	partial	latency.p50		milliseconds	not available
+A2	exp-a-pipeline-baseline.20261121T211814Z.fae3f2d19dde	partial	latency.p95		milliseconds	not available
+A2	exp-a-pipeline-baseline.20261121T211814Z.fae3f2d19dde	partial	latency.p99		milliseconds	not available
+A2	exp-a-pipeline-baseline.20261121T211814Z.fae3f2d19dde	partial	recoveryTime		seconds	not measured
+B1	exp-b-hadoop-burst.20261123T032448Z.bd4b91da4d47	partial	hadoop.pipelineStepWall	2746	seconds	COMPLETED
+B1	exp-b-hadoop-burst.20261123T032448Z.bd4b91da4d47	partial	hadoop.inputRecordsPerSecond	323.6019664967225	records-per-second	
+B1	exp-b-hadoop-burst.20261123T032448Z.bd4b91da4d47	partial	hadoop.exportedRecordsPerSecond	244.9122359796067	records-per-second	
+B1	exp-b-hadoop-burst.20261123T032448Z.bd4b91da4d47	partial	hadoop.NUM_FAILED_MAPS	0	count	0 of 9 jobs report the counter
+B1	exp-b-hadoop-burst.20261123T032448Z.bd4b91da4d47	partial	hadoop.NUM_FAILED_REDUCES	0	count	0 of 9 jobs report the counter
+B1	exp-b-hadoop-burst.20261123T032448Z.bd4b91da4d47	partial	hadoop.NUM_KILLED_MAPS	7	count	7 of 9 jobs report the counter
+B1	exp-b-hadoop-burst.20261123T032448Z.bd4b91da4d47	partial	hadoop.NUM_KILLED_REDUCES	9	count	9 of 9 jobs report the counter
+B1	exp-b-hadoop-burst.20261123T032448Z.bd4b91da4d47	partial	stepsNotCompleted	0	count	
+B1	exp-b-hadoop-burst.20261123T032448Z.bd4b91da4d47	partial	runFailuresRecorded	4	count	
+B1	exp-b-hadoop-burst.20261123T032448Z.bd4b91da4d47	partial	scaleOut.outcome	spot-not-granted	label	
+B1	exp-b-hadoop-burst.20261123T032448Z.bd4b91da4d47	partial	scaleOut.stepsStartToRequest	188	seconds	
+B1	exp-b-hadoop-burst.20261123T032448Z.bd4b91da4d47	partial	scaleOut.requestToProvisioned		seconds	
+B1	exp-b-hadoop-burst.20261123T032448Z.bd4b91da4d47	partial	scaleOut.taskInstanceCreatedToReady		seconds	
+B1	exp-b-hadoop-burst.20261123T032448Z.bd4b91da4d47	partial	scaleIn.outcome	no-scale-in-within-window	label	
+B1	exp-b-hadoop-burst.20261123T032448Z.bd4b91da4d47	partial	scaleIn.stepsEndToReleased		seconds	
+B1	exp-b-hadoop-burst.20261123T032448Z.bd4b91da4d47	partial	scaleIn.stepsEndToInstanceEnd		seconds	
+B1	exp-b-hadoop-burst.20261123T032448Z.bd4b91da4d47	partial	estimatedCostUsdSum	1.45	usd	estimate, not billed
+B1	exp-b-hadoop-burst.20261123T032448Z.bd4b91da4d47	partial	latency.p50		milliseconds	not available
+B1	exp-b-hadoop-burst.20261123T032448Z.bd4b91da4d47	partial	latency.p95		milliseconds	not available
+B1	exp-b-hadoop-burst.20261123T032448Z.bd4b91da4d47	partial	latency.p99		milliseconds	not available
+B1	exp-b-hadoop-burst.20261123T032448Z.bd4b91da4d47	partial	recoveryTime		seconds	not measured
+B2	exp-b-hadoop-burst.20261123T144255Z.019d29e6c024	partial	hadoop.pipelineStepWall	1792	seconds	COMPLETED
+B2	exp-b-hadoop-burst.20261123T144255Z.019d29e6c024	partial	hadoop.inputRecordsPerSecond	495.87667410714283	records-per-second	
+B2	exp-b-hadoop-burst.20261123T144255Z.019d29e6c024	partial	hadoop.exportedRecordsPerSecond	375.29520089285717	records-per-second	
+B2	exp-b-hadoop-burst.20261123T144255Z.019d29e6c024	partial	hadoop.NUM_FAILED_MAPS	0	count	0 of 9 jobs report the counter
+B2	exp-b-hadoop-burst.20261123T144255Z.019d29e6c024	partial	hadoop.NUM_FAILED_REDUCES	0	count	0 of 9 jobs report the counter
+B2	exp-b-hadoop-burst.20261123T144255Z.019d29e6c024	partial	hadoop.NUM_KILLED_MAPS	8	count	8 of 9 jobs report the counter
+B2	exp-b-hadoop-burst.20261123T144255Z.019d29e6c024	partial	hadoop.NUM_KILLED_REDUCES	10	count	9 of 9 jobs report the counter
+B2	exp-b-hadoop-burst.20261123T144255Z.019d29e6c024	partial	stepsNotCompleted	0	count	
+B2	exp-b-hadoop-burst.20261123T144255Z.019d29e6c024	partial	runFailuresRecorded	3	count	
+B2	exp-b-hadoop-burst.20261123T144255Z.019d29e6c024	partial	scaleOut.outcome	scale-out	label	
+B2	exp-b-hadoop-burst.20261123T144255Z.019d29e6c024	partial	scaleOut.stepsStartToRequest	197	seconds	
+B2	exp-b-hadoop-burst.20261123T144255Z.019d29e6c024	partial	scaleOut.requestToProvisioned	273	seconds	
+B2	exp-b-hadoop-burst.20261123T144255Z.019d29e6c024	partial	scaleOut.taskInstanceCreatedToReady	171	seconds	
+B2	exp-b-hadoop-burst.20261123T144255Z.019d29e6c024	partial	scaleIn.outcome	scale-in	label	
+B2	exp-b-hadoop-burst.20261123T144255Z.019d29e6c024	partial	scaleIn.stepsEndToReleased	207	seconds	
+B2	exp-b-hadoop-burst.20261123T144255Z.019d29e6c024	partial	scaleIn.stepsEndToInstanceEnd	163	seconds	
+B2	exp-b-hadoop-burst.20261123T144255Z.019d29e6c024	partial	estimatedCostUsdSum	1.45	usd	estimate, not billed
+B2	exp-b-hadoop-burst.20261123T144255Z.019d29e6c024	partial	latency.p50		milliseconds	not available
+B2	exp-b-hadoop-burst.20261123T144255Z.019d29e6c024	partial	latency.p95		milliseconds	not available
+B2	exp-b-hadoop-burst.20261123T144255Z.019d29e6c024	partial	latency.p99		milliseconds	not available
+B2	exp-b-hadoop-burst.20261123T144255Z.019d29e6c024	partial	recoveryTime		seconds	not measured
