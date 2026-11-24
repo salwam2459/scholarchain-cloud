@@ -1,0 +1,374 @@
+{
+  "allPassed": true,
+  "schemaVersion": "eval-known-graph-v1",
+  "source": "sbt JUnit XML of the group 7 fresh-clone build",
+  "suites": [
+    {
+      "cases": [
+        {
+          "name": "identity: accepted links merge, the unresolved mention stays its own researcher",
+          "status": "passed",
+          "timeSeconds": "12.82"
+        },
+        {
+          "name": "job 1: unresolved mentions are preserved per window with their reason",
+          "status": "passed",
+          "timeSeconds": "0.362"
+        },
+        {
+          "name": "job 1: authorship edges to missing nodes are counted and emitted, not silently dropped",
+          "status": "passed",
+          "timeSeconds": "0.891"
+        },
+        {
+          "name": "job 1: researchers per window are the researchers with AUTHORED edges in that window",
+          "status": "passed",
+          "timeSeconds": "0.717"
+        },
+        {
+          "name": "job 2: pair weights, first and last years, and representative works per window",
+          "status": "passed",
+          "timeSeconds": "0.144"
+        },
+        {
+          "name": "job 2: every edge is in canonical order and the support table holds every joint work",
+          "status": "passed",
+          "timeSeconds": "0.306"
+        },
+        {
+          "name": "job 2: identity resolution produces no self pair; every w3 slot pair is a real edge",
+          "status": "passed",
+          "timeSeconds": "0.095"
+        },
+        {
+          "name": "job 2: a self pair in the mention identity is dropped and the duplicate pair collapses",
+          "status": "passed",
+          "timeSeconds": "2.635"
+        },
+        {
+          "name": "job 3: P, C, T, A, M, W and the works responsible for M, per researcher and window",
+          "status": "passed",
+          "timeSeconds": "0.119"
+        },
+        {
+          "name": "job outputs read twice are checkpointed: their plans start from the checkpoint",
+          "status": "passed",
+          "timeSeconds": "0.003"
+        },
+        {
+          "name": "job 3: W_r = T_r on consistent data, so no stats violation is emitted",
+          "status": "passed",
+          "timeSeconds": "0.523"
+        },
+        {
+          "name": "every output row carries its window and the core provenance shape",
+          "status": "passed",
+          "timeSeconds": "0.723"
+        },
+        {
+          "name": "identity: two slots of one source work in an accepted cluster block the merge",
+          "status": "passed",
+          "timeSeconds": "14.202"
+        }
+      ],
+      "covers": "degree, weights, first and last years, representative works, canonical edges and support (jobs 1 to 3)",
+      "error": 0,
+      "failure": 0,
+      "file": "TEST-scholarchain.spark.KnownGraphSpec.xml",
+      "passed": 13,
+      "skipped": 0,
+      "status": "passed",
+      "suite": "scholarchain.spark.KnownGraphSpec",
+      "tests": 13
+    },
+    {
+      "cases": [
+        {
+          "name": "every researcher gets its component; singletons are components of size 1",
+          "status": "passed",
+          "timeSeconds": "3.482"
+        },
+        {
+          "name": "windows are independent graphs",
+          "status": "passed",
+          "timeSeconds": "0.034"
+        },
+        {
+          "name": "component table: sizes, largest fraction, and singleton count per window",
+          "status": "passed",
+          "timeSeconds": "1.048"
+        },
+        {
+          "name": "iterations per window: diameter + 1 (the confirming iteration)",
+          "status": "passed",
+          "timeSeconds": "0.001"
+        },
+        {
+          "name": "a window converging earlier keeps its count while a longer one continues",
+          "status": "passed",
+          "timeSeconds": "3.434"
+        },
+        {
+          "name": "an edge endpoint that is not a researcher of the window is reported, not dropped silently",
+          "status": "passed",
+          "timeSeconds": "2.264"
+        }
+      ],
+      "covers": "connected components per window",
+      "error": 0,
+      "failure": 0,
+      "file": "TEST-scholarchain.spark.ComponentsSpec.xml",
+      "passed": 6,
+      "skipped": 0,
+      "status": "passed",
+      "suite": "scholarchain.spark.ComponentsSpec",
+      "tests": 6
+    },
+    {
+      "cases": [
+        {
+          "name": "a chain and a separate pair: every vertex takes its component's smallest ID",
+          "status": "passed",
+          "timeSeconds": "24.47"
+        },
+        {
+          "name": "a triangle with a self loop and duplicate edges is one component",
+          "status": "passed",
+          "timeSeconds": "2.628"
+        },
+        {
+          "name": "checkpointing every iteration gives the same labels",
+          "status": "passed",
+          "timeSeconds": "3.38"
+        },
+        {
+          "name": "not converging within the iteration bound is an error, not a partial result",
+          "status": "passed",
+          "timeSeconds": "2.066"
+        },
+        {
+          "name": "no edges: no labels",
+          "status": "passed",
+          "timeSeconds": "0.524"
+        }
+      ],
+      "covers": "connected-label propagation (component labels)",
+      "error": 0,
+      "failure": 0,
+      "file": "TEST-scholarchain.spark.ConnectedLabelsSpec.xml",
+      "passed": 5,
+      "skipped": 0,
+      "status": "passed",
+      "suite": "scholarchain.spark.ConnectedLabelsSpec",
+      "tests": 5
+    },
+    {
+      "cases": [
+        {
+          "name": "ties: the lexicographically smallest shortest path, with the number of shortest paths",
+          "status": "passed",
+          "timeSeconds": "15.328"
+        },
+        {
+          "name": "depth bound: a path of exactly max-depth hops is found, a longer one is not",
+          "status": "passed",
+          "timeSeconds": "0.002"
+        },
+        {
+          "name": "unreachable pairs and endpoints outside the window",
+          "status": "passed",
+          "timeSeconds": "0.001"
+        },
+        {
+          "name": "windows are independent graphs",
+          "status": "passed",
+          "timeSeconds": "0.0"
+        },
+        {
+          "name": "hop evidence: one row per hop with the coauthor edge, its weight, and its works",
+          "status": "passed",
+          "timeSeconds": "0.879"
+        },
+        {
+          "name": "estimate on a 6-cycle from one sampled source: the exact mean 9/5, as for any source",
+          "status": "passed",
+          "timeSeconds": "9.666"
+        },
+        {
+          "name": "estimate with every member sampled is exact: path P4 20/12, star K1,3 18/12",
+          "status": "passed",
+          "timeSeconds": "9.46"
+        },
+        {
+          "name": "estimate sampling follows the documented seeded SHA-256 rank",
+          "status": "passed",
+          "timeSeconds": "42.888"
+        },
+        {
+          "name": "long searches stay bounded: every pass cuts the plan even without a reliable checkpoint",
+          "status": "passed",
+          "timeSeconds": "48.707"
+        },
+        {
+          "name": "benchmark file: valid lines parse in order; blank lines are skipped",
+          "status": "passed",
+          "timeSeconds": "0.001"
+        },
+        {
+          "name": "benchmark file: malformed, duplicate, self, unknown-field, and over-cap input is rejected",
+          "status": "passed",
+          "timeSeconds": "0.006"
+        }
+      ],
+      "covers": "bounded shortest paths, ties, depth bound, unreachable pairs",
+      "error": 0,
+      "failure": 0,
+      "file": "TEST-scholarchain.spark.PathsSpec.xml",
+      "passed": 11,
+      "skipped": 0,
+      "status": "passed",
+      "suite": "scholarchain.spark.PathsSpec",
+      "tests": 11
+    },
+    {
+      "cases": [
+        {
+          "name": "clear structure: the two cliques are the two communities, the isolated researcher alone",
+          "status": "passed",
+          "timeSeconds": "12.137"
+        },
+        {
+          "name": "community table: size, component, internal and cross-community edge counts",
+          "status": "passed",
+          "timeSeconds": "0.708"
+        },
+        {
+          "name": "cross-community edges: exactly the bridge, with both communities and its weight",
+          "status": "passed",
+          "timeSeconds": "0.083"
+        },
+        {
+          "name": "bridge measures by hand: the bridge endpoint, an inner member, the isolated researcher",
+          "status": "passed",
+          "timeSeconds": "0.276"
+        },
+        {
+          "name": "tie case: x joins exactly one triangle, and its measures follow by hand",
+          "status": "passed",
+          "timeSeconds": "0.109"
+        },
+        {
+          "name": "a single edge (perfect tie) ends as one community named after its smaller member",
+          "status": "passed",
+          "timeSeconds": "0.028"
+        },
+        {
+          "name": "the same seed gives the same assignment on a rerun; the tie-break follows the seed",
+          "status": "passed",
+          "timeSeconds": "112.713"
+        },
+        {
+          "name": "fully synchronous updates oscillate on a single edge; the bound reports it",
+          "status": "passed",
+          "timeSeconds": "4.352"
+        }
+      ],
+      "covers": "communities, cross-community edges and bridge measures",
+      "error": 0,
+      "failure": 0,
+      "file": "TEST-scholarchain.spark.CommunitiesSpec.xml",
+      "passed": 8,
+      "skipped": 0,
+      "status": "passed",
+      "suite": "scholarchain.spark.CommunitiesSpec",
+      "tests": 8
+    },
+    {
+      "cases": [
+        {
+          "name": "path: coreness 1 everywhere",
+          "status": "passed",
+          "timeSeconds": "3.18"
+        },
+        {
+          "name": "triangle plus pendant: 2 on the triangle (including the degree-3 vertex), 1 on the pendant",
+          "status": "passed",
+          "timeSeconds": "0.001"
+        },
+        {
+          "name": "5-clique: coreness 4",
+          "status": "passed",
+          "timeSeconds": "0.003"
+        },
+        {
+          "name": "two 4-cliques joined by a bridge: coreness 3, also on the degree-4 bridge endpoints",
+          "status": "passed",
+          "timeSeconds": "0.002"
+        },
+        {
+          "name": "star and isolated researcher: leaves and centre 1, isolated 0; one row per researcher",
+          "status": "passed",
+          "timeSeconds": "0.543"
+        },
+        {
+          "name": "iterations per window: a clique is final at its degrees, others need one update",
+          "status": "passed",
+          "timeSeconds": "0.0"
+        },
+        {
+          "name": "h-index expression on known lists",
+          "status": "passed",
+          "timeSeconds": "0.064"
+        },
+        {
+          "name": "not converging within the bound is an error, not a partial result",
+          "status": "passed",
+          "timeSeconds": "1.517"
+        }
+      ],
+      "covers": "k-core (coreness)",
+      "error": 0,
+      "failure": 0,
+      "file": "TEST-scholarchain.spark.CorenessSpec.xml",
+      "passed": 8,
+      "skipped": 0,
+      "status": "passed",
+      "suite": "scholarchain.spark.CorenessSpec",
+      "tests": 8
+    },
+    {
+      "cases": [
+        {
+          "name": "one row per researcher of either window, partitioned by the later window",
+          "status": "passed",
+          "timeSeconds": "4.921"
+        },
+        {
+          "name": "breadth and team-size deltas are to minus from",
+          "status": "passed",
+          "timeSeconds": "0.001"
+        },
+        {
+          "name": "bridge deltas; null where a side is missing or the measure is undefined",
+          "status": "passed",
+          "timeSeconds": "0.001"
+        },
+        {
+          "name": "membership change by the documented overlap rule, never by matching IDs",
+          "status": "passed",
+          "timeSeconds": "0.001"
+        }
+      ],
+      "covers": "temporal changes between windows",
+      "error": 0,
+      "failure": 0,
+      "file": "TEST-scholarchain.spark.TemporalSpec.xml",
+      "passed": 4,
+      "skipped": 0,
+      "status": "passed",
+      "suite": "scholarchain.spark.TemporalSpec",
+      "tests": 4
+    }
+  ],
+  "tests": 55
+}

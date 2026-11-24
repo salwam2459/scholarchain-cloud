@@ -1,0 +1,174 @@
+{
+  "schemaVersion": "eval-graph-audit-v1",
+  "sparkVersion": "3.5.6",
+  "tables": {
+    "researchers": 96135,
+    "works": 30656,
+    "authored": 106782,
+    "coauthor-edges": 213543,
+    "coauthor-edge-support": 218200,
+    "j09PairCandidates": 109129,
+    "j09Works": 15328,
+    "edgesPerWindow": {
+      "1964-1999": 11154,
+      "1964-2026": 106657,
+      "2000-2009": 16514,
+      "2010-2019": 28427,
+      "2020-2026": 50791
+    }
+  },
+  "integrity": [
+    {
+      "check": "edge endpoint not a researcher of the edge's window",
+      "violations": 0,
+      "of": 427086,
+      "rate": 0,
+      "unit": "edge endpoints"
+    },
+    {
+      "check": "support edgeId not an edge",
+      "violations": 0,
+      "of": 218200,
+      "rate": 0,
+      "unit": "support rows"
+    },
+    {
+      "check": "support workId not a work of the support row's window",
+      "violations": 0,
+      "of": 218200,
+      "rate": 0,
+      "unit": "support rows"
+    },
+    {
+      "check": "support endpoints or window differ from the edge's",
+      "violations": 0,
+      "of": 218200,
+      "rate": 0,
+      "unit": "support rows"
+    },
+    {
+      "check": "authored researcherId not a researcher of the window",
+      "violations": 0,
+      "of": 106782,
+      "rate": 0,
+      "unit": "authored rows"
+    },
+    {
+      "check": "authored workId not a work of the window",
+      "violations": 0,
+      "of": 106782,
+      "rate": 0,
+      "unit": "authored rows"
+    },
+    {
+      "check": "edge not in canonical order or a self edge",
+      "violations": 0,
+      "of": 213543,
+      "rate": 0,
+      "unit": "edges"
+    },
+    {
+      "check": "edge with a null key",
+      "violations": 0,
+      "of": 213543,
+      "rate": 0,
+      "unit": "edges"
+    }
+  ],
+  "duplicates": [
+    {
+      "check": "duplicate (window, researcherId)",
+      "violations": 0,
+      "of": 96135,
+      "rate": 0,
+      "unit": "researcher rows"
+    },
+    {
+      "check": "duplicate (window, workId)",
+      "violations": 0,
+      "of": 30656,
+      "rate": 0,
+      "unit": "work rows"
+    },
+    {
+      "check": "duplicate (window, researcherId, workId, mentionId) authored row",
+      "violations": 0,
+      "of": 106782,
+      "rate": 0,
+      "unit": "authored rows"
+    },
+    {
+      "check": "duplicate edgeId",
+      "violations": 0,
+      "of": 213543,
+      "rate": 0,
+      "unit": "edges"
+    },
+    {
+      "check": "duplicate (window, researcherA, researcherB)",
+      "violations": 0,
+      "of": 213543,
+      "rate": 0,
+      "unit": "edges"
+    },
+    {
+      "check": "duplicate (edgeId, workId) support row",
+      "violations": 0,
+      "of": 218200,
+      "rate": 0,
+      "unit": "support rows"
+    }
+  ],
+  "orphans": [
+    {
+      "check": "edge without a support row",
+      "violations": 0,
+      "of": 213543,
+      "rate": 0,
+      "unit": "edges"
+    },
+    {
+      "check": "researcher without an authored row in its window",
+      "violations": 0,
+      "of": 96135,
+      "rate": 0,
+      "unit": "researcher rows"
+    },
+    {
+      "check": "work without an authored row in its window",
+      "violations": 810,
+      "of": 30656,
+      "rate": 0.02642223382045929,
+      "unit": "work rows"
+    }
+  ],
+  "isolatedResearchers": {
+    "count": 3885,
+    "of": 96135,
+    "note": "researchers with no coauthor edge in any window (single-author or self-pair-only work); not an integrity error"
+  },
+  "edgeSupport": {
+    "supported": 213543,
+    "of": 213543,
+    "rate": 1,
+    "withoutSupport": 0,
+    "countMismatch": 0,
+    "rule": "support rows name exactly jointPublicationCount distinct works and span firstCollaborationYear..lastCollaborationYear"
+  },
+  "provenanceAudit": {
+    "window": "1964-2026",
+    "seed": 20261123,
+    "requested": 100,
+    "sampled": 100,
+    "passed": 100,
+    "failed": 0,
+    "passRate": 1,
+    "wilson95": [
+      0.9630051925239981,
+      0.9999999999999999
+    ],
+    "sampling": "edges of the window ordered by sha256(\"<seed>:<edgeId>\") then edgeId; the first n",
+    "rule": "every support row matches a J09 pair candidate (workId, sourceRecordId, year; mentions mapped through authored to the two researchers) and a J09 work (workId, sourceRecordId); support works equal jointPublicationCount"
+  },
+  "recordedIntegrityViolations": {}
+}

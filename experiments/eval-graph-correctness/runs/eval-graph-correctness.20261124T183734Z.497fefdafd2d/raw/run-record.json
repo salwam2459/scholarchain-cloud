@@ -1,0 +1,79 @@
+{
+  "approval": {
+    "approvedCostBoundUsd": "0.00",
+    "approvedOn": "2026-11-24",
+    "approver": "salwa",
+    "gateFile": "docs/agent-runs/phase-16/human-gate.md",
+    "gateFileBlobSha": "56ab7b08eb47ca91c074f2c23cc583a43b846994",
+    "phase": "phase-16"
+  },
+  "clock": {
+    "method": "timedatectl-ntp-synchronized",
+    "synchronized": true
+  },
+  "code": {
+    "commitSha": "90b4771cdb4d138938e45e43736424b7bac4e053",
+    "headSha": "defcbf70008be3e911b0d91d99c3f7eafb4563ed",
+    "treeClean": true
+  },
+  "datasetSnapshot": "dblp-2026-11-05",
+  "durationSeconds": 89,
+  "endedAt": "2026-11-24T18:39:03Z",
+  "environment": "local",
+  "exitStatus": {
+    "code": 0,
+    "driverExitCode": 0,
+    "outcome": "succeeded",
+    "reason": "the driver exited 0"
+  },
+  "experimentId": "eval-graph-correctness",
+  "failures": [],
+  "host": "Linux 6.18.58.1-microsoft-standard-WSL2",
+  "inputs": {
+    "count": 4,
+    "file": "inputs.tsv",
+    "sha256": "72eb329a23f0ca0830a9448a7cfda498d545f36d512f73a092761ff75f5bfd6a"
+  },
+  "kind": "evaluation",
+  "limitsApplied": {
+    "costBoundUsd": "0.00",
+    "costEstimateUsd": "0.00",
+    "durationCapMinutes": 60,
+    "ecsMaxTasks": 0,
+    "emrMaxCapacityUnits": 0,
+    "maxConcurrency": 1,
+    "maxRetries": 0,
+    "modelCallBudget": 0,
+    "requestBudget": 0,
+    "tokenBudget": 0
+  },
+  "manifest": {
+    "path": "experiments/eval-graph-correctness/manifest.json",
+    "sha256": "1e649dd54ea71cac0155c7cae9852bd9586ecb80d54459d33701eb461a680d7b"
+  },
+  "outputs": {
+    "rawResults": {
+      "localPath": "experiments/eval-graph-correctness/runs/eval-graph-correctness.20261124T183734Z.497fefdafd2d/raw/"
+    }
+  },
+  "recordType": "final",
+  "region": "none (local run, no AWS call)",
+  "runId": "eval-graph-correctness.20261124T183734Z.497fefdafd2d",
+  "schemaVersion": "scholarchain-eval-run-record-v1",
+  "seal": {
+    "readOnlyEnforced": true,
+    "sha256sumsFile": "SHA256SUMS"
+  },
+  "startedAt": "2026-11-24T18:37:34Z",
+  "timeoutSecondsApplied": 3600,
+  "toolVersions": {
+    "bash": "5.1.16",
+    "driverSha256": "9064e0bf74365c93733ca95ae81eda574a994e0d3905c27db24120d86576d702",
+    "git": "2.34.1",
+    "java": "17.0.21",
+    "jq": "1.6",
+    "python3": "3.10.12",
+    "runnerSha256": "77878f5da87df04c06ecd3c38f89600a0d001ad850dc97f5e95e31691dac3fe8",
+    "validatorSha256": "960cfd1e547e462ac3b2ed1024f762c62e99c1ce040551fb6a64359d1063def5"
+  }
+}

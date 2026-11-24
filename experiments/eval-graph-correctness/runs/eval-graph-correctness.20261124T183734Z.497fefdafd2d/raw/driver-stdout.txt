@@ -1,0 +1,4 @@
+== graph audit
+OK edges=213543 sampled=100 passed=100
+== known small graphs (group 7 test reports)
+OK suites=7 tests=55 allPassed=True
