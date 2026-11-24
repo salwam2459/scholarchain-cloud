@@ -1,0 +1,129 @@
+{
+  "approval": {
+    "status": "pending"
+  },
+  "code": {
+    "commitSha": "0000000000000000000000000000000000000000",
+    "loadGeneratorPaths": [
+      "experiments/eval-perf-elasticity/tools/driver.sh",
+      "experiments/eval-perf-elasticity/tools/collect.py",
+      "experiments/eval-perf-elasticity/tools/test-tools.sh",
+      "experiments/_eval/run.sh",
+      "experiments/_eval/lib/inputs.py",
+      "experiments/_eval/lib/sanitize.py"
+    ]
+  },
+  "dataset": {
+    "datasetManifestPath": "datasets/dataset-manifest.yaml",
+    "inputs": [
+      {
+        "name": "expected-inputs",
+        "source": "repo:experiments/eval-perf-elasticity/expected-inputs.tsv"
+      }
+    ],
+    "snapshot": "dblp-2026-11-05"
+  },
+  "experimentId": "eval-perf-elasticity",
+  "hypothesis": {
+    "nullHypothesis": "A raw tree fails its SHA256SUMS, an archive digest differs from its sidecar, or a recorded figure cannot be read.",
+    "statement": "From the committed, redacted derived tables of A1, A2, B1 and B2 (each run's raw/SHA256SUMS verified) and the three evidence archives (verified by digest only), collect.py reports Hadoop throughput (input and exported records per second of the pipeline step), failed and killed task attempts, non-completed steps and recorded failures, the scaling delays measured from the recorded capacity rows (B2: steps start to scale-out request 197 s, request to provisioned 273 s, task instance created to ready 171 s; scale-in released 207 s and instance ended 163 s after the steps end; B1 scale-out spot-not-granted, a negative result) and the recorded cost estimates. Request latency p50, p95 and p99 are stated as not available (no serving load was run) and recovery time as not measured. Local and AWS-free: run by experiments/_eval/run.sh (human decision D1), which disables AWS for the driver; the target fields are required by the v1 schema and unused. Every budget is 0 and the cost bound 0.00.",
+    "successCriteria": [
+      "perf-elasticity.json and perf-elasticity.tsv hold the four runs with throughput, errors, scaling and cost exactly as recorded in the derived tables, and every raw/SHA256SUMS verifies.",
+      "The three archives' sha256 equal their .sha256 sidecars; their content is never read.",
+      "p50, p95 and p99 are null with status not available and the reason; recovery time is null with status not measured; nothing is estimated in their place.",
+      "Variability is stated: the completed Hadoop runs differ in configuration, so no interval is computed from them."
+    ]
+  },
+  "kind": "evaluation",
+  "limits": {
+    "costBoundUsd": "0.00",
+    "costEstimateUsd": "0.00",
+    "durationCapMinutes": 10,
+    "ecsMaxTasks": 0,
+    "emrMaxCapacityUnits": 0,
+    "maxConcurrency": 1,
+    "maxRetries": 0,
+    "modelCallBudget": 0,
+    "requestBudget": 0,
+    "tokenBudget": 0
+  },
+  "metrics": [
+    {
+      "description": "Input and exported records per second of the hadoop-pipeline-full step wall time.",
+      "name": "throughput",
+      "source": "pipeline-counters",
+      "statistics": [
+        "value"
+      ],
+      "unit": "count-per-second"
+    },
+    {
+      "description": "Failed and killed map and reduce task attempts, summed over the jobs that report them.",
+      "name": "taskAttemptErrors",
+      "source": "pipeline-counters",
+      "statistics": [
+        "sum"
+      ],
+      "unit": "count"
+    },
+    {
+      "description": "Scale-out request and provisioning delays, task readiness, scale-in release and instance end, from capacity rows.",
+      "name": "scalingDelay",
+      "source": "runner",
+      "statistics": [
+        "value"
+      ],
+      "unit": "seconds"
+    },
+    {
+      "description": "Recorded cost estimate per run (an estimate, not billed cost).",
+      "name": "estimatedCost",
+      "source": "runner",
+      "statistics": [
+        "value"
+      ],
+      "unit": "usd"
+    },
+    {
+      "description": "p50, p95, p99 of request latency: not available, no serving load was run.",
+      "name": "latencyPercentiles",
+      "source": "runner",
+      "statistics": [
+        "p50",
+        "p95",
+        "p99"
+      ],
+      "unit": "milliseconds"
+    }
+  ],
+  "outputs": {
+    "derivedPath": "experiments/eval-perf-elasticity/derived/",
+    "metrics": {
+      "cloudwatchNamespaces": [],
+      "localPathTemplate": "experiments/eval-perf-elasticity/runs/${RUN_ID}/raw/metrics/",
+      "periodSeconds": 60,
+      "s3PrefixTemplate": "s3://${SCHOLARCHAIN_ARTIFACTS_BUCKET}/evidence/experiments/${EXPERIMENT_ID}/runs/${RUN_ID}/metrics/"
+    },
+    "rawResults": {
+      "localPathTemplate": "experiments/eval-perf-elasticity/runs/${RUN_ID}/raw/",
+      "s3PrefixTemplate": "s3://${SCHOLARCHAIN_ARTIFACTS_BUCKET}/evidence/experiments/${EXPERIMENT_ID}/runs/${RUN_ID}/raw/"
+    }
+  },
+  "owner": "experiment-engineer",
+  "schemaVersion": "scholarchain-experiment-manifest-v1",
+  "target": {
+    "accountIdFrom": "SCHOLARCHAIN_EXPECTED_ACCOUNT_ID",
+    "awsProfileFrom": "AWS_PROFILE",
+    "environment": "course",
+    "regionFrom": "AWS_REGION"
+  },
+  "title": "Group 5: performance and elasticity from the Experiment A and B evidence",
+  "workload": {
+    "itemCount": 4,
+    "judge": {
+      "callsPerItem": 0,
+      "kind": "deterministic"
+    },
+    "suitePath": "experiments/eval-perf-elasticity/expected-inputs.tsv"
+  }
+}

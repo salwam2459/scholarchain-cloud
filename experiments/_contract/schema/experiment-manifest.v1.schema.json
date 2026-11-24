@@ -10,7 +10,7 @@
     "schemaVersion": { "const": "scholarchain-experiment-manifest-v1" },
     "experimentId": { "$ref": "#/$defs/experimentId" },
     "kind": {
-      "enum": ["elasticity", "pipeline-baseline", "pipeline-burst", "embedding-backlog-drain", "query-load", "retrieval-comparison", "failure-recovery", "evaluation"]
+      "enum": ["elasticity", "pipeline-baseline", "pipeline-burst", "embedding-backlog-drain", "query-load", "retrieval-comparison", "failure-recovery", "evaluation", "not-evaluated"]
     },
     "title": { "$ref": "#/$defs/shortText" },
     "owner": { "const": "experiment-engineer" },
@@ -98,7 +98,8 @@
     { "if": { "required": ["kind"], "properties": { "kind": { "const": "query-load" } } }, "then": { "properties": { "workload": { "$ref": "#/$defs/workload-query-load" } } } },
     { "if": { "required": ["kind"], "properties": { "kind": { "const": "retrieval-comparison" } } }, "then": { "properties": { "workload": { "$ref": "#/$defs/workload-retrieval-comparison" } } } },
     { "if": { "required": ["kind"], "properties": { "kind": { "const": "failure-recovery" } } }, "then": { "properties": { "workload": { "$ref": "#/$defs/workload-failure-recovery" } } } },
-    { "if": { "required": ["kind"], "properties": { "kind": { "const": "evaluation" } } }, "then": { "properties": { "workload": { "$ref": "#/$defs/workload-evaluation" } } } }
+    { "if": { "required": ["kind"], "properties": { "kind": { "const": "evaluation" } } }, "then": { "properties": { "workload": { "$ref": "#/$defs/workload-evaluation" } } } },
+    { "if": { "required": ["kind"], "properties": { "kind": { "const": "not-evaluated" } } }, "then": { "properties": { "workload": { "$ref": "#/$defs/workload-not-evaluated" } } } }
   ],
   "$defs": {
     "experimentId": { "type": "string", "pattern": "^[a-z][a-z0-9-]{2,63}$" },
@@ -255,7 +256,8 @@
     "workload-evaluation": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["suitePath", "itemCount", "answerPromptRef", "judge"],
+      "$comment": "answerPromptRef is optional (Phase 16 decision D2): it names the prompt whose answers are judged, so an llm-judge needs it (lib/manifest-rules.jq, exit 13); a deterministic or human-labels judge evaluates no prompt output and may omit it.",
+      "required": ["suitePath", "itemCount", "judge"],
       "properties": {
         "suitePath": { "$ref": "#/$defs/repoPath" },
         "itemCount": { "type": "integer", "minimum": 1, "maximum": 1000000 },
@@ -269,6 +271,43 @@
             "kind": { "enum": ["deterministic", "human-labels", "llm-judge"] },
             "promptRef": { "$ref": "#/$defs/promptRef" },
             "callsPerItem": { "type": "integer", "minimum": 0, "maximum": 10 }
+          }
+        }
+      }
+    },
+    "workload-not-evaluated": {
+      "type": "object",
+      "additionalProperties": false,
+      "$comment": "A required evaluation that is recorded as not evaluated, with no run (Phase 16). The runner refuses this kind. Every budget limit is 0 (lib/manifest-rules.jq); with --check-repo every reasonEvidence and inventory path must exist at HEAD and every inventory sha256 must equal the sha256 of that file at HEAD (exit 32).",
+      "required": ["evaluationGroup", "reason", "reasonEvidence", "missingData", "inventory"],
+      "properties": {
+        "evaluationGroup": { "$ref": "#/$defs/shortText" },
+        "reason": { "$ref": "#/$defs/text" },
+        "reasonEvidence": {
+          "type": "array", "minItems": 1, "maxItems": 16,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "line", "fact"],
+            "properties": {
+              "path": { "$ref": "#/$defs/repoPath" },
+              "line": { "type": "integer", "minimum": 1, "maximum": 1000000 },
+              "fact": { "$ref": "#/$defs/text" }
+            }
+          }
+        },
+        "missingData": { "type": "array", "minItems": 1, "maxItems": 32, "items": { "$ref": "#/$defs/text" } },
+        "inventory": {
+          "type": "array", "minItems": 0, "maxItems": 64,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "sha256", "description"],
+            "properties": {
+              "path": { "$ref": "#/$defs/repoPath" },
+              "sha256": { "$ref": "#/$defs/sha256" },
+              "description": { "$ref": "#/$defs/text" }
+            }
           }
         }
       }

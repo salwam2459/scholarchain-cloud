@@ -1,0 +1,163 @@
+{
+  "approval": {
+    "status": "pending"
+  },
+  "code": {
+    "commitSha": "0000000000000000000000000000000000000000",
+    "loadGeneratorPaths": [
+      "experiments/eval-er-gold/tools/driver.sh",
+      "experiments/eval-er-gold/tools/evaluate.py",
+      "experiments/eval-er-gold/tools/test-tools.sh",
+      "experiments/_eval/run.sh",
+      "experiments/_eval/lib/inputs.py",
+      "experiments/_eval/lib/sanitize.py"
+    ]
+  },
+  "dataset": {
+    "datasetManifestPath": "datasets/dataset-manifest.yaml",
+    "inputs": [
+      {
+        "name": "expected-inputs",
+        "source": "repo:experiments/eval-er-gold/expected-inputs.tsv"
+      },
+      {
+        "name": "gold-labels",
+        "sha256": "13cb9ab25b4e2f66573059eb5096ee73b33217796e9a62a108ff74ece8fd50bb",
+        "source": "repo:docs/agent-runs/phase-05/gold/gold-review-labels.csv"
+      },
+      {
+        "name": "gold-system-decisions",
+        "sha256": "4196b06db308944e3dc6bcfd75024ef233cba0b9de6ec9914da25c015c78ed3b",
+        "source": "repo:docs/agent-runs/phase-05/gold-system/gold-review-system-decisions.csv"
+      },
+      {
+        "name": "er-v1-reference-metrics",
+        "sha256": "d96bb4d767a0da6b699a80af5ec4550a769ade003f6402913d28e7c207ff12b7",
+        "source": "repo:docs/agent-runs/phase-05/evaluation/er-v1-evaluation-metrics.json"
+      }
+    ],
+    "snapshot": "dblp-2026-11-05"
+  },
+  "experimentId": "eval-er-gold",
+  "hypothesis": {
+    "nullHypothesis": "evaluate.py does not reproduce the er-v1 reference metrics exactly, or a labeled pair cannot be joined to its decision in a pinned run.",
+    "statement": "The Phase 5 human gold labels (220 researcher mention pairs; the work order's 'Phase 6' is corrected to Phase 5 by human decision D6) give precision, recall, F1, the confusion matrix, coverage and the unresolved rate, overall and by match path, unweighted and stratum-weighted, for er-v1 (decisions er-a3-20261107T224327Z, adjudication er-repair-20261108T212608Z) and er-v2 (er-exp-a-20261121T223026Z). evaluate.py is an independent stdlib re-implementation of the Phase 5 evaluator; for er-v1 it must reproduce every recomputed field of the committed reference metrics exactly. Wilson 95% intervals and a seeded percentile bootstrap (seed 20261123, 2000 resamples, unweighted and stratified) give the variability. The er-v2 figures are optimistic: its given-name guard was derived from these labels (docs/agent-runs/phase-05/human-gate.md:35, docs/agent-runs/phase-11/human-gate.md:23). Labels are read as data only; no model or LLM judge is used. Local and AWS-free: run by experiments/_eval/run.sh (human decision D1), which disables AWS for the driver; the target fields are required by the v1 schema and unused. Every budget is 0 and the cost bound 0.00.",
+    "successCriteria": [
+      "er-v1-reference-check.json: result reproduced with 0 differences over the 10 compared blocks (inputs except pairsTraced, policy, adjudication, labels, overall, byPath, strata, weightedPopulationRepresented, errors.counts, fullRun); any difference fails the run.",
+      "Both policies: all 220 labeled pairs join to a decision of the pinned run by candidate key, the run summary agrees with the decision counts per stratum and outcome, and the adjudication run's base decisions of the gold pairs equal the run's.",
+      "Each metrics file reports P, R, F1 under both treatments (UNRESOLVED as not merged, decided only), the 3 x 4 confusion matrix with unsure kept apart, coverage, the unresolved rate on gold pairs and on the full population, by path (exact-id, deterministic-bibliographic, probabilistic; llm-adjudicated sized, not measured), Wilson 95% intervals, and the bootstrap percentile intervals with their seed.",
+      "gold-changes-er-v1-to-er-v2.tsv lists every gold pair whose outcome or stratum changed between the two policies.",
+      "The er-v2 metrics carry the optimism note; no metric is reported without its treatment."
+    ]
+  },
+  "kind": "evaluation",
+  "limits": {
+    "costBoundUsd": "0.00",
+    "costEstimateUsd": "0.00",
+    "durationCapMinutes": 30,
+    "ecsMaxTasks": 0,
+    "emrMaxCapacityUnits": 0,
+    "maxConcurrency": 1,
+    "maxRetries": 0,
+    "modelCallBudget": 0,
+    "requestBudget": 0,
+    "tokenBudget": 0
+  },
+  "metrics": [
+    {
+      "description": "TP / (TP + FP), positive = gold same, predicted merge = ACCEPTED only; both treatments, unweighted and stratum-weighted, overall and by path.",
+      "name": "precision",
+      "source": "evaluator",
+      "statistics": [
+        "value"
+      ],
+      "unit": "ratio"
+    },
+    {
+      "description": "TP / (TP + FN); both treatments, unweighted and weighted, overall and by path.",
+      "name": "recall",
+      "source": "evaluator",
+      "statistics": [
+        "value"
+      ],
+      "unit": "ratio"
+    },
+    {
+      "description": "Harmonic mean of precision and recall; with the bootstrap percentile 95% interval.",
+      "name": "f1",
+      "source": "evaluator",
+      "statistics": [
+        "value",
+        "p50"
+      ],
+      "unit": "ratio"
+    },
+    {
+      "description": "Gold label (same, different, unsure) by outcome (ACCEPTED, REJECTED, CONFLICT, UNRESOLVED).",
+      "name": "confusion",
+      "source": "evaluator",
+      "statistics": [
+        "count"
+      ],
+      "unit": "count"
+    },
+    {
+      "description": "Share of labeled pairs with ACCEPTED, REJECTED or CONFLICT; Wilson 95% interval.",
+      "name": "coverage",
+      "source": "evaluator",
+      "statistics": [
+        "value"
+      ],
+      "unit": "ratio"
+    },
+    {
+      "description": "Share of labeled pairs left UNRESOLVED (gold) and of all researcher decisions (population).",
+      "name": "unresolvedRate",
+      "source": "evaluator",
+      "statistics": [
+        "value"
+      ],
+      "unit": "ratio"
+    },
+    {
+      "description": "Differences between the recomputed er-v1 fields and the Phase 5 reference metrics; must be 0.",
+      "name": "referenceReproduction",
+      "source": "evaluator",
+      "statistics": [
+        "count"
+      ],
+      "unit": "count"
+    }
+  ],
+  "outputs": {
+    "derivedPath": "experiments/eval-er-gold/derived/",
+    "metrics": {
+      "cloudwatchNamespaces": [],
+      "localPathTemplate": "experiments/eval-er-gold/runs/${RUN_ID}/raw/metrics/",
+      "periodSeconds": 60,
+      "s3PrefixTemplate": "s3://${SCHOLARCHAIN_ARTIFACTS_BUCKET}/evidence/experiments/${EXPERIMENT_ID}/runs/${RUN_ID}/metrics/"
+    },
+    "rawResults": {
+      "localPathTemplate": "experiments/eval-er-gold/runs/${RUN_ID}/raw/",
+      "s3PrefixTemplate": "s3://${SCHOLARCHAIN_ARTIFACTS_BUCKET}/evidence/experiments/${EXPERIMENT_ID}/runs/${RUN_ID}/raw/"
+    }
+  },
+  "owner": "experiment-engineer",
+  "schemaVersion": "scholarchain-experiment-manifest-v1",
+  "target": {
+    "accountIdFrom": "SCHOLARCHAIN_EXPECTED_ACCOUNT_ID",
+    "awsProfileFrom": "AWS_PROFILE",
+    "environment": "course",
+    "regionFrom": "AWS_REGION"
+  },
+  "title": "Group 1: entity resolution against the Phase 5 gold labels, er-v1 and er-v2",
+  "workload": {
+    "itemCount": 220,
+    "judge": {
+      "callsPerItem": 0,
+      "kind": "human-labels"
+    },
+    "labelsPath": "docs/agent-runs/phase-05/gold/gold-review-labels.csv",
+    "suitePath": "docs/agent-runs/phase-05/gold/gold-review-labels.csv"
+  }
+}

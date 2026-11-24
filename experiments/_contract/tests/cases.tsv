@@ -99,3 +99,18 @@
 0	--gate-file @gate-revoked-prefixed-token.md	ok-approved.json	stages=10,11,14,12,13,20,21,22,23
 0	--gate-file @gate-revoked-prefixed-key.md	ok-approved.json	stages=10,11,14,12,13,20,21,22,23
 0	--gate-file @gate-revoked-token-only.md	ok-approved.json	stages=10,11,14,12,13,20,21,22,23
+# Phase 16 D2: answerPromptRef is optional unless the judge is an llm-judge
+0	-	ok-evaluation-deterministic.json	kind=evaluation
+0	-	ok-evaluation-deterministic-with-prompt.json	kind=evaluation
+13	-	f13-llm-judge-without-answer-prompt.json	an llm-judge needs answerPromptRef
+13	-	f13-evaluation-deterministic-calls.json	must be 0 unless judge.kind is llm-judge
+# Phase 16: kind not-evaluated (reason, evidence, missing data, inventory; every budget 0; no run record)
+0	-	ok-not-evaluated.json	kind=not-evaluated
+13	-	f13-not-evaluated-model-budget.json	$.limits.modelCallBudget: 5 must be 0 (a not-evaluated manifest has no run)
+13	-	f13-not-evaluated-cost.json	$.limits.costBoundUsd: 1.00 must be 0.00
+13	-	f13-not-evaluated-duplicate-inventory.json	$.workload.inventory: paths are not unique
+12	-	f12-not-evaluated-missing-reason.json	$.workload: missing required field reason
+12	-	f12-not-evaluated-inventory-without-sha.json	$.workload.inventory[0]: missing required field sha256
+12	-	f12-not-evaluated-evaluation-field.json	$.workload.suitePath: unknown field
+12	-	f12-not-evaluated-no-missing-data.json	$.workload.missingData: fewer than 1 items
+13	--run-record	f13-record-not-evaluated.json	a not-evaluated manifest has no run, so it has no run record

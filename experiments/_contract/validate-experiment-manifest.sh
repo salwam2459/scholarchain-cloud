@@ -25,7 +25,8 @@
 #   14  forbidden literal: account ID, ARN, Region, literal bucket, endpoint URL, model ID, secret,
 #       email address, or non-ASCII text
 #   12  structure: violates the JSON Schema (unknown field, wrong type, enum, pattern, range)
-#   13  cross-field rule: over-limit workload, estimate above bound, path or prompt rule
+#   13  cross-field rule: over-limit workload, estimate above bound, path or prompt rule, or a
+#       not-evaluated manifest with a non-zero budget
 #   20  approval missing: status is not approved, or the approved block is incomplete
 #   21  checksum mismatch: approval.manifestSha256 is not the canonical sha256
 #   22  human-gate record missing, revoked, ambiguous, for another phase, or not matching the block
@@ -34,7 +35,8 @@
 #       experiments/**, docs/agent-runs/** or releases/** (computed with git diff --no-renames);
 #       any change under experiments/_contract/** (this validator) after code.commitSha refuses
 #   31  dirty working tree (tracked or untracked changes)
-#   32  manifest or gate file not at its required path or not tracked, or a referenced path missing at HEAD
+#   32  manifest or gate file not at its required path or not tracked, a referenced path missing at
+#       HEAD, or (kind not-evaluated) an inventory sha256 that differs from the file at HEAD
 #
 # CANONICAL CHECKSUM: sha256 of the exact bytes printed by  jq -S -c 'del(.approval)' <manifest>
 # (one line, terminated by a single LF). Stages 10 and 14 guarantee only printable-ASCII strings
@@ -278,6 +280,14 @@ $grel is not tracked by git (the human commits the approval)"
     git -C "$top" cat-file -e "HEAD:$p" 2> /dev/null || errs="$errs
 referenced path $p does not exist at HEAD"
   done < <(jq -r -L "$LIB" 'include "manifest-rules"; sc_referenced_paths' "$FILE")
+  # not-evaluated inventory: each pinned sha256 must be the sha256 of the file's blob at HEAD.
+  while read -r pin_sha pin_path; do
+    [ -n "$pin_path" ] || continue
+    git -C "$top" cat-file -e "HEAD:$pin_path" 2> /dev/null || continue # already reported as missing
+    got_sha="$(git -C "$top" cat-file blob "HEAD:$pin_path" | sha256sum | cut -c1-64)"
+    [ "$got_sha" = "$pin_sha" ] || errs="$errs
+inventory path $pin_path has sha256 $got_sha at HEAD, the manifest pins $pin_sha"
+  done < <(jq -r -L "$LIB" 'include "manifest-rules"; sc_inventory_pins' "$FILE")
   [ -z "$errs" ] || fail 32 "$errs"
 
   STAGE=REPO-CLEAN

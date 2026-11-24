@@ -1,0 +1,137 @@
+{
+  "approval": {
+    "status": "pending"
+  },
+  "code": {
+    "commitSha": "0000000000000000000000000000000000000000",
+    "loadGeneratorPaths": [
+      "experiments/eval-reproducibility/tools/driver.sh",
+      "experiments/eval-reproducibility/tools/reports.py",
+      "experiments/eval-reproducibility/tools/compare-hadoop.py",
+      "experiments/eval-reproducibility/tools/compare-er.py",
+      "experiments/eval-reproducibility/tools/deploy-check.py",
+      "experiments/eval-reproducibility/tools/test-tools.sh",
+      "experiments/_eval/run.sh",
+      "experiments/_eval/lib/inputs.py",
+      "experiments/_eval/lib/sanitize.py"
+    ]
+  },
+  "dataset": {
+    "datasetManifestPath": "datasets/dataset-manifest.yaml",
+    "inputs": [
+      {
+        "name": "expected-inputs",
+        "source": "repo:experiments/eval-reproducibility/expected-inputs.tsv"
+      },
+      {
+        "name": "hadoop-run-config",
+        "sha256": "d82c3823c7be22180fdaecf253f424a213a1778ccd5ff0bea336628b9967cd9c",
+        "source": "repo:infra/runs/exp-a-hadoop.course.conf"
+      }
+    ],
+    "snapshot": "dblp-2026-11-05"
+  },
+  "experimentId": "eval-reproducibility",
+  "hypothesis": {
+    "nullHypothesis": "The clean build fails, a derived tree differs, a replay differs from its recording, or a DEPLOYED record does not verify against an approved plan.",
+    "statement": "In a fresh clone (git clone --no-local, detached checkout of code.commitSha, clean tree): sbt -batch clean check passes; each committed Experiment A and B run (A1, A2, B1, B2) re-derives byte-identically with its derive.py; scholarchain.er.run.ResolveCandidates replays the recorded invocation of er-exp-a-20261121T223026Z on its pinned inputs with a summary.json equal apart from runId; scripts/run-local-pipeline.sh replays the Hadoop pipeline on Experiment A's pinned inputs with record counts equal to A1 per job and per J09 export table. Deployment from an approved plan is checked from the existing deploy records only (sha256 of plan.tfplan equals the logged plan_sha256, an unrevoked PLAN-APPROVED gate line names it, its git_sha equals the deployed one); releases/ holds only .gitkeep and no new deployment is made. There is no Spark replay (human decision D4). Running scripts/run-local-pipeline.sh needs the docs/agents.md executor row of human decision D3. Local and AWS-free: run by experiments/_eval/run.sh (human decision D1), which disables AWS for the driver; the target fields are required by the v1 schema and unused. Every budget is 0 and the cost bound 0.00.",
+    "successCriteria": [
+      "steps.tsv shows CLONE, four REDERIVE rows, DEPLOY, BUILD, ER-REPLAY and HADOOP-REPLAY each as pass; every failed step is kept with its reason and the other steps still run.",
+      "build.json: sbt -batch clean check exit 0 in the clone, with per-module test totals from the JUnit reports; the reports are kept (sanitized) under results/sbt-test-reports/ for group 2.",
+      "rederive.tsv: each of the four derived trees is byte-identical to the commit (git reports no change).",
+      "er-replay.json: equal apart from runId; any other difference is listed.",
+      "hadoop-replay.json: every MAP and REDUCE record counter of J01 to J09 and every J09 export table count equal to A1; task counts, bytes and spills are information only.",
+      "deploy-check.json: every DEPLOYED record is from an approved plan; FAILED and REFUSED records stay listed; the deployed api_service values are recorded."
+    ]
+  },
+  "kind": "evaluation",
+  "limits": {
+    "costBoundUsd": "0.00",
+    "costEstimateUsd": "0.00",
+    "durationCapMinutes": 300,
+    "ecsMaxTasks": 0,
+    "emrMaxCapacityUnits": 0,
+    "maxConcurrency": 1,
+    "maxRetries": 0,
+    "modelCallBudget": 0,
+    "requestBudget": 0,
+    "tokenBudget": 0
+  },
+  "metrics": [
+    {
+      "description": "sbt -batch clean check exit code and the test totals of the fresh clone.",
+      "name": "cleanBuild",
+      "source": "runner",
+      "statistics": [
+        "value"
+      ],
+      "unit": "count"
+    },
+    {
+      "description": "Derived trees byte-identical after re-derivation, of 4.",
+      "name": "rederiveIdentical",
+      "source": "evaluator",
+      "statistics": [
+        "count"
+      ],
+      "unit": "count"
+    },
+    {
+      "description": "Fields of summary.json that differ from the recording, runId masked.",
+      "name": "erReplayDifferences",
+      "source": "evaluator",
+      "statistics": [
+        "count"
+      ],
+      "unit": "count"
+    },
+    {
+      "description": "Record counts that differ from A1.",
+      "name": "hadoopReplayDifferences",
+      "source": "pipeline-counters",
+      "statistics": [
+        "count"
+      ],
+      "unit": "count"
+    },
+    {
+      "description": "DEPLOYED records that verify against an approved plan, of all DEPLOYED records.",
+      "name": "deploymentsFromApprovedPlan",
+      "source": "evaluator",
+      "statistics": [
+        "count"
+      ],
+      "unit": "count"
+    }
+  ],
+  "outputs": {
+    "derivedPath": "experiments/eval-reproducibility/derived/",
+    "metrics": {
+      "cloudwatchNamespaces": [],
+      "localPathTemplate": "experiments/eval-reproducibility/runs/${RUN_ID}/raw/metrics/",
+      "periodSeconds": 60,
+      "s3PrefixTemplate": "s3://${SCHOLARCHAIN_ARTIFACTS_BUCKET}/evidence/experiments/${EXPERIMENT_ID}/runs/${RUN_ID}/metrics/"
+    },
+    "rawResults": {
+      "localPathTemplate": "experiments/eval-reproducibility/runs/${RUN_ID}/raw/",
+      "s3PrefixTemplate": "s3://${SCHOLARCHAIN_ARTIFACTS_BUCKET}/evidence/experiments/${EXPERIMENT_ID}/runs/${RUN_ID}/raw/"
+    }
+  },
+  "owner": "experiment-engineer",
+  "schemaVersion": "scholarchain-experiment-manifest-v1",
+  "target": {
+    "accountIdFrom": "SCHOLARCHAIN_EXPECTED_ACCOUNT_ID",
+    "awsProfileFrom": "AWS_PROFILE",
+    "environment": "course",
+    "regionFrom": "AWS_REGION"
+  },
+  "title": "Group 7: reproducibility from a fresh clone, replays, deploy records and re-derivation",
+  "workload": {
+    "itemCount": 9,
+    "judge": {
+      "callsPerItem": 0,
+      "kind": "deterministic"
+    },
+    "suitePath": "experiments/eval-reproducibility/tools/driver.sh"
+  }
+}

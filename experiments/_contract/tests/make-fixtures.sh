@@ -48,6 +48,37 @@ put ok-evaluation.json '
   | .outputs.rawResults.localPathTemplate = "experiments/example-groundedness/runs/${RUN_ID}/raw/"
   | .outputs.metrics.localPathTemplate = "experiments/example-groundedness/runs/${RUN_ID}/raw/metrics/"
   | .outputs.derivedPath = "experiments/example-groundedness/derived/"'
+# Phase 16 decision D2: a deterministic judge evaluates no prompt output, so answerPromptRef is omitted.
+put ok-evaluation-deterministic.json '
+  .experimentId = "example-gold-metrics" | .kind = "evaluation"
+  | .title = "Example: deterministic metrics against human labels, no prompt under evaluation"
+  | .limits.modelCallBudget = 0 | .limits.tokenBudget = 0
+  | .workload = {suitePath: "load-tests/eval/gold-labels-v1.csv", itemCount: 220,
+                 labelsPath: "load-tests/eval/gold-labels-v1.csv",
+                 judge: {kind: "human-labels", callsPerItem: 0}}
+  | .outputs.rawResults.localPathTemplate = "experiments/example-gold-metrics/runs/${RUN_ID}/raw/"
+  | .outputs.metrics.localPathTemplate = "experiments/example-gold-metrics/runs/${RUN_ID}/raw/metrics/"
+  | .outputs.derivedPath = "experiments/example-gold-metrics/derived/"'
+# Phase 16: a required evaluation recorded as not evaluated, with no run and every budget 0.
+put ok-not-evaluated.json '
+  .experimentId = "example-not-evaluated" | .kind = "not-evaluated"
+  | .title = "Example: an evaluation group recorded as not evaluated, with the reason and the inventory"
+  | .limits = (.limits | .ecsMaxTasks = 0 | .emrMaxCapacityUnits = 0 | .requestBudget = 0 | .modelCallBudget = 0
+               | .tokenBudget = 0 | .maxRetries = 0 | .costBoundUsd = "0.00" | .costEstimateUsd = "0.00")
+  | .metrics = [{name: "recallAtK", unit: "ratio", source: "evaluator", statistics: ["value"],
+                 description: "Would be recall at K per retrieval mode; not measured."}]
+  | .code.loadGeneratorPaths = []
+  | .outputs.metrics.cloudwatchNamespaces = []
+  | .workload = {evaluationGroup: "example group",
+                 reason: "The serving path was never enabled, so no answer exists to evaluate.",
+                 reasonEvidence: [{path: "datasets/dataset-manifest.yaml", line: 1, fact: "example fact at that line"}],
+                 missingData: ["no retrieved results", "no relevance labels for graph-only results"],
+                 inventory: [{path: "load-tests/query-sets/researcher-queries-v1.jsonl",
+                              sha256: "93c7d1e4f2d5ac33c1a7c0e2a9a3a2c0f8b7b2ad8e3f3ad06f2c3e2c5c1e1f00",
+                              description: "versioned query set (example)"}]}
+  | .outputs.rawResults.localPathTemplate = "experiments/example-not-evaluated/runs/${RUN_ID}/raw/"
+  | .outputs.metrics.localPathTemplate = "experiments/example-not-evaluated/runs/${RUN_ID}/raw/metrics/"
+  | .outputs.derivedPath = "experiments/example-not-evaluated/derived/"'
 
 # ------------------------------------------------------------------ stage 10: parse and canonical form
 jq --indent 4 . "$BASE" > "$out/f10-not-canonical.json"
@@ -100,6 +131,19 @@ put f13-raw-path-other-experiment.json '.outputs.rawResults.localPathTemplate = 
 put f13-pending-with-fields.json '.approval.approver = "human-architect"'
 jq -S '.workload.judge.promptRef = .workload.answerPromptRef' "$out/ok-evaluation.json" > "$out/f13-evaluation-same-prompt.json"
 jq -S '.workload.modes = ["graph-only", "vectors-only", "opensearch-hybrid"]' "$out/ok-retrieval-comparison.json" > "$out/f13-retrieval-missing-fused.json"
+# Phase 16 D2: answerPromptRef stays required for an llm-judge (the judged prompt must be named).
+jq -S 'del(.workload.answerPromptRef)' "$out/ok-evaluation.json" > "$out/f13-llm-judge-without-answer-prompt.json"
+# A deterministic judge may name an answer prompt; it still makes no model call.
+jq -S '.workload.answerPromptRef = "prompts/answer-synthesis-prompt-v1.txt"' "$out/ok-evaluation-deterministic.json" > "$out/ok-evaluation-deterministic-with-prompt.json"
+jq -S '.workload.judge.callsPerItem = 1' "$out/ok-evaluation-deterministic.json" > "$out/f13-evaluation-deterministic-calls.json"
+# not-evaluated: every budget is 0, the reason and inventory are required, unknown fields refused.
+jq -S '.limits.modelCallBudget = 5' "$out/ok-not-evaluated.json" > "$out/f13-not-evaluated-model-budget.json"
+jq -S '.limits.costBoundUsd = "1.00"' "$out/ok-not-evaluated.json" > "$out/f13-not-evaluated-cost.json"
+jq -S '.workload.inventory += [.workload.inventory[0]]' "$out/ok-not-evaluated.json" > "$out/f13-not-evaluated-duplicate-inventory.json"
+jq -S 'del(.workload.reason)' "$out/ok-not-evaluated.json" > "$out/f12-not-evaluated-missing-reason.json"
+jq -S 'del(.workload.inventory[0].sha256)' "$out/ok-not-evaluated.json" > "$out/f12-not-evaluated-inventory-without-sha.json"
+jq -S '.workload.suitePath = "load-tests/eval/x.jsonl"' "$out/ok-not-evaluated.json" > "$out/f12-not-evaluated-evaluation-field.json"
+jq -S '.workload.missingData = []' "$out/ok-not-evaluated.json" > "$out/f12-not-evaluated-no-missing-data.json"
 
 # ------------------------------------------------------------------ stages 20-21: approval block
 cp -- "$out/ok-pending.json" "$out/f20-missing-approval.json"
@@ -206,3 +250,4 @@ jq -S '.clock.synchronized = false' "$out/ok-run-record.json" > "$out/f12-record
 jq -S '.code.treeClean = false' "$out/ok-run-record.json" > "$out/f12-record-dirty-tree.json"
 jq -S '.exitStatus.reason = "aws_secret_access_key=Zx9Qw3Er5Ty7Ui1Op2As4Df6Gh8Jk0LzXc"' "$out/ok-run-record.json" > "$out/f14-record-secret.json"
 jq -S '.schemaVersion = "scholarchain-experiment-run-record-v0"' "$out/ok-run-record.json" > "$out/f11-record-version.json"
+jq -S '.kind = "not-evaluated"' "$out/ok-run-record.json" > "$out/f13-record-not-evaluated.json"

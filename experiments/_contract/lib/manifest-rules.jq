@@ -144,6 +144,8 @@ def sc_manifest_rules:
         (if $w.judge.kind == "llm-judge" then
            (if ($w.judge | has("promptRef") | not) then
               "$.workload.judge.promptRef: an llm-judge needs its own prompt" else empty end),
+           (if ($w | has("answerPromptRef") | not) then
+              "$.workload.answerPromptRef: an llm-judge needs answerPromptRef, the prompt whose answers it judges (law 3 compares the two prompts)" else empty end),
            (if $w.judge.promptRef == $w.answerPromptRef then
               "$.workload.judge.promptRef: the judge prompt must differ from answerPromptRef (evaluation data is not produced by the prompt under evaluation)" else empty end),
            (if $w.judge.callsPerItem < 1 then
@@ -158,6 +160,15 @@ def sc_manifest_rules:
            "$.workload: itemCount x judge.callsPerItem = \($w.itemCount * $w.judge.callsPerItem) exceeds limits.modelCallBudget \($l.modelCallBudget)" else empty end),
         (if $w.judge.kind == "human-labels" and ($w | has("labelsPath") | not) then
            "$.workload.labelsPath: human-labels needs labelsPath" else empty end)
+      elif $m.kind == "not-evaluated" then
+        (["emrMaxCapacityUnits", "ecsMaxTasks", "requestBudget", "modelCallBudget", "tokenBudget", "maxRetries"][] as $k
+         | (if $l[$k] != 0 then
+              "$.limits.\($k): \($l[$k]) must be 0 (a not-evaluated manifest has no run)" else empty end)),
+        (["costBoundUsd", "costEstimateUsd"][] as $k
+         | (if $l[$k] != "0.00" then
+              "$.limits.\($k): \($l[$k]) must be 0.00 (a not-evaluated manifest has no run)" else empty end)),
+        (if ($w.inventory | map(.path) | length) != ($w.inventory | map(.path) | unique | length) then
+           "$.workload.inventory: paths are not unique" else empty end)
       else empty end ),
     (sc_secret_named_env_vars),
     (if $m.approval.status == "pending" and ($m.approval | keys) != ["status"] then
@@ -176,6 +187,12 @@ def sc_referenced_paths:
     (.dataset.inputs[] | .source | select(startswith("repo:")) | ltrimstr("repo:")),
     .code.loadGeneratorPaths[],
     (.workload | (.querySetPath, .suitePath, .labelsPath, .answerPromptRef, .judge.promptRef?, (.runConfigPaths // [])[],
+                  ((.reasonEvidence // [])[] | .path), ((.inventory // [])[] | .path),
                   (.chunkSource | select(type == "string" and startswith("repo:")) | ltrimstr("repo:")))
       | select(type == "string")) ]
   | unique | .[];
+
+# Inventory entries of a not-evaluated manifest, as "<sha256> <path>" lines; with --check-repo each
+# sha256 must equal the sha256 of the file at HEAD.
+def sc_inventory_pins:
+  if .kind == "not-evaluated" then (.workload.inventory[] | "\(.sha256) \(.path)") else empty end;

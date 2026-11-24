@@ -7,7 +7,9 @@ def sc_run_record_rules:
   . as $r
   | ($r.startedAt | fromdateiso8601) as $t0
   | ("experiments/" + $r.experimentId + "/") as $home
-  | (if ($r.runId | split(".")[0]) != $r.experimentId then
+  | (if $r.kind == "not-evaluated" then
+       "$.kind: a not-evaluated manifest has no run, so it has no run record" else empty end),
+    (if ($r.runId | split(".")[0]) != $r.experimentId then
        "$.runId: must start with experimentId \($r.experimentId)" else empty end),
     (if ($r.runId | split(".")[1]) != ($r.startedAt | gsub("[-:]"; "")) then
        "$.runId: timestamp segment must equal startedAt in compact form" else empty end),

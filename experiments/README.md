@@ -24,6 +24,11 @@ experiments/
     tests/make-fixtures.sh                     regenerates every fixture from the example
     tests/cases.tsv                            fixture, options, expected exit code, expected message
     tests/fixtures/                            passing and failing manifests, gate files, run records
+  _eval/                                       reserved; the local evaluation runner (section 9)
+    run.sh                                     runner for kind evaluation (Phase 16, human decision D1)
+    lib/inputs.py                              input digests and expected-inputs.tsv verification
+    lib/sanitize.py                            local-path tokens for captured output; raw scan
+    tests/test-run.sh                          runner tests in throwaway repositories
   <experimentId>/
     manifest.json                              one approved manifest per experiment
     runs/<runId>/raw/                          write-once run output (hook-protected for agents)
@@ -44,7 +49,7 @@ file is normative. Unknown fields are rejected at every level.
 |---|---|
 | `schemaVersion` | Exactly `scholarchain-experiment-manifest-v1`. Any other value or a missing field: exit 11. |
 | `experimentId` | Must equal the directory name. |
-| `kind` | `elasticity`, `pipeline-baseline`, `pipeline-burst`, `embedding-backlog-drain`, `query-load`, `retrieval-comparison`, `failure-recovery`, or `evaluation`. Selects the `workload` schema. |
+| `kind` | `elasticity`, `pipeline-baseline`, `pipeline-burst`, `embedding-backlog-drain`, `query-load`, `retrieval-comparison`, `failure-recovery`, `evaluation`, or `not-evaluated`. Selects the `workload` schema. `evaluation`: `suitePath`, `itemCount`, `judge`, optional `labelsPath`, and `answerPromptRef`, which is optional unless the judge is an `llm-judge` (Phase 16 decision D2). `not-evaluated` (Phase 16): a required evaluation recorded with no run; `evaluationGroup`, `reason`, `reasonEvidence[]` (`path`, `line`, `fact`), `missingData[]`, `inventory[]` (`path`, `sha256`, `description`). |
 | `title`, `owner` | `owner` is exactly `experiment-engineer`. |
 | `hypothesis` | `statement`, `nullHypothesis`, `successCriteria[]` (1 to 20). |
 | `metrics[]` | `name` (unique), `unit` (`seconds`, `milliseconds`, `count`, `count-per-second`, `requests-per-second`, `percent`, `ratio`, `bytes`, `usd`, `tasks`, `capacity-units`, `records`, `tokens`), `source` (`cloudwatch`, `runner`, `load-generator`, `evaluator`, `pipeline-counters`), `statistics[]`, `description`. |
@@ -91,9 +96,14 @@ Cross-field rules (exit 13), from `lib/manifest-rules.jq`:
 - failure-recovery: the recovery timeout must fit the duration cap.
 - evaluation:
   - an `llm-judge` needs its own `promptRef`, different from `answerPromptRef` (law 3: evaluation
-    data is not produced by the prompt under evaluation);
+    data is not produced by the prompt under evaluation), and needs `answerPromptRef`;
+  - a `deterministic` or `human-labels` judge evaluates no prompt output, so `answerPromptRef` may
+    be omitted (Phase 16 decision D2);
   - non-LLM judges make 0 calls;
   - `human-labels` needs `labelsPath`.
+- not-evaluated: every budget limit is 0 (`emrMaxCapacityUnits`, `ecsMaxTasks`, `requestBudget`,
+  `modelCallBudget`, `tokenBudget`, `maxRetries`), `costBoundUsd` and `costEstimateUsd` are
+  `"0.00"`, and inventory paths are unique. No runner executes this kind.
 - A pending approval block holds only `status`.
 
 Forbidden literals (exit 14), from `lib/manifest-rules.jq`. Every string value and every key is
@@ -197,7 +207,7 @@ Each refusal has its own exit code:
 | Limits above the approved bound (`limits.costBoundUsd` above the gate's `cost_bound_usd`) | 23 |
 | `code.commitSha` differs from HEAD, as defined below, including any change under `experiments/_contract/**` after `code.commitSha` | 30 |
 | Dirty tree (any tracked change or untracked file) | 31 |
-| Manifest not at `experiments/<id>/manifest.json`, manifest or gate file not tracked, or a referenced path missing at HEAD | 32 |
+| Manifest not at `experiments/<id>/manifest.json`, manifest or gate file not tracked, a referenced path missing at HEAD, or (kind `not-evaluated`) an inventory `sha256` that differs from the file's blob at HEAD | 32 |
 | Usage error, missing tool, or internal error | 2 |
 
 The commit rule. A manifest cannot name the commit that contains it, so "commit SHA equals HEAD" is
@@ -354,8 +364,12 @@ and mktemp. It checks the following:
   like the LF originals;
 - the manifest and run-record schemas share identical `limits` and `kind` definitions;
 - every example validates;
-- stages 30 to 32 and `--phase`, in throwaway git repositories under `mktemp -d`;
+- stages 30 to 32 and `--phase`, in throwaway git repositories under `mktemp -d`, including the
+  not-evaluated inventory pins;
 - the validator wrote nothing.
+
+`bash experiments/_eval/tests/test-run.sh` tests the local evaluation runner (section 9), and each
+evaluation experiment has `experiments/<id>/tools/test-tools.sh`.
 
 ## 8. Known limits of this contract
 
@@ -367,3 +381,75 @@ and mktemp. It checks the following:
   `scripts/run-bounded-pipeline.sh` are not defined here. Under `docs/agents.md` section 6, only
   `deploy-engineer` may run that script. The runner must invoke the pipeline itself, or the
   executor table must be amended.
+- The `not-evaluated` kind is shared with the run-record schema's `kind` enum (the two enums must
+  stay identical), but a run record of that kind is refused (exit 13): such a manifest has no run.
+
+## 9. Local evaluation runner (`experiments/_eval/run.sh`, Phase 16)
+
+Human decision D1: evaluations run through an experiment-owned runner that runs the manifest
+validator first and writes raw output write-once with `SHA256SUMS` and UTC times, with no change to
+`scripts/run-experiment.sh`. It runs only kind `evaluation`, is AWS-free, and runs from WSL Ubuntu
+(Git for Windows reports long raw paths as deleted without `core.longpaths`, which the clean-tree
+check refuses).
+
+```text
+bash experiments/_eval/run.sh --manifest experiments/<id>/manifest.json --phase NN [--execute]
+```
+
+- The default is a dry run. Every precheck runs, the plan is printed, and nothing is created.
+- Steps, in order, each printing `::step::` and `::ok::` or `::fail:: ... code=<n>`:
+  - `PRECHECK-TOOLS`.
+  - `KIND`: `not-evaluated` is refused.
+  - `VALIDATE-MANIFEST`: `--phase NN --check-repo`. Any non-zero exit is a refusal, with the
+    validator's code.
+  - `LIMITS`: every budget 0 and cost `0.00`; the timeout is `durationCapMinutes`.
+  - `BIND-TOOLS`: nothing under `experiments/_eval/**` or `experiments/<id>/**` may differ from
+    `code.commitSha`, except `manifest.json`, `runs/**` and `derived/**`. The validator's commit
+    rule allows `experiments/**` drift, so the runner binds the tools itself, and
+    `experiments/<id>/tools/driver.sh` must be listed in `code.loadGeneratorPaths`.
+  - `CLOCK`: `timedatectl` NTPSynchronized=yes (law 1).
+  - `VERIFY-INPUTS`: every `repo:` dataset input with a `sha256` equals its blob at HEAD, and every
+    row of `experiments/<id>/expected-inputs.tsv` equals its pin.
+  - `RESOLVE-OUTPUTS`: the run ID follows section 5. An existing run directory is refused.
+  - `RUN-START`, `EXECUTE`, `RUN-RECORD` and `SEAL`, as in section 6.
+- Exit codes are those of section 6: 0, 1, 2 (refused, nothing created), 3 and 4.
+- `expected-inputs.tsv` has the columns `name root path type sha256 note`.
+  - `root` is `runs` (`SCHOLARCHAIN_LOCAL_RUNS_ROOT`), `evidence` (`SCHOLARCHAIN_EVIDENCE_ROOT`),
+    `repo`, or `datasets` (`<repo>/datasets/downloads`).
+  - `type` is `file`, `tree` (the `sc_collect_tree` digest of `scripts/lib/pipeline-common.sh`), or
+    `tree-sha256sum` (the sha256 of `find . -type f | LC_ALL=C sort | xargs sha256sum`).
+  - `raw/inputs.tsv` records each verified input by root token and relative path, never an absolute
+    path.
+- The driver contract. `bash experiments/<id>/tools/driver.sh` runs from the repository root with:
+  - `EVAL_REPO`, `EVAL_RAW`, `EVAL_RESULTS` (`raw/results/`, the only writable place), and
+    `EVAL_SCRATCH` (outside the repository, removed at the end);
+  - `EVAL_RUN_ID`, `EVAL_EXPERIMENT_ID`, `EVAL_MANIFEST`, `EVAL_COMMIT` (`code.commitSha`),
+    `EVAL_HEAD`, `EVAL_STARTED_AT`, `EVAL_INPUTS`, `EVAL_LIB`;
+  - `EVAL_FAILURES` (`raw/results/driver-failures.tsv`, lines `at<TAB>step<TAB>message`, merged into
+    the final record).
+  - AWS is disabled: the AWS profile and key variables are unset, `AWS_CONFIG_FILE` and
+    `AWS_SHARED_CREDENTIALS_FILE` are `/dev/null`, and an `aws` shim fails and is recorded as a
+    failure.
+- Raw output.
+  - `raw/run-start.json` and `raw/run-record.json` (`schemaVersion`
+    `scholarchain-eval-run-record-v1`) hold the run ID, manifest path and checksum, the approval with
+    the gate blob SHA, `code.commitSha` and HEAD, `limitsApplied`, the dataset snapshot, the UTC
+    `startedAt` and `endedAt`, `durationSeconds`, `exitStatus`, the inputs digest, tool versions
+    (including the sha256 of the runner, validator and driver), the clock, `failures[]`, and
+    `seal.readOnlyEnforced`.
+  - These records are not the cloud run record of section 5: they have no Region, account, or S3
+    output.
+  - Also written: `raw/manifest.json`, `raw/inputs.tsv`, `raw/driver-stdout.txt` and
+    `raw/driver-stderr.txt` (local roots replaced by tokens), `raw/results/**`, and
+    `raw/SHA256SUMS`.
+  - A raw file that holds a local absolute path fails the run. It is kept as written.
+  - On WSL `/mnt/c` without the drvfs `metadata` option, `chmod` is ignored, so the record says
+    whether read-only was enforced. Immutability then rests on the hooks and the commit.
+- Commit order for a run (stages 30 to 32 and contract drift):
+  1. Commit the tools, the contract change and `expected-inputs.tsv` (C1).
+  2. Commit the manifests with `code.commitSha` = C1 (C2, `experiments/**` only).
+  3. The human records the gate lines and approval blocks (C3: `docs/agent-runs/**` and
+     `experiments/**`).
+  4. Run with a clean tree, and commit each run's `raw/` before the next run.
+  5. Any later change to `experiments/_contract/**`, `experiments/_eval/**` or an experiment's tools
+     needs a new `code.commitSha` and a new approval.

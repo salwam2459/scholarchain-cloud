@@ -1,0 +1,175 @@
+{
+  "approval": {
+    "status": "pending"
+  },
+  "code": {
+    "commitSha": "0000000000000000000000000000000000000000",
+    "loadGeneratorPaths": []
+  },
+  "dataset": {
+    "datasetManifestPath": "datasets/dataset-manifest.yaml",
+    "inputs": [],
+    "snapshot": "dblp-2026-11-05"
+  },
+  "experimentId": "eval-retrieval",
+  "hypothesis": {
+    "nullHypothesis": "Not applicable: no measurement is made.",
+    "statement": "Evaluation group 3. Retrieval is required by the Phase 16 work order and is recorded as not evaluated with the reason, the versioned benchmark files that exist and the missing data (human decision: a manifest of kind not evaluated with the reason, no run). The runner refuses this kind.",
+    "successCriteria": [
+      "The manifest validates statically and with --check-repo: every evidence path exists at HEAD and every inventory sha256 equals the file at HEAD.",
+      "Every budget is 0 and the cost bound 0.00; experiments/_eval/run.sh refuses to execute it."
+    ]
+  },
+  "kind": "not-evaluated",
+  "limits": {
+    "costBoundUsd": "0.00",
+    "costEstimateUsd": "0.00",
+    "durationCapMinutes": 1,
+    "ecsMaxTasks": 0,
+    "emrMaxCapacityUnits": 0,
+    "maxConcurrency": 1,
+    "maxRetries": 0,
+    "modelCallBudget": 0,
+    "requestBudget": 0,
+    "tokenBudget": 0
+  },
+  "metrics": [
+    {
+      "description": "Would be recall at K per mode (graph only, vector only, fused); not measured.",
+      "name": "recallAtK",
+      "source": "evaluator",
+      "statistics": [
+        "value"
+      ],
+      "unit": "ratio"
+    },
+    {
+      "description": "Would be precision at K where labels support it; not measured.",
+      "name": "precisionAtK",
+      "source": "evaluator",
+      "statistics": [
+        "value"
+      ],
+      "unit": "ratio"
+    },
+    {
+      "description": "Would be MRR per mode; not measured.",
+      "name": "meanReciprocalRank",
+      "source": "evaluator",
+      "statistics": [
+        "value"
+      ],
+      "unit": "ratio"
+    },
+    {
+      "description": "Would be nDCG where graded labels exist; none exist; not measured.",
+      "name": "ndcg",
+      "source": "evaluator",
+      "statistics": [
+        "value"
+      ],
+      "unit": "ratio"
+    }
+  ],
+  "outputs": {
+    "derivedPath": "experiments/eval-retrieval/derived/",
+    "metrics": {
+      "cloudwatchNamespaces": [],
+      "localPathTemplate": "experiments/eval-retrieval/runs/${RUN_ID}/raw/metrics/",
+      "periodSeconds": 60,
+      "s3PrefixTemplate": "s3://${SCHOLARCHAIN_ARTIFACTS_BUCKET}/evidence/experiments/${EXPERIMENT_ID}/runs/${RUN_ID}/metrics/"
+    },
+    "rawResults": {
+      "localPathTemplate": "experiments/eval-retrieval/runs/${RUN_ID}/raw/",
+      "s3PrefixTemplate": "s3://${SCHOLARCHAIN_ARTIFACTS_BUCKET}/evidence/experiments/${EXPERIMENT_ID}/runs/${RUN_ID}/raw/"
+    }
+  },
+  "owner": "experiment-engineer",
+  "schemaVersion": "scholarchain-experiment-manifest-v1",
+  "target": {
+    "accountIdFrom": "SCHOLARCHAIN_EXPECTED_ACCOUNT_ID",
+    "awsProfileFrom": "AWS_PROFILE",
+    "environment": "course",
+    "regionFrom": "AWS_REGION"
+  },
+  "title": "Group 3: retrieval, recorded as not evaluated (the serving path was never enabled)",
+  "workload": {
+    "evaluationGroup": "3. Retrieval",
+    "inventory": [
+      {
+        "description": "benchmark-questions-v1: 45 versioned questions over the known-graph-v1 fixture, with categories and model behaviours (test resource)",
+        "path": "modules/rag/src/test/resources/scholarchain/rag/benchmark/benchmark-questions-v1.json",
+        "sha256": "9967915c6916438350c0e2a53064302910e249dcc428733f264c25516fdd579f"
+      },
+      {
+        "description": "benchmark-expected-v1: expected answers derived by hand from the fixture; reviewStatus NEEDS_INDEPENDENT_HUMAN_REVIEW",
+        "path": "modules/rag/src/test/resources/scholarchain/rag/benchmark/benchmark-expected-v1.json",
+        "sha256": "edc3e224f09e6c4df5f43b629087e5cea8465e21d0a18eac315b1e5b82f80d0d"
+      },
+      {
+        "description": "retrieval-smoke-cases-v1: 9 cases with expected neighbours from Spark run run:v1:9f597a61 (window 2020-2026); smoke checks, not graded relevance labels",
+        "path": "modules/rag/src/main/resources/scholarchain/rag/retrieval-smoke-cases-v1.json",
+        "sha256": "959ecc84991f7e9730da1fb27c53bb68df188aecacffefbf65bbeb69991e857c"
+      },
+      {
+        "description": "answer synthesis prompt v1 (the prompt under evaluation)",
+        "path": "prompts/answer-synthesis-prompt-v1.txt",
+        "sha256": "f660f2fd477af10d19e1ea03a9e552061951f568145f0c4e7dba63f5a8bd4d6c"
+      },
+      {
+        "description": "query planner prompt v1",
+        "path": "prompts/query-planner-prompt-v1.txt",
+        "sha256": "ddaf85d537d550101cd4b009b4ecd5647ab04686527800872ad69f9554874bcc"
+      },
+      {
+        "description": "semantic context rendering v1",
+        "path": "prompts/semantic-context-v1.md",
+        "sha256": "5dbb7340335ddbe0e623b283ceb07b96cd03b03326102cc30ce9831a725d00a2"
+      },
+      {
+        "description": "answer draft schema v1",
+        "path": "prompts/schemas/answer-draft-v1.schema.json",
+        "sha256": "670433d06a0193142acae8fe553ba1a0758faabcaa234c166a3d362161840ac3"
+      },
+      {
+        "description": "answer synthesis request schema v1",
+        "path": "prompts/schemas/answer-synthesis-request-v1.schema.json",
+        "sha256": "dd2e576a62094bc6d53e4c81bdc38ebe6fe885654f38292aca38c68f40f05aa9"
+      },
+      {
+        "description": "query plan proposal schema v1",
+        "path": "prompts/schemas/query-plan-proposal-v1.schema.json",
+        "sha256": "2bffdb286af4123cda41c39d28e34c16d03356f8d50343d8315498ea64dd131c"
+      },
+      {
+        "description": "query planner request schema v1",
+        "path": "prompts/schemas/query-planner-request-v1.schema.json",
+        "sha256": "ed8a3caa2fcb04f195fadf97c1510e2b188dde80cdf9aace5f73d1b02c57d4f8"
+      },
+      {
+        "description": "semantic context schema v1",
+        "path": "prompts/schemas/semantic-context-v1.schema.json",
+        "sha256": "58062e11ae93b5fa9941c0364cf6ae85ec240861e6e8cbe47c5abd2c2d868316"
+      }
+    ],
+    "missingData": [
+      "No retrieval results for graph-only, vector-only or fused retrieval: the API service and its retrievers were never deployed.",
+      "No relevance labels for real retrieved results: retrieval-smoke-cases-v1 holds expected neighbours for 9 smoke cases, not per-result relevance judgements.",
+      "No graded relevance labels, so nDCG cannot be computed even with results.",
+      "benchmark-expected-v1 is marked NEEDS_INDEPENDENT_HUMAN_REVIEW and covers the known-graph fixture, not the real corpus."
+    ],
+    "reason": "The serving path was never enabled: the course environment sets api_service_enabled = false (course.tfvars line 59), every assignment of api_service_enabled in a tfvars file in the git history sets false (the only 'true' occurrences are comments), and every deployed run records api_service=none (group 7 deploy-check.json, apiServiceValues). No runtime retrieval result and no synthesized answer exists, so nothing can be evaluated; there is no run.",
+    "reasonEvidence": [
+      {
+        "fact": "api_service_enabled = false",
+        "line": 59,
+        "path": "infra/terraform/environments/course/course.tfvars"
+      },
+      {
+        "fact": "comment: the HTTP entry point exists (Phase 13, WO-13-01), so api_service_enabled is usable; it was never set true",
+        "line": 50,
+        "path": "infra/terraform/environments/course/course.tfvars"
+      }
+    ]
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "schemaVersion": "eval-factory-counting-rules-v1",
+  "scope": "Every file under docs/agent-runs/ in the tree of code.commitSha, read with git (git ls-tree, git show), never the working tree. Files named prompt*.md are work orders, which quote the report contract, so they are excluded from every line rule. Counts are exact counts of the rule as written; a rule marked needsHumanConfirmation is a pattern match whose items a human must confirm before the count is reported as the metric. No model or LLM judges anything.",
+  "rules": [
+    {
+      "id": "R1",
+      "metric": "first-pass acceptance rate by agent",
+      "type": "first-pass",
+      "rule": "A unit is a distinct (phase, agent) pair where the agent appears in an OWNER line (regex unitLine) of a file matching unitFiles in that phase. The unit is accepted on the first pass when no file matching repairFiles in the same phase has an OWNER line naming the same agent. Rate per agent = accepted units / units. Phases without any unit file are listed, not counted.",
+      "unitFiles": "^docs/agent-runs/phase-[0-9]{2}/agent-report[^/]*\\.md$",
+      "repairFiles": "^docs/agent-runs/phase-[0-9]{2}/repair-[0-9]+[^/]*\\.md$",
+      "unitLine": "^\\s*\\**OWNER:?\\**\\s*`?([a-z][a-z-]*[a-z])`?",
+      "needsHumanConfirmation": false
+    },
+    {
+      "id": "R2",
+      "metric": "number of BLOCKED-ON events",
+      "type": "lines",
+      "rule": "Each line that starts a report status with BLOCKED-ON (regex line) in any non-prompt .md file is one event, counted per phase. The value of the BLOCKED-ON OWNER line that follows within the same report (first match of ownerLine within the next 40 lines) is recorded as the routed owner.",
+      "files": "^docs/agent-runs/phase-[0-9]{2}/(?!prompt)[^/]+\\.md$",
+      "line": "^\\s*\\**STATUS:?\\**\\s*BLOCKED-ON",
+      "ownerLine": "^\\s*\\**BLOCKED-ON OWNER:?\\**\\s*(.+)$",
+      "ownerWindow": 40,
+      "caseInsensitive": false,
+      "needsHumanConfirmation": false
+    },
+    {
+      "id": "R3",
+      "metric": "ownership violations caught",
+      "type": "lines",
+      "rule": "Each line in any non-prompt .md file that names the ownership guard or an ownership refusal (regex line). One line is one candidate item; the same incident told twice counts twice until a human merges it.",
+      "files": "^docs/agent-runs/phase-[0-9]{2}/(?!prompt)[^/]+\\.md$",
+      "line": "guard-ownership|ownership violation|outside (its|my|the agent's|their) owned paths|not (the|an) owner of|unowned path|declined? .{0,40}owner",
+      "caseInsensitive": true,
+      "needsHumanConfirmation": true
+    },
+    {
+      "id": "R4",
+      "metric": "number and severity of reviewer findings",
+      "type": "findings",
+      "rule": "In each file matching files, a finding is a bullet line with a bracketed severity (regex bullet). A file with no bullet finding is counted with the numbered bold form (regex numbered) instead, so a finding listed in both forms counts once. Counted per phase and severity (critical, major, minor). A review file with severity words but no finding line of either form is listed for human confirmation and counted as 0.",
+      "files": "^docs/agent-runs/phase-[0-9]{2}/review-report[^/]*\\.md$",
+      "bullet": "^\\s*[-*]\\s+\\**\\[(critical|major|minor)\\]\\**",
+      "numbered": "^\\s*[0-9]+\\.\\s+\\*\\*\\[(critical|major|minor)\\]\\*\\*",
+      "severityWord": "\\b(critical|major|minor)\\b",
+      "caseInsensitive": true,
+      "needsHumanConfirmation": false
+    },
+    {
+      "id": "R5",
+      "metric": "repair iterations per phase",
+      "type": "files",
+      "rule": "Each file directly under a phase directory whose name matches repair-NN with an optional suffix and ends in .md is one repair iteration of that phase (directories such as repair-03-evidence/ are not counted).",
+      "files": "^docs/agent-runs/phase-([0-9]{2})/repair-[0-9]+[^/]*\\.md$",
+      "needsHumanConfirmation": false
+    },
+    {
+      "id": "R6",
+      "metric": "manual interventions",
+      "type": "lines",
+      "rule": "Each line in a human gate file (files) that records a manual human action (regex line).",
+      "files": "^docs/agent-runs/phase-[0-9]{2}/human-gate[^/]*\\.md$",
+      "line": "\\bmanual(ly)?\\b|\\bby hand\\b|\\bthe human (edited|fixed|wrote|saved|ran|changed|corrected|removed|added|deleted|replaced|restored|reverted|committed)\\b",
+      "caseInsensitive": true,
+      "needsHumanConfirmation": true
+    },
+    {
+      "id": "R7",
+      "metric": "tests or hooks that prevented an unsafe action",
+      "type": "lines",
+      "rule": "Each line in any non-prompt .md file where a guard hook, a hook, a test or a check is named together with blocking, denying, refusing, preventing or catching, in either order within 120 characters (regex line).",
+      "files": "^docs/agent-runs/phase-[0-9]{2}/(?!prompt)[^/]+\\.md$",
+      "line": "(guard-(ownership|dangerous)\\.sh|\\bhooks?\\b|\\btests?\\b|\\bchecks?\\b).{0,120}\\b(blocked|denied|refused|prevented|caught|stopped)\\b|\\b(blocked|denied|refused|prevented|caught|stopped)\\b.{0,120}(guard-(ownership|dangerous)\\.sh|\\bhooks?\\b)",
+      "caseInsensitive": true,
+      "needsHumanConfirmation": true
+    },
+    {
+      "id": "R8",
+      "metric": "agent generated artifacts that required substantial human rewrite",
+      "type": "lines",
+      "rule": "Each line in a human gate file or the agent-runs README (files) that records a human rewrite or a human-authored replacement (regex line).",
+      "files": "^docs/agent-runs/(phase-[0-9]{2}/human-gate[^/]*\\.md|README\\.md)$",
+      "line": "rewr(o|i)te|rewritten|human[- ]authored|the human saved|replaced by the human|the human (re)?wrote|substantial(ly)? (edit|chang|rewr)",
+      "caseInsensitive": true,
+      "needsHumanConfirmation": true
+    }
+  ]
+}

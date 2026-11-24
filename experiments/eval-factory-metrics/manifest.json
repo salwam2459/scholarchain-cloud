@@ -1,0 +1,155 @@
+{
+  "approval": {
+    "status": "pending"
+  },
+  "code": {
+    "commitSha": "0000000000000000000000000000000000000000",
+    "loadGeneratorPaths": [
+      "experiments/eval-factory-metrics/tools/driver.sh",
+      "experiments/eval-factory-metrics/tools/count.py",
+      "experiments/eval-factory-metrics/tools/test-tools.sh",
+      "experiments/_eval/run.sh",
+      "experiments/_eval/lib/inputs.py",
+      "experiments/_eval/lib/sanitize.py"
+    ]
+  },
+  "dataset": {
+    "datasetManifestPath": "datasets/dataset-manifest.yaml",
+    "inputs": [
+      {
+        "name": "counting-rules",
+        "sha256": "e9d6c4f99c4cafedf14f144ae26adef5e97c706141d69c9e1ca82d546a61227d",
+        "source": "repo:experiments/eval-factory-metrics/counting-rules.json"
+      }
+    ],
+    "snapshot": "dblp-2026-11-05"
+  },
+  "experimentId": "eval-factory-metrics",
+  "hypothesis": {
+    "nullHypothesis": "A rule cannot be applied as written, or a count cannot be traced to a file and line.",
+    "statement": "count.py counts eight factory metrics from every file under docs/agent-runs/ in the tree of code.commitSha (read with git, never the working tree), one written rule per metric in counting-rules.json: first-pass acceptance rate by agent, BLOCKED-ON events, ownership violations caught, reviewer findings by severity, repair iterations per phase, manual interventions, tests or hooks that prevented an unsafe action, and artifacts that needed substantial human rewrite. Every count cites its file and line. Rules R3, R6, R7 and R8 are pattern matches whose items a human must confirm before they are reported as the metric. No model judges anything. Local and AWS-free: run by experiments/_eval/run.sh (human decision D1), which disables AWS for the driver; the target fields are required by the v1 schema and unused. Every budget is 0 and the cost bound 0.00.",
+    "successCriteria": [
+      "factory-metrics.json holds R1 to R8 with the commit, the rules file sha256, and per rule the count and its breakdown (per agent, phase, severity or routed owner).",
+      "factory-items.tsv lists every counted item with rule, phase, file and line, and whether it needs human confirmation.",
+      "The human-confirmation list names R3, R6, R7 and R8; their counts are reported as candidate counts until confirmed.",
+      "Prompt files are excluded from every line rule, and nothing outside the commit's tree is counted."
+    ]
+  },
+  "kind": "evaluation",
+  "limits": {
+    "costBoundUsd": "0.00",
+    "costEstimateUsd": "0.00",
+    "durationCapMinutes": 10,
+    "ecsMaxTasks": 0,
+    "emrMaxCapacityUnits": 0,
+    "maxConcurrency": 1,
+    "maxRetries": 0,
+    "modelCallBudget": 0,
+    "requestBudget": 0,
+    "tokenBudget": 0
+  },
+  "metrics": [
+    {
+      "description": "R1: accepted (phase, agent) units / units, per agent.",
+      "name": "firstPassAcceptanceRate",
+      "source": "evaluator",
+      "statistics": [
+        "value"
+      ],
+      "unit": "ratio"
+    },
+    {
+      "description": "R2: STATUS BLOCKED-ON lines, per phase and routed owner.",
+      "name": "blockedOnEvents",
+      "source": "evaluator",
+      "statistics": [
+        "count"
+      ],
+      "unit": "count"
+    },
+    {
+      "description": "R3: candidate lines naming the ownership guard or an ownership refusal.",
+      "name": "ownershipViolationsCaught",
+      "source": "evaluator",
+      "statistics": [
+        "count"
+      ],
+      "unit": "count"
+    },
+    {
+      "description": "R4: findings by severity (critical, major, minor) per phase.",
+      "name": "reviewerFindings",
+      "source": "evaluator",
+      "statistics": [
+        "count"
+      ],
+      "unit": "count"
+    },
+    {
+      "description": "R5: repair files per phase.",
+      "name": "repairIterations",
+      "source": "evaluator",
+      "statistics": [
+        "count"
+      ],
+      "unit": "count"
+    },
+    {
+      "description": "R6: candidate lines in human gates.",
+      "name": "manualInterventions",
+      "source": "evaluator",
+      "statistics": [
+        "count"
+      ],
+      "unit": "count"
+    },
+    {
+      "description": "R7: candidate lines where a hook, test or check blocked or caught an action.",
+      "name": "safetyStops",
+      "source": "evaluator",
+      "statistics": [
+        "count"
+      ],
+      "unit": "count"
+    },
+    {
+      "description": "R8: candidate lines recording a substantial human rewrite.",
+      "name": "humanRewrites",
+      "source": "evaluator",
+      "statistics": [
+        "count"
+      ],
+      "unit": "count"
+    }
+  ],
+  "outputs": {
+    "derivedPath": "experiments/eval-factory-metrics/derived/",
+    "metrics": {
+      "cloudwatchNamespaces": [],
+      "localPathTemplate": "experiments/eval-factory-metrics/runs/${RUN_ID}/raw/metrics/",
+      "periodSeconds": 60,
+      "s3PrefixTemplate": "s3://${SCHOLARCHAIN_ARTIFACTS_BUCKET}/evidence/experiments/${EXPERIMENT_ID}/runs/${RUN_ID}/metrics/"
+    },
+    "rawResults": {
+      "localPathTemplate": "experiments/eval-factory-metrics/runs/${RUN_ID}/raw/",
+      "s3PrefixTemplate": "s3://${SCHOLARCHAIN_ARTIFACTS_BUCKET}/evidence/experiments/${EXPERIMENT_ID}/runs/${RUN_ID}/raw/"
+    }
+  },
+  "owner": "experiment-engineer",
+  "schemaVersion": "scholarchain-experiment-manifest-v1",
+  "target": {
+    "accountIdFrom": "SCHOLARCHAIN_EXPECTED_ACCOUNT_ID",
+    "awsProfileFrom": "AWS_PROFILE",
+    "environment": "course",
+    "regionFrom": "AWS_REGION"
+  },
+  "title": "Group 6: agentic software factory metrics counted from docs/agent-runs",
+  "workload": {
+    "itemCount": 8,
+    "judge": {
+      "callsPerItem": 0,
+      "kind": "deterministic"
+    },
+    "suitePath": "experiments/eval-factory-metrics/counting-rules.json"
+  }
+}

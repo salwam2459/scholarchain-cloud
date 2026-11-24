@@ -12,7 +12,7 @@
     "runId": { "type": "string", "pattern": "^[a-z][a-z0-9-]{2,63}\\.[0-9]{8}T[0-9]{6}Z\\.[0-9a-f]{12}$" },
     "experimentId": { "type": "string", "pattern": "^[a-z][a-z0-9-]{2,63}$" },
     "kind": {
-      "enum": ["elasticity", "pipeline-baseline", "pipeline-burst", "embedding-backlog-drain", "query-load", "retrieval-comparison", "failure-recovery", "evaluation"]
+      "enum": ["elasticity", "pipeline-baseline", "pipeline-burst", "embedding-backlog-drain", "query-load", "retrieval-comparison", "failure-recovery", "evaluation", "not-evaluated"]
     },
     "manifest": {
       "type": "object",

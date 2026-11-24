@@ -9,7 +9,7 @@
 #   3. the limits definition is identical in the manifest and run-record schemas
 #   4. every example under examples/ and every experiments/<id>/manifest.json passes static validation
 #   5. repository stages 30-32 and the --phase gate lookup, in throwaway git repositories under
-#      mktemp -d (never this checkout)
+#      mktemp -d (never this checkout), including the not-evaluated inventory sha256 pins
 #   6. the validator wrote nothing: fixtures and examples are unchanged afterwards
 # Requires: bash 4+, jq 1.6+, git, sha256sum, cmp, diff, mktemp. No AWS, no credentials, no network.
 #
@@ -224,6 +224,25 @@ printf '#!/usr/bin/env bash\nexit 0\n' > "$tr/experiments/_contract/validate-exp
 g add -A && g commit -q -m "weaken the validator after approval"
 count_from repo_case "repo: experiments/_contract/** changed after commitSha -> 30" 30 "changes the experiment contract experiments/_contract/**" --phase 15 --check-repo
 count_from repo_case "repo: contract drift message names the file" 30 "experiments/_contract/validate-experiment-manifest.sh" --phase 15 --check-repo
+
+# Phase 16: a not-evaluated manifest pins its inventory; --check-repo compares each sha256 with the
+# file at HEAD (exit 32 on a difference). No approval is involved: this kind is never run.
+ne_case() {
+  local name="$1" want="$2" sub="$3"
+  (cd "$tr" && run_case "$name" "$want" "$sub" --check-repo --repo "$tr" experiments/example-not-evaluated/manifest.json)
+}
+new_repo h
+mkdir -p "$tr/experiments/example-not-evaluated"
+inv_sha="$(sha256sum "$tr/load-tests/query-sets/researcher-queries-v1.jsonl" | cut -c1-64)"
+jq -S --arg c "$code_sha" --arg s "$inv_sha" '.code.commitSha = $c | .workload.inventory[0].sha256 = $s' \
+  "$FIX/ok-not-evaluated.json" > "$tr/experiments/example-not-evaluated/manifest.json"
+g add -A && g commit -q -m "not-evaluated manifest"
+count_from ne_case "repo: not-evaluated inventory sha256 equals the file at HEAD -> 0" 0 "stages=10,11,14,12,13,32,31,30"
+printf '{"q":"changed"}\n' > "$tr/load-tests/query-sets/researcher-queries-v1.jsonl"
+g add -A && g commit -q -m "query set changed after the inventory was pinned"
+count_from ne_case "repo: not-evaluated inventory changed at HEAD -> 32" 32 "inventory path load-tests/query-sets/researcher-queries-v1.jsonl has sha256"
+g rm -q load-tests/query-sets/researcher-queries-v1.jsonl && g commit -q -m "query set removed"
+count_from ne_case "repo: not-evaluated inventory path missing at HEAD -> 32" 32 "load-tests/query-sets/researcher-queries-v1.jsonl does not exist at HEAD"
 
 # ------------------------------------------------------------------ 6. validator wrote nothing
 if [ "$(snapshot)" = "$before" ]; then pass "validator-wrote-nothing"; else flunk "validator-wrote-nothing" "examples or fixtures changed during the tests"; fi

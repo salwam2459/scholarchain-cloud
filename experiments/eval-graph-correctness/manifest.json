@@ -1,0 +1,139 @@
+{
+  "approval": {
+    "status": "pending"
+  },
+  "code": {
+    "commitSha": "0000000000000000000000000000000000000000",
+    "loadGeneratorPaths": [
+      "experiments/eval-graph-correctness/tools/driver.sh",
+      "experiments/eval-graph-correctness/tools/GraphAudit.java",
+      "experiments/eval-graph-correctness/tools/known-graph.py",
+      "experiments/eval-graph-correctness/tools/test-tools.sh",
+      "experiments/eval-graph-correctness/tools/test-fixtures/WriteFixture.java",
+      "experiments/_eval/run.sh",
+      "experiments/_eval/lib/inputs.py",
+      "experiments/_eval/lib/sanitize.py"
+    ]
+  },
+  "dataset": {
+    "datasetManifestPath": "datasets/dataset-manifest.yaml",
+    "inputs": [
+      {
+        "name": "expected-inputs",
+        "source": "repo:experiments/eval-graph-correctness/expected-inputs.tsv"
+      }
+    ],
+    "snapshot": "dblp-2026-11-05"
+  },
+  "experimentId": "eval-graph-correctness",
+  "hypothesis": {
+    "nullHypothesis": "A referential-integrity check reports a violation, or fewer than all sampled edges trace to J09, or a known small-graph suite fails.",
+    "statement": "On the Phase 6 local Spark output run:v1:be631441 (pinned by tree digest, with the plan's digest form), the read-only GraphAudit.java reports referential integrity, duplicate rates, orphan rates and the coauthor edge support rate, and traces a seeded sample of 100 edges of window 1964-2026 (seed 20261123) to the J09 pair candidates and work records of run:v1:77cece8b, with a Wilson 95% interval. The known small-graph degree, component, path, community, bridge, k-core and temporal results are the Spark suites' JUnit reports of the group 7 fresh-clone build (sbt clean check at code.commitSha). No Spark job is rerun (human decision D4); running the local Spark reader needs the docs/agents.md executor row of human decision D3. Local and AWS-free: run by experiments/_eval/run.sh (human decision D1), which disables AWS for the driver; the target fields are required by the v1 schema and unused. Every budget is 0 and the cost bound 0.00.",
+    "successCriteria": [
+      "graph-audit.json reports, with numerator and denominator, every integrity check (edge endpoints, support edge and work references, support endpoints, authored references, canonical order, null keys), every duplicate check, every orphan check, isolated researchers apart, and the edge support rate; a non-zero violation is a measured result, never removed.",
+      "provenance-audit.tsv lists each of the 100 sampled edges (or all edges of the window if fewer) with its traced support rows and pass or FAIL with the reason; the pass rate has a Wilson 95% interval.",
+      "known-graph.json shows the seven Spark suites (KnownGraph, Components, ConnectedLabels, Paths, Communities, Coreness, Temporal) from the latest committed eval-reproducibility run whose raw/SHA256SUMS verifies, each with its test cases; a missing or failing suite fails the run.",
+      "The recorded integrity-violations table of be631441 is summarized by job and code next to the audit."
+    ]
+  },
+  "kind": "evaluation",
+  "limits": {
+    "costBoundUsd": "0.00",
+    "costEstimateUsd": "0.00",
+    "durationCapMinutes": 60,
+    "ecsMaxTasks": 0,
+    "emrMaxCapacityUnits": 0,
+    "maxConcurrency": 1,
+    "maxRetries": 0,
+    "modelCallBudget": 0,
+    "requestBudget": 0,
+    "tokenBudget": 0
+  },
+  "metrics": [
+    {
+      "description": "Per check: rows whose reference does not resolve, with the denominator.",
+      "name": "referentialIntegrityViolations",
+      "source": "evaluator",
+      "statistics": [
+        "count",
+        "rate"
+      ],
+      "unit": "count"
+    },
+    {
+      "description": "Per key: (rows - distinct keys) / rows.",
+      "name": "duplicateRate",
+      "source": "evaluator",
+      "statistics": [
+        "value"
+      ],
+      "unit": "ratio"
+    },
+    {
+      "description": "Edges without support, researchers and works without authored rows.",
+      "name": "orphanRate",
+      "source": "evaluator",
+      "statistics": [
+        "value"
+      ],
+      "unit": "ratio"
+    },
+    {
+      "description": "Edges whose support rows match jointPublicationCount and the year span.",
+      "name": "edgeSupportRate",
+      "source": "evaluator",
+      "statistics": [
+        "value"
+      ],
+      "unit": "ratio"
+    },
+    {
+      "description": "Sampled edges whose every support row traces to J09; Wilson 95% interval.",
+      "name": "provenanceAuditPassRate",
+      "source": "evaluator",
+      "statistics": [
+        "value"
+      ],
+      "unit": "ratio"
+    },
+    {
+      "description": "Known small-graph test cases passed, failed, errored or skipped per suite.",
+      "name": "knownGraphTests",
+      "source": "evaluator",
+      "statistics": [
+        "count"
+      ],
+      "unit": "count"
+    }
+  ],
+  "outputs": {
+    "derivedPath": "experiments/eval-graph-correctness/derived/",
+    "metrics": {
+      "cloudwatchNamespaces": [],
+      "localPathTemplate": "experiments/eval-graph-correctness/runs/${RUN_ID}/raw/metrics/",
+      "periodSeconds": 60,
+      "s3PrefixTemplate": "s3://${SCHOLARCHAIN_ARTIFACTS_BUCKET}/evidence/experiments/${EXPERIMENT_ID}/runs/${RUN_ID}/metrics/"
+    },
+    "rawResults": {
+      "localPathTemplate": "experiments/eval-graph-correctness/runs/${RUN_ID}/raw/",
+      "s3PrefixTemplate": "s3://${SCHOLARCHAIN_ARTIFACTS_BUCKET}/evidence/experiments/${EXPERIMENT_ID}/runs/${RUN_ID}/raw/"
+    }
+  },
+  "owner": "experiment-engineer",
+  "schemaVersion": "scholarchain-experiment-manifest-v1",
+  "target": {
+    "accountIdFrom": "SCHOLARCHAIN_EXPECTED_ACCOUNT_ID",
+    "awsProfileFrom": "AWS_PROFILE",
+    "environment": "course",
+    "regionFrom": "AWS_REGION"
+  },
+  "title": "Group 2: graph correctness of the Phase 6 local Spark run and the known small graphs",
+  "workload": {
+    "itemCount": 100,
+    "judge": {
+      "callsPerItem": 0,
+      "kind": "deterministic"
+    },
+    "suitePath": "experiments/eval-graph-correctness/tools/GraphAudit.java"
+  }
+}
