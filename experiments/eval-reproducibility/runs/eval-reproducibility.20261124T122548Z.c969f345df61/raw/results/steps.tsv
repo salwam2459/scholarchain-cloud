@@ -1,0 +1,7 @@
+step	result	detail
+CLONE	pass	fresh clone at aab4832d224fb41bb4d47da42c124507e06f8d05, tree clean
+REDERIVE exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4	pass	14 derived files byte-identical
+REDERIVE exp-a-pipeline-baseline.20261121T211814Z.fae3f2d19dde	pass	14 derived files byte-identical
+REDERIVE exp-b-hadoop-burst.20261123T032448Z.bd4b91da4d47	pass	19 derived files byte-identical
+REDERIVE exp-b-hadoop-burst.20261123T144255Z.019d29e6c024	pass	19 derived files byte-identical
+DEPLOY	pass	every DEPLOYED record is from an approved plan (deploy-check.json)

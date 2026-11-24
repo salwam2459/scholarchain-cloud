@@ -1,0 +1,8 @@
+derived=experiments/exp-a-pipeline-baseline/derived/exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4
+DONE status=DERIVED run_id=exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4 outcome=partial
+derived=experiments/exp-a-pipeline-baseline/derived/exp-a-pipeline-baseline.20261121T211814Z.fae3f2d19dde
+DONE status=DERIVED run_id=exp-a-pipeline-baseline.20261121T211814Z.fae3f2d19dde outcome=partial
+derived=experiments/exp-b-hadoop-burst/derived/exp-b-hadoop-burst.20261123T032448Z.bd4b91da4d47
+DONE status=DERIVED run_id=exp-b-hadoop-burst.20261123T032448Z.bd4b91da4d47 outcome=partial scaleOut=spot-not-granted scaleIn=no-scale-in-within-window
+derived=experiments/exp-b-hadoop-burst/derived/exp-b-hadoop-burst.20261123T144255Z.019d29e6c024
+DONE status=DERIVED run_id=exp-b-hadoop-burst.20261123T144255Z.019d29e6c024 outcome=partial scaleOut=scale-out scaleIn=scale-in
