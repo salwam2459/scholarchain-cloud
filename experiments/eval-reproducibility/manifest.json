@@ -1,13 +1,13 @@
 {
   "approval": {
-    "approvedOn": "2026-11-23",
+    "approvedOn": "2026-11-24",
     "approver": "salwa",
-    "manifestSha256": "7a285f5f8e0495c40e58d3c6a5396a1da5a26ee443f021a373208e026c90e2b0",
+    "manifestSha256": "262b3be1b8b2fd40b1d2b1066ae4d4cb8b948afc0e011fdabdfde7d861d29d02",
     "phase": "phase-16",
     "status": "approved"
   },
   "code": {
-    "commitSha": "aab4832d224fb41bb4d47da42c124507e06f8d05",
+    "commitSha": "11874a93ce3bfa525b48de15ec461a1547593c56",
     "loadGeneratorPaths": [
       "experiments/eval-reproducibility/tools/driver.sh",
       "experiments/eval-reproducibility/tools/reports.py",

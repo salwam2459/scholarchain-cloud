@@ -1,13 +1,13 @@
 {
   "approval": {
-    "approvedOn": "2026-11-23",
+    "approvedOn": "2026-11-24",
     "approver": "salwa",
-    "manifestSha256": "bf8e6645303b2257a2dd21a11b40ae8a5ae5569b783e27e849f3e5c8f85aa79f",
+    "manifestSha256": "a59d82ed14c9496bd4d0e48bcb436d09375b6c76f31c91387b0a6a469f0259e5",
     "phase": "phase-16",
     "status": "approved"
   },
   "code": {
-    "commitSha": "aab4832d224fb41bb4d47da42c124507e06f8d05",
+    "commitSha": "11874a93ce3bfa525b48de15ec461a1547593c56",
     "loadGeneratorPaths": [
       "experiments/eval-perf-elasticity/tools/driver.sh",
       "experiments/eval-perf-elasticity/tools/collect.py",

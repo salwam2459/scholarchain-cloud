@@ -1,13 +1,13 @@
 {
   "approval": {
-    "approvedOn": "2026-11-23",
+    "approvedOn": "2026-11-24",
     "approver": "salwa",
-    "manifestSha256": "1ebe05dd78f348cd8436908f974a9b3d325013b2fc7827d47beb1a7ec8acdf5a",
+    "manifestSha256": "2bfe06d66b6aa104119075e186057f4c08d0c7e2892ff7ec35e996eb4f41cd9d",
     "phase": "phase-16",
     "status": "approved"
   },
   "code": {
-    "commitSha": "aab4832d224fb41bb4d47da42c124507e06f8d05",
+    "commitSha": "11874a93ce3bfa525b48de15ec461a1547593c56",
     "loadGeneratorPaths": [
       "experiments/eval-er-gold/tools/driver.sh",
       "experiments/eval-er-gold/tools/evaluate.py",
