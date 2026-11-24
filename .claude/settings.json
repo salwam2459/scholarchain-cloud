@@ -64,6 +64,8 @@
       "Bash(bash scripts/smoke-test.sh:*)",
       "Bash(bash scripts/rollback.sh:*)",
       "Bash(bash scripts/run-bounded-pipeline.sh:*)",
+      "Bash(bash scripts/run-local-pipeline.sh:*)",
+      "Bash(bash scripts/wsl-sync.sh:*)",
       "Bash(bash scripts/run-experiment.sh:*)",
       "Bash(bash scripts/archive-evidence.sh:*)",
       "Bash(terraform plan:*)",
@@ -161,6 +163,9 @@
       "Bash(bash scripts/cleanup.sh:*)",
       "Bash(./scripts/cleanup.sh:*)",
       "Bash(scripts/cleanup.sh:*)",
+      "Bash(bash scripts/run-embedding-ingestion.sh:*)",
+      "Bash(./scripts/run-embedding-ingestion.sh:*)",
+      "Bash(scripts/run-embedding-ingestion.sh:*)",
       "Bash(printenv:*)",
       "Bash(cat .env:*)"
     ]

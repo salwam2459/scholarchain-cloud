@@ -167,8 +167,10 @@ human permission prompt (`ask`) or a denial.
 | `scripts/rollback.sh` | `deploy-engineer`, `incident-responder` | ask |
 | `scripts/run-bounded-pipeline.sh` | `deploy-engineer` | ask |
 | `scripts/run-local-pipeline.sh` | `hadoop-engineer`, `infra-engineer`, `experiment-engineer` | ask |
+| `scripts/wsl-sync.sh` | `hadoop-engineer`, `infra-engineer`, `spark-engineer`, `test-engineer` | ask |
 | `scripts/run-experiment.sh` | `experiment-engineer` | ask |
 | `scripts/archive-evidence.sh` | `deploy-engineer`, `experiment-engineer` | ask |
+| `scripts/run-embedding-ingestion.sh` | `human` | deny |
 | `scripts/cleanup.sh` | `human` | deny |
 <!-- scripts:end -->
 
