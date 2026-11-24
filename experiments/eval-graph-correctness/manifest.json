@@ -3,7 +3,7 @@
     "status": "pending"
   },
   "code": {
-    "commitSha": "0000000000000000000000000000000000000000",
+    "commitSha": "aab4832d224fb41bb4d47da42c124507e06f8d05",
     "loadGeneratorPaths": [
       "experiments/eval-graph-correctness/tools/driver.sh",
       "experiments/eval-graph-correctness/tools/GraphAudit.java",
