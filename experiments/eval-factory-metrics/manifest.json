@@ -2,12 +2,12 @@
   "approval": {
     "approvedOn": "2026-11-24",
     "approver": "salwa",
-    "manifestSha256": "e4c8196867a86ae451e5c712c0a91eeb626190a18835863aa9c99dbbb0b820b4",
+    "manifestSha256": "48cf21aa6b7ddb68e68304a81d3bc8b3ed2f40627dfe1ed1fc8095eec1884f02",
     "phase": "phase-16",
     "status": "approved"
   },
   "code": {
-    "commitSha": "11874a93ce3bfa525b48de15ec461a1547593c56",
+    "commitSha": "9565ab2c030bb07705f2f0eda67682c4d20a6225",
     "loadGeneratorPaths": [
       "experiments/eval-factory-metrics/tools/driver.sh",
       "experiments/eval-factory-metrics/tools/count.py",
