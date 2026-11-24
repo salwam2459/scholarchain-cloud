@@ -1,0 +1,32 @@
+{
+  "comparedPartially": {
+    "errors": "counts only",
+    "inputs": "every field except pairsTraced"
+  },
+  "comparedTopLevelKeys": [
+    "inputs",
+    "policy",
+    "adjudication",
+    "labels",
+    "overall",
+    "byPath",
+    "strata",
+    "weightedPopulationRepresented",
+    "errors",
+    "fullRun"
+  ],
+  "differences": [],
+  "notCompared": [
+    "evaluationId",
+    "evaluationVersion",
+    "schemaVersion",
+    "scope",
+    "sensitivity",
+    "treatment",
+    "workResolution"
+  ],
+  "reference": "er-v1-evaluation-metrics.json",
+  "referenceSha256": "d96bb4d767a0da6b699a80af5ec4550a769ade003f6402913d28e7c207ff12b7",
+  "result": "reproduced",
+  "rule": "every compared field equal; numbers as IEEE doubles, exactly"
+}

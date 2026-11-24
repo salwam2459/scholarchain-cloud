@@ -1,0 +1,67 @@
+{
+  "approval": {
+    "approvedCostBoundUsd": "0.00",
+    "approvedOn": "2026-11-24",
+    "approver": "salwa",
+    "gateFile": "docs/agent-runs/phase-16/human-gate.md",
+    "gateFileBlobSha": "350bab1ecc31d54668cd564c35023de241b89c8e",
+    "phase": "phase-16"
+  },
+  "clock": {
+    "method": "timedatectl-ntp-synchronized",
+    "synchronized": true
+  },
+  "code": {
+    "commitSha": "11874a93ce3bfa525b48de15ec461a1547593c56",
+    "headSha": "9ed157d95db778f4778e19e44e2b890ce473ce78",
+    "treeClean": true
+  },
+  "datasetSnapshot": "dblp-2026-11-05",
+  "environment": "local",
+  "experimentId": "eval-er-gold",
+  "failures": [],
+  "host": "Linux 6.18.58.1-microsoft-standard-WSL2",
+  "inputs": {
+    "count": 3,
+    "file": "inputs.tsv",
+    "sha256": "b65dd73b95052dfc59f36892a43326048a764e79a6dd9285d49d02fec187de14"
+  },
+  "kind": "evaluation",
+  "limitsApplied": {
+    "costBoundUsd": "0.00",
+    "costEstimateUsd": "0.00",
+    "durationCapMinutes": 30,
+    "ecsMaxTasks": 0,
+    "emrMaxCapacityUnits": 0,
+    "maxConcurrency": 1,
+    "maxRetries": 0,
+    "modelCallBudget": 0,
+    "requestBudget": 0,
+    "tokenBudget": 0
+  },
+  "manifest": {
+    "path": "experiments/eval-er-gold/manifest.json",
+    "sha256": "2bfe06d66b6aa104119075e186057f4c08d0c7e2892ff7ec35e996eb4f41cd9d"
+  },
+  "outputs": {
+    "rawResults": {
+      "localPath": "experiments/eval-er-gold/runs/eval-er-gold.20261124T151054Z.491b3ec2584a/raw/"
+    }
+  },
+  "recordType": "start",
+  "region": "none (local run, no AWS call)",
+  "runId": "eval-er-gold.20261124T151054Z.491b3ec2584a",
+  "schemaVersion": "scholarchain-eval-run-record-v1",
+  "startedAt": "2026-11-24T15:10:54Z",
+  "timeoutSecondsApplied": 1800,
+  "toolVersions": {
+    "bash": "5.1.16",
+    "driverSha256": "2e439d8f925fe5c4b6fb6c72496da7693cb4f08d5f272e1e2f653574538d6d60",
+    "git": "2.34.1",
+    "java": "17.0.21",
+    "jq": "1.6",
+    "python3": "3.10.12",
+    "runnerSha256": "77878f5da87df04c06ecd3c38f89600a0d001ad850dc97f5e95e31691dac3fe8",
+    "validatorSha256": "960cfd1e547e462ac3b2ed1024f762c62e99c1ce040551fb6a64359d1063def5"
+  }
+}

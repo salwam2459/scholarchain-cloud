@@ -1,0 +1,967 @@
+{
+  "bootstrap": {
+    "method": "percentile, type-7 quantiles 0.025 and 0.975",
+    "resamples": 2000,
+    "seed": 20261123,
+    "stratumWeighted": {
+      "f1": {
+        "defined": 2000,
+        "percentile95": [
+          0.6019904183035902,
+          0.6831905612788333
+        ],
+        "undefined": 0
+      },
+      "precision": {
+        "defined": 2000,
+        "percentile95": [
+          0.9380189560377837,
+          1
+        ],
+        "undefined": 0
+      },
+      "recall": {
+        "defined": 2000,
+        "percentile95": [
+          0.43845065778301073,
+          0.5197622310491545
+        ],
+        "undefined": 0
+      }
+    },
+    "treatment": "unresolved-as-not-merged",
+    "unweighted": {
+      "f1": {
+        "defined": 2000,
+        "percentile95": [
+          0.8557201107862747,
+          0.9423076923076923
+        ],
+        "undefined": 0
+      },
+      "precision": {
+        "defined": 2000,
+        "percentile95": [
+          0.9615384615384616,
+          1
+        ],
+        "undefined": 0
+      },
+      "recall": {
+        "defined": 2000,
+        "percentile95": [
+          0.7567508813160988,
+          0.8979591836734694
+        ],
+        "undefined": 0
+      }
+    }
+  },
+  "intervals": {
+    "byPath": {
+      "deterministic-bibliographic": {
+        "coverage": [
+          0.8864829086095221,
+          1
+        ],
+        "decided-only": {
+          "precision": [
+            0.8864829086095221,
+            1
+          ],
+          "recall": [
+            0.8864829086095221,
+            1
+          ]
+        },
+        "unresolved-as-not-merged": {
+          "precision": [
+            0.8864829086095221,
+            1
+          ],
+          "recall": [
+            0.8864829086095221,
+            1
+          ]
+        },
+        "unresolvedRate": [
+          0,
+          0.113517091390478
+        ]
+      },
+      "exact-id": {
+        "coverage": [
+          0.9272997032640949,
+          0.9999999999999999
+        ],
+        "decided-only": {
+          "precision": [
+            0.8830264055344442,
+            1
+          ],
+          "recall": [
+            0.8830264055344442,
+            1
+          ]
+        },
+        "unresolved-as-not-merged": {
+          "precision": [
+            0.8830264055344442,
+            1
+          ],
+          "recall": [
+            0.8830264055344442,
+            1
+          ]
+        },
+        "unresolvedRate": [
+          0,
+          0.07270029673590504
+        ]
+      },
+      "probabilistic": {
+        "coverage": [
+          0.32632903795153656,
+          0.49097797979745195
+        ],
+        "decided-only": {
+          "precision": [
+            0.8282410893529976,
+            0.9938869433859677
+          ],
+          "recall": [
+            0.8793527963418923,
+            1
+          ]
+        },
+        "unresolved-as-not-merged": {
+          "precision": [
+            0.8282410893529976,
+            0.9938869433859677
+          ],
+          "recall": [
+            0.4645658371764493,
+            0.7360697764475116
+          ]
+        },
+        "unresolvedRate": [
+          0.509022020202548,
+          0.6736709620484634
+        ]
+      }
+    },
+    "method": "Wilson score interval, z = 1.96, on the unweighted gold-pair counts",
+    "overall": {
+      "coverage": [
+        0.5605471230906467,
+        0.689636344785796
+      ],
+      "decided-only": {
+        "precision": [
+          0.9384035699273238,
+          0.9979912663995695
+        ],
+        "recall": [
+          0.957711004649852,
+          1
+        ]
+      },
+      "unresolved-as-not-merged": {
+        "precision": [
+          0.9384035699273238,
+          0.9979912663995695
+        ],
+        "recall": [
+          0.7452257441289754,
+          0.8887230401593851
+        ]
+      },
+      "unresolvedRate": [
+        0.31036365521420395,
+        0.4394528769093533
+      ]
+    }
+  },
+  "notReproduced": {
+    "errors.byCategory, errors.items": "cause categories and notes are a fixed reading of features in ErrorNotes.scala, not metrics",
+    "inputs.pairsTraced": "this tool joins labels to decisions by candidate key and checks the decision fields; it does not re-trace each pair to its J06 candidate and work records",
+    "schemaVersion, evaluationVersion, evaluationId, scope, treatment": "fixed report text and the evaluation ID preimage (grid config), not metrics",
+    "sensitivity": "the threshold sweep needs the per-decision scoring rules (Sweep.scala), not part of the required metrics",
+    "workResolution": "descriptive; work resolution is not evaluated as a model"
+  },
+  "notes": [
+    "Optimistic: the er-v2 given-name guard was derived from these same gold labels (docs/agent-runs/phase-05/human-gate.md:35; accepted with this known limitation in docs/agent-runs/phase-11/human-gate.md:23), so they are not an independent test set for er-v2. er-v1 predates the labels."
+  ],
+  "outcomesFrom": "decisions-run",
+  "policyLabel": "er-v2",
+  "reproduced": {
+    "adjudication": {
+      "abstained": 500,
+      "adjudicationVersion": "er-adjudication-v1",
+      "llmClient": "fake-abstain-all",
+      "modelVersion": "fake:er-adjudicator-fake-v1",
+      "promptTemplateHash": "sha256:52589ae8d45cc11a1f5e44ecbbc9bd0077bfde488c0cc5db4b6b484d37d2e26a",
+      "promptVersion": "er-adjudication-prompt-v1",
+      "selected": 500
+    },
+    "byPath": {
+      "deterministic-bibliographic": {
+        "pairs": 30,
+        "unweighted": {
+          "confusion": {
+            "different": {
+              "ACCEPTED": 0,
+              "CONFLICT": 0,
+              "REJECTED": 0,
+              "UNRESOLVED": 0
+            },
+            "same": {
+              "ACCEPTED": 30,
+              "CONFLICT": 0,
+              "REJECTED": 0,
+              "UNRESOLVED": 0
+            },
+            "unsure": {
+              "ACCEPTED": 0,
+              "CONFLICT": 0,
+              "REJECTED": 0,
+              "UNRESOLVED": 0
+            }
+          },
+          "coverage": 1,
+          "decided-only": {
+            "f1": 1,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1,
+            "recall": 1,
+            "tn": 0,
+            "tp": 30
+          },
+          "labeled": 30,
+          "unresolved-as-not-merged": {
+            "f1": 1,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1,
+            "recall": 1,
+            "tn": 0,
+            "tp": 30
+          },
+          "unresolvedRate": 0
+        },
+        "weighted": {
+          "confusion": {
+            "different": {
+              "ACCEPTED": 0,
+              "CONFLICT": 0,
+              "REJECTED": 0,
+              "UNRESOLVED": 0
+            },
+            "same": {
+              "ACCEPTED": 1080.9999999999993,
+              "CONFLICT": 0,
+              "REJECTED": 0,
+              "UNRESOLVED": 0
+            },
+            "unsure": {
+              "ACCEPTED": 0,
+              "CONFLICT": 0,
+              "REJECTED": 0,
+              "UNRESOLVED": 0
+            }
+          },
+          "coverage": 1,
+          "decided-only": {
+            "f1": 1,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1,
+            "recall": 1,
+            "tn": 0,
+            "tp": 1080.9999999999993
+          },
+          "labeled": 1080.9999999999993,
+          "unresolved-as-not-merged": {
+            "f1": 1,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1,
+            "recall": 1,
+            "tn": 0,
+            "tp": 1080.9999999999993
+          },
+          "unresolvedRate": 0
+        }
+      },
+      "exact-id": {
+        "pairs": 50,
+        "unweighted": {
+          "confusion": {
+            "different": {
+              "ACCEPTED": 0,
+              "CONFLICT": 20,
+              "REJECTED": 0,
+              "UNRESOLVED": 0
+            },
+            "same": {
+              "ACCEPTED": 29,
+              "CONFLICT": 0,
+              "REJECTED": 0,
+              "UNRESOLVED": 0
+            },
+            "unsure": {
+              "ACCEPTED": 1,
+              "CONFLICT": 0,
+              "REJECTED": 0,
+              "UNRESOLVED": 0
+            }
+          },
+          "coverage": 1,
+          "decided-only": {
+            "f1": 1,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1,
+            "recall": 1,
+            "tn": 20,
+            "tp": 29
+          },
+          "labeled": 49,
+          "unresolved-as-not-merged": {
+            "f1": 1,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1,
+            "recall": 1,
+            "tn": 20,
+            "tp": 29
+          },
+          "unresolvedRate": 0
+        },
+        "weighted": {
+          "confusion": {
+            "different": {
+              "ACCEPTED": 0,
+              "CONFLICT": 4437.999999999998,
+              "REJECTED": 0,
+              "UNRESOLVED": 0
+            },
+            "same": {
+              "ACCEPTED": 17680.000000000007,
+              "CONFLICT": 0,
+              "REJECTED": 0,
+              "UNRESOLVED": 0
+            },
+            "unsure": {
+              "ACCEPTED": 0,
+              "CONFLICT": 0,
+              "REJECTED": 0,
+              "UNRESOLVED": 0
+            }
+          },
+          "coverage": 1,
+          "decided-only": {
+            "f1": 1,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1,
+            "recall": 1,
+            "tn": 4437.999999999998,
+            "tp": 17680.000000000007
+          },
+          "labeled": 22118.000000000007,
+          "unresolved-as-not-merged": {
+            "f1": 1,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1,
+            "recall": 1,
+            "tn": 4437.999999999998,
+            "tp": 17680.000000000007
+          },
+          "unresolvedRate": 0
+        }
+      },
+      "llm-adjudicated": {
+        "adjudicatedOutcomes": {},
+        "goldPairsInLlmBand": 22,
+        "goldPairsInLlmBandAdjudicatedInRun": 0,
+        "goldPairsInLlmBandByLabel": {
+          "different": 2,
+          "same": 17,
+          "unsure": 3
+        },
+        "reason": "all-abstain fake client fake:er-adjudicator-fake-v1: every adjudicated pair stays UNRESOLVED",
+        "status": "not yet measured"
+      },
+      "probabilistic": {
+        "pairs": 140,
+        "unweighted": {
+          "confusion": {
+            "different": {
+              "ACCEPTED": 1,
+              "CONFLICT": 0,
+              "REJECTED": 25,
+              "UNRESOLVED": 61
+            },
+            "same": {
+              "ACCEPTED": 28,
+              "CONFLICT": 0,
+              "REJECTED": 0,
+              "UNRESOLVED": 18
+            },
+            "unsure": {
+              "ACCEPTED": 1,
+              "CONFLICT": 0,
+              "REJECTED": 0,
+              "UNRESOLVED": 6
+            }
+          },
+          "coverage": 0.40601503759398494,
+          "decided-only": {
+            "f1": 0.9824561403508771,
+            "fn": 0,
+            "fp": 1,
+            "precision": 0.9655172413793104,
+            "recall": 1,
+            "tn": 25,
+            "tp": 28
+          },
+          "labeled": 133,
+          "unresolved-as-not-merged": {
+            "f1": 0.7466666666666666,
+            "fn": 18,
+            "fp": 1,
+            "precision": 0.9655172413793104,
+            "recall": 0.6086956521739131,
+            "tn": 86,
+            "tp": 28
+          },
+          "unresolvedRate": 0.5939849624060151
+        },
+        "weighted": {
+          "confusion": {
+            "different": {
+              "ACCEPTED": 887.8620689655172,
+              "CONFLICT": 0,
+              "REJECTED": 142832,
+              "UNRESOLVED": 127703.28289473697
+            },
+            "same": {
+              "ACCEPTED": 24860.137931034496,
+              "CONFLICT": 0,
+              "REJECTED": 0,
+              "UNRESOLVED": 49012.717105263146
+            },
+            "unsure": {
+              "ACCEPTED": 0,
+              "CONFLICT": 0,
+              "REJECTED": 0,
+              "UNRESOLVED": 0
+            }
+          },
+          "coverage": 0.48821880357722053,
+          "decided-only": {
+            "f1": 0.9824561403508771,
+            "fn": 0,
+            "fp": 887.8620689655172,
+            "precision": 0.9655172413793103,
+            "recall": 1,
+            "tn": 142832,
+            "tp": 24860.137931034496
+          },
+          "labeled": 345296.0000000001,
+          "unresolved-as-not-merged": {
+            "f1": 0.4990950523758606,
+            "fn": 49012.717105263146,
+            "fp": 887.8620689655172,
+            "precision": 0.9655172413793103,
+            "recall": 0.3365260205364934,
+            "tn": 270535.28289473697,
+            "tp": 24860.137931034496
+          },
+          "unresolvedRate": 0.5117811964227794
+        }
+      }
+    },
+    "errors": {
+      "counts": {
+        "false-negative-decided": 0,
+        "false-negative-unresolved": 18,
+        "false-positive": 1
+      }
+    },
+    "fullRun": {
+      "byOutcome": {
+        "ACCEPTED": 44509,
+        "CONFLICT": 4438,
+        "REJECTED": 142832,
+        "UNRESOLVED": 176716
+      },
+      "mentionDecisions": 368495,
+      "unresolvedRate": 0.4795614594499247
+    },
+    "inputs": {
+      "adjudicationRunId": "run:v1:c777d56ab2b83bfb0c6b6ab1e884fd749ade4ffdeac5f73c112aa003a928370f",
+      "candidatesRead": 384514,
+      "decisionsRunId": "run:v1:c777d56ab2b83bfb0c6b6ab1e884fd749ade4ffdeac5f73c112aa003a928370f",
+      "labelsFile": "gold-review-labels.csv",
+      "labelsSha256": "sha256:13cb9ab25b4e2f66573059eb5096ee73b33217796e9a62a108ff74ece8fd50bb",
+      "sampleSeed": "20261107",
+      "samplerVersion": "er-review-queue-v1",
+      "systemDecisionsFile": "gold-review-system-decisions.csv",
+      "systemDecisionsSha256": "sha256:4196b06db308944e3dc6bcfd75024ef233cba0b9de6ec9914da25c015c78ed3b",
+      "worksRead": 15328
+    },
+    "labels": {
+      "different": 107,
+      "same": 105,
+      "total": 220,
+      "unsure": 8,
+      "unsureByOutcome": {
+        "ACCEPTED": 2,
+        "CONFLICT": 0,
+        "REJECTED": 0,
+        "UNRESOLVED": 6
+      }
+    },
+    "overall": {
+      "pairs": 220,
+      "unweighted": {
+        "confusion": {
+          "different": {
+            "ACCEPTED": 1,
+            "CONFLICT": 20,
+            "REJECTED": 25,
+            "UNRESOLVED": 61
+          },
+          "same": {
+            "ACCEPTED": 87,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 18
+          },
+          "unsure": {
+            "ACCEPTED": 2,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 6
+          }
+        },
+        "coverage": 0.6273584905660378,
+        "decided-only": {
+          "f1": 0.9942857142857142,
+          "fn": 0,
+          "fp": 1,
+          "precision": 0.9886363636363636,
+          "recall": 1,
+          "tn": 45,
+          "tp": 87
+        },
+        "labeled": 212,
+        "unresolved-as-not-merged": {
+          "f1": 0.9015544041450777,
+          "fn": 18,
+          "fp": 1,
+          "precision": 0.9886363636363636,
+          "recall": 0.8285714285714286,
+          "tn": 106,
+          "tp": 87
+        },
+        "unresolvedRate": 0.37264150943396224
+      },
+      "weighted": {
+        "confusion": {
+          "different": {
+            "ACCEPTED": 887.8620689655172,
+            "CONFLICT": 4437.999999999998,
+            "REJECTED": 142832,
+            "UNRESOLVED": 127703.28289473697
+          },
+          "same": {
+            "ACCEPTED": 43621.13793103445,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 49012.717105263146
+          },
+          "unsure": {
+            "ACCEPTED": 0,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 0
+          }
+        },
+        "coverage": 0.5204385405500751,
+        "decided-only": {
+          "f1": 0.989925556798058,
+          "fn": 0,
+          "fp": 887.8620689655172,
+          "precision": 0.9800520778052637,
+          "recall": 1,
+          "tn": 147270,
+          "tp": 43621.13793103445
+        },
+        "labeled": 368495.00000000006,
+        "unresolved-as-not-merged": {
+          "f1": 0.6361416045989309,
+          "fn": 49012.717105263146,
+          "fp": 887.8620689655172,
+          "precision": 0.9800520778052637,
+          "recall": 0.47089844111466556,
+          "tn": 274973.28289473697,
+          "tp": 43621.13793103445
+        },
+        "unresolvedRate": 0.47956145944992495
+      }
+    },
+    "policy": {
+      "acceptThreshold": 0.93,
+      "llmBandMax": 0.93,
+      "llmBandMin": 0.65,
+      "maxAdjudicationsPerRun": 500,
+      "policyVersion": "er-v2",
+      "provenanceVersion": "er-v2+er-rules-v2+er-features-v1+er-exact-id-rules-v1+er-normalization-v2",
+      "rejectThreshold": 0.35
+    },
+    "strata": [
+      {
+        "confusion": {
+          "different": {
+            "ACCEPTED": 0,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 0
+          },
+          "same": {
+            "ACCEPTED": 29,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 0
+          },
+          "unsure": {
+            "ACCEPTED": 1,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 0
+          }
+        },
+        "labeled": 29,
+        "population": 17680,
+        "sameShare": 1,
+        "sameShareWilson95": [
+          0.8830264055344442,
+          1
+        ],
+        "sampled": 30,
+        "stratum": "exact-id/accepted",
+        "unsure": 1,
+        "weight": 609.6551724137931
+      },
+      {
+        "confusion": {
+          "different": {
+            "ACCEPTED": 0,
+            "CONFLICT": 10,
+            "REJECTED": 0,
+            "UNRESOLVED": 0
+          },
+          "same": {
+            "ACCEPTED": 0,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 0
+          },
+          "unsure": {
+            "ACCEPTED": 0,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 0
+          }
+        },
+        "labeled": 10,
+        "population": 217,
+        "sameShare": 0,
+        "sameShareWilson95": [
+          0,
+          0.2775401687666166
+        ],
+        "sampled": 10,
+        "stratum": "exact-id/conflict-supported-by-other-evidence",
+        "unsure": 0,
+        "weight": 21.7
+      },
+      {
+        "confusion": {
+          "different": {
+            "ACCEPTED": 0,
+            "CONFLICT": 10,
+            "REJECTED": 0,
+            "UNRESOLVED": 0
+          },
+          "same": {
+            "ACCEPTED": 0,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 0
+          },
+          "unsure": {
+            "ACCEPTED": 0,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 0
+          }
+        },
+        "labeled": 10,
+        "population": 4221,
+        "sameShare": 0,
+        "sameShareWilson95": [
+          0,
+          0.2775401687666166
+        ],
+        "sampled": 10,
+        "stratum": "exact-id/conflict-other",
+        "unsure": 0,
+        "weight": 422.1
+      },
+      {
+        "confusion": {
+          "different": {
+            "ACCEPTED": 0,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 0
+          },
+          "same": {
+            "ACCEPTED": 30,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 0
+          },
+          "unsure": {
+            "ACCEPTED": 0,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 0
+          }
+        },
+        "labeled": 30,
+        "population": 1081,
+        "sameShare": 1,
+        "sameShareWilson95": [
+          0.8864829086095221,
+          1
+        ],
+        "sampled": 30,
+        "stratum": "deterministic-bibliographic/accepted",
+        "unsure": 0,
+        "weight": 36.03333333333333
+      },
+      {
+        "confusion": {
+          "different": {
+            "ACCEPTED": 1,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 0
+          },
+          "same": {
+            "ACCEPTED": 28,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 0
+          },
+          "unsure": {
+            "ACCEPTED": 1,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 0
+          }
+        },
+        "labeled": 29,
+        "population": 25748,
+        "sameShare": 0.9655172413793104,
+        "sameShareWilson95": [
+          0.8282410893529976,
+          0.9938869433859677
+        ],
+        "sampled": 30,
+        "stratum": "probabilistic/accepted",
+        "unsure": 1,
+        "weight": 887.8620689655172
+      },
+      {
+        "confusion": {
+          "different": {
+            "ACCEPTED": 0,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 7
+          },
+          "same": {
+            "ACCEPTED": 0,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 1
+          },
+          "unsure": {
+            "ACCEPTED": 0,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 2
+          }
+        },
+        "labeled": 8,
+        "population": 343,
+        "sameShare": 0.125,
+        "sameShareWilson95": [
+          0.02241690886329617,
+          0.4708948057698615
+        ],
+        "sampled": 10,
+        "stratum": "probabilistic/unresolved-source-id-blocked",
+        "unsure": 2,
+        "weight": 42.875
+      },
+      {
+        "confusion": {
+          "different": {
+            "ACCEPTED": 0,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 2
+          },
+          "same": {
+            "ACCEPTED": 0,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 17
+          },
+          "unsure": {
+            "ACCEPTED": 0,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 3
+          }
+        },
+        "labeled": 19,
+        "population": 54731,
+        "sameShare": 0.8947368421052632,
+        "sameShareWilson95": [
+          0.686054495051583,
+          0.9706420586049034
+        ],
+        "sampled": 22,
+        "stratum": "probabilistic/unresolved-llm-band",
+        "unsure": 3,
+        "weight": 2880.5789473684213
+      },
+      {
+        "confusion": {
+          "different": {
+            "ACCEPTED": 0,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 52
+          },
+          "same": {
+            "ACCEPTED": 0,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 0
+          },
+          "unsure": {
+            "ACCEPTED": 0,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 1
+          }
+        },
+        "labeled": 52,
+        "population": 121642,
+        "sameShare": 0,
+        "sameShareWilson95": [
+          0,
+          0.06879459041288215
+        ],
+        "sampled": 53,
+        "stratum": "probabilistic/unresolved-outside-llm-band",
+        "unsure": 1,
+        "weight": 2339.269230769231
+      },
+      {
+        "confusion": {
+          "different": {
+            "ACCEPTED": 0,
+            "CONFLICT": 0,
+            "REJECTED": 25,
+            "UNRESOLVED": 0
+          },
+          "same": {
+            "ACCEPTED": 0,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 0
+          },
+          "unsure": {
+            "ACCEPTED": 0,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 0
+          }
+        },
+        "labeled": 25,
+        "population": 142832,
+        "sameShare": 0,
+        "sameShareWilson95": [
+          0,
+          0.13319649395317873
+        ],
+        "sampled": 25,
+        "stratum": "probabilistic/rejected",
+        "unsure": 0,
+        "weight": 5713.28
+      },
+      {
+        "confusion": {
+          "different": {
+            "ACCEPTED": 0,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 0
+          },
+          "same": {
+            "ACCEPTED": 0,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 0
+          },
+          "unsure": {
+            "ACCEPTED": 0,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 0
+          }
+        },
+        "labeled": 0,
+        "population": 0,
+        "sameShare": null,
+        "sameShareWilson95": null,
+        "sampled": 0,
+        "stratum": "other",
+        "unsure": 0,
+        "weight": null
+      }
+    ],
+    "weightedPopulationRepresented": 1
+  },
+  "schemaVersion": "eval-er-gold-metrics-v1",
+  "systemDecisionsCheck": "the system decisions file is from run run:v1:77a47b12c5f37af303cad656ae732db52d7ba736341aada3279e03d40617145a; the outcome, stratum and path of each gold pair come from run run:v1:c777d56ab2b83bfb0c6b6ab1e884fd749ade4ffdeac5f73c112aa003a928370f, joined by candidate key",
+  "systemDecisionsRunId": "run:v1:77a47b12c5f37af303cad656ae732db52d7ba736341aada3279e03d40617145a",
+  "unresolvedRate": {
+    "gold": 0.37264150943396224,
+    "goldStratumWeighted": 0.47956145944992495,
+    "population": 0.4795614594499247,
+    "populationDecisions": 368495
+  }
+}

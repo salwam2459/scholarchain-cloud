@@ -1,0 +1,6 @@
+== er-v1
+OK policy=er-v1 pairs=220 f1=0.8571428571428572 reference=reproduced
+== er-v2
+OK policy=er-v2 pairs=220 f1=0.9015544041450777 reference=none
+== outcome changes er-v1 -> er-v2
+OK changed=28
