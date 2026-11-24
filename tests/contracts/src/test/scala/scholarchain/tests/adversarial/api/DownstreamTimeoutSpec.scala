@@ -60,15 +60,135 @@ class DownstreamTimeoutSpec extends AnyFunSuite {
     (a, (System.nanoTime() - t0) / 1000000L)
   }
 
-  test("R-ADV19-TO-GRAPH: a hung graph store is 504 TIMEOUT within the attempt deadline") {
-    withApi(tight("graph-exploration")) { api =>
-      api.graph.sleepMillis = 3000
-      val (n, ms1) = timed(api.get(s"/v1/graph/nodes/$Hub"))
-      val (nb, ms2) = timed(api.get(s"/v1/graph/nodes/$Hub/neighbors"))
-      assertTyped(n, 504, "TIMEOUT")
-      assertTyped(nb, 504, "TIMEOUT")
-      assert(ms1 < 1500 && ms2 < 1500, s"bounded latency: $ms1 ms, $ms2 ms")
+  /**
+   * Phase 16 (WO-16-T2). The hung-downstream cases hold the downstream on a gate that is released
+   * only after the response arrived, and assert the typed 504 came back while the downstream was
+   * still held (nothing got past the gate). That is the property itself (the deadline cuts the
+   * wait, the response never waits for the downstream) and does not depend on machine load. A
+   * wall-clock hang check far above every deadline (and far below the gate timeout) is kept only so
+   * a defect fails instead of hanging the suite. Under full `sbt check` load a correct 504 was
+   * observed at 1983 ms against the old 1500 ms bound (G7 run 20261124T155002Z).
+   */
+  val GateTimeoutMillis: Long = 10000L
+  val HangCheckMillis: Long = 5000L
+
+  /** A string field of a job status body, `-` when absent or null (Options may be either). */
+  private def field(v: ujson.Value, k: String): String =
+    v.obj.get(k) match {
+      case Some(ujson.Str(s))               => s
+      case Some(ujson.Arr(a)) if a.nonEmpty => a.head.strOpt.getOrElse(a.head.toString)
+      case None | Some(ujson.Null)          => "-"
+      case Some(ujson.Arr(_))               => "-"
+      case Some(other)                      => other.toString
     }
+
+  private def jobTimes(job: ujson.Value): String =
+    Vector("submittedAt", "startedAt", "finishedAt", "deadlineAt")
+      .map(k => s"$k=${field(job, k)}")
+      .mkString(", ")
+
+  private def millisBetween(job: ujson.Value, from: String, to: String): Option[Long] =
+    scala.util
+      .Try(
+        java.time.Duration
+          .between(
+            java.time.Instant.parse(field(job, from)),
+            java.time.Instant.parse(field(job, to))
+          )
+          .toMillis
+      )
+      .toOption
+
+  /**
+   * R-ADV19-TO-GRAPH: node and neighbors calls into a graph store held on a gate. `config` is the
+   * resilience override (the scratch mutation runs pass a policy that does not abandon the call).
+   */
+  private[api] def hungGraphCase(config: String, gateMillis: Long = GateTimeoutMillis): Unit = {
+    assert(graphRouteWarmedUp)
+    withApi(config) { api =>
+      api.graph.gateTimeoutMillis = gateMillis
+      val gate = api.graph.block()
+      try {
+        val sent = java.time.Instant.now()
+        val (n, ms1) = timed(api.get(s"/v1/graph/nodes/$Hub"))
+        val (nb, ms2) = timed(api.get(s"/v1/graph/nodes/$Hub/neighbors"))
+        val past = api.graph.pastGate.get
+        val (nodeCalls, neighborCalls) = (api.graph.nodeCalls.get, api.graph.neighborCalls.get)
+        val ctx = s"sent=$sent; node: ${n.status} after $ms1 ms; neighbors: ${nb.status} after " +
+          s"$ms2 ms; graph calls node=$nodeCalls neighbors=$neighborCalls; past gate=$past; " +
+          s"bodies ${n.body} ${nb.body}"
+        assert(ms1 < HangCheckMillis && ms2 < HangCheckMillis, s"hang check: $ctx")
+        assert(past == 0, s"each 504 must come back while the graph store is still held: $ctx")
+        // max-attempts = 1: never retried (0 only if the attempt was abandoned before it started)
+        assert(nodeCalls <= 1 && neighborCalls <= 1, s"no retry: $ctx")
+        assertTyped(n, 504, "TIMEOUT")
+        assertTyped(nb, 504, "TIMEOUT")
+      } finally gate.countDown()
+    }
+  }
+
+  /**
+   * Loads the graph route classes (node and neighbors over an answering store) once, outside any
+   * measured call, on its own stack. R-ADV19-TO-GRAPH is the suite's first test; without this its
+   * measured calls also pay the JVM's first use of the API stack. It only loads classes: a cold
+   * first call on WSL `/mnt/c` can itself miss the 3000 ms graph deadline (504 after 5444 ms was
+   * observed in WO-16-T2), so a typed 504 is accepted as well as a 200.
+   */
+  private lazy val graphRouteWarmedUp: Boolean =
+    withApi() { api =>
+      val n = api.get(s"/v1/graph/nodes/$Hub")
+      assert(Set(200, 504).contains(n.status), s"warm-up: node: ${n.status}: ${n.body}")
+      val nb = api.get(s"/v1/graph/nodes/$Hub/neighbors")
+      assert(Set(200, 504).contains(nb.status), s"warm-up: neighbors: ${nb.status}: ${nb.body}")
+      true
+    }
+
+  /**
+   * R-ADV19-TO-SYNC and R-ADV19-TO-REQ: a SYNC query over a workflow held on a gate. The job record
+   * must agree (FAILED with TIMEOUT, 409 JOB_FAILED result) and its deadline must be exactly
+   * `deadlineMillis` after submission.
+   */
+  private[api] def hungSyncCase(
+      config: String,
+      body: String,
+      deadlineMillis: Long,
+      gateMillis: Long = GateTimeoutMillis
+  ): Unit = {
+    assert(syncRouteWarmedUp)
+    withApi(config) { api =>
+      api.workflow.gateTimeoutMillis = gateMillis
+      val gate = api.workflow.block()
+      try {
+        val sent = java.time.Instant.now()
+        val (r, ms) = timed(api.post(body))
+        val past = api.workflow.pastGate.get
+        val calls = api.workflow.calls.get
+        val jobId = scala.util.Try(ujson.read(r.body)).toOption.flatMap { v =>
+          v.obj.get("jobId").orElse(v.obj.get("error").flatMap(_.obj.get("jobId"))).map(_.str)
+        }
+        val job = jobId.map(id => json(api.get(s"/v1/jobs/$id")))
+        val ctx = s"took $ms ms (status ${r.status}, body ${r.body}); sent=$sent; " +
+          s"job ${jobId.getOrElse("-")}: ${job.map(jobTimes).getOrElse("no job")}; " +
+          s"workflow calls=$calls, past gate=$past"
+        assert(ms < HangCheckMillis, s"hang check: $ctx")
+        assert(past == 0, s"the 504 must come back while the workflow is still held: $ctx")
+        // never run twice (0 only if the deadline expired the job while it was still queued)
+        assert(calls <= 1, s"one workflow run at most: $ctx")
+        val e = assertTyped(r, 504, "TIMEOUT")
+        assert(jobId.contains(e("jobId").str), ctx)
+        val j = job.get
+        assert(j("state").str == "FAILED" && j("error")("code").str == "TIMEOUT", ctx)
+        assert(
+          millisBetween(j, "submittedAt", "deadlineAt").contains(deadlineMillis),
+          s"the job deadline must be $deadlineMillis ms after submission: $ctx"
+        )
+        assertTyped(api.get(s"/v1/jobs/${e("jobId").str}/result"), 409, "JOB_FAILED")
+      } finally gate.countDown()
+    }
+  }
+
+  test("R-ADV19-TO-GRAPH: a hung graph store is 504 TIMEOUT within the attempt deadline") {
+    hungGraphCase(tight("graph-exploration"))
   }
 
   test("R-ADV19-TO-GRAPH: a lower request timeoutMillis bounds the wait below the policy") {
@@ -130,32 +250,17 @@ class DownstreamTimeoutSpec extends AnyFunSuite {
     }
 
   test("R-ADV19-TO-SYNC: a hung workflow makes a SYNC query 504 with its job ID; the job agrees") {
-    assert(syncRouteWarmedUp)
-    withApi(SyncConfig) { api =>
-      api.workflow.sleepMillis = 2500
-      val (r, ms) = timed(api.post("""{"question": "slow?"}"""))
-      assert(
-        ms < 1500,
-        s"a SYNC query with a 200 ms deadline over a 2500 ms workflow took $ms ms " +
-          s"(status ${r.status}, body ${r.body})"
-      )
-      val e = assertTyped(r, 504, "TIMEOUT")
-      val jobId = e("jobId").str
-      val job = json(api.get(s"/v1/jobs/$jobId"))
-      assert(job("state").str == "FAILED" && job("error")("code").str == "TIMEOUT", job)
-      val result = api.get(s"/v1/jobs/$jobId/result")
-      assertTyped(result, 409, "JOB_FAILED")
-    }
+    hungSyncCase(SyncConfig, """{"question": "slow?"}""", deadlineMillis = 200L)
   }
 
   test("R-ADV19-TO-REQ: constraints.timeoutMillis shortens a SYNC deadline") {
-    withApi() { api =>
-      api.workflow.sleepMillis = 2500
-      val (r, ms) =
-        timed(api.post("""{"question": "slow?", "constraints": {"timeoutMillis": 100}}"""))
-      assertTyped(r, 504, "TIMEOUT")
-      assert(ms < 1200, s"$ms ms")
-    }
+    // the kit's SYNC timeout is 5000 ms: a 100 ms job deadline and a 504 before the 5000 ms hang
+    // check are only possible if the request's constraint shortened it
+    hungSyncCase(
+      "",
+      """{"question": "slow?", "constraints": {"timeoutMillis": 100}}""",
+      deadlineMillis = 100L
+    )
   }
 
   test("R-ADV19-THROW: every port throwing a hostile message is a typed 5xx without the message") {

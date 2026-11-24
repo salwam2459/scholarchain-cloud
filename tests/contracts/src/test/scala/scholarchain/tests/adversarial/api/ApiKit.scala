@@ -151,13 +151,22 @@ object ApiKit {
     @volatile var readiness: Either[String, Unit] = Right(())
     override def ready(): Either[String, Unit] = readiness
 
+    /** How long a run waits on its gate before going on anyway (bounds a defect's hang). */
+    @volatile var gateTimeoutMillis: Long = 30000L
+
+    /** Gated runs that got past their gate (released or timed out). */
+    val pastGate = new AtomicInteger()
+
     def block(): CountDownLatch = { val l = new CountDownLatch(1); gate = Some(l); l }
 
     def run(sessionId: String, queryId: String, question: String): WorkflowOutcome = {
       calls.incrementAndGet()
       runs.add((sessionId, queryId, question))
       started.release()
-      gate.foreach(_.await(30, TimeUnit.SECONDS))
+      gate.foreach { g =>
+        g.await(gateTimeoutMillis, TimeUnit.MILLISECONDS)
+        pastGate.incrementAndGet()
+      }
       if (sleepMillis > 0) Thread.sleep(sleepMillis)
       throwMessage.foreach(m => throw new IllegalStateException(m))
       WorkflowOutcome(
@@ -190,11 +199,26 @@ object ApiKit {
     @volatile var throwMessage: Option[String] = None
     @volatile var failWith: Option[CollaborationReadError] = None
 
+    /**
+     * When set, every call waits on this gate (bounded by `gateTimeoutMillis`) before answering.
+     */
+    @volatile var gate: Option[CountDownLatch] = None
+    @volatile var gateTimeoutMillis: Long = 30000L
+
+    /** Gated calls that got past their gate (released or timed out). */
+    val pastGate = new AtomicInteger()
+
+    def block(): CountDownLatch = { val l = new CountDownLatch(1); gate = Some(l); l }
+
     def supportedEdgeTypes: Vector[EdgeType] = Vector(EdgeType.CoauthoredWith)
     def supportedNodeTypes: Vector[NodeType] = Vector(NodeType.Researcher)
     def limits: GraphExplorationLimits = PortLimits
 
     private def scripted[A](a: => A): Either[CollaborationReadError, A] = {
+      gate.foreach { g =>
+        g.await(gateTimeoutMillis, TimeUnit.MILLISECONDS)
+        pastGate.incrementAndGet()
+      }
       if (sleepMillis > 0) Thread.sleep(sleepMillis)
       throwMessage.foreach(m => throw new IllegalStateException(m))
       failWith.fold[Either[CollaborationReadError, A]](Right(a))(Left(_))
