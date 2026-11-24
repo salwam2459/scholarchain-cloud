@@ -166,6 +166,7 @@ human permission prompt (`ask`) or a denial.
 | `scripts/smoke-test.sh` | `deploy-engineer`, `incident-responder` | ask |
 | `scripts/rollback.sh` | `deploy-engineer`, `incident-responder` | ask |
 | `scripts/run-bounded-pipeline.sh` | `deploy-engineer` | ask |
+| `scripts/run-local-pipeline.sh` | `hadoop-engineer`, `infra-engineer`, `experiment-engineer` | ask |
 | `scripts/run-experiment.sh` | `experiment-engineer` | ask |
 | `scripts/archive-evidence.sh` | `deploy-engineer`, `experiment-engineer` | ask |
 | `scripts/cleanup.sh` | `human` | deny |
