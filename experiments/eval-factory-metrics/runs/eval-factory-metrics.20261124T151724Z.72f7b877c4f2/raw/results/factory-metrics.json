@@ -1,0 +1,304 @@
+{
+  "commit": "11874a93ce3bfa525b48de15ec461a1547593c56",
+  "filesListed": 152,
+  "humanConfirmationRequired": [
+    "R3",
+    "R6",
+    "R7",
+    "R8"
+  ],
+  "items": 439,
+  "markdownFilesRead": 117,
+  "method": "deterministic pattern counts over git blobs at the commit; no model judging",
+  "results": {
+    "R1": {
+      "accepted": 18,
+      "metric": "first-pass acceptance rate by agent",
+      "needsHumanConfirmation": false,
+      "perAgent": {
+        "build-engineer": {
+          "accepted": 3,
+          "rate": 0.75,
+          "units": 4
+        },
+        "dataset-engineer": {
+          "accepted": 0,
+          "rate": 0.0,
+          "units": 1
+        },
+        "domain-engineer": {
+          "accepted": 1,
+          "rate": 0.3333333333333333,
+          "units": 3
+        },
+        "experiment-engineer": {
+          "accepted": 0,
+          "rate": 0.0,
+          "units": 1
+        },
+        "factory-engineer": {
+          "accepted": 1,
+          "rate": 1.0,
+          "units": 1
+        },
+        "hadoop-engineer": {
+          "accepted": 1,
+          "rate": 1.0,
+          "units": 1
+        },
+        "infra-engineer": {
+          "accepted": 3,
+          "rate": 0.6,
+          "units": 5
+        },
+        "orchestrator": {
+          "accepted": 1,
+          "rate": 1.0,
+          "units": 1
+        },
+        "rag-engineer": {
+          "accepted": 0,
+          "rate": 0.0,
+          "units": 2
+        },
+        "service-engineer": {
+          "accepted": 1,
+          "rate": 0.3333333333333333,
+          "units": 3
+        },
+        "spark-engineer": {
+          "accepted": 3,
+          "rate": 1.0,
+          "units": 3
+        },
+        "storage-engineer": {
+          "accepted": 1,
+          "rate": 0.25,
+          "units": 4
+        },
+        "test-engineer": {
+          "accepted": 3,
+          "rate": 0.75,
+          "units": 4
+        }
+      },
+      "phasesWithoutAgentReport": [
+        "15",
+        "16"
+      ],
+      "rate": 0.5454545454545454,
+      "rule": "A unit is a distinct (phase, agent) pair where the agent appears in an OWNER line (regex unitLine) of a file matching unitFiles in that phase. The unit is accepted on the first pass when no file matching repairFiles in the same phase has an OWNER line naming the same agent. Rate per agent = accepted units / units. Phases without any unit file are listed, not counted.",
+      "units": 33
+    },
+    "R2": {
+      "byRoutedOwner": {
+        "<none found>": 18,
+        "build-engineer": 1,
+        "domain-engineer": 2,
+        "domain-engineer (QueryPlan v2 + QueryIntent); spark-engineer": 1,
+        "domain-engineer (core QueryAuditRecord contract query-audit-": 1,
+        "domain-engineer (per test-engineer's report)": 1,
+        "entity-resolution-engineer (required); storage-engineer (adv": 1,
+        "factory-engineer (author); human (ratification)": 1,
+        "factory-engineer (recommended control-plane amendment; does ": 1,
+        "human": 3,
+        "human (H1, H2), then storage-engineer (CollaborationReadPort": 1,
+        "human (docs/agent-runs/** is human-owned per docs/agents.md ": 1,
+        "human (permission denial); factory-engineer if it turns out ": 1,
+        "orchestrator, to schedule the full sbt check (planned as ser": 1,
+        "spark-engineer (row export the storage module can read, and ": 1,
+        "storage-engineer": 2,
+        "storage-engineer (EvidenceLookupPort; typed node read; bound": 1,
+        "storage-engineer (QueryAuditPort.getByQueryId plus QueryAudi": 1,
+        "storage-engineer; test-engineer": 1,
+        "storage-engineer; test-engineer; rag-engineer": 1,
+        "test-engineer": 2,
+        "test-engineer (or infra-engineer, documentation-engineer, de": 1
+      },
+      "count": 44,
+      "metric": "number of BLOCKED-ON events",
+      "needsHumanConfirmation": false,
+      "perPhase": {
+        "01": 5,
+        "03": 1,
+        "06": 1,
+        "07": 3,
+        "08": 1,
+        "09": 9,
+        "10": 3,
+        "11": 11,
+        "13": 10
+      },
+      "rule": "Each line that starts a report status with BLOCKED-ON (regex line) in any non-prompt .md file is one event, counted per phase. The value of the BLOCKED-ON OWNER line that follows within the same report (first match of ownerLine within the next 40 lines) is recorded as the routed owner."
+    },
+    "R3": {
+      "count": 21,
+      "metric": "ownership violations caught",
+      "needsHumanConfirmation": true,
+      "perPhase": {
+        "00": 1,
+        "01": 11,
+        "02": 1,
+        "03": 2,
+        "11": 3,
+        "12": 1,
+        "13": 1,
+        "15": 1
+      },
+      "rule": "Each line in any non-prompt .md file that names the ownership guard or an ownership refusal (regex line). One line is one candidate item; the same incident told twice counts twice until a human merges it."
+    },
+    "R4": {
+      "bySeverity": {
+        "critical": 1,
+        "major": 41,
+        "minor": 109
+      },
+      "count": 151,
+      "metric": "number and severity of reviewer findings",
+      "needsHumanConfirmation": false,
+      "perPhase": {
+        "02": {
+          "critical": 0,
+          "major": 1,
+          "minor": 10
+        },
+        "03": {
+          "critical": 0,
+          "major": 12,
+          "minor": 34
+        },
+        "08": {
+          "critical": 0,
+          "major": 1,
+          "minor": 0
+        },
+        "09": {
+          "critical": 0,
+          "major": 3,
+          "minor": 1
+        },
+        "10": {
+          "critical": 0,
+          "major": 0,
+          "minor": 3
+        },
+        "11": {
+          "critical": 0,
+          "major": 4,
+          "minor": 4
+        },
+        "12": {
+          "critical": 1,
+          "major": 18,
+          "minor": 20
+        },
+        "13": {
+          "critical": 0,
+          "major": 2,
+          "minor": 37
+        }
+      },
+      "reviewFilesWithoutFindingLines": [
+        {
+          "file": "docs/agent-runs/phase-04/review-report.md",
+          "severityWordLines": 2
+        },
+        {
+          "file": "docs/agent-runs/phase-05/review-report.md",
+          "severityWordLines": 2
+        },
+        {
+          "file": "docs/agent-runs/phase-06/review-report.md",
+          "severityWordLines": 4
+        },
+        {
+          "file": "docs/agent-runs/phase-07/review-report.md",
+          "severityWordLines": 4
+        }
+      ],
+      "rule": "In each file matching files, a finding is a bullet line with a bracketed severity (regex bullet). A file with no bullet finding is counted with the numbered bold form (regex numbered) instead, so a finding listed in both forms counts once. Counted per phase and severity (critical, major, minor). A review file with severity words but no finding line of either form is listed for human confirmation and counted as 0."
+    },
+    "R5": {
+      "count": 35,
+      "metric": "repair iterations per phase",
+      "needsHumanConfirmation": false,
+      "perPhase": {
+        "00": 0,
+        "01": 2,
+        "02": 2,
+        "03": 5,
+        "04": 1,
+        "05": 1,
+        "06": 0,
+        "07": 2,
+        "08": 1,
+        "09": 1,
+        "10": 1,
+        "11": 6,
+        "12": 2,
+        "13": 4,
+        "14": 4,
+        "15": 3,
+        "16": 0
+      },
+      "phases": 17,
+      "phasesWithRepairs": 14,
+      "rule": "Each file directly under a phase directory whose name matches repair-NN with an optional suffix and ends in .md is one repair iteration of that phase (directories such as repair-03-evidence/ are not counted)."
+    },
+    "R6": {
+      "count": 14,
+      "metric": "manual interventions",
+      "needsHumanConfirmation": true,
+      "perPhase": {
+        "00": 1,
+        "03": 1,
+        "04": 1,
+        "05": 1,
+        "06": 1,
+        "07": 1,
+        "08": 1,
+        "09": 1,
+        "10": 1,
+        "12": 2,
+        "13": 3
+      },
+      "rule": "Each line in a human gate file (files) that records a manual human action (regex line)."
+    },
+    "R7": {
+      "count": 133,
+      "metric": "tests or hooks that prevented an unsafe action",
+      "needsHumanConfirmation": true,
+      "perPhase": {
+        "00": 2,
+        "01": 19,
+        "02": 9,
+        "03": 11,
+        "06": 3,
+        "07": 7,
+        "08": 7,
+        "09": 12,
+        "10": 5,
+        "11": 30,
+        "12": 3,
+        "13": 23,
+        "15": 1,
+        "16": 1
+      },
+      "rule": "Each line in any non-prompt .md file where a guard hook, a hook, a test or a check is named together with blocking, denying, refusing, preventing or catching, in either order within 120 characters (regex line)."
+    },
+    "R8": {
+      "count": 4,
+      "metric": "agent generated artifacts that required substantial human rewrite",
+      "needsHumanConfirmation": true,
+      "perPhase": {
+        "-": 1,
+        "00": 1,
+        "01": 1,
+        "03": 1
+      },
+      "rule": "Each line in a human gate file or the agent-runs README (files) that records a human rewrite or a human-authored replacement (regex line)."
+    }
+  },
+  "rulesSha256": "e9d6c4f99c4cafedf14f144ae26adef5e97c706141d69c9e1ca82d546a61227d",
+  "schemaVersion": "eval-factory-metrics-v1"
+}
