@@ -50,3 +50,14 @@ datasets/**/*.sh text eol=lf
 *.png       binary
 *.jpg       binary
 *.pdf       binary
+
+# 6. Raw experiment evidence and every SHA256SUMS stay LF (checksums); binaries under raw/ stay binary.
+experiments/**/raw/**           text eol=lf
+**/SHA256SUMS                   text eol=lf
+experiments/**/raw/**/*.jar     binary
+experiments/**/raw/**/*.gz      binary
+experiments/**/raw/**/*.zip     binary
+experiments/**/raw/**/*.parquet binary
+experiments/**/raw/**/*.png     binary
+experiments/**/raw/**/*.jpg     binary
+experiments/**/raw/**/*.pdf     binary
