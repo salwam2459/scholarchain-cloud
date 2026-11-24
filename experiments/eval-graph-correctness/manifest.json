@@ -1,6 +1,10 @@
 {
   "approval": {
-    "status": "pending"
+    "approvedOn": "2026-11-23",
+    "approver": "salwa",
+    "manifestSha256": "9e64920d97f8be69d605df3c459ac9e5fb1fba59d65098796041e2e8618db254",
+    "phase": "phase-16",
+    "status": "approved"
   },
   "code": {
     "commitSha": "aab4832d224fb41bb4d47da42c124507e06f8d05",

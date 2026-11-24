@@ -22,3 +22,15 @@ The Experiment A Spark failure does not reproduce on Apache Spark 3.5.0 or 3.5.6
 - Diff: docs/agents.md section 6, one row added: `scripts/run-local-pipeline.sh` with executors hadoop-engineer, infra-engineer, experiment-engineer and permission ask. Diff sha256 f48571d14785c990c7576b7ba81198ad2343d016120c4d534963382c54307477. No row existed before, so the hook let every agent run the script; the row narrows that to three agents. hadoop-engineer and infra-engineer keep their existing use (hadoop-engineer role file line 42; infra-engineer bash -n gate). The local Spark reader (java under experiments/**) is fenced by no hook rule, so no change is made for it.
 - validate-agent-files.sh: RESULT: PASS - 267 passed, 0 failed, 0 warnings.
 - ratified by salwa on 2026-11-23
+
+## Evaluation manifest approvals (groups 1, 2, 5, 6, 7)
+
+Manifests at code.commitSha aab4832d224fb41bb4d47da42c124507e06f8d05, committed at 82b5e71. Checksums are `jq -S -c 'del(.approval)' manifest | sha256sum`, recomputed by the orchestrator and matching the validator's --checksum. Each manifest passed static validation; --phase 16 waits on these approvals.
+
+EXPERIMENT-APPROVED experiment_id=eval-er-gold manifest_sha256=1ebe05dd78f348cd8436908f974a9b3d325013b2fc7827d47beb1a7ec8acdf5a approver=salwa approved_on=2026-11-23 cost_bound_usd=0.00
+EXPERIMENT-APPROVED experiment_id=eval-graph-correctness manifest_sha256=9e64920d97f8be69d605df3c459ac9e5fb1fba59d65098796041e2e8618db254 approver=salwa approved_on=2026-11-23 cost_bound_usd=0.00
+EXPERIMENT-APPROVED experiment_id=eval-perf-elasticity manifest_sha256=bf8e6645303b2257a2dd21a11b40ae8a5ae5569b783e27e849f3e5c8f85aa79f approver=salwa approved_on=2026-11-23 cost_bound_usd=0.00
+EXPERIMENT-APPROVED experiment_id=eval-factory-metrics manifest_sha256=179556b0ecb51270320321aa906d3a329750507af6647db28194f6c55ca0ac47 approver=salwa approved_on=2026-11-23 cost_bound_usd=0.00
+EXPERIMENT-APPROVED experiment_id=eval-reproducibility manifest_sha256=7a285f5f8e0495c40e58d3c6a5396a1da5a26ee443f021a373208e026c90e2b0 approver=salwa approved_on=2026-11-23 cost_bound_usd=0.00
+
+Groups 3 and 4 (eval-retrieval 6c0def24d7eb7c438038acc3462084ea482a4060ad61d708a242dd11f7a15186, eval-answer-quality e04da5ae8b96a3284babe2d54239076bb2d741d93e39c0ed997c383a3bc97dd7) are manifests of kind not-evaluated; their approval stays pending and they are not run.
