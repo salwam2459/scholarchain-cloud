@@ -275,7 +275,16 @@ public class GraphAudit {
 
     Map<String, Object> violations = new LinkedHashMap<>();
     Path iv = run.resolve("integrity-violations");
-    if (Files.isDirectory(iv)) {
+    // A run with no recorded violation writes only _SUCCESS (and .crc files): zero violations. Any visible
+    // data file is read as Parquet, so an unreadable one still fails. Hidden names follow Spark (_ or . prefix).
+    boolean hasData;
+    try (java.util.stream.Stream<Path> files = Files.isDirectory(iv) ? Files.walk(iv) : java.util.stream.Stream.empty()) {
+      hasData = files.anyMatch(f -> Files.isRegularFile(f) && !f.getFileName().toString().startsWith("_")
+          && !f.getFileName().toString().startsWith("."));
+    } catch (IOException e) {
+      throw new AuditError("integrity-violations cannot be listed: " + e.getMessage());
+    }
+    if (hasData) {
       for (Row r : s.read().parquet(iv.toString()).groupBy("job", "code").count().orderBy("job", "code").collectAsList())
         violations.put(r.getString(0) + "/" + r.getString(1), r.getLong(2));
     }

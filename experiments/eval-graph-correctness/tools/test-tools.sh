@@ -163,6 +163,23 @@ EOF
   check "a run without a required column (jointPublicationCount) is refused" '[ "$rc" = 1 ] && grep -q "missing column(s) \[jointPublicationCount\]" "$t/a3.log"'
   rc=0; ga "$t/a1" "$t/run-ok" --sample 10 > "$t/a4.log" 2>&1 || rc=$?
   check "outputs are write-once: an existing graph-audit.json is refused" '[ "$rc" = 1 ] && grep -q "write-once" "$t/a4.log"'
+  # A run that recorded no integrity violation writes integrity-violations/ with only _SUCCESS (and its
+  # .crc); the Phase 6 run did. That is zero recorded violations, not an unreadable table.
+  cp -r "$t/run-ok" "$t/run-noviol"
+  rm -rf "$t/run-noviol/integrity-violations" && mkdir "$t/run-noviol/integrity-violations"
+  : > "$t/run-noviol/integrity-violations/_SUCCESS"
+  printf 'crc\n' > "$t/run-noviol/integrity-violations/._SUCCESS.crc"
+  rc=0; ga "$t/a5" "$t/run-noviol" --sample 10 > "$t/a5.log" 2>&1 || rc=$?
+  grep -m 1 -o 'AnalysisException: \[UNABLE_TO_INFER_SCHEMA\][^.]*' "$t/a5.log" | sed 's/^/INFO GraphAudit log: /' || true
+  check "integrity-violations holding only _SUCCESS: exit 0, graph-audit.json written, 0 recorded violations" \
+    '[ "$rc" = 0 ] && [ -f "$t/a5/graph-audit.json" ] && ! grep -q UNABLE_TO_INFER_SCHEMA "$t/a5.log" && [ "$(jq -r "[.recordedIntegrityViolations[]] | add // 0" "$t/a5/graph-audit.json")" = 0 ] && [ "$(jq -r ".recordedIntegrityViolations | length" "$t/a5/graph-audit.json")" = 0 ]'
+  check "integrity-violations holding only _SUCCESS: every other figure equals the full run" \
+    '[ -f "$t/a5/graph-audit.json" ] && [ "$(jq -c "del(.recordedIntegrityViolations)" "$t/a5/graph-audit.json")" = "$(jq -c "del(.recordedIntegrityViolations)" "$A")" ]'
+  # A data file that cannot be read is still an error, never zero.
+  cp -r "$t/run-noviol" "$t/run-badviol"
+  printf 'not parquet\n' > "$t/run-badviol/integrity-violations/part-00000.snappy.parquet"
+  rc=0; ga "$t/a6" "$t/run-badviol" --sample 10 > "$t/a6.log" 2>&1 || rc=$?
+  check "integrity-violations with an unreadable data file still fails, with no graph-audit.json" '[ "$rc" != 0 ] && [ ! -f "$t/a6/graph-audit.json" ]'
 fi
 
 status=PASSED
