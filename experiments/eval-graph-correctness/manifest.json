@@ -2,12 +2,12 @@
   "approval": {
     "approvedOn": "2026-11-24",
     "approver": "salwa",
-    "manifestSha256": "dcc6239c3b51a09ea52a3d9f7e4aa6b85ed5224b9f7f1e049067b1a5339ba971",
+    "manifestSha256": "1e649dd54ea71cac0155c7cae9852bd9586ecb80d54459d33701eb461a680d7b",
     "phase": "phase-16",
     "status": "approved"
   },
   "code": {
-    "commitSha": "11874a93ce3bfa525b48de15ec461a1547593c56",
+    "commitSha": "90b4771cdb4d138938e45e43736424b7bac4e053",
     "loadGeneratorPaths": [
       "experiments/eval-graph-correctness/tools/driver.sh",
       "experiments/eval-graph-correctness/tools/GraphAudit.java",
