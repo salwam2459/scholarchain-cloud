@@ -56,12 +56,12 @@ refuses `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_SESSION_TOKEN` in
 | `smoke-test.sh` | Read-only checks of every tier; API health, readiness, auth error, bad request, bounded query, evidence fetch, idempotent replay | deploy-engineer, incident-responder |
 | `rollback.sh` | Rolls the api service back to an earlier registered task definition | deploy-engineer (in a deployment), incident-responder |
 | `run-bounded-pipeline.sh` | Bounded Hadoop or Spark run on an existing EMR cluster; `--pipeline load` runs the loaders through the `serving-load` state machine | deploy-engineer |
+| `run-local-pipeline.sh` | Earlier-phase local bounded Hadoop pipeline run (LocalJobRunner) in WSL Ubuntu, documented in its header | hadoop-engineer, infra-engineer, experiment-engineer |
+| `wsl-sync.sh` | Mirrors the Windows checkout into a Linux folder in WSL for Hadoop runtime tests, documented in its header | hadoop-engineer, infra-engineer, spark-engineer, test-engineer |
 | `run-experiment.sh` | Runs one approved experiment manifest (contract: `experiments/README.md` sections 4 to 6) | experiment-engineer |
 | `archive-evidence.sh` | Gathers plan, package, deployment, smoke, pipeline, experiment, test, release, and CloudWatch evidence into one versioned directory; seals and optionally uploads it create-only | deploy-engineer, experiment-engineer |
+| `run-embedding-ingestion.sh` | Phase 8 bounded Titan embedding ingestion and live retrieval smoke (creates the S3 Vectors and RunLedger resources when absent), documented in its header | the human only |
 | `cleanup.sh` | Phase 8 resource cleanup, and (`--terraform-env`) destroy of an ephemeral environment through a checksummed destroy plan | the human only |
-
-`run-embedding-ingestion.sh`, `run-local-pipeline.sh`, and `wsl-sync.sh` are earlier-phase tools
-(local or Phase 8 runs) documented in their headers.
 
 ## Order of a deployment (course)
 

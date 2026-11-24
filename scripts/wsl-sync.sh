@@ -48,10 +48,10 @@
 #   and read nothing. The approved sync therefore runs only through this script
 #   ('bash scripts/wsl-sync.sh'); the guard is unchanged by human decision on 2026-11-05.
 #
-# EXECUTORS: this script is not listed in docs/agents.md section 6. guard-dangerous.sh enforces
-#   executors only for scripts listed there, so it does not block any agent from running this
-#   script; .claude/settings.json has no rule for it, so the normal permission prompt applies.
-#   Listing it in section 6 is a factory-engineer amendment with human ratification.
+# EXECUTORS: docs/agents.md section 6 lists this script with the executors hadoop-engineer,
+#   infra-engineer, spark-engineer, and test-engineer, permission ask. guard-dangerous.sh enforces
+#   that executor list for subagents, and .claude/settings.json has an ask rule for
+#   'bash scripts/wsl-sync.sh', so every run gets a human permission prompt.
 #
 # Step markers: every step prints '==> [wsl-sync] <STEP>' for grep.
 # Exit codes: 0 success, 2 usage error or safety refusal, other values come from rsync, wsl.exe,
