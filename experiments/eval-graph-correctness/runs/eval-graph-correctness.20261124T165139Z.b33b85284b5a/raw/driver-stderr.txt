@@ -1,0 +1,55 @@
+Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
+26/11/24 10:51:47 WARN Utils: Your hostname, DESKTOP-TBFJBOC resolves to a loopback address: 127.0.1.1; using 10.255.255.254 instead (on interface lo)
+26/11/24 10:51:47 WARN Utils: Set SPARK_LOCAL_IP if you need to bind to another address
+26/11/24 10:51:47 INFO SparkContext: Running Spark version 3.5.6
+26/11/24 10:51:47 INFO SparkContext: OS info Linux, 6.18.58.1-microsoft-standard-WSL2, amd64
+26/11/24 10:51:47 INFO SparkContext: Java version 17.0.21
+26/11/24 10:51:47 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+26/11/24 10:51:47 WARN SparkConf: Note that spark.local.dir will be overridden by the value set by the cluster manager (via SPARK_LOCAL_DIRS in mesos/standalone/kubernetes and LOCAL_DIRS in YARN).
+26/11/24 10:51:48 INFO ResourceUtils: ==============================================================
+26/11/24 10:51:48 INFO ResourceUtils: No custom resources configured for spark.driver.
+26/11/24 10:51:48 INFO ResourceUtils: ==============================================================
+26/11/24 10:51:48 INFO SparkContext: Submitted application: eval-graph-audit
+26/11/24 10:51:48 INFO ResourceProfile: Default ResourceProfile created, executor resources: Map(cores -> name: cores, amount: 1, script: , vendor: , memory -> name: memory, amount: 1024, script: , vendor: , offHeap -> name: offHeap, amount: 0, script: , vendor: ), task resources: Map(cpus -> name: cpus, amount: 1.0)
+26/11/24 10:51:48 INFO ResourceProfile: Limiting resource is cpu
+26/11/24 10:51:48 INFO ResourceProfileManager: Added ResourceProfile id: 0
+26/11/24 10:51:48 INFO SecurityManager: Changing view acls to: salwamajeed4
+26/11/24 10:51:48 INFO SecurityManager: Changing modify acls to: salwamajeed4
+26/11/24 10:51:48 INFO SecurityManager: Changing view acls groups to: 
+26/11/24 10:51:48 INFO SecurityManager: Changing modify acls groups to: 
+26/11/24 10:51:48 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: salwamajeed4; groups with view permissions: EMPTY; users with modify permissions: salwamajeed4; groups with modify permissions: EMPTY
+26/11/24 10:51:48 INFO Utils: Successfully started service 'sparkDriver' on port 41203.
+26/11/24 10:51:48 INFO SparkEnv: Registering MapOutputTracker
+26/11/24 10:51:48 INFO SparkEnv: Registering BlockManagerMaster
+26/11/24 10:51:48 INFO BlockManagerMasterEndpoint: Using org.apache.spark.storage.DefaultTopologyMapper for getting topology information
+26/11/24 10:51:48 INFO BlockManagerMasterEndpoint: BlockManagerMasterEndpoint up
+26/11/24 10:51:48 INFO SparkEnv: Registering BlockManagerMasterHeartbeat
+26/11/24 10:51:48 INFO DiskBlockManager: Created local directory at <scratch>/work/spark-local/blockmgr-d7a513f7-9c14-4f04-9cbf-1e889b9479ee
+26/11/24 10:51:48 INFO MemoryStore: MemoryStore started with capacity 1007.8 MiB
+26/11/24 10:51:48 INFO SparkEnv: Registering OutputCommitCoordinator
+26/11/24 10:51:48 INFO Executor: Starting executor ID driver on host 10.255.255.254
+26/11/24 10:51:48 INFO Executor: OS info Linux, 6.18.58.1-microsoft-standard-WSL2, amd64
+26/11/24 10:51:48 INFO Executor: Java version 17.0.21
+26/11/24 10:51:48 INFO Executor: Starting executor with user classpath (userClassPathFirst = false): ''
+26/11/24 10:51:48 INFO Executor: Created or updated repl class loader org.apache.spark.util.MutableURLClassLoader@790ac3e0 for default.
+26/11/24 10:51:48 INFO Utils: Successfully started service 'org.apache.spark.network.netty.NettyBlockTransferService' on port 46833.
+26/11/24 10:51:48 INFO NettyBlockTransferService: Server created on 10.255.255.254:46833
+26/11/24 10:51:48 INFO BlockManager: Using org.apache.spark.storage.RandomBlockReplicationPolicy for block replication policy
+26/11/24 10:51:48 INFO BlockManagerMaster: Registering BlockManager BlockManagerId(driver, 10.255.255.254, 46833, None)
+26/11/24 10:51:48 INFO BlockManagerMasterEndpoint: Registering block manager 10.255.255.254:46833 with 1007.8 MiB RAM, BlockManagerId(driver, 10.255.255.254, 46833, None)
+26/11/24 10:51:48 INFO BlockManagerMaster: Registered BlockManager BlockManagerId(driver, 10.255.255.254, 46833, None)
+26/11/24 10:51:48 INFO BlockManager: Initialized BlockManager: BlockManagerId(driver, 10.255.255.254, 46833, None)
+Exception in thread "main" org.apache.spark.sql.AnalysisException: [UNABLE_TO_INFER_SCHEMA] Unable to infer schema for Parquet. It must be specified manually.
+	at org.apache.spark.sql.errors.QueryCompilationErrors$.dataSchemaNotSpecifiedError(QueryCompilationErrors.scala:1493)
+	at org.apache.spark.sql.execution.datasources.DataSource.$anonfun$getOrInferFileFormatSchema$12(DataSource.scala:210)
+	at scala.Option.getOrElse(Option.scala:189)
+	at org.apache.spark.sql.execution.datasources.DataSource.getOrInferFileFormatSchema(DataSource.scala:210)
+	at org.apache.spark.sql.execution.datasources.DataSource.resolveRelation(DataSource.scala:407)
+	at org.apache.spark.sql.DataFrameReader.loadV1Source(DataFrameReader.scala:229)
+	at org.apache.spark.sql.DataFrameReader.$anonfun$load$2(DataFrameReader.scala:211)
+	at scala.Option.getOrElse(Option.scala:189)
+	at org.apache.spark.sql.DataFrameReader.load(DataFrameReader.scala:211)
+	at org.apache.spark.sql.DataFrameReader.parquet(DataFrameReader.scala:563)
+	at org.apache.spark.sql.DataFrameReader.parquet(DataFrameReader.scala:548)
+	at GraphAudit.audit(GraphAudit.java:279)
+	at GraphAudit.main(GraphAudit.java:318)
