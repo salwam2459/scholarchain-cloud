@@ -1,0 +1,67 @@
+Phase 15 commits
+
+From git log 06a647b..7e0cdb7, oldest first, with each commit's own subject line. 06a647b is the last commit before the first Phase 15 commit, and 7e0cdb7 is the commit the human named in "Phase 15 is closed at 7e0cdb7f" (2026-11-23).
+
+c240839  Add Phase 15 repair 01, enable NAT for EMR networking
+5692792  Approve phase 15 repair 01 plan, enable NAT for EMR networking
+0bb9f63  Turn EMR cluster on for phase 15 Experiment A test
+4464671  Approve plan to turn on EMR cluster for phase 15 Experiment A test
+0fffff2  Fix EMR primary/core egress for inter node traffic
+bf24747  Record phase 15 repair-03 plan approval in the correct single line format
+c632fce  Fix escaped underscores in phase 15 human gate records
+ec96074  Phase 15: Bootstrap successful
+d24205a  Prepare Phase 15 Experiment A baseline inputs and run gates
+fcc8bd6  Approve Phase 15 Experiment A manifest
+36e9b7e  Record phase 15 cluster recreation plan approval
+7a9c0fe  Record Experiment A dry run digests and cluster id
+20122aa  Record phase 15 second cluster recreation plan approval
+594f253  Record Experiment A digests for the second cluster
+7bf9ac8  Read EMR instance groups from describe-cluster and refuse on CLI errors
+9052a75  Record phase 15 third cluster recreation plan approval
+620d488  Record phase 15 third cluster recreation plan approval2
+707f485  Emit flattened EMR step objects in steps.json for the CLI add-steps payload
+9764cb3  Record phase 15 fourth cluster recreation plan approval
+2fc031a  Record Experiment A digests for the fourth cluster
+667a074  Stage the required author-affiliations table for the Spark arm
+9ab89ff  Switch Experiment A Spark arm to the e7ca4a95 export and er-v2 decisions
+0feb22a  Update Experiment A manifest for the new Spark arm lineage
+4a2ae1e  Approve revised Phase 15 Experiment A manifest
+7e4ad21  Record phase 15 fifth cluster recreation plan approval
+988d6d2  Record phase 15 sixth cluster recreation plan approval
+5ef17ae  Record Experiment A Spark digest for the sixth cluster
+06ce308  Report step failure causes in Experiment A derived results
+142e5a4  Fix archive-evidence jq programs for jq 1.6 keyword variable names
+1cc6208  Import Experiment A run with the Hadoop arm and Spark attempt 2
+502ffcf  Import Experiment A Spark attempt 1 with notes for refused attempts
+20df06e  Take Experiment A failure causes from sealed stderr when EMR stores none
+cde36fc  Derive Experiment A results for both imported runs
+6161e62  Merge the jq 1.6 archive-evidence fix
+13ad434  Report Experiment A Hadoop output records and CloudWatch coverage limitations
+6dcd6cc  Prepare Experiment B Hadoop burst arm with Spot task scaling and capacity timeline
+5f3246c  Add Experiment B Hadoop burst manifest pending approval
+575932c  Approve Phase 15 Experiment B plan and manifest
+2603913  Add Experiment B import and derive tools with capacity and address redaction
+b67f1df  Record phase 15 Experiment B replan approval at the approval commit
+4fcfba6  Record Experiment B cluster id and resolved digest
+5d8bbdb  Add untagged EC2 Spot service-linked role ordered before the EMR Spot task group
+454535a  Update Experiment B manifest for attempt two after the Spot role fix
+faa1f81  Record phase 15 Experiment B attempt two plan approval
+e243ec6  Record Experiment B attempt two cluster id and resolved digest
+efd9cb6  Record phase 15 Experiment B attempt two second cluster plan approval
+a541706  Record Experiment B attempt two second cluster id and digest
+c388e93  Approve Phase 15 Experiment B attempt two manifest
+05b9421  Merge main into the Experiment B import tool branch
+a9ab5ea  Fix Experiment B scale-event scoring and address redaction gaps from review
+dd30a7c  Merge the Experiment B import and derive tools
+683ed56  Report unredacted private addresses in Experiment A raw step logs as a limitation
+c0cb194  Record the Experiment B attempt one attribution decision
+90f8c59  Record that Experiment B attempt one is imported through the existing note path
+2d969cc  Import and derive Experiment B attempt one, the Spot service-linked role failure
+47489d7  Import and derive Experiment B attempt two, the observed scale-out and scale-in run
+95d4dfb  Write Phase 15 results with the gate check
+92259a1  Record Phase 15 close decisions and review fixes in the results
+7e0cdb7  Correct Experiment A gate placeholder values and the C reason wording
+
+59 commits, including 3 merge commits (6161e62, 05b9421, dd30a7c).
+
+Final state: Phase 15 closed at 7e0cdb7f, in the human's words (2026-11-23T23:57Z).

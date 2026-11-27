@@ -98,3 +98,22 @@ Recorded by the orchestrator. Facts only; the human's acceptance of the phase is
 - Run-order deviation: the plan above said G7 runs directly after the G6 freeze. In fact G7 was held for the WSL memory confirmation, and the count.py fix, the G6 re-pin and the G6 rerun ran first. G7 started at 2026-11-24T15:50:02Z with head 28a451e (G7 run-record.json). Results are unaffected: the G7 clone is at code.commitSha 11874a9, and the runner binds the tools.
 - End-of-phase review: code-reviewer WO-16-RV2 gave REQUEST_CHANGES with minor findings only (see review-report.md). The report findings were routed to documentation-engineer.
 - Human decision of 2026-11-24 on the third deferred infra-engineer finding (quoted): "The three infra-engineer findings, in one small commit: the wsl-sync.sh header, the scripts/README.md executor table, and nothing on file modes since every documented command runs the scripts through bash."
+
+## Open-item decisions and revocation of superseded approvals (decided 2026-11-24, recorded 2026-11-27)
+
+Recorded by the orchestrator on the human's explicit instruction. The decisions were made on 2026-11-24 and given to the orchestrator on 2026-11-27. Quoted as given:
+
+- "Add EXPERIMENT-REVOKED lines for every superseded approval in the phase 16 gate, docs only." This answers code-reviewer WO-16-RV2 finding 8. No manifest, tool or run changed.
+- "GraphAudit missing directory: leave open. .gitattributes follow up: leave open. Host name in the failed G2 log: accepted." These are WO-16-RV2 finding 7 (owner experiment-engineer), finding 9 (owner build-engineer) and RISKS (1).
+
+Each line below revokes one approval that a later EXPERIMENT-APPROVED line in this gate superseded. The five aab4832 approvals were superseded by the 11874a9 re-pin, the eval-factory-metrics approval at 11874a9 by the re-pin to 9565ab2, and the eval-graph-correctness approval at 11874a9 by the re-pin to 90b4771. The current approval for each manifest is the latest EXPERIMENT-APPROVED line for it above, and no line below names its checksum.
+
+EXPERIMENT-REVOKED manifest_sha256=1ebe05dd78f348cd8436908f974a9b3d325013b2fc7827d47beb1a7ec8acdf5a experiment_id=eval-er-gold (approved 2026-11-23 at code.commitSha aab4832, superseded 2026-11-24)
+EXPERIMENT-REVOKED manifest_sha256=9e64920d97f8be69d605df3c459ac9e5fb1fba59d65098796041e2e8618db254 experiment_id=eval-graph-correctness (approved 2026-11-23 at code.commitSha aab4832, superseded 2026-11-24)
+EXPERIMENT-REVOKED manifest_sha256=bf8e6645303b2257a2dd21a11b40ae8a5ae5569b783e27e849f3e5c8f85aa79f experiment_id=eval-perf-elasticity (approved 2026-11-23 at code.commitSha aab4832, superseded 2026-11-24)
+EXPERIMENT-REVOKED manifest_sha256=179556b0ecb51270320321aa906d3a329750507af6647db28194f6c55ca0ac47 experiment_id=eval-factory-metrics (approved 2026-11-23 at code.commitSha aab4832, superseded 2026-11-24)
+EXPERIMENT-REVOKED manifest_sha256=7a285f5f8e0495c40e58d3c6a5396a1da5a26ee443f021a373208e026c90e2b0 experiment_id=eval-reproducibility (approved 2026-11-23 at code.commitSha aab4832, superseded 2026-11-24)
+EXPERIMENT-REVOKED manifest_sha256=e4c8196867a86ae451e5c712c0a91eeb626190a18835863aa9c99dbbb0b820b4 experiment_id=eval-factory-metrics (approved 2026-11-24 at code.commitSha 11874a9, superseded by the 9565ab2 re-pin)
+EXPERIMENT-REVOKED manifest_sha256=dcc6239c3b51a09ea52a3d9f7e4aa6b85ed5224b9f7f1e049067b1a5339ba971 experiment_id=eval-graph-correctness (approved 2026-11-24 at code.commitSha 11874a9, superseded by the 90b4771 re-pin)
+
+- Evidence files assembled on the same instruction: docs/agent-runs/phase-16/agent-report.md (the agents' final reports, verbatim), and for phase 15 prompt.md, agent-report.md and commit.txt (from the transcripts and git log only).
