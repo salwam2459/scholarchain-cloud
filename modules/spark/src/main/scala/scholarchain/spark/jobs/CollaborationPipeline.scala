@@ -9,6 +9,7 @@ import scholarchain.spark._
 import scholarchain.spark.graph.LabelPropagation
 import scholarchain.spark.identity.IdentityResolution
 import scholarchain.spark.io._
+import scholarchain.spark.FreshJoins._
 
 /** Arguments of one pipeline run. Locations are arguments, never configuration constants. */
 final case class PipelineArgs(
@@ -837,7 +838,7 @@ object CollaborationPipeline {
     val edges = written("coauthor-edges")
     def anti(df: DataFrame, nodes: DataFrame, col: String, as: String): Long =
       df.select(F.col(w), F.col(col).as(as))
-        .join(nodes, Seq(w, as), "left_anti")
+        .joinFresh(nodes, Seq(w, as), "left_anti")
         .count()
     Map(
       "authoredResearcherMissing" -> anti(authored, researchers, "researcherId", "researcherId"),
@@ -867,24 +868,28 @@ object CollaborationPipeline {
     } ++ Map(
       "crossEdgeMissingFromEdges" -> written("cross-community-edges")
         .select(w, "edgeId")
-        .join(edges.select(w, "edgeId"), Seq(w, "edgeId"), "left_anti")
+        .joinFresh(edges.select(w, "edgeId"), Seq(w, "edgeId"), "left_anti")
         .count(),
       "communityComponentMissing" -> written("communities")
         .select(w, "componentId")
-        .join(written("components").select(w, "componentId"), Seq(w, "componentId"), "left_anti")
+        .joinFresh(
+          written("components").select(w, "componentId"),
+          Seq(w, "componentId"),
+          "left_anti"
+        )
         .count(),
       "pathEvidenceEdgeMissing" -> written("path-evidence")
         .select(w, "edgeId")
-        .join(edges.select(w, "edgeId"), Seq(w, "edgeId"), "left_anti")
+        .joinFresh(edges.select(w, "edgeId"), Seq(w, "edgeId"), "left_anti")
         .count(),
       "pathEvidenceQueryMissing" -> written("path-evidence")
         .select(w, "queryId")
-        .join(written("path-queries").select(w, "queryId"), Seq(w, "queryId"), "left_anti")
+        .joinFresh(written("path-queries").select(w, "queryId"), Seq(w, "queryId"), "left_anti")
         .count(),
       "pathFoundWithoutEvidence" -> written("path-queries")
         .where(F.col("status") === PathsJob.Found)
         .select(w, "queryId", "distance")
-        .join(
+        .joinFresh(
           written("path-evidence").groupBy(w, "queryId").agg(F.count(F.lit(1)).as("hops")),
           Seq(w, "queryId"),
           "left"
@@ -893,7 +898,11 @@ object CollaborationPipeline {
         .count(),
       "pathEstimateComponentMissing" -> written("path-length-estimates")
         .select(w, "componentId")
-        .join(written("components").select(w, "componentId"), Seq(w, "componentId"), "left_anti")
+        .joinFresh(
+          written("components").select(w, "componentId"),
+          Seq(w, "componentId"),
+          "left_anti"
+        )
         .count(),
       "temporalResearcherMissingInToWindow" -> anti(
         written("researcher-temporal-changes").where(F.col("presence") =!= "FROM_ONLY"),
@@ -904,7 +913,7 @@ object CollaborationPipeline {
       "temporalResearcherMissingInFromWindow" -> written("researcher-temporal-changes")
         .where(F.col("presence") =!= "TO_ONLY")
         .select(F.col("fromWindow").as(w), F.col("researcherId"))
-        .join(researchers, Seq(w, "researcherId"), "left_anti")
+        .joinFresh(researchers, Seq(w, "researcherId"), "left_anti")
         .count()
     ) ++ written.get(SummaryTable).toSeq.map { s =>
       "summaryDuplicateIds" -> (s.count() - s.select(w, "summaryId").distinct().count())

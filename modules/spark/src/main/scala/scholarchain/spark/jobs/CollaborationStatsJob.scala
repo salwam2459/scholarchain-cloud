@@ -4,6 +4,7 @@ import org.apache.spark.sql.expressions.Window
 import org.apache.spark.sql.{functions => F, DataFrame}
 import scholarchain.core.SourceType
 import scholarchain.spark.{Producers, ProvenanceColumn, RunContext, Windows}
+import scholarchain.spark.FreshJoins._
 
 /**
  * Job 3: collaboration breadth and team-size statistics per researcher and window, each measure in
@@ -69,7 +70,7 @@ object CollaborationStatsJob {
       .groupBy(Windows.Label, "workId")
       .agg(F.count(F.lit(1)).as("resolvedTeamSize"))
     val perPaper = byWork
-      .join(teamSize, Seq(Windows.Label, "workId"))
+      .joinFresh(teamSize, Seq(Windows.Label, "workId"))
       .withColumn("coauthors", $"resolvedTeamSize" - 1)
     val perResearcher = perPaper
       .groupBy(Windows.Label, "researcherId")
@@ -79,7 +80,7 @@ object CollaborationStatsJob {
         F.max("coauthors").as("maximumCoauthorsOnOnePaper")
       )
     val responsible = perPaper
-      .join(
+      .joinFresh(
         perResearcher.select(Windows.Label, "researcherId", "maximumCoauthorsOnOnePaper"),
         Seq(Windows.Label, "researcherId")
       )
@@ -116,7 +117,7 @@ object CollaborationStatsJob {
       )
     JoinSides(
       perResearcher,
-      perResearcher.join(responsible, Seq(Windows.Label, "researcherId")),
+      perResearcher.joinFresh(responsible, Seq(Windows.Label, "researcherId")),
       endpoints
     )
   }
@@ -135,8 +136,8 @@ object CollaborationStatsJob {
     val windowCols = authored.select(Windows.Label, Windows.Start, Windows.End).distinct()
 
     val stats = researcherMetrics
-      .join(endpoints, Seq(Windows.Label, "researcherId"), "left")
-      .join(F.broadcast(windowCols), Seq(Windows.Label))
+      .joinFresh(endpoints, Seq(Windows.Label, "researcherId"), "left")
+      .joinFreshBroadcast(windowCols, Seq(Windows.Label))
       .na
       .fill(0L, Seq("distinctCoauthorCount", "weightedDegreeLong"))
       .select(
@@ -167,12 +168,12 @@ object CollaborationStatsJob {
 
     // Edge endpoints with no AUTHORED work in the window would be missing from `stats`.
     val orphanEndpoints = endpoints
-      .join(
+      .joinFresh(
         perResearcher.select(Windows.Label, "researcherId"),
         Seq(Windows.Label, "researcherId"),
         "left_anti"
       )
-      .join(F.broadcast(windowCols), Seq(Windows.Label))
+      .joinFreshBroadcast(windowCols, Seq(Windows.Label))
     val violations = Integrity
       .rows(
         stats.where($"weightedDegree" =!= $"totalCoauthorOccurrences".cast("double")),

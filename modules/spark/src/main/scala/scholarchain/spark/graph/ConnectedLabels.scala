@@ -2,6 +2,7 @@ package scholarchain.spark.graph
 
 import org.apache.spark.sql.{functions => F, DataFrame}
 import org.apache.spark.storage.StorageLevel
+import scholarchain.spark.FreshJoins._
 
 /**
  * Connected components of an undirected graph by minimum-label propagation, on DataFrames.
@@ -87,7 +88,7 @@ object ConnectedLabels {
       }
       iterations += 1
       val proposals = undirected
-        .join(labels.select(F.col(W), F.col("vertex").as("b"), F.col("label")), Seq(W, "b"))
+        .joinFresh(labels.select(F.col(W), F.col("vertex").as("b"), F.col("label")), Seq(W, "b"))
         .select(F.col(W), F.col("a").as("vertex"), F.col("label"))
       val aggregated = labels
         .union(proposals)
@@ -99,7 +100,7 @@ object ConnectedLabels {
       changed = IterationCounts.byWindow(
         next
           .withColumnRenamed("label", "nextLabel")
-          .join(labels, Seq(W, "vertex"))
+          .joinFresh(labels, Seq(W, "vertex"))
           .where(F.col("nextLabel") =!= F.col("label"))
       )
       changed.keys.foreach(w => lastChange(w) = iterations)

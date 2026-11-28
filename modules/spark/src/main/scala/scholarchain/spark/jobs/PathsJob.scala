@@ -7,6 +7,7 @@ import org.apache.spark.sql.{functions => F, DataFrame, SparkSession}
 import scholarchain.core.ResearcherId
 import scholarchain.spark.graph.BoundedBfs
 import scholarchain.spark.{PathSettings, Producers, RunContext, Windows}
+import scholarchain.spark.FreshJoins._
 
 /**
  * Job 5: researcher connectivity and path support, per window.
@@ -157,9 +158,9 @@ object PathsJob {
 
     // Part 1: benchmark queries.
     val queries0 = benchmarksFrame(spark, benchmarks)
-      .crossJoin(F.broadcast(windows))
+      .crossJoinFreshBroadcast(windows)
       .withColumn("queryId", F.concat(F.lit("path-query:"), F.col(w), F.lit(":"), $"benchmarkId"))
-      .join(
+      .joinFresh(
         membership.select(
           F.col(w),
           $"researcherId".as("sourceResearcherId"),
@@ -168,7 +169,7 @@ object PathsJob {
         Seq(w, "sourceResearcherId"),
         "left"
       )
-      .join(
+      .joinFresh(
         membership.select(
           F.col(w),
           $"researcherId".as("targetResearcherId"),
@@ -189,8 +190,12 @@ object PathsJob {
     val bfs =
       BoundedBfs.shortestPaths(graphEdges, searchable, settings.maxDepth, checkpointInterval)
     val joined = queries0
-      .join(bfs.found, Seq(w, "queryId"), "left")
-      .join(bfs.activeAtStop.withColumn("activeAtStop", F.lit(true)), Seq(w, "queryId"), "left")
+      .joinFresh(bfs.found, Seq(w, "queryId"), "left")
+      .joinFresh(
+        bfs.activeAtStop.withColumn("activeAtStop", F.lit(true)),
+        Seq(w, "queryId"),
+        "left"
+      )
       .withColumn("inWindow", $"sourceComponentId".isNotNull && $"targetComponentId".isNotNull)
       .withColumn("sameComponent", $"inWindow" && $"sourceComponentId" === $"targetComponentId")
       .withColumn(
@@ -244,7 +249,7 @@ object PathsJob {
       )
       .withColumn("researcherA", F.least($"fromResearcherId", $"toResearcherId"))
       .withColumn("researcherB", F.greatest($"fromResearcherId", $"toResearcherId"))
-      .join(
+      .joinFresh(
         edges.select(
           F.col(w),
           $"researcherA",
@@ -260,7 +265,7 @@ object PathsJob {
         "left"
       )
     val hopsAll = hopRows
-      .join(F.broadcast(windows), Seq(w))
+      .joinFreshBroadcast(windows, Seq(w))
       .select(
         (Windows.columns ++ Seq(
           F.concat($"queryId", F.lit("#"), $"hopIndex".cast("string")).as("hopId"),
@@ -316,7 +321,7 @@ object PathsJob {
     )
     val sourceComponent = ranked.select(w, "source", "componentId")
     val perDistance = hist.histogram
-      .join(sourceComponent, Seq(w, "source"))
+      .joinFresh(sourceComponent, Seq(w, "source"))
       .groupBy(w, "componentId", "distance")
       .agg(F.sum("pairs").as("pairs"))
     val totals = perDistance
@@ -338,12 +343,12 @@ object PathsJob {
               .rowsBetween(Window.unboundedPreceding, Window.currentRow)
           )
       )
-      .join(totals.select(w, "componentId", "reachablePairsObserved"), Seq(w, "componentId"))
+      .joinFresh(totals.select(w, "componentId", "reachablePairsObserved"), Seq(w, "componentId"))
       .where($"cumulative".cast("double") >= F.lit(q) * $"reachablePairsObserved".cast("double"))
       .groupBy(w, "componentId")
       .agg(F.min("distance").as("effectiveDiameter"))
     val truncated = hist.truncated
-      .join(sourceComponent, Seq(w, "source"))
+      .joinFresh(sourceComponent, Seq(w, "source"))
       .select(w, "componentId")
       .distinct()
       .withColumn("reachedDepthBound", F.lit(true))
@@ -356,9 +361,9 @@ object PathsJob {
         $"componentSize"
       )
       .agg(F.count(F.lit(1)).as("sampledSources"))
-      .join(totals, Seq(w, "componentId"), "left")
-      .join(effective, Seq(w, "componentId"), "left")
-      .join(truncated, Seq(w, "componentId"), "left")
+      .joinFresh(totals, Seq(w, "componentId"), "left")
+      .joinFresh(effective, Seq(w, "componentId"), "left")
+      .joinFresh(truncated, Seq(w, "componentId"), "left")
       .na
       .fill(false, Seq("reachedDepthBound"))
       .na

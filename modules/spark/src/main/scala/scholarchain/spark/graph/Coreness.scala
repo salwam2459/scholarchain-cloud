@@ -2,6 +2,7 @@ package scholarchain.spark.graph
 
 import org.apache.spark.sql.{functions => F, DataFrame}
 import org.apache.spark.storage.StorageLevel
+import scholarchain.spark.FreshJoins._
 
 /**
  * Coreness (k-core index) of every vertex of an undirected simple graph, every window an
@@ -74,7 +75,10 @@ object Coreness {
       }
       pass += 1
       val neighbour = directed
-        .join(values.select(F.col(W), F.col("vertex").as("b"), F.col("core").as("v")), Seq(W, "b"))
+        .joinFresh(
+          values.select(F.col(W), F.col("vertex").as("b"), F.col("core").as("v")),
+          Seq(W, "b")
+        )
         .select(F.col(W), F.col("a").as("vertex"), F.col("v"), F.lit(false).as("self"))
       val self =
         values.select(F.col(W), F.col("vertex"), F.col("core").as("v"), F.lit(true).as("self"))
@@ -101,7 +105,7 @@ object Coreness {
       values = state.select(F.col(W), F.col("vertex"), F.col("core"))
     }
     val out = degrees
-      .join(values, Seq(W, "vertex"))
+      .joinFresh(values, Seq(W, "vertex"))
       .select(F.col(W), F.col("vertex"), F.col("degree"), F.col("core").as("coreness"))
       .checkpoint(eager = true)
     state.unpersist()

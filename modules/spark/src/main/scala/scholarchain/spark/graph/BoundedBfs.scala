@@ -4,6 +4,7 @@ import scala.collection.mutable.ArrayBuffer
 
 import org.apache.spark.sql.{functions => F, DataFrame}
 import org.apache.spark.storage.StorageLevel
+import scholarchain.spark.FreshJoins._
 
 /**
  * Depth-bounded breadth-first search on DataFrames, every window an independent undirected graph.
@@ -118,7 +119,7 @@ object BoundedBfs {
       depth += 1
       val next = keep(
         frontier
-          .join(adj, Seq(W, "vertex"))
+          .joinFresh(adj, Seq(W, "vertex"))
           .select(
             F.col(W),
             F.col("queryId"),
@@ -127,7 +128,7 @@ object BoundedBfs {
             F.col("pathCount"),
             F.col("pathCountSaturated")
           )
-          .join(visited, Seq(W, "queryId", "vertex"), "left_anti")
+          .joinFresh(visited, Seq(W, "queryId", "vertex"), "left_anti")
           .groupBy(W, "queryId", "vertex")
           .agg(
             F.min("path").as("path"),
@@ -147,7 +148,7 @@ object BoundedBfs {
       )
       val hits = cut(
         next
-          .join(targets, Seq(W, "queryId", "vertex"))
+          .joinFresh(targets, Seq(W, "queryId", "vertex"))
           .select(
             F.col(W),
             F.col("queryId"),
@@ -161,7 +162,7 @@ object BoundedBfs {
       val nextVisited =
         keep(visited.unionByName(next.select(W, "queryId", "vertex")), depth, checkpointInterval)
       val nextFrontier =
-        cut(next.join(hits.select(W, "queryId"), Seq(W, "queryId"), "left_anti"))
+        cut(next.joinFresh(hits.select(W, "queryId"), Seq(W, "queryId"), "left_anti"))
       visited = nextVisited
       frontier = nextFrontier
       active = frontier.count()
@@ -199,10 +200,10 @@ object BoundedBfs {
     require(checkpointInterval >= 1, "checkpointInterval must be >= 1")
     val adj = directed(edges)
     def expand(f: DataFrame, v: DataFrame): DataFrame =
-      f.join(adj, Seq(W, "vertex"))
+      f.joinFresh(adj, Seq(W, "vertex"))
         .select(F.col(W), F.col("source"), F.col("next").as("vertex"))
         .distinct()
-        .join(v, Seq(W, "source", "vertex"), "left_anti")
+        .joinFresh(v, Seq(W, "source", "vertex"), "left_anti")
     val start = sources.select(F.col(W), F.col("source"), F.col("source").as("vertex")).distinct()
     var frontier: DataFrame = cut(start)
     var visited: DataFrame = cut(start)

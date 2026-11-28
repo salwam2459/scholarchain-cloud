@@ -2,6 +2,7 @@ package scholarchain.spark.graph
 
 import org.apache.spark.sql.{functions => F, DataFrame}
 import org.apache.spark.storage.StorageLevel
+import scholarchain.spark.FreshJoins._
 
 /**
  * Weighted label propagation (Raghavan, Albert, Kumara 2007) on DataFrames, every window an
@@ -83,7 +84,7 @@ object LabelPropagation {
     while (unstable.nonEmpty && pass < p.maxIterations) {
       pass += 1
       val proposals = directed
-        .join(labels.select(F.col(W), F.col("vertex").as("b"), F.col("label")), Seq(W, "b"))
+        .joinFresh(labels.select(F.col(W), F.col("vertex").as("b"), F.col("label")), Seq(W, "b"))
         .select(
           F.col(W),
           F.col("a").as("vertex"),

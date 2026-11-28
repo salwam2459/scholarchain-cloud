@@ -4,6 +4,7 @@ import org.apache.spark.sql.expressions.Window
 import org.apache.spark.sql.{functions => F, Column, DataFrame}
 import scholarchain.spark.{Producers, ProvenanceColumn, RunContext, SemanticSettings, Windows}
 import scholarchain.core.SourceType
+import scholarchain.spark.FreshJoins._
 
 /**
  * Job 10: semantic-context preparation. Plain structured summary records for later embedding (table
@@ -212,7 +213,7 @@ object SemanticSummaryJob {
           .map(c => F.col(c).as(s"r__$c")))): _*
       )
     ) { case (acc, (table, p, cols)) =>
-      acc.join(prefixed(written(table), p, Seq("researcherId"), cols), rid, "left")
+      acc.joinFresh(prefixed(written(table), p, Seq("researcherId"), cols), rid, "left")
     }
     val baseFacts = facts(
       identityCols.map(c => copied("researchers", ridKey, c, s"r__$c", c == "displayName")) ++
@@ -284,7 +285,7 @@ object SemanticSummaryJob {
       .select(F.col(W), $"researcherId", ranked($"cs", Seq("f1", "f2")).as("coauthorFacts"))
     val profiles = summaryRows(
       base
-        .join(coauthorFacts, rid, "left")
+        .joinFresh(coauthorFacts, rid, "left")
         .withColumn("facts", withExtra(baseFacts, $"coauthorFacts")),
       ResearcherProfile,
       $"researcherId",
@@ -308,7 +309,7 @@ object SemanticSummaryJob {
       )
     val memberFacts = written("researcher-communities")
       .select(W, "researcherId", "communityId")
-      .join(
+      .joinFresh(
         written("researcher-collaboration-stats").select(W, "researcherId", "weightedDegree"),
         rid,
         "left"
@@ -351,7 +352,7 @@ object SemanticSummaryJob {
       .select(F.col(W), $"communityId", ranked($"ms", Seq("f1", "f2")).as("memberFacts"))
     val communitySummaries = summaryRows(
       communities
-        .join(memberFacts, Seq(W, "communityId"), "left")
+        .joinFresh(memberFacts, Seq(W, "communityId"), "left")
         .withColumn(
           "facts",
           withExtra(
@@ -406,7 +407,7 @@ object SemanticSummaryJob {
         .select(
           (Windows.columns ++ (F.col("queryId") +: queryCols.map(c => F.col(c).as(s"p__$c")))): _*
         )
-        .join(hopFacts, Seq(W, "queryId"), "left")
+        .joinFresh(hopFacts, Seq(W, "queryId"), "left")
         .withColumn(
           "facts",
           withExtra(
@@ -426,7 +427,7 @@ object SemanticSummaryJob {
       .select(
         (Windows.columns ++ (F.col("workId") +: workCols.map(c => F.col(c).as(s"w__$c")))): _*
       )
-      .join(
+      .joinFresh(
         written("venues").select(F.col(W), $"venueId".as("w__venueId"), $"name".as("v__name")),
         Seq(W, "w__venueId"),
         "left"
@@ -450,7 +451,7 @@ object SemanticSummaryJob {
       .select(F.col(W), $"workId", ranked($"as", Seq("f1")).as("authorFacts"))
     val workSummaries = summaryRows(
       works
-        .join(authorFacts, Seq(W, "workId"), "left")
+        .joinFresh(authorFacts, Seq(W, "workId"), "left")
         .withColumn(
           "facts",
           withExtra(
@@ -593,7 +594,7 @@ object SemanticSummaryJob {
       case None => pointers.select($"table", F.lit(false).as("ok"))
       case Some(a) =>
         pointers
-          .join(a, Seq("table", "window", "key", "column"), "left")
+          .joinFresh(a, Seq("table", "window", "key", "column"), "left")
           .groupBy("summaryId", "factIndex", "pointerIndex", "table")
           .agg(F.max(F.coalesce($"actual" <=> $"value", F.lit(false))).as("ok"))
     }

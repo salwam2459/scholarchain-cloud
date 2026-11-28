@@ -5,6 +5,7 @@ import scholarchain.core.SourceType
 import scholarchain.spark.identity.IdentityResolution
 import scholarchain.spark.io.{AuthorPaperRow, EntityRow, WorkRow}
 import scholarchain.spark.{Producers, ProvenanceColumn, RunContext, Windows}
+import scholarchain.spark.FreshJoins._
 
 /** Integrity violations share one schema across jobs (table `integrity-violations`). */
 object Integrity {
@@ -101,7 +102,7 @@ object CanonicalAuthorshipJob {
       authorPaper.select($"workId").distinct().withColumn("inAuthorshipScope", F.lit(true))
     val workNodes = works
       .toDF()
-      .join(inScope, Seq("workId"), "left")
+      .joinFresh(inScope, Seq("workId"), "left")
       .withColumn("inAuthorshipScope", F.coalesce($"inAuthorshipScope", F.lit(false)))
       .checkpoint()
 
@@ -110,7 +111,7 @@ object CanonicalAuthorshipJob {
     // Authorship candidates with every integrity check.
     val candidates = authorPaper
       .toDF()
-      .join(
+      .joinFresh(
         identity.mentionIdentity.select(
           $"mentionId",
           $"researcherId",
@@ -120,7 +121,7 @@ object CanonicalAuthorshipJob {
         Seq("mentionId"),
         "left"
       )
-      .join(
+      .joinFresh(
         researcherNodes.select(
           $"researcherId",
           $"confidence".as("matchConfidence"),
@@ -129,7 +130,7 @@ object CanonicalAuthorshipJob {
         Seq("researcherId"),
         "left"
       )
-      .join(
+      .joinFresh(
         workNodes.select($"workId", $"year".as("workYear"), F.lit(true).as("workExists")),
         Seq("workId"),
         "left"
@@ -197,8 +198,8 @@ object CanonicalAuthorshipJob {
 
     val researchersInWindow = authored.select(Windows.Label, "researcherId").distinct()
     val researchers = researchersInWindow
-      .join(F.broadcast(windows), Seq(Windows.Label))
-      .join(researcherNodes, Seq("researcherId"))
+      .joinFreshBroadcast(windows, Seq(Windows.Label))
+      .joinFresh(researcherNodes, Seq("researcherId"))
       .select(
         (Windows.columns ++ Seq(
           $"researcherId",
@@ -257,7 +258,7 @@ object CanonicalAuthorshipJob {
       .assign(
         identity.mentionIdentity
           .where($"resolutionStatus" === IdentityResolution.Singleton)
-          .join(workNodes.select($"workId", $"year"), Seq("workId"), "left"),
+          .joinFresh(workNodes.select($"workId", $"year"), Seq("workId"), "left"),
         windows,
         $"year"
       )
@@ -293,8 +294,8 @@ object CanonicalAuthorshipJob {
     val venueRows = venues.toDF().withColumnRenamed("entityId", "venueId")
     val venueViolations = Integrity.rows(
       venueRefs
-        .join(venueRows.select("venueId"), Seq("venueId"), "left_anti")
-        .join(F.broadcast(windows), Seq(Windows.Label)),
+        .joinFresh(venueRows.select("venueId"), Seq("venueId"), "left_anti")
+        .joinFreshBroadcast(windows, Seq(Windows.Label)),
       "j1-work-venue",
       F.lit("WORK_VENUE_NODE_MISSING"),
       $"workId",
@@ -305,8 +306,8 @@ object CanonicalAuthorshipJob {
     val venueTable = venueRefs
       .select(Windows.Label, "venueId")
       .distinct()
-      .join(F.broadcast(windows), Seq(Windows.Label))
-      .join(venueRows, Seq("venueId"))
+      .joinFreshBroadcast(windows, Seq(Windows.Label))
+      .joinFresh(venueRows, Seq("venueId"))
       .select((Windows.columns ++ entityColumns("venueId", "name", ctx)): _*)
 
     val topicTable = Windows

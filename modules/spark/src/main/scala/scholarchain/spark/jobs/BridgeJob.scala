@@ -2,6 +2,7 @@ package scholarchain.spark.jobs
 
 import org.apache.spark.sql.{functions => F, DataFrame}
 import scholarchain.spark.{Producers, RunContext, Windows}
+import scholarchain.spark.FreshJoins._
 
 /**
  * Job 7: bridge measures per researcher and window, relative to the job 6 communities of the same
@@ -58,8 +59,8 @@ object BridgeJob {
       .select(F.col(Windows.Label), $"researcherA".as("i"), $"researcherB".as("j"))
       .union(edges.select(F.col(Windows.Label), $"researcherB".as("i"), $"researcherA".as("j")))
     val perCommunity = directed
-      .join(m.toDF(Windows.Label, "i", "ci"), Seq(Windows.Label, "i"))
-      .join(m.toDF(Windows.Label, "j", "cj"), Seq(Windows.Label, "j"))
+      .joinFresh(m.toDF(Windows.Label, "i", "ci"), Seq(Windows.Label, "i"))
+      .joinFresh(m.toDF(Windows.Label, "j", "cj"), Seq(Windows.Label, "j"))
       .groupBy(Windows.Label, "i", "ci", "cj")
       .agg(F.count(F.lit(1)).as("kis"))
     val perResearcher = perCommunity
@@ -74,8 +75,8 @@ object BridgeJob {
     val k = $"degree".cast("double")
     val metrics = GraphTables
       .vertices(researchers)
-      .join(m, Seq(Windows.Label, "researcherId"), "left")
-      .join(perResearcher, Seq(Windows.Label, "researcherId"), "left")
+      .joinFresh(m, Seq(Windows.Label, "researcherId"), "left")
+      .joinFresh(perResearcher, Seq(Windows.Label, "researcherId"), "left")
       .select(
         (Windows.columns ++ Seq(
           $"researcherId",
@@ -94,7 +95,7 @@ object BridgeJob {
       )
       .checkpoint()
     val mismatch = metrics
-      .join(
+      .joinFresh(
         stats.select(Windows.Label, "researcherId", "distinctCoauthorCount"),
         Seq(Windows.Label, "researcherId"),
         "left"

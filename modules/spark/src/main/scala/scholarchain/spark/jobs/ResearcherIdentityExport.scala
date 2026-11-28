@@ -4,6 +4,7 @@ import org.apache.spark.sql.{functions => F, DataFrame}
 import scholarchain.core.SchemaVersions
 import scholarchain.core.normalization.TextNormalization
 import scholarchain.spark.{IdentityExportSettings, Windows}
+import scholarchain.spark.FreshJoins._
 
 /**
  * A bounded list property: the encoded kept entries, the full list length, and whether it was cut.
@@ -276,7 +277,7 @@ object ResearcherIdentityExport {
         F.col("institutionIds"),
         F.col("rawAffiliations")
       )
-      .join(mentionIdentity.select("mentionId", "workId", "researcherId"), Seq("mentionId"))
+      .joinFresh(mentionIdentity.select("mentionId", "workId", "researcherId"), Seq("mentionId"))
       .where(F.col("_affWorkId") === F.col("workId"))
       .select("researcherId", "mentionId", "institutionIds", "rawAffiliations")
 
@@ -297,7 +298,7 @@ object ResearcherIdentityExport {
     val inst = linked
       .select(F.col("researcherId"), F.explode(F.col("institutionIds")).as("institutionId"))
       .distinct()
-      .join(names, Seq("institutionId"), "left")
+      .joinFresh(names, Seq("institutionId"), "left")
       .groupBy("researcherId")
       .agg(F.collect_list(F.array(F.col("institutionId"), F.col("institutionName"))).as("_inst"))
     val raw = linked
@@ -309,8 +310,8 @@ object ResearcherIdentityExport {
     linked
       .groupBy("researcherId")
       .agg(F.countDistinct("mentionId").cast("long").as("affiliationMentionCount"))
-      .join(inst, Seq("researcherId"), "left")
-      .join(raw, Seq("researcherId"), "left")
+      .joinFresh(inst, Seq("researcherId"), "left")
+      .joinFresh(raw, Seq("researcherId"), "left")
   }
 
   /**
@@ -330,7 +331,7 @@ object ResearcherIdentityExport {
         F.col("workId").as("_affWorkId"),
         F.col("institutionIds")
       )
-      .join(
+      .joinFresh(
         mentionIdentity.select(F.col("mentionId"), F.col("workId").as("_mentionWorkId")),
         Seq("mentionId"),
         "left"
@@ -350,7 +351,7 @@ object ResearcherIdentityExport {
       .select(F.explode(F.col("institutionIds")).as("institutionId"))
       .distinct()
     val unnamed = ids
-      .join(
+      .joinFresh(
         institutions.select(F.col("entityId").as("institutionId")),
         Seq("institutionId"),
         "left_anti"
@@ -401,7 +402,7 @@ object ResearcherIdentityExport {
     val orderedUdf = F.udf((xs: Seq[String]) => encodeOrdered(xs))
     val p = "provenance"
     researchers
-      .join(
+      .joinFresh(
         perResearcherAffiliations(mentionIdentity, affiliations, institutions),
         Seq("researcherId"),
         "left"

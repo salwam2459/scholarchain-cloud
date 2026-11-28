@@ -2,6 +2,7 @@ package scholarchain.spark.jobs
 
 import org.apache.spark.sql.{functions => F, Column, DataFrame}
 import scholarchain.spark.{Producers, RunContext, WindowComparison, Windows}
+import scholarchain.spark.FreshJoins._
 
 /**
  * Job 9: temporal collaboration analysis. For every configured comparison (`temporal.comparisons`,
@@ -100,7 +101,7 @@ object TemporalJob {
     val key = Seq(w, "researcherId")
     val per = researchers
       .select(w, "researcherId")
-      .join(
+      .joinFresh(
         stats.select(
           F.col(w),
           $"researcherId",
@@ -112,17 +113,17 @@ object TemporalJob {
         key,
         "left"
       )
-      .join(
+      .joinFresh(
         componentMembership.select(w, "researcherId", "componentId", "componentSize"),
         key,
         "left"
       )
-      .join(
+      .joinFresh(
         communityMembership.select(w, "researcherId", "communityId", "communitySize"),
         key,
         "left"
       )
-      .join(
+      .joinFresh(
         bridgeMetrics.select(
           w,
           "researcherId",
@@ -136,12 +137,16 @@ object TemporalJob {
     val pairs = comparisons
       .map(c => (c.id, c.from, c.to))
       .toDF("comparisonId", "windowFrom", "windowTo")
-    val from = side(per, "From").join(F.broadcast(pairs), Seq("windowFrom"))
-    val to = side(per, "To").join(F.broadcast(pairs), Seq("windowTo"))
+    val from = side(per, "From").joinFreshBroadcast(pairs, Seq("windowFrom"))
+    val to = side(per, "To").joinFreshBroadcast(pairs, Seq("windowTo"))
     val combined = from
       .drop("windowFrom", "windowTo")
-      .join(to.drop("windowFrom", "windowTo"), Seq("comparisonId", "researcherId"), "full_outer")
-      .join(F.broadcast(pairs), Seq("comparisonId"))
+      .joinFresh(
+        to.drop("windowFrom", "windowTo"),
+        Seq("comparisonId", "researcherId"),
+        "full_outer"
+      )
+      .joinFreshBroadcast(pairs, Seq("comparisonId"))
       .na
       .fill(false, Seq("presentFrom", "presentTo"))
 
@@ -153,8 +158,8 @@ object TemporalJob {
       val a = both.groupBy("comparisonId", gf).agg(F.count(F.lit(1)).as("a"))
       val b = both.groupBy("comparisonId", gt).agg(F.count(F.lit(1)).as("b"))
       inter
-        .join(a, Seq("comparisonId", gf))
-        .join(b, Seq("comparisonId", gt))
+        .joinFresh(a, Seq("comparisonId", gf))
+        .joinFresh(b, Seq("comparisonId", gt))
         .select(
           $"comparisonId",
           F.col(gf),
@@ -164,8 +169,16 @@ object TemporalJob {
         )
     }
     val withOverlap = combined
-      .join(overlap("componentId"), Seq("comparisonId", "componentIdFrom", "componentIdTo"), "left")
-      .join(overlap("communityId"), Seq("comparisonId", "communityIdFrom", "communityIdTo"), "left")
+      .joinFresh(
+        overlap("componentId"),
+        Seq("comparisonId", "componentIdFrom", "componentIdTo"),
+        "left"
+      )
+      .joinFresh(
+        overlap("communityId"),
+        Seq("comparisonId", "communityIdFrom", "communityIdTo"),
+        "left"
+      )
     val fromWindow = windows.select(
       F.col(w).as("windowFrom"),
       F.col(Windows.Start).as("fromWindowStartYear"),
@@ -179,8 +192,8 @@ object TemporalJob {
         (F.col(m + "To") - F.col(m + "From")).as(m + "Delta")
       )
     withOverlap
-      .join(F.broadcast(fromWindow), Seq("windowFrom"))
-      .join(F.broadcast(toWindow), Seq("windowTo"))
+      .joinFreshBroadcast(fromWindow, Seq("windowFrom"))
+      .joinFreshBroadcast(toWindow, Seq("windowTo"))
       .select(
         (Seq(
           $"windowTo".as(w),

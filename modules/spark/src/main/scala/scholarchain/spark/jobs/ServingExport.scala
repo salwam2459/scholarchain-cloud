@@ -4,6 +4,7 @@ import org.apache.spark.sql.expressions.Window
 import org.apache.spark.sql.{functions => F, Column, DataFrame}
 import scholarchain.core.{CollaborationMetric, MetricValue}
 import scholarchain.spark.Windows
+import scholarchain.spark.FreshJoins._
 
 /**
  * Serving tables (Phase 9): typed, flat projections of the written metric tables for the RESEARCHER
@@ -391,8 +392,8 @@ object ServingExport {
     val ties = all.groupBy(W, "metric", "value").agg(F.count(F.lit(1)).as("tieCount"))
     val population = all.groupBy(W, "metric").agg(F.count(F.lit(1)).as("rankedCount"))
     val out = top
-      .join(ties, Seq(W, "metric", "value"))
-      .join(population, Seq(W, "metric"))
+      .joinFresh(ties, Seq(W, "metric", "value"))
+      .joinFresh(population, Seq(W, "metric"))
       .withColumn("competitionRank", F.min("rank").over(Window.partitionBy(W, "metric", "value")))
       .select(
         (Seq(

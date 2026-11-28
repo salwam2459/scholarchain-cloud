@@ -5,6 +5,7 @@ import org.apache.spark.sql.{functions => F, DataFrame, Dataset}
 import scholarchain.core.{ExternalIdScheme, MatchOutcome, Orcid, ResearcherId}
 import scholarchain.spark.graph.ConnectedLabels
 import scholarchain.spark.io.{DecisionRow, MentionRow}
+import scholarchain.spark.FreshJoins._
 
 /** One external identifier of a researcher (core `ExternalId`, as a Spark struct). */
 final case class ExternalIdCol(scheme: String, value: String)
@@ -184,17 +185,17 @@ object IdentityResolution {
     val superseded = ranked.where($"rank" > 1).count()
     val finalDecisions = ranked.where($"rank" === 1).drop("rank")
     val known = finalDecisions
-      .join(ids.withColumnRenamed("mentionId", "sourceId"), Seq("sourceId"), "left_semi")
-      .join(ids.withColumnRenamed("mentionId", "targetId"), Seq("targetId"), "left_semi")
+      .joinFresh(ids.withColumnRenamed("mentionId", "sourceId"), Seq("sourceId"), "left_semi")
+      .joinFresh(ids.withColumnRenamed("mentionId", "targetId"), Seq("targetId"), "left_semi")
       .checkpoint()
     val violations = finalDecisions
-      .join(known.select("decisionId"), Seq("decisionId"), "left_anti")
-      .join(
+      .joinFresh(known.select("decisionId"), Seq("decisionId"), "left_anti")
+      .joinFresh(
         ids.withColumnRenamed("mentionId", "sourceId").withColumn("sourceKnown", F.lit(true)),
         Seq("sourceId"),
         "left"
       )
-      .join(
+      .joinFresh(
         ids.withColumnRenamed("mentionId", "targetId").withColumn("targetKnown", F.lit(true)),
         Seq("targetId"),
         "left"
@@ -222,7 +223,7 @@ object IdentityResolution {
       s.checkpointInterval
     )
     val labelled = m
-      .join(cc.labels.withColumnRenamed("vertex", "mentionId"), Seq("mentionId"), "left")
+      .joinFresh(cc.labels.withColumnRenamed("vertex", "mentionId"), Seq("mentionId"), "left")
       .withColumn("label", F.coalesce($"label", $"mentionId"))
       .checkpoint()
 
@@ -231,8 +232,8 @@ object IdentityResolution {
     val contradictions = known
       .where($"outcome" =!= MatchOutcome.Accepted.wire)
       .select($"sourceId", $"targetId", $"outcome")
-      .join(labelOf.toDF("sourceId", "labelA"), Seq("sourceId"))
-      .join(labelOf.toDF("targetId", "labelB"), Seq("targetId"))
+      .joinFresh(labelOf.toDF("sourceId", "labelA"), Seq("sourceId"))
+      .joinFresh(labelOf.toDF("targetId", "labelB"), Seq("targetId"))
       .where($"labelA" === $"labelB")
       .groupBy($"labelA".as("label"))
       .agg(F.collect_set($"outcome").as("contradictingOutcomes"))
@@ -290,11 +291,11 @@ object IdentityResolution {
     )
 
     val clustered = labelled
-      .join(contradictions, Seq("label"), "left")
-      .join(orcidConflicts, Seq("label"), "left")
-      .join(sameWorkConflicts, Seq("label"), "left")
-      .join(candidateSize, Seq("label"))
-      .join(counts, Seq("mentionId"), "left")
+      .joinFresh(contradictions, Seq("label"), "left")
+      .joinFresh(orcidConflicts, Seq("label"), "left")
+      .joinFresh(sameWorkConflicts, Seq("label"), "left")
+      .joinFresh(candidateSize, Seq("label"))
+      .joinFresh(counts, Seq("mentionId"), "left")
       .na
       .fill(0L, countCols)
       .withColumn("orcidConflict", F.coalesce($"orcidConflict", F.lit(false)))
@@ -310,7 +311,7 @@ object IdentityResolution {
       )
     val finalSize = clustered.groupBy("clusterKey").agg(F.count(F.lit(1)).as("clusterSize"))
     val withStatus = clustered
-      .join(finalSize, Seq("clusterKey"))
+      .joinFresh(finalSize, Seq("clusterKey"))
       .withColumn(
         "resolutionStatus",
         F.when($"clusterSize" > 1, F.lit(Merged)).otherwise(F.lit(Singleton))
@@ -347,8 +348,8 @@ object IdentityResolution {
       .select($"clusterKey", $"rawName".as("displayName"))
     val keyOf = withStatus.select($"mentionId", $"clusterKey")
     val mergeConfidence = accepted
-      .join(keyOf.toDF("src", "keyA"), Seq("src"))
-      .join(keyOf.toDF("dst", "keyB"), Seq("dst"))
+      .joinFresh(keyOf.toDF("src", "keyA"), Seq("src"))
+      .joinFresh(keyOf.toDF("dst", "keyB"), Seq("dst"))
       .where($"keyA" === $"keyB")
       .groupBy($"keyA".as("clusterKey"))
       .agg(F.min("confidence").as("mergeConfidence"))
@@ -374,9 +375,9 @@ object IdentityResolution {
     )
     val researchers = clusters
       .withColumn("orcid", F.when(F.size($"orcids") === 1, F.element_at($"orcids", 1)))
-      .join(orcidOwners, Seq("orcid"), "left")
-      .join(nameCounts, Seq("clusterKey"))
-      .join(mergeConfidence, Seq("clusterKey"), "left")
+      .joinFresh(orcidOwners, Seq("orcid"), "left")
+      .joinFresh(nameCounts, Seq("clusterKey"))
+      .joinFresh(mergeConfidence, Seq("clusterKey"), "left")
       .withColumn("orcidShared", $"owners".isNotNull && $"owners" > 1)
       .withColumn(
         "idKind",
@@ -419,7 +420,7 @@ object IdentityResolution {
       .checkpoint()
 
     val mentionIdentity = withStatus
-      .join(researchers.select("clusterKey", "researcherId"), Seq("clusterKey"))
+      .joinFresh(researchers.select("clusterKey", "researcherId"), Seq("clusterKey"))
       .select(
         (Seq(
           $"mentionId",

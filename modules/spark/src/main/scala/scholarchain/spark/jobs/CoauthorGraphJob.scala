@@ -5,6 +5,7 @@ import org.apache.spark.sql.{functions => F, DataFrame, Dataset}
 import scholarchain.core.{CoauthorEdgeId, CoauthorPair, SourceType, TimeWindow}
 import scholarchain.spark.io.PairRow
 import scholarchain.spark.{Producers, ProvenanceColumn, RunContext, Windows}
+import scholarchain.spark.FreshJoins._
 
 /**
  * Job 2: the temporal weighted coauthorship graph, one edge set per configured window.
@@ -88,9 +89,9 @@ object CoauthorGraphJob {
     val ident = mentionIdentity.select($"mentionId", $"researcherId")
     val mapped = pairs
       .toDF()
-      .join(ident.toDF("mentionA", "researcherOfA"), Seq("mentionA"), "left")
-      .join(ident.toDF("mentionB", "researcherOfB"), Seq("mentionB"), "left")
-      .join(
+      .joinFresh(ident.toDF("mentionA", "researcherOfA"), Seq("mentionA"), "left")
+      .joinFresh(ident.toDF("mentionB", "researcherOfB"), Seq("mentionB"), "left")
+      .joinFresh(
         workNodes.select(
           $"workId",
           $"year".as("workYear"),
@@ -201,7 +202,7 @@ object CoauthorGraphJob {
         edgeIdOrNull(a, b, s, e, coauthorPolicyVersion)
       )
     val edges = aggregated
-      .join(representative, Seq(Windows.Label, "researcherA", "researcherB"))
+      .joinFresh(representative, Seq(Windows.Label, "researcherA", "researcherB"))
       .withColumn(
         "edgeId",
         edgeIdUdf($"researcherA", $"researcherB", F.col(Windows.Start), F.col(Windows.End))
@@ -234,7 +235,7 @@ object CoauthorGraphJob {
       throw new IllegalStateException(s"$missingIds coauthor edge(s) have no valid core edge ID")
 
     val supportTable = support
-      .join(
+      .joinFresh(
         edges.select(Windows.Label, "researcherA", "researcherB", "edgeId"),
         Seq(Windows.Label, "researcherA", "researcherB")
       )

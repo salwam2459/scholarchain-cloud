@@ -3,6 +3,7 @@ package scholarchain.spark.jobs
 import org.apache.spark.sql.{functions => F, DataFrame}
 import scholarchain.spark.graph.Coreness
 import scholarchain.spark.{Producers, RunContext, Windows}
+import scholarchain.spark.FreshJoins._
 
 /**
  * Job 8: k-core coreness per researcher and window ([[Coreness]], exact h-index iteration bounded
@@ -43,7 +44,7 @@ object CorenessJob {
     val values =
       out.values.select(F.col(Windows.Label), $"vertex".as("researcherId"), $"degree", $"coreness")
     val coreness = v
-      .join(values, Seq(Windows.Label, "researcherId"), "left")
+      .joinFresh(values, Seq(Windows.Label, "researcherId"), "left")
       .select(
         (Windows.columns ++ Seq(
           $"researcherId",
@@ -55,13 +56,13 @@ object CorenessJob {
       )
       .checkpoint()
     val strays = values
-      .join(
+      .joinFresh(
         v.select(Windows.Label, "researcherId"),
         Seq(Windows.Label, "researcherId"),
         "left_anti"
       )
-      .join(
-        F.broadcast(edges.select(Windows.Label, Windows.Start, Windows.End).distinct()),
+      .joinFreshBroadcast(
+        edges.select(Windows.Label, Windows.Start, Windows.End).distinct(),
         Seq(Windows.Label)
       )
     val violations = Integrity

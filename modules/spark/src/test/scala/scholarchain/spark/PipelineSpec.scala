@@ -1,10 +1,16 @@
 package scholarchain.spark
 
 import java.nio.charset.StandardCharsets
-import java.nio.file.{Files, Path}
+import java.nio.file.{Files, Path, Paths}
+import java.util.concurrent.ConcurrentLinkedQueue
 
 import scala.collection.JavaConverters._
 
+import org.apache.spark.ListenerBusDrain
+import org.apache.spark.sql.catalyst.expressions.{Alias, Attribute}
+import org.apache.spark.sql.catalyst.plans.logical.{Join, LogicalPlan, Project, ResolvedHint}
+import org.apache.spark.sql.execution.QueryExecution
+import org.apache.spark.sql.util.QueryExecutionListener
 import org.scalatest.BeforeAndAfterAll
 import org.scalatest.funsuite.AnyFunSuite
 import scholarchain.core._
@@ -1564,5 +1570,185 @@ class PipelineSpec extends AnyFunSuite with BeforeAndAfterAll {
     assert(e.getMessage.contains("holds no valid record in any table"), e.getMessage)
     assert(e.getMessage.contains("empty Hadoop export fails closed"), e.getMessage)
     assert(runDirs() == before)
+  }
+
+  // ---- WO-16-S3: no join may see one attribute ID on both sides (see FreshJoins).
+  //
+  // Apache Spark's Dataset.join deduplicates conflicting right-side attributes before it returns,
+  // so the analyzed plan of an Apache run never shows the conflict that failed on EMR
+  // 3.5.0-amzn-0. The tests below therefore check three things on one full pipeline run:
+  //   1. every analyzed Join node has disjoint children (the EMR CheckAnalysis condition);
+  //   2. every Join child in every analyzed plan is a fresh re-alias projection, so the inputs
+  //      were disjoint before deduplication;
+  //   3. every join made through FreshJoins had disjoint sides, including joins whose results are
+  //      checkpointed. Static: no raw join call remains in modules/spark outside FreshJoins.
+  // Plans come from a QueryExecutionListener, which also sees each checkpoint() action and so the
+  // plan of every checkpointed frame before it is cut.
+
+  final private class JoinAudit(
+      val records: Seq[FreshJoins.JoinRecord],
+      val plans: Seq[(String, LogicalPlan)]
+  )
+
+  private lazy val joinAudit: JoinAudit = {
+    firstRun
+    val spark = SparkTestSupport.spark
+    val records = new ConcurrentLinkedQueue[FreshJoins.JoinRecord]()
+    val plans = new ConcurrentLinkedQueue[(String, LogicalPlan)]()
+    val listener = new QueryExecutionListener {
+      override def onSuccess(funcName: String, qe: QueryExecution, durationNs: Long): Unit =
+        plans.add((funcName, qe.analyzed))
+      override def onFailure(funcName: String, qe: QueryExecution, exception: Exception): Unit =
+        plans.add((funcName, qe.analyzed))
+    }
+    spark.listenerManager.register(listener)
+    try
+      FreshJoins.recording(r => { records.add(r); () }) {
+        CollaborationPipeline.run(
+          spark,
+          args('d').copy(
+            outputRoot = root.resolve("out-join-audit").toString,
+            checkpointDir = root.resolve("checkpoints-join-audit").toString
+          ),
+          settings,
+          "2026-11-08T00:00:00Z"
+        )
+      }
+    finally {
+      ListenerBusDrain.drain(spark.sparkContext, 120000L)
+      spark.listenerManager.unregister(listener)
+    }
+    new JoinAudit(records.asScala.toVector, plans.asScala.toVector)
+  }
+
+  private def joins(plan: LogicalPlan): Seq[Join] = plan.collect { case j: Join => j }
+
+  private def stripHint(p: LogicalPlan): LogicalPlan = p match {
+    case ResolvedHint(child, _) => stripHint(child)
+    case other                  => other
+  }
+
+  /** A projection that re-aliases every input column to itself (what FreshJoins.fresh builds). */
+  private def isFresh(p: LogicalPlan): Boolean = stripHint(p) match {
+    case Project(list, _) =>
+      list.nonEmpty && list.forall {
+        case a: Alias =>
+          a.child.isInstanceOf[Attribute] && a.child.asInstanceOf[Attribute].name == a.name
+        case _ => false
+      }
+    case _ => false
+  }
+
+  private def describe(j: Join): String = {
+    def side(p: LogicalPlan) = {
+      val hint = if (p.isInstanceOf[ResolvedHint]) "hinted " else ""
+      hint + p.output.map(a => s"${a.name}#${a.exprId.id}").mkString("[", ", ", "]")
+    }
+    s"${j.joinType} join: left ${side(j.left)} right ${side(j.right)}"
+  }
+
+  /** The job 3 join that adds the window columns to the researcher stats (EMR attempt three). */
+  private def isStatsWindowJoin(j: Join): Boolean =
+    stripHint(j.right).output.map(_.name) == Seq(Windows.Label, Windows.Start, Windows.End) &&
+      j.left.output.map(_.name).contains("weightedDegreeLong")
+
+  test("join audit: every analyzed Join node has disjoint children") {
+    SparkTestSupport.requireSparkRuntime(this)
+    val all = joinAudit.plans.flatMap(p => joins(p._2))
+    assert(all.nonEmpty)
+    val bad = all.filter(j => j.left.outputSet.intersect(j.right.outputSet).nonEmpty)
+    if (bad.nonEmpty) fail(bad.map(describe).distinct.mkString("\n"))
+  }
+
+  test("join audit: every Join child in every analyzed plan is a fresh re-alias projection") {
+    SparkTestSupport.requireSparkRuntime(this)
+    val all = joinAudit.plans.flatMap(p => joins(p._2).map(j => (p._1, j)))
+    // The fixture reaches the join that failed on EMR in attempt three (through its checkpoint).
+    assert(all.exists(x => isStatsWindowJoin(x._2)), "the job 3 window-columns join was not seen")
+    val bad = all.filter(x => !isFresh(x._2.left) || !isFresh(x._2.right))
+    val stats = bad.filter(x => isStatsWindowJoin(x._2))
+    if (stats.nonEmpty)
+      fail(
+        "job 3 window-columns join (CollaborationStatsJob, broadcast windowCols) has an input " +
+          "that is not re-aliased: " + stats
+            .map(x => s"(${x._1}) ${describe(x._2)}")
+            .distinct
+            .mkString("\n")
+      )
+    if (bad.nonEmpty)
+      fail(
+        s"${bad.size} Join nodes with an input that is not re-aliased:\n" +
+          bad.map(x => s"(${x._1}) ${describe(x._2)}").distinct.mkString("\n")
+      )
+  }
+
+  test("join audit: every join through FreshJoins had disjoint sides, in every job") {
+    SparkTestSupport.requireSparkRuntime(this)
+    val records = joinAudit.records
+    val stats = records.filter(r =>
+      r.site.startsWith("CollaborationStatsJob.scala:") &&
+        r.rightInput.map(_._1) == Seq(Windows.Label, Windows.Start, Windows.End) &&
+        r.leftInput.map(_._1).contains("weightedDegreeLong")
+    )
+    if (stats.isEmpty)
+      fail(
+        "no FreshJoins join recorded for the job 3 window-columns join (CollaborationStatsJob, " +
+          "broadcast windowCols); recorded sites: " + records
+            .map(_.site)
+            .distinct
+            .sorted
+            .mkString(", ")
+      )
+    // Non-vacuous: some joins of this run had inputs sharing an attribute ID before re-aliasing.
+    val sharedBefore = records.filter { r =>
+      val leftIds = r.leftInput.map(_._2).toSet
+      r.rightInput.exists(a => leftIds.contains(a._2))
+    }
+    assert(sharedBefore.nonEmpty, "no join input pair shared an attribute ID before re-aliasing")
+    info(
+      s"${records.size} joins recorded, ${sharedBefore.size} with inputs sharing an ID before " +
+        "re-aliasing, at: " + sharedBefore.map(_.site).distinct.sorted.mkString(", ")
+    )
+    val bad = records.filter { r =>
+      val leftIds = r.leftJoined.map(_._2).toSet
+      r.rightJoined.exists(a => leftIds.contains(a._2))
+    }
+    if (bad.nonEmpty) fail(bad.mkString("\n"))
+    // Every source file that joins through FreshJoins is exercised by this run.
+    val recordedFiles = records.map(_.site.takeWhile(_ != ':')).toSet
+    val callingFiles = mainSources
+      .filter(_._2.contains("Fresh"))
+      .map(_._1.getFileName.toString)
+      .filterNot(_ == "FreshJoins.scala")
+      .toSet
+    assert(callingFiles.nonEmpty)
+    assert((callingFiles -- recordedFiles).isEmpty, (callingFiles -- recordedFiles).toSeq.sorted)
+  }
+
+  /** Every main Scala source of modules/spark, with its text. */
+  private lazy val mainSources: Seq[(Path, String)] = {
+    val dir = Seq("src/main/scala", "modules/spark/src/main/scala")
+      .map(Paths.get(_))
+      .find(Files.isDirectory(_))
+      .getOrElse(
+        fail("modules/spark/src/main/scala not found from " + Paths.get("").toAbsolutePath)
+      )
+    Files
+      .walk(dir)
+      .iterator()
+      .asScala
+      .filter(_.toString.endsWith(".scala"))
+      .toVector
+      .sortBy(_.toString)
+      .map(p => (p, new String(Files.readAllBytes(p), StandardCharsets.UTF_8)))
+  }
+
+  test("join audit: no raw join call remains in modules/spark outside FreshJoins") {
+    val raw = """\.(join|crossJoin|joinWith)\(""".r
+    val found = for {
+      (p, text) <- mainSources if p.getFileName.toString != "FreshJoins.scala"
+      (line, n) <- text.split("\n").zipWithIndex if raw.findFirstIn(line).isDefined
+    } yield s"${p.getFileName}:${n + 1}: ${line.trim}"
+    if (found.nonEmpty) fail(s"${found.size} raw join calls:\n" + found.mkString("\n"))
   }
 }

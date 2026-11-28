@@ -13,8 +13,12 @@ import scholarchain.spark.jobs.{CanonicalAuthorshipJob, CoauthorGraphJob, Collab
  * join is formed, because Apache Spark's analyzer deduplicates the right side once the join exists
  * and would hide the shared reference (Amazon's EMR 3.5.0-amzn-0 runtime failed on it with
  * `Conflicting attributes: "window"`). The sides come from jobs 1 and 2 on the [[KnownGraph]]
- * fixture, so `window` reaches both through the same `Windows.frame` and the checkpointed job
- * frames, as in the pipeline. Needs the Spark runtime.
+ * fixture. Needs the Spark runtime.
+ *
+ * WO-16-S3: every join now re-aliases both inputs ([[FreshJoins]]), so frames of different jobs no
+ * longer share the `window` attribute ID and the former fixture precondition (left side and job 2
+ * edges share it) no longer holds by design. Join-wide coverage, including a non-vacuity check, is
+ * in the PipelineSpec join audit.
  */
 class CollaborationStatsJoinSpec extends AnyFunSuite with BeforeAndAfterAll {
 
@@ -71,12 +75,6 @@ class CollaborationStatsJoinSpec extends AnyFunSuite with BeforeAndAfterAll {
   private def shared(left: DataFrame, right: DataFrame): Seq[(String, Long)] = {
     val leftIds = outputIds(left).map(_._2).toSet
     outputIds(right).filter(a => leftIds.contains(a._2))
-  }
-
-  test("fixture precondition: the left side carries the window attribute of the job 2 edges") {
-    SparkTestSupport.requireSparkRuntime(this)
-    // Without this shared lineage the disjointness test below could pass vacuously.
-    assert(shared(run.sides.researcherMetrics, run.edges).map(_._1) == Seq(Windows.Label))
   }
 
   test("job 3: the researcher metrics join sides share no attribute IDs") {

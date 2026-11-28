@@ -3,6 +3,7 @@ package scholarchain.spark.jobs
 import org.apache.spark.sql.{functions => F, DataFrame}
 import scholarchain.spark.graph.{ConnectedLabels, LabelPropagation}
 import scholarchain.spark.{Producers, RunContext, Windows}
+import scholarchain.spark.FreshJoins._
 
 /**
  * Job 6: collaboration communities per window.
@@ -75,8 +76,14 @@ object CommunitiesJob {
     val labels = lpa.labels.select(F.col(Windows.Label), $"vertex".as("researcherId"), $"label")
     val sameLabel = edges
       .select(F.col(Windows.Label), $"researcherA", $"researcherB")
-      .join(labels.toDF(Windows.Label, "researcherA", "labelA"), Seq(Windows.Label, "researcherA"))
-      .join(labels.toDF(Windows.Label, "researcherB", "labelB"), Seq(Windows.Label, "researcherB"))
+      .joinFresh(
+        labels.toDF(Windows.Label, "researcherA", "labelA"),
+        Seq(Windows.Label, "researcherA")
+      )
+      .joinFresh(
+        labels.toDF(Windows.Label, "researcherB", "labelB"),
+        Seq(Windows.Label, "researcherB")
+      )
       .where($"labelA" === $"labelB")
     val refined = ConnectedLabels.computeByWindow(
       sameLabel.select(F.col(Windows.Label), $"researcherA".as("src"), $"researcherB".as("dst")),
@@ -84,25 +91,25 @@ object CommunitiesJob {
       params.checkpointInterval
     )
     val withId = v
-      .join(
+      .joinFresh(
         labels.withColumnRenamed("label", "propagationLabel"),
         Seq(Windows.Label, "researcherId")
       )
-      .join(
+      .joinFresh(
         refined.labels.select(F.col(Windows.Label), $"vertex".as("researcherId"), $"label"),
         Seq(Windows.Label, "researcherId"),
         "left"
       )
       .withColumn("representativeResearcherId", F.coalesce($"label", $"researcherId"))
       .withColumn("communityId", GraphTables.groupId("community", $"representativeResearcherId"))
-      .join(
+      .joinFresh(
         componentMembership.select(Windows.Label, "researcherId", "componentId"),
         Seq(Windows.Label, "researcherId")
       )
     val sizes =
       withId.groupBy(Windows.Label, "communityId").agg(F.count(F.lit(1)).as("communitySize"))
     val membership = withId
-      .join(sizes, Seq(Windows.Label, "communityId"))
+      .joinFresh(sizes, Seq(Windows.Label, "communityId"))
       .select(
         (Windows.columns ++ Seq(
           $"researcherId",
@@ -119,8 +126,14 @@ object CommunitiesJob {
 
     val m = membership.select(Windows.Label, "researcherId", "communityId")
     val labelled = edges
-      .join(m.toDF(Windows.Label, "researcherA", "communityA"), Seq(Windows.Label, "researcherA"))
-      .join(m.toDF(Windows.Label, "researcherB", "communityB"), Seq(Windows.Label, "researcherB"))
+      .joinFresh(
+        m.toDF(Windows.Label, "researcherA", "communityA"),
+        Seq(Windows.Label, "researcherA")
+      )
+      .joinFresh(
+        m.toDF(Windows.Label, "researcherB", "communityB"),
+        Seq(Windows.Label, "researcherB")
+      )
     val crossEdges = labelled
       .where($"communityA" =!= $"communityB")
       .select(
@@ -161,8 +174,8 @@ object CommunitiesJob {
         F.min($"componentId").as("componentId")
       )
     val communities = grouped
-      .join(internal, Seq(Windows.Label, "communityId"), "left")
-      .join(crossIncidence, Seq(Windows.Label, "communityId"), "left")
+      .joinFresh(internal, Seq(Windows.Label, "communityId"), "left")
+      .joinFresh(crossIncidence, Seq(Windows.Label, "communityId"), "left")
       .na
       .fill(0L, Seq("internalEdgeCount", "crossCommunityEdgeCount"))
       .select(

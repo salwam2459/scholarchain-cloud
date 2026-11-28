@@ -4,6 +4,7 @@ import org.apache.spark.sql.{functions => F, Column, DataFrame}
 import scholarchain.core.SourceType
 import scholarchain.spark.graph.ConnectedLabels
 import scholarchain.spark.{Producers, ProvenanceColumn, RunContext, Windows}
+import scholarchain.spark.FreshJoins._
 
 /** Columns and helpers shared by the graph-analytics jobs (4, 6, 7, 8). */
 private[jobs] object GraphTables {
@@ -93,13 +94,13 @@ object ComponentsJob {
       ConnectedLabels.computeByWindow(GraphTables.pairs(edges), maxIterations, checkpointInterval)
     val labels = cc.labels.select(F.col(Windows.Label), $"vertex".as("researcherId"), $"label")
     val withId = v
-      .join(labels, Seq(Windows.Label, "researcherId"), "left")
+      .joinFresh(labels, Seq(Windows.Label, "researcherId"), "left")
       .withColumn("representativeResearcherId", F.coalesce($"label", $"researcherId"))
       .withColumn("componentId", GraphTables.groupId("component", $"representativeResearcherId"))
     val sizes =
       withId.groupBy(Windows.Label, "componentId").agg(F.count(F.lit(1)).as("componentSize"))
     val membership = withId
-      .join(sizes, Seq(Windows.Label, "componentId"))
+      .joinFresh(sizes, Seq(Windows.Label, "componentId"))
       .select(
         (Windows.columns ++ Seq(
           $"researcherId",
@@ -132,17 +133,23 @@ object ComponentsJob {
 
     val m = membership.select(Windows.Label, "researcherId", "componentId")
     val split = edges
-      .join(m.toDF(Windows.Label, "researcherA", "componentA"), Seq(Windows.Label, "researcherA"))
-      .join(m.toDF(Windows.Label, "researcherB", "componentB"), Seq(Windows.Label, "researcherB"))
+      .joinFresh(
+        m.toDF(Windows.Label, "researcherA", "componentA"),
+        Seq(Windows.Label, "researcherA")
+      )
+      .joinFresh(
+        m.toDF(Windows.Label, "researcherB", "componentB"),
+        Seq(Windows.Label, "researcherB")
+      )
       .where($"componentA" =!= $"componentB")
     val strays = labels
-      .join(
+      .joinFresh(
         v.select(Windows.Label, "researcherId"),
         Seq(Windows.Label, "researcherId"),
         "left_anti"
       )
-      .join(
-        F.broadcast(edges.select(Windows.Label, Windows.Start, Windows.End).distinct()),
+      .joinFreshBroadcast(
+        edges.select(Windows.Label, Windows.Start, Windows.End).distinct(),
         Seq(Windows.Label)
       )
     val violations = Integrity

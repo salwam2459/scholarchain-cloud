@@ -2,6 +2,7 @@ package scholarchain.spark
 
 import org.apache.spark.sql.{functions => F, Column, DataFrame, SparkSession}
 import scholarchain.core.TimeWindow
+import scholarchain.spark.FreshJoins._
 
 /**
  * Configured year windows as a tiny DataFrame, and the one inclusion rule every windowed table
@@ -33,17 +34,19 @@ object Windows {
       .toDF(Label, Start, End)
   }
 
-  /** `df` joined to every window that contains `yearCol` (rows with a null year drop out). */
+  /**
+   * `df` joined to every window that contains `yearCol` (rows with a null year drop out). Both
+   * inputs are re-aliased ([[FreshJoins]]), so `yearCol` must name a column of `df` by name (for
+   * example `$"year"`), not a column bound to `df` itself.
+   */
   def assign(df: DataFrame, windows: DataFrame, yearCol: Column): DataFrame =
-    df.join(
-      F.broadcast(windows),
-      yearCol.isNotNull && yearCol >= windows(Start) && yearCol <= windows(End),
-      "inner"
-    )
+    FreshJoins.joinFreshOn(df, windows, "inner", broadcastRight = true) { w =>
+      yearCol.isNotNull && yearCol >= w(Start) && yearCol <= w(End)
+    }
 
   /** `df` repeated for every window (reference tables that are not year-scoped). */
   def everyWindow(df: DataFrame, windows: DataFrame): DataFrame =
-    df.crossJoin(F.broadcast(windows))
+    df.crossJoinFreshBroadcast(windows)
 
   val columns: Seq[Column] = Seq(F.col(Label), F.col(Start), F.col(End))
 }
