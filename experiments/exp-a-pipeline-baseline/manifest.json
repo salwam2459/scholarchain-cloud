@@ -1,13 +1,9 @@
 {
   "approval": {
-    "approvedOn": "2026-11-21",
-    "approver": "salwa",
-    "manifestSha256": "a5953594671b521812197f727d7b593d5ac4206570dafb589b6db29a7eca423d",
-    "phase": "phase-15",
-    "status": "approved"
+    "status": "pending"
   },
   "code": {
-    "commitSha": "9ab89ff26c7ef8ea05a07e191eda6e0dd5b7058a",
+    "commitSha": "eacece2c7725347f32b625ac39f0bfbf94d716bf",
     "loadGeneratorPaths": []
   },
   "dataset": {
@@ -52,7 +48,8 @@
       "The recorded instance count is at most emrMaxCapacityUnits and only m5.xlarge is used.",
       "Each arm's costEstimateUsd (0.72 USD per hour x (60 minutes wall bound + 1800 s idle timeout) / 60 = 1.08 USD) is at most that arm's COST_BOUND_USD of 2.50, and the two estimates sum to at most limits.costBoundUsd.",
       "EMR cluster metrics are exported read-only by archive-evidence.sh --gather with --metrics-namespace AWS/ElasticMapReduce, --metrics-cluster-id set to a recorded cluster ID, and a metric window covering that cluster's arm, and imported with --metrics-dir. An empty or missing export, or an export without data for one of the recorded clusters, is a recorded limitation, not a failure.",
-      "Every attempt, including failed, timed-out, refused-after-evidence, or interrupted attempts, is imported as its own experiment run with outcome and failures recorded. An import that fails closed on redaction writes no run directory but automatically writes experiments/exp-a-pipeline-baseline/refused/<run ID>.refused-<UTC>.json (reason, stage, attempt stamps, finding kinds, file categories, ordinals, and lines; no value, path, or evidence file name); any other non-zero exit after the evidence was read (a later refusal or an error such as a jq or date failure) writes a minimal record of the same kind (reason kind, stage, exit code), and if no record can be written the import exits 4 and the operator records the attempt with --note. The next import's clean-tree check requires each record to be committed; that attempt is imported again as a run once the cause is fixed."
+      "Every attempt, including failed, timed-out, refused-after-evidence, or interrupted attempts, is imported as its own experiment run with outcome and failures recorded. An import that fails closed on redaction writes no run directory but automatically writes experiments/exp-a-pipeline-baseline/refused/<run ID>.refused-<UTC>.json (reason, stage, attempt stamps, finding kinds, file categories, ordinals, and lines; no value, path, or evidence file name); any other non-zero exit after the evidence was read (a later refusal or an error such as a jq or date failure) writes a minimal record of the same kind (reason kind, stage, exit code), and if no record can be written the import exits 4 and the operator records the attempt with --note. The next import's clean-tree check requires each record to be committed; that attempt is imported again as a run once the cause is fixed.",
+      "Recorded limitation (8), attempt three; not a pass condition (the statement is at its 2000-character limit, so it is recorded here). Spark attempt two (cluster j-072942910AZQLB02A2DX, step s-101701635YREPUC95YHH, imported in run exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4) failed after 248 s on EMR Spark 3.5.0-amzn-0 with [INTERNAL_ERROR] Failure when resolving conflicting references in Join: Join LeftOuter, conflicting attribute window, at CollaborationStatsJob.scala:96. Attempt three reruns the Spark arm at code eacece2c, whose defensive fix re-aliases window in both endpoint selects so the right side of that researcher metrics LeftOuter join has fresh attribute IDs. The fix is unproven against Amazon's 3.5.0-amzn-0 fork; this run is the one EMR run that tests it. Local proof on Apache Spark 3.5.0 was row level only: row digests, row counts, JSONL bytes and _SUCCESS lists were identical across the unfixed, fixed and unfixed-control runs. Parquet bytes vary run to run locally (32 files differ between the two unfixed runs); the fixed run differed in every Parquet file, which is not explained. The j9-temporal job count varies run to run (42 and 44 unfixed, 45 fixed); the fixed run's larger j9 shuffle-byte difference is not explained. Review notes: the line-139 broadcast join still shares the window attribute ID across two checkpointed frames and is the next suspect if EMR fails again."
     ]
   },
   "kind": "pipeline-baseline",
