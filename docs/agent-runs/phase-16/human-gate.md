@@ -131,3 +131,15 @@ The human's decisions, quoted: "The limitation stays where it is, as successCrit
 
 EXPERIMENT-APPROVED experiment_id=exp-a-pipeline-baseline manifest_sha256=423f2fe758fa33af932d1770f334fe5895fc47050b6a851de0cc83f668ffd5e7 approver=salwa approved_on=2026-11-27 cost_bound_usd=5.00
 EXPERIMENT-REVOKED manifest_sha256=a5953594671b521812197f727d7b593d5ac4206570dafb589b6db29a7eca423d experiment_id=exp-a-pipeline-baseline (approved 2026-11-21 in the phase 15 gate for attempt two at code.commitSha 9ab89ff, superseded by attempt three)
+
+## Experiment A attempt four: approval (decided and recorded 2026-11-28)
+
+The human's record and decisions, quoted: "Experiment A attempt three failed on cluster j-07630492EHUA1TBFQQV0, step s-09040372AFRB5UL3AY7N, at 18:23:19Z. The LeftOuter join fixed in eacece2c now resolves, the analyzer failed on the next join: the Inner join adding distinctCoauthorCount and weightedDegreeLong, the line 139 join the reviewer named. Same error, conflicting attributes window. Attempt three is preserved as failed with this cause." "The approval is given now: write the EXPERIMENT-APPROVED line for attempt four, approver salwa, approved_on 2026-11-28, cost_bound_usd=5.00, revoke 423f2fe7, fill the approval block, run the validator." "Attempt four is the last cluster for this experiment whatever the outcome."
+
+- Code: FreshJoins fix 9c1424d71474e9b3e7ef0ac0d7f1d262b8141eb3, which gives both inputs of all 132 Spark joins fresh attribute IDs. It is unproven against Amazon's 3.5.0-amzn-0 fork and will be tested by this one EMR run. Local Apache 3.5.0 proof, row level: row digests, 4,140,676 row counts, JSONL bytes and _SUCCESS lists are identical to two unfixed runs and to the eacece2c fix.
+- Review WO-16-RV5: APPROVE. Three minor test findings were left open (recorded in the 9c1424d commit message).
+- Manifest limitation (8) names attempts one to three and their causes. Bounds, pins and costs are unchanged from attempt three: capacity 4, Spark config 24693488..., cost estimate 2.53 USD, bound 5.00.
+- Not yet in the repository: attempt three's run evidence is not imported under experiments/exp-a-pipeline-baseline/runs/, and its step ID and cause are recorded only here, in the manifest and in the 9c1424d commit message.
+
+EXPERIMENT-APPROVED experiment_id=exp-a-pipeline-baseline manifest_sha256=67fc3eda58291f3ef7849770e129a126458247ded19d11a85627e17884ec841b approver=salwa approved_on=2026-11-28 cost_bound_usd=5.00
+EXPERIMENT-REVOKED manifest_sha256=423f2fe758fa33af932d1770f334fe5895fc47050b6a851de0cc83f668ffd5e7 experiment_id=exp-a-pipeline-baseline (approved 2026-11-27 for attempt three at code.commitSha 467df244, attempt three failed on EMR, superseded by attempt four)
