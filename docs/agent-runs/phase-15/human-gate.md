@@ -161,3 +161,7 @@ Revised 2026-11-23: the superseded-approval importer option was dropped. Attempt
 
 Plan reviewed. Course environment, 2 to add, 6 to change, 0 to destroy, 4 to replace. Experiment A attempt three, Spark arm only, with the defensive join fix at eacece2c. The 2 adds are the emr cluster and the Spot task group at bid 0.20, the scaling policy is replaced, the three task definitions are replaced from the new image tag, and the usual six in place changes. The EC2 Spot service linked role already exists.
 PLAN-APPROVED environment=course plan_sha256=cdef897f6152b98763a893eb0b388efe2e366c25618ee342f2e20f0b8d6f4511 git_sha=73fd7275fe415453caf3dbab791ae39c9f10137a approver=salwa approved_on=2026-11-28
+
+### Recorded after the Spark dry run for attempt three on cluster j-07630492EHUA1TBFQQV0 (before --execute)
+- Cluster ID: j-07630492EHUA1TBFQQV0
+- Spark resolved sha256: 3b2d2e7628a9f7ff1cfab4da967a407ec7cb64c69df4f3e36774815441dd6e08
