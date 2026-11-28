@@ -157,8 +157,9 @@
 #     digests equal the gate-recorded pins; a COMPLETED Spark attempt has exactly one new run directory
 #     (runs-new.txt: one run_id=run-v1-<64 hex> line) and a readable reports/summary.json
 #     (spark.run-directory); Hadoop only: pinned inputs (expected-inputs.tsv) match
-#     input-manifest.txt; each cluster matches its pinned profile (release, max instances) and both
-#     arms pin the same profile, separate clusters are a limitation; instances <= limits.emrMaxCapacityUnits;
+#     input-manifest.txt; each cluster matches its own arm's pinned profile (release, max instances)
+#     and both arms pin the same release and instance types (EMR_MAX_INSTANCES may differ per arm,
+#     WO-16-E3), separate clusters are a limitation; instances <= limits.emrMaxCapacityUnits;
 #     step states; timeouts; step durations <= workload.maxWallMinutes; summed cost estimate <=
 #     limits.costBoundUsd.
 #   5 import-record.json (noclobber), the final leak scan (3a), SHA256SUMS over every file.
@@ -1030,7 +1031,7 @@ readonly SPARK_TREE_ER_DECISIONS='31f0e6a1355016cd03e2889730f4271b8025dfdec5dcc9
 readonly SPARK_TREE_BENCHMARKS='50c1703e961d47bcf944c694e2cf775be4a4290686b0bb05e07d007be60e6f97'
 max_wall="$(jq -r .workload.maxWallMinutes "$M")"
 mapfile -t cfg_paths < <(jq -r '.workload.runConfigPaths[]' "$M")
-cluster_ids=() cluster_profiles=() cluster_by_arm=() cost_sum=0 step_rows='[]'
+cluster_ids=() cluster_profiles=() cluster_by_arm=() arm_max=() cost_sum=0 step_rows='[]'
 for arm in hadoop spark; do
   d="$RAW/$arm" # redacted staged copy (what raw/ will hold)
   idx=0; o="$hadoop"; [ "$arm" = hadoop ] || { idx=1; o="$spark"; } # o: the ORIGINAL attempt directory
@@ -1133,7 +1134,11 @@ for arm in hadoop spark; do
   else
     check "$arm.cluster-profile" false "cluster '$c_id': release '$c_rel' vs EMR_RELEASE_LABEL '$p_rel', instances '$inst' vs EMR_MAX_INSTANCES '$p_max', EMR_ALLOWED_INSTANCE_TYPES '$p_types'"
   fi
-  cluster_profiles+=("$p_rel|$p_types|$p_max")
+  # Cross-arm consistency covers release and instance types only. EMR_MAX_INSTANCES is a per-arm
+  # bound, checked above against that arm's own pinned configuration (human decision WO-16-E3: the
+  # Spark arm may pin a higher maximum for the course cluster's Spot task group).
+  cluster_profiles+=("$p_rel|$p_types")
+  arm_max+=("$arm=$p_max")
   cluster_by_arm+=("$arm=$c_id")
   cluster_ids+=("$c_id")
   c="$(kv "$s" costEstimateUsd)"
@@ -1209,13 +1214,15 @@ if [ -f "$RAW/hadoop/input-manifest.txt" ]; then
   done < "$RAW/expected-inputs.tsv"
 fi
 # Clusters (human decision WO-15-EA-M4-R1, "Two clusters"): no one-cluster requirement. When both
-# arms are present their pinned profiles must agree (check cluster-profile-consistent); separate
-# clusters are recorded as a limitation, never as a failure. Cluster IDs are kept in clusterIds.
+# arms are present their pinned release and instance types must agree (check
+# cluster-profile-consistent); EMR_MAX_INSTANCES is per arm and is not compared across arms
+# (WO-16-E3). Separate clusters are recorded as a limitation, never as a failure. Cluster IDs are
+# kept in clusterIds.
 uniq_clusters="$(printf '%s\n' "${cluster_ids[@]:-}" | sed '/^$/d' | LC_ALL=C sort -u)"
 if [ "${#cluster_profiles[@]}" -ge 2 ]; then
   n_prof="$(printf '%s\n' "${cluster_profiles[@]}" | LC_ALL=C sort -u | wc -l | tr -d ' ')"
-  [ "$n_prof" = 1 ] && check "cluster-profile-consistent" true "both arms pin release|types|max instances ${cluster_profiles[0]}" ||
-    check "cluster-profile-consistent" false "pinned cluster profiles differ between the arms: $(printf '%s; ' "${cluster_profiles[@]}")"
+  [ "$n_prof" = 1 ] && check "cluster-profile-consistent" true "both arms pin release|types ${cluster_profiles[0]}; max instances per arm, each checked against its own pin: ${arm_max[*]}" ||
+    check "cluster-profile-consistent" false "pinned release|types differ between the arms: $(printf '%s; ' "${cluster_profiles[@]}")"
 fi
 n_clusters="$(printf '%s\n' "$uniq_clusters" | sed '/^$/d' | wc -l | tr -d ' ')"
 if [ "$n_clusters" -gt 1 ]; then

@@ -729,13 +729,50 @@ grep -q 'outcome=succeeded' <<< "$outm" &&
   jq -e '(.limitations | any(test("no AWS/ElasticMapReduce JobFlowId data file for cluster j-SYNTHETICS002")))
     and (.limitations | any(test("for cluster j-SYNTHETICH001")) | not)' "$recm" > /dev/null &&
   ok "two clusters, metrics for one: the uncovered cluster is a recorded limitation, not a failure" || { ko "two clusters, metrics for one: the uncovered cluster is a recorded limitation"; printf '%s\n' "$outm"; jq -c '.limitations' "$recm" 2> /dev/null || true; }
-mk_attempt spark "$t/ev/sp-prof/attempt-20261120T132000Z" COMPLETED
-sed -i 's/^EMR_MAX_INSTANCES=3$/EMR_MAX_INSTANCES=2/' "$t/ev/sp-prof/attempt-20261120T132000Z/run-config.conf"
-outp="$(import --hadoop-attempt "$t/ev/hc/attempt-20261120T130000Z" --spark-attempt "$t/ev/sp-prof/attempt-20261120T132000Z" 2>&1)" || true
+# ---- case 7C2 (WO-16-E3): EMR_MAX_INSTANCES is a per-arm bound. Each arm is checked against its
+# own pinned maximum; only release and instance types must agree across the arms.
+# (a) different maxima (hadoop 3, spark 4), each arm within its own bound: profile checks pass.
+INSTANCES=4 mk_attempt spark "$t/ev/sp-max4/attempt-20261120T132000Z" COMPLETED
+sed -i 's/^EMR_MAX_INSTANCES=3$/EMR_MAX_INSTANCES=4/' "$t/ev/sp-max4/attempt-20261120T132000Z/run-config.conf"
+outq="$(import --hadoop-attempt "$t/ev/hc/attempt-20261120T130000Z" --spark-attempt "$t/ev/sp-max4/attempt-20261120T132000Z" 2>&1)" || true
+recq="$runs/$(sed -n 's/^run_id=//p' <<< "$outq")/raw/import-record.json"
+jq -e '([.checks[] | select(.name == "hadoop.cluster-profile" or .name == "spark.cluster-profile" or .name == "cluster-profile-consistent") | .passed] == [true, true, true])
+  and ([.checks[] | select(.name == "spark.cluster-profile") | .detail] | any(test("instances 4 <= EMR_MAX_INSTANCES 4")))
+  and ([.checks[] | select(.name == "cluster-profile-consistent") | .detail] | any(test("hadoop=3 spark=4")))' "$recq" > /dev/null &&
+  ok "arms with different EMR_MAX_INSTANCES (3, 4), each within its own bound, pass both cluster-profile checks and cluster-profile-consistent" || { ko "arms with different EMR_MAX_INSTANCES, each within its own bound, pass the profile checks"; printf '%s\n' "$outq"; jq -c '.checks' "$recq" 2> /dev/null || true; }
+# (b) the spark arm records 5 instances against its pin 4: spark.cluster-profile fails, and
+# hadoop.cluster-profile and cluster-profile-consistent pass. 5 exceeds 4 under every candidate rule
+# (own pin, limits.emrMaxCapacityUnits 4, largest pin across arms), so (b) shows only that an
+# over-bound arm fails; it does not show that the bound is the arm's own pin. Case (d) does.
+INSTANCES=5 mk_attempt spark "$t/ev/sp-over/attempt-20261120T132100Z" COMPLETED
+sed -i 's/^EMR_MAX_INSTANCES=3$/EMR_MAX_INSTANCES=4/' "$t/ev/sp-over/attempt-20261120T132100Z/run-config.conf"
+outo="$(import --hadoop-attempt "$t/ev/hc/attempt-20261120T130000Z" --spark-attempt "$t/ev/sp-over/attempt-20261120T132100Z" 2>&1)" || true
+reco="$runs/$(sed -n 's/^run_id=//p' <<< "$outo")/raw/import-record.json"
+jq -e '([.checks[] | select(.name == "spark.cluster-profile") | .passed] == [false])
+  and ([.checks[] | select(.name == "hadoop.cluster-profile") | .passed] == [true])
+  and ([.checks[] | select(.name == "cluster-profile-consistent") | .passed] == [true])' "$reco" > /dev/null &&
+  ok "a spark arm above its pin (5 > 4) fails spark.cluster-profile; hadoop and cross-arm consistency still pass" || { ko "an arm above its own EMR_MAX_INSTANCES fails its cluster-profile check"; printf '%s\n' "$outo"; jq -c '.checks' "$reco" 2> /dev/null || true; }
+# (c) a cross-arm difference that is still compared, the instance types, fails
+# cluster-profile-consistent while each arm's own profile check passes.
+mk_attempt spark "$t/ev/sp-prof/attempt-20261120T132200Z" COMPLETED
+sed -i 's/^EMR_ALLOWED_INSTANCE_TYPES=m5.xlarge$/EMR_ALLOWED_INSTANCE_TYPES=m5.2xlarge/' "$t/ev/sp-prof/attempt-20261120T132200Z/run-config.conf"
+outp="$(import --hadoop-attempt "$t/ev/hc/attempt-20261120T130000Z" --spark-attempt "$t/ev/sp-prof/attempt-20261120T132200Z" 2>&1)" || true
 recp="$runs/$(sed -n 's/^run_id=//p' <<< "$outp")/raw/import-record.json"
-jq -e '[.checks[] | select(.name == "cluster-profile-consistent") | .passed] == [false]
-  and ([.checks[] | select(.name == "spark.cluster-profile") | .passed] == [false])' "$recp" > /dev/null &&
-  ok "pinned profiles that differ between the arms fail cluster-profile-consistent (and 3 > EMR_MAX_INSTANCES 2 fails spark.cluster-profile)" || { ko "pinned profile mismatch between the arms is a failed check"; jq -c '.checks' "$recp" 2> /dev/null || true; }
+jq -e '([.checks[] | select(.name == "cluster-profile-consistent") | .passed] == [false])
+  and ([.checks[] | select(.name == "spark.cluster-profile") | .passed] == [true])' "$recp" > /dev/null &&
+  ok "pinned instance types that differ between the arms fail cluster-profile-consistent (each arm's own profile check passes)" || { ko "pinned instance-type mismatch between the arms is a failed check"; jq -c '.checks' "$recp" 2> /dev/null || true; }
+# (d) WO-16-RV4: the bound is the arm's OWN pin. The hadoop arm records 4 instances against its pin
+# EMR_MAX_INSTANCES 3, and the spark arm pins 4 and records 4. 4 is within
+# limits.emrMaxCapacityUnits (4) and within the largest pin across the arms (4), so only the per-arm
+# rule fails hadoop.cluster-profile; hadoop.capacity (against emrMaxCapacityUnits) passes.
+CLUSTER=j-SYNTHETICH001 INSTANCES=4 mk_attempt hadoop "$t/ev/hc-over/attempt-20261120T132300Z" COMPLETED
+outd="$(import --hadoop-attempt "$t/ev/hc-over/attempt-20261120T132300Z" --spark-attempt "$t/ev/sp-max4/attempt-20261120T132000Z" 2>&1)" || true
+recd="$runs/$(sed -n 's/^run_id=//p' <<< "$outd")/raw/import-record.json"
+jq -e '([.checks[] | select(.name == "hadoop.cluster-profile") | .passed] == [false])
+  and ([.checks[] | select(.name == "hadoop.cluster-profile") | .detail] | any(test("instances .4. vs EMR_MAX_INSTANCES .3.")))
+  and ([.checks[] | select(.name == "hadoop.capacity") | .passed] == [true])
+  and ([.checks[] | select(.name == "spark.cluster-profile") | .passed] == [true])' "$recd" > /dev/null &&
+  ok "a hadoop arm at 4 instances against its own pin 3 fails hadoop.cluster-profile while hadoop.capacity (emrMaxCapacityUnits 4) and spark.cluster-profile (pin 4) pass" || { ko "a hadoop arm above its own pin but within emrMaxCapacityUnits and the largest pin fails hadoop.cluster-profile"; printf '%s\n' "$outd"; jq -c '.checks' "$recd" 2> /dev/null || true; }
 # ---- case 7H (WO-15-EA-M4-R1, R2): a Hadoop gitSha outside the commit rule is a failed check whose
 # detail lists the drifted paths (git at import time), its data is kept, and derive quotes that list.
 # The drift commit is made with commit-tree on a separate index, so the fixture's work tree and
