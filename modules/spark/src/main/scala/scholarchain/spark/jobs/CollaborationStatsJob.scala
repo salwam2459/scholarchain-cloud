@@ -35,12 +35,29 @@ object CollaborationStatsJob {
 
   final case class Output(stats: DataFrame, violations: DataFrame)
 
-  def run(
+  /**
+   * The two sides of the researcher metrics LeftOuter join on (window, researcherId), before the
+   * join is formed: `researcherMetrics` (P_r, T_r, M_r and the M_r works) and `endpoints` (C_r and
+   * W_r from the job 2 edges). `perResearcher` is also used by the orphan-endpoint check.
+   *
+   * `endpoints` re-aliases `window` in both edge selects, so every column it exposes has a fresh
+   * attribute ID (`researcherId`, `distinctCoauthorCount` and `weightedDegreeLong` are aliases
+   * already). Without that, `window` keeps the attribute ID of the shared `Windows.frame` through
+   * the checkpointed job 1 and job 2 frames, and the join relies on the analyzer deduplicating its
+   * right side; Amazon's EMR 3.5.0-amzn-0 runtime failed there with `Conflicting attributes:
+   * "window"` (WO-16-S1). Values, names, types and nullability are unchanged.
+   */
+  final private[spark] case class JoinSides(
+      perResearcher: DataFrame,
+      researcherMetrics: DataFrame,
+      endpoints: DataFrame
+  )
+
+  private[spark] def joinSides(
       authored: DataFrame,
       edges: DataFrame,
-      maxResponsibleWorkIds: Int,
-      ctx: RunContext
-  ): Output = {
+      maxResponsibleWorkIds: Int
+  ): JoinSides = {
     val spark = authored.sparkSession
     import spark.implicits._
 
@@ -79,20 +96,45 @@ object CollaborationStatsJob {
         F.count(F.lit(1)).as("maximumCoauthorsWorkCount")
       )
     val endpoints = edges
-      .select(F.col(Windows.Label), $"researcherA".as("researcherId"), $"jointPublicationCount")
+      .select(
+        F.col(Windows.Label).as(Windows.Label),
+        $"researcherA".as("researcherId"),
+        $"jointPublicationCount"
+      )
       .union(
         edges
-          .select(F.col(Windows.Label), $"researcherB".as("researcherId"), $"jointPublicationCount")
+          .select(
+            F.col(Windows.Label).as(Windows.Label),
+            $"researcherB".as("researcherId"),
+            $"jointPublicationCount"
+          )
       )
       .groupBy(Windows.Label, "researcherId")
       .agg(
         F.count(F.lit(1)).as("distinctCoauthorCount"),
         F.sum("jointPublicationCount").as("weightedDegreeLong")
       )
+    JoinSides(
+      perResearcher,
+      perResearcher.join(responsible, Seq(Windows.Label, "researcherId")),
+      endpoints
+    )
+  }
+
+  def run(
+      authored: DataFrame,
+      edges: DataFrame,
+      maxResponsibleWorkIds: Int,
+      ctx: RunContext
+  ): Output = {
+    val spark = authored.sparkSession
+    import spark.implicits._
+
+    val JoinSides(perResearcher, researcherMetrics, endpoints) =
+      joinSides(authored, edges, maxResponsibleWorkIds)
     val windowCols = authored.select(Windows.Label, Windows.Start, Windows.End).distinct()
 
-    val stats = perResearcher
-      .join(responsible, Seq(Windows.Label, "researcherId"))
+    val stats = researcherMetrics
       .join(endpoints, Seq(Windows.Label, "researcherId"), "left")
       .join(F.broadcast(windowCols), Seq(Windows.Label))
       .na
