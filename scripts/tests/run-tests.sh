@@ -1140,11 +1140,49 @@ for arm in hadoop spark; do
     printf "step=%s" "${SC_CFG[STEP_TIMEOUT_MINUTES]}"' _ "$BASE" "$f" "$keys" 2>&1)" || got="rc=$? $got"
   out_prefix=curated
   [ "$arm" = hadoop ] || out_prefix=graph
+  # Hadoop arm 3 (closed, not rerun). Spark arm 4, human decision of 2026-11-27 (WO-16-I3): the
+  # course cluster carries a Spot task group (1 primary + 2 core + 1 Spot task = 4 instances).
+  max_inst=3
+  [ "$arm" = hadoop ] || max_inst=4
   expect_eq "E exp-a-$arm: loads and resolves to the decided bounds and the course prefixes" "${got%step=*}" \
-    "EMR_RELEASE_LABEL=emr-7.0.0;EMR_MAX_INSTANCES=3;EMR_ALLOWED_INSTANCE_TYPES=m5.xlarge;EMR_EXPECTED_IDLE_TIMEOUT_SECONDS=1800;MAX_WALL_MINUTES=60;COST_BOUND_USD=2.50;AWS_REGION=us-east-1;EXPECTED_ACCOUNT_ID=123456789012;RAW_S3_URI=s3://raw-b/scholarchain/dev/raw;ARTIFACTS_S3_URI=s3://art-b/jobs;OUTPUT_S3_URI=s3://cur-b/scholarchain/dev/$out_prefix;EVIDENCE_ROOT=/tmp/ev;"
+    "EMR_RELEASE_LABEL=emr-7.0.0;EMR_MAX_INSTANCES=$max_inst;EMR_ALLOWED_INSTANCE_TYPES=m5.xlarge;EMR_EXPECTED_IDLE_TIMEOUT_SECONDS=1800;MAX_WALL_MINUTES=60;COST_BOUND_USD=2.50;AWS_REGION=us-east-1;EXPECTED_ACCOUNT_ID=123456789012;RAW_S3_URI=s3://raw-b/scholarchain/dev/raw;ARTIFACTS_S3_URI=s3://art-b/jobs;OUTPUT_S3_URI=s3://cur-b/scholarchain/dev/$out_prefix;EVIDENCE_ROOT=/tmp/ev;"
   step="${got##*step=}"
   if [[ "$step" =~ ^[0-9]+$ ]] && [ "$step" -le 50 ] && [ "$step" -ge 5 ]; then pass "E exp-a-$arm: STEP_TIMEOUT_MINUTES <= 50"; else flunk "E exp-a-$arm: STEP_TIMEOUT_MINUTES <= 50" "got '$step'"; fi
 done
+# WO-16-RV4: the exp-a Spark arm's hourly estimate (0.97, human decision of 2026-11-27, WO-16-I3)
+# and the cost estimate the runner prints. No library function computes it, so COST_AWK and
+# BOUND_AWK copy the runner's cost_estimate() and its bound test; the two static checks below
+# fail if the runner's formula or comparison drifts from these copies.
+COST_AWK='BEGIN { printf "%.2f", h * (m + s / 60) / 60 }'
+BOUND_AWK='BEGIN { exit !(e + 0 <= b + 0) }'
+expect_eq "E exp-a-spark cost: the runner's cost_estimate and bound test equal the copies used here" \
+  "$(grep -cF "'$COST_AWK'" "$PIPE_RUNNER") $(grep -cF "'$BOUND_AWK'" "$PIPE_RUNNER")" "1 1"
+spark_cost() {
+  env -i PATH="$PATH" HOME="$HOME" "${EXP_ENV[@]}" bash -c '
+    set -euo pipefail
+    SC_TAG="[t]"
+    . "$1/scripts/lib/pipeline-common.sh"
+    sc_load_config "$2" SC_SPARK_RUN_KEYS
+    h="${SC_CFG[EMR_CLUSTER_HOURLY_USD_ESTIMATE]}"; b="${SC_CFG[COST_BOUND_USD]}"
+    e="$(awk -v h="$h" -v m="${SC_CFG[MAX_WALL_MINUTES]}" -v s="${SC_CFG[EMR_EXPECTED_IDLE_TIMEOUT_SECONDS]}" "$3")"
+    w=0; if awk -v e="$e" -v b="$b" "$4"; then w=1; fi
+    printf "hourly=%s estimate=%s bound=%s within=%s" "$h" "$e" "$b" "$w"' _ "$BASE" "$1" "$COST_AWK" "$BOUND_AWK" 2>&1 || printf ' rc=%s' "$?"
+}
+SPARK_COST_WANT="hourly=0.97 estimate=1.45 bound=2.50 within=1"
+expect_eq "E exp-a-spark cost: hourly 0.97, printed estimate 1.45 USD <= COST_BOUND_USD 2.50" \
+  "$(spark_cost "$RUNS/exp-a-spark.course.conf")" "$SPARK_COST_WANT"
+# Controls on scratch copies (only the hourly line differs). 1.67 x 1.5 = 2.505 prints as 2.50
+# under %.2f, so the runner's bound alone would accept it; the pinned expectation above rejects it.
+# 1.68 (2.52) is the smallest hundredth the runner's bound itself refuses.
+mkdir -p "$work/exp-a-cost"
+for h in 1.67 1.68; do
+  sed "s/^EMR_CLUSTER_HOURLY_USD_ESTIMATE=.*/EMR_CLUSTER_HOURLY_USD_ESTIMATE=$h/" "$RUNS/exp-a-spark.course.conf" > "$work/exp-a-cost/$h.conf"
+done
+got="$(spark_cost "$work/exp-a-cost/1.67.conf")"
+expect_eq "E control: hourly 1.67 prints 2.50 and passes the runner's bound (the reason for the pin)" "$got" "hourly=1.67 estimate=2.50 bound=2.50 within=1"
+if [ "$got" = "$SPARK_COST_WANT" ]; then flunk "E control: the exp-a-spark cost pin rejects hourly 1.67" "got '$got'"; else pass "E control: the exp-a-spark cost pin rejects hourly 1.67"; fi
+expect_eq "E control: hourly 1.68 prints 2.52 and fails the runner's bound" \
+  "$(spark_cost "$work/exp-a-cost/1.68.conf")" "hourly=1.68 estimate=2.52 bound=2.50 within=0"
 # The Hadoop arm uses the same inputs and snapshots as hadoop-smoke.example.conf, line for line.
 in_keys='^(PIPELINE_SCOPE|SAMPLE_LABEL|MAX_INPUT_BYTES|HADOOP_JAR|HADOOP_CONF_XML|SNAPSHOT[A-Z_]*|LOCAL_INPUT_ROOT|INPUT_[A-Z_]+)='
 expect_eq "E exp-a-hadoop: inputs, snapshots, jar, and job settings equal hadoop-smoke.example.conf" \
@@ -2247,9 +2285,11 @@ expect_eq "B lib: the capacity code names only the four read-only EMR subcommand
 
 # ------------------------------------------------------------------ B (R1): review fixes
 # R1-1 the instance bound counts the primary on both sides (requested, MASTER included; and the
-# managed-scaling maximum + 1). exp-a's committed EMR_MAX_INSTANCES=3 against Experiment A's
-# cluster (MaximumCapacityUnits 3) is now REFUSED: that cluster could reach 4 instances. A is closed
-# and is not rerun; its file and digest pins stay as they were (checked above).
+# managed-scaling maximum + 1). exp-a-hadoop's committed EMR_MAX_INSTANCES=3 against a cluster with
+# MaximumCapacityUnits 3 is REFUSED: that cluster could reach 4 instances. The Hadoop arm is closed
+# and is not rerun. The Spark arm is rerun as attempt three with EMR_MAX_INSTANCES=4 by human
+# decision of 2026-11-27 (WO-16-I3), because the course cluster carries a Spot task group
+# (1 primary + 2 core + 1 Spot task); it now passes the scaling bound.
 sb() { local rc=0 out; out="$(lib sc_emr_scaling_bound "$1" "$2" 2>&1)" || rc=$?; printf 'rc=%s %s' "$rc" "$out"; }
 expect_eq "B R1 scaling bound: 3 units + 1 primary = 4 fits EMR_MAX_INSTANCES=4 (exp-b)" "$(sb 3 4)" "rc=0 "
 expect_eq "B R1 scaling bound: 3 units + 1 primary = 4 exceeds EMR_MAX_INSTANCES=3" "$(sb 3 3)" \
@@ -2257,11 +2297,12 @@ expect_eq "B R1 scaling bound: 3 units + 1 primary = 4 exceeds EMR_MAX_INSTANCES
 expect_eq "B R1 scaling bound: 2 units fit EMR_MAX_INSTANCES=3" "$(sb 2 3)" "rc=0 "
 expect_has "B R1 scaling bound: 4 units refuse at the ceiling of 4 instances" "$(sb 4 4)" "rc=2 ==> [t] REFUSED: managed scaling maximum 4 core/task units + 1 primary = 5 instances exceeds EMR_MAX_INSTANCES=4"
 expect_has "B R1 scaling bound: a non-number refuses" "$(sb None 4)" "rc=2 ==> [t] REFUSED: managed scaling maximum 'None' is not a whole number"
-for arm in hadoop spark; do
-  a_max="$(sed -n 's/^EMR_MAX_INSTANCES=//p' "$RUNS/exp-a-$arm.course.conf" | tr -d '\r')"
-  expect_has "B R1 exp-a-$arm.course.conf (EMR_MAX_INSTANCES=$a_max) is refused against Experiment A's 3-unit cluster (new, correct behaviour)" \
-    "$(sb 3 "$a_max")" "rc=2 ==> [t] REFUSED: managed scaling maximum 3 core/task units + 1 primary = 4 instances exceeds EMR_MAX_INSTANCES=3"
-done
+a_max="$(sed -n 's/^EMR_MAX_INSTANCES=//p' "$RUNS/exp-a-hadoop.course.conf" | tr -d '\r')"
+expect_has "B R1 exp-a-hadoop.course.conf (EMR_MAX_INSTANCES=$a_max) is refused against a 3-unit cluster (new, correct behaviour)" \
+  "$(sb 3 "$a_max")" "rc=2 ==> [t] REFUSED: managed scaling maximum 3 core/task units + 1 primary = 4 instances exceeds EMR_MAX_INSTANCES=3"
+a_max="$(sed -n 's/^EMR_MAX_INSTANCES=//p' "$RUNS/exp-a-spark.course.conf" | tr -d '\r')"
+expect_eq "B R1 exp-a-spark.course.conf (EMR_MAX_INSTANCES=$a_max) passes the scaling bound of a 3-unit cluster (human decision 2026-11-27)" \
+  "$(sb 3 "$a_max")" "rc=0 "
 b_max="$(sed -n 's/^EMR_MAX_INSTANCES=//p' "$RUNS/exp-b-hadoop.course.conf" | tr -d '\r')"
 expect_eq "B R1 exp-b-hadoop.course.conf passes both bounds against the course cluster (3 units; 1 + 2 core requested)" \
   "$(sb 3 "$b_max") $(ev ok 'MASTER\tm5.xlarge\t1\t1\nCORE\tm5.xlarge\t2\t2\nTASK\tm5.xlarge\t0\t0\n' ev_count "$b_max")" \
