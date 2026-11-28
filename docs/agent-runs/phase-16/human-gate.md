@@ -117,3 +117,6 @@ EXPERIMENT-REVOKED manifest_sha256=e4c8196867a86ae451e5c712c0a91eeb626190a188358
 EXPERIMENT-REVOKED manifest_sha256=dcc6239c3b51a09ea52a3d9f7e4aa6b85ed5224b9f7f1e049067b1a5339ba971 experiment_id=eval-graph-correctness (approved 2026-11-24 at code.commitSha 11874a9, superseded by the 90b4771 re-pin)
 
 - Evidence files assembled on the same instruction: docs/agent-runs/phase-16/agent-report.md (the agents' final reports, verbatim), and for phase 15 prompt.md, agent-report.md and commit.txt (from the transcripts and git log only).
+
+PHASE-ACCEPTED phase=16 approver=salwa accepted_on=2026-11-27 commit=2ac4ce6
+Accepted against the phase 16 gate: evaluation data is not produced by the answer prompt, benchmark questions and labels are versioned, the report separates measured facts from interpretation, and every negative result remains, including the failed G6, G2 and G7 attempts. Groups 3 and 4 are recorded as not evaluated with the reason. G7's single failing timing assertion was fixed in 4d01941 after the freeze and is reproven by the phase 17 clean checkout build.
