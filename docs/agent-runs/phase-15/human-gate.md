@@ -165,3 +165,6 @@ PLAN-APPROVED environment=course plan_sha256=cdef897f6152b98763a893eb0b388efe2e3
 ### Recorded after the Spark dry run for attempt three on cluster j-07630492EHUA1TBFQQV0 (before --execute)
 - Cluster ID: j-07630492EHUA1TBFQQV0
 - Spark resolved sha256: 3b2d2e7628a9f7ff1cfab4da967a407ec7cb64c69df4f3e36774815441dd6e08
+
+Plan reviewed. Course environment, 2 to add, 6 to change, 0 to destroy, 4 to replace. Experiment A attempt four, Spark arm only, with the general join fix at 9c1424d applied to all 132 joins. The 2 adds are the emr cluster and the Spot task group at bid 0.20, the scaling policy is replaced, the three task definitions are replaced from the new image tag, and the usual six in place changes. Attempt four is the last cluster for this experiment whatever the outcome.
+PLAN-APPROVED environment=course plan_sha256=4f950b08816b72f1f5b2e7c033e93d21e0b563232e03f15b8b6369795487e3e1 git_sha=661cccc9b342e799eee067b9374d6624077fd973 approver=salwa approved_on=2026-11-28
