@@ -1,0 +1,65 @@
+{
+    "Step": {
+        "Id": "s-09040372AFRB5UL3AY7N",
+        "Name": "scholarchain bd3e474314b7 3/3 spark-collaboration",
+        "Config": {
+            "Jar": "command-runner.jar",
+            "Properties": {},
+            "Args": [
+                "timeout",
+                "--kill-after=60s",
+                "3000s",
+                "spark-submit",
+                "--deploy-mode",
+                "client",
+                "--class",
+                "scholarchain.spark.jobs.CollaborationPipeline",
+                "--name",
+                "scholarchain-spark-bd3e474314b7a96d552f5ae3ade91566",
+                "--driver-memory",
+                "2g",
+                "--executor-memory",
+                "4g",
+                "--executor-cores",
+                "2",
+                "--conf",
+                "spark.dynamicAllocation.enabled=true",
+                "--conf",
+                "spark.dynamicAllocation.maxExecutors=4",
+                "--conf",
+                "spark.yarn.maxAppAttempts=1",
+                "--conf",
+                "spark.cleaner.referenceTracking.cleanCheckpoints=true",
+                "/home/hadoop/scholarchain/spark-bd3e474314b7a96d552f5ae3ade91566/scholarchain-spark-analytics-0.1.0.jar",
+                "--config",
+                "/home/hadoop/scholarchain/spark-bd3e474314b7a96d552f5ae3ade91566/spark-emr-exp-a.conf",
+                "--hadoop-export",
+                "s3://<redacted:bucket-3>/scholarchain/dev/raw/spark/hadoop-export/tree-sha256=23647dde871e78a40e05f62b8c5207cccc9227b3fb4d503aa9ca641d5761667f",
+                "--er-decisions",
+                "s3://<redacted:bucket-3>/scholarchain/dev/raw/spark/er-decisions/tree-sha256=31f0e6a1355016cd03e2889730f4271b8025dfdec5dcc99321e81a1a1b963aac",
+                "--output-root",
+                "s3://<redacted:bucket-2>/scholarchain/dev/graph",
+                "--checkpoint-dir",
+                "hdfs:///scholarchain/spark-checkpoints/spark-bd3e474314b7a96d552f5ae3ade91566",
+                "--path-benchmarks",
+                "s3://<redacted:bucket-3>/scholarchain/dev/raw/spark/path-benchmarks/tree-sha256=50c1703e961d47bcf944c694e2cf775be4a4290686b0bb05e07d007be60e6f97/benchmarks.jsonl",
+                "--nonce",
+                "bd3e474314b7a96d552f5ae3ade91566",
+                "--code-version",
+                "git-493735fe9b4c",
+                "--snapshot",
+                "dblp-2026-11-05"
+            ]
+        },
+        "ActionOnFailure": "CANCEL_AND_WAIT",
+        "Status": {
+            "State": "FAILED",
+            "StateChangeReason": {},
+            "Timeline": {
+                "CreationDateTime": "2026-11-28T12:18:17.463000-06:00",
+                "StartDateTime": "2026-11-28T12:19:04.181000-06:00",
+                "EndDateTime": "2026-11-28T12:23:22.287000-06:00"
+            }
+        }
+    }
+}

@@ -1,0 +1,194 @@
+{
+  "decision": "WO-15-EA-M2 (human decision): the account ID, bucket names, local paths, home user name, and AWS profile name are redacted from every copied evidence file before raw/ is written",
+  "failClosed": {
+    "accountContextPatterns": {
+      "arn": "arn:aws[a-z-]*:[^\\s\\\"'<>,;()\\[\\]{}|\\\\]*?(?<![0-9A-Za-z])[0-9]{12}(?![0-9A-Za-z])",
+      "aws-host": "(?<![0-9A-Za-z])[0-9]{12}(?![0-9A-Za-z])[a-z0-9.-]*\\.amazonaws\\.com",
+      "ecr-host": "(?<![0-9A-Za-z])[0-9]{12}(?![0-9A-Za-z])\\.dkr\\.ecr",
+      "key": "(?i:account|owner)(?:[A-Za-z0-9_.-]|[ \\t](?=[A-Za-z])){0,40}[\\\"'\\\\ \\t]*(?:=>|[=:])?[\\\"'\\\\ \\t\\[(]*(?<![0-9A-Za-z])[0-9]{12}(?![0-9A-Za-z])",
+      "name-value": "(?<![A-Za-z0-9_])(?:\\\\?[\\\"'])?(?i:name|key)(?:\\\\?[\\\"'])?[ \\t]*[:=][ \\t]*(?:\\\\?[\\\"'])?[^\\\"'\\\\,{}\\[\\]<>\\r\\n]{0,40}?(?i:account|owner)[^\\\"'\\\\,{}\\[\\]<>\\r\\n]{0,40}?(?:\\\\?[\\\"'])?[ \\t\\r\\n]*,[ \\t\\r\\n]*(?<![A-Za-z0-9_])(?:\\\\?[\\\"'])?(?i:value|values)(?:\\\\?[\\\"'])?[ \\t]*[:=][ \\t]*\\[?[ \\t]*(?:\\\\?[\\\"'])?(?<![0-9A-Za-z])[0-9]{12}(?![0-9A-Za-z])",
+      "path-style": "\\.amazonaws\\.com(?:\\.cn)?/[a-z0-9.-]*?(?<![0-9A-Za-z])[0-9]{12}(?![0-9A-Za-z])",
+      "principal": "\\\"AWS\\\"[ \\t]*:[ \\t]*\\[?[ \\t]*\\\"(?<![0-9A-Za-z])[0-9]{12}(?![0-9A-Za-z])",
+      "s3-uri": "s3[an]?://[a-z0-9.-]*?(?<![0-9A-Za-z])[0-9]{12}(?![0-9A-Za-z])",
+      "value-name": "(?<![A-Za-z0-9_])(?:\\\\?[\\\"'])?(?i:value|values)(?:\\\\?[\\\"'])?[ \\t]*[:=][ \\t]*\\[?[ \\t]*(?:\\\\?[\\\"'])?(?<![0-9A-Za-z])[0-9]{12}(?![0-9A-Za-z])(?:\\\\?[\\\"'])?[ \\t\\r\\n]*,[ \\t\\r\\n]*(?<![A-Za-z0-9_])(?:\\\\?[\\\"'])?(?i:name|key)(?:\\\\?[\\\"'])?[ \\t]*[:=][ \\t]*(?:\\\\?[\\\"'])?[^\\\"'\\\\,{}\\[\\]<>\\r\\n]{0,40}?(?i:account|owner)[^\\\"'\\\\,{}\\[\\]<>\\r\\n]{0,40}?(?:\\\\?[\\\"'])?",
+      "xml-attribute": "<[A-Za-z0-9_.:-]{0,40}?(?i:account|owner)[A-Za-z0-9_.-]{0,40}[ \\t\\r\\n][^<>]{0,200}?(?<![0-9A-Za-z])[0-9]{12}(?![0-9A-Za-z])",
+      "xml-element": "<[A-Za-z0-9_.:-]{0,40}?(?i:account|owner)[A-Za-z0-9_.-]{0,40}(?:[ \\t\\r\\n][^<>]{0,200}?)?>[ \\t\\r\\n]*(?:<[A-Za-z0-9_.:-]{1,60}(?:[ \\t\\r\\n][^<>]{0,200}?)?>[ \\t\\r\\n]*)?(?<![0-9A-Za-z])[0-9]{12}(?![0-9A-Za-z])"
+    },
+    "accountContextRule": "a 12-digit number in an ARN; after an account, owner, or account-ID key written with spaces, underscores, hyphens, dots, or camel case (key=, key:, quoted, bracketed, flag, or XML attribute); as the content of an XML element named for an account or owner (one nested element allowed) or inside its start tag; as the Value of a Name/Value (or Key/Value) pair whose Name is an account or owner key, in either order, JSON, JSON-escaped, or CLI shorthand; as an IAM principal; in an AWS host name; or in the bucket part of an S3 URI or path-style URL",
+    "bucketReferencePatterns": {
+      "path-style": "(?<![A-Za-z0-9.-])s3(?:[.-][a-z0-9-]+)*\\.amazonaws\\.com(?:\\.cn)?/([a-z0-9][a-z0-9.-]{0,62})",
+      "s3-arn": "arn:aws[a-z-]*:s3:::([a-z0-9][a-z0-9.-]{0,62})",
+      "s3-uri": "s3[an]?://([a-z0-9][a-z0-9.-]{0,62})",
+      "virtual-host": "(?<![A-Za-z0-9.-])([a-z0-9][a-z0-9.-]{0,62})\\.s3[.-](?:[a-z0-9-]+\\.)*amazonaws\\.com"
+    },
+    "rule": "abort before raw/ is written: the discovered account ID anywhere, a discovered bucket name as a token, a local path, home path, or profile left after redaction, an unredacted bucket reference, a 12-digit number in an account-ID context, or an unreadable gzip file, in this pass or in the final scan of the whole raw/ before sealing, refuses the import (exit 2, no run directory, a refusal record under refused/); a 12-digit number in no account-ID context (an EMR memory counter) is kept"
+  },
+  "files": [
+    {
+      "encoding": "bytes",
+      "originalSha256": "7828d4a77bbe697a33eb3d00ecc0ba22311f68df78fd179d3575a24f97ec862c",
+      "path": "spark/run-config.env.txt",
+      "placeholderKinds": [
+        "account-id",
+        "bucket-1",
+        "bucket-2",
+        "bucket-3",
+        "local-evidence-root",
+        "local-runs-root"
+      ],
+      "redactedSha256": "71cd62e8f3462d5f548c8c619b9a88690f4ce9ed0c23d7bb26a816d04b4bc434",
+      "replacements": 9
+    },
+    {
+      "encoding": "bytes",
+      "originalSha256": "3b2d2e7628a9f7ff1cfab4da967a407ec7cb64c69df4f3e36774815441dd6e08",
+      "path": "spark/run-config.resolved.txt",
+      "placeholderKinds": [
+        "account-id",
+        "bucket-1",
+        "bucket-2",
+        "bucket-3",
+        "local-evidence-root",
+        "local-runs-root"
+      ],
+      "redactedSha256": "11d7de0ab3d7adada806b4ac6945a54a62bd688a2ae59c61c30ecef26ddfcd3d",
+      "replacements": 8
+    },
+    {
+      "encoding": "bytes",
+      "originalSha256": "d8663a30e1cc51525e28ab6c4734552fd5b59deb38ff738d650de89ab2dddc57",
+      "path": "spark/run-summary.txt",
+      "placeholderKinds": [
+        "account-id",
+        "bucket-2",
+        "local-evidence-root"
+      ],
+      "redactedSha256": "a631509e05dfb4f8f2d2a8bde434eb9a071317cce5cd0af5cc91b6cb239376fa",
+      "replacements": 3
+    },
+    {
+      "encoding": "gzip",
+      "originalSha256": "c2fd3e6ea35e8de0c3d9688cdaa06534fced609e795dda065773701f1317e1bf",
+      "path": "spark/step-logs/s-03915642R429UQLRHGSX/controller.gz",
+      "placeholderKinds": [
+        "bucket-1"
+      ],
+      "redactedSha256": "2656c1a7aa8e98ccd07d420af62e5a762f4f97d1cec45618445bb4e541bc163f",
+      "replacements": 1
+    },
+    {
+      "encoding": "gzip",
+      "originalSha256": "86037b05bb1b4b866ef8b41eaa81ae85e89913231fb06b192b792f60dac28750",
+      "path": "spark/step-logs/s-09040372AFRB5UL3AY7N/controller.gz",
+      "placeholderKinds": [
+        "bucket-2",
+        "bucket-3"
+      ],
+      "redactedSha256": "9a80932fc827fee00c47453ca022c208c9360477de1f45fd809ab56038507364",
+      "replacements": 4
+    },
+    {
+      "encoding": "gzip",
+      "originalSha256": "f2f9c1854af9974f80ac162baa19150e7aa884f1f1da2782b38ed415635b68ac",
+      "path": "spark/step-logs/s-09040372AFRB5UL3AY7N/stderr.gz",
+      "placeholderKinds": [
+        "bucket-3"
+      ],
+      "redactedSha256": "b3a04b5cae40be3feec1d732b5a770a789fd5f2aa99c48a62393349f61c0d005",
+      "replacements": 23
+    },
+    {
+      "encoding": "gzip",
+      "originalSha256": "280c238856e775dda3115d8c904daed2a45f31cb69b2533fc43c0efa5244567d",
+      "path": "spark/step-logs/s-09116193ORF9KS10D1XQ/controller.gz",
+      "placeholderKinds": [
+        "bucket-1"
+      ],
+      "redactedSha256": "137b2809a50c55100b8aa81555f025da6685df6408997f23abe1f243f5426660",
+      "replacements": 1
+    },
+    {
+      "encoding": "bytes",
+      "originalSha256": "adf4078c3a1fac68ebd625a372e54377f5d2f385b550160a5f82f9d176259913",
+      "path": "spark/steps.json",
+      "placeholderKinds": [
+        "bucket-1",
+        "bucket-2",
+        "bucket-3"
+      ],
+      "redactedSha256": "d08ce89b2bf5604f3331390e8fa4f997481861dbb9539da72d08ed653059f331",
+      "replacements": 6
+    },
+    {
+      "encoding": "bytes",
+      "originalSha256": "cc91ccac82c3577efda7d2c5b530e66d0dc871ebb269620adea17748de83fd25",
+      "path": "spark/steps/s-03915642R429UQLRHGSX.json",
+      "placeholderKinds": [
+        "bucket-1"
+      ],
+      "redactedSha256": "658d33d026919aae86e9ff5e0632eba685b7868a9dcb6931ef7e79c4ab52461b",
+      "replacements": 1
+    },
+    {
+      "encoding": "bytes",
+      "originalSha256": "26a8d28cc65f38142bfe8d82b4b769aafd5f982ed9f99b3738529717ff0eda71",
+      "path": "spark/steps/s-09040372AFRB5UL3AY7N.json",
+      "placeholderKinds": [
+        "bucket-2",
+        "bucket-3"
+      ],
+      "redactedSha256": "ab3726cc1d37b1e7c965e54f228c34de34ae94fe3b75fce2d2771bd6454cbd42",
+      "replacements": 4
+    },
+    {
+      "encoding": "bytes",
+      "originalSha256": "c7a366728a72151eea8693fcfc1758119bff0f889415b10a9ce7d541f2217814",
+      "path": "spark/steps/s-09116193ORF9KS10D1XQ.json",
+      "placeholderKinds": [
+        "bucket-1"
+      ],
+      "redactedSha256": "5cc67acbe6012404ed787acb70bf436647ba857e61a612551acdb039fbc9b3d9",
+      "replacements": 1
+    }
+  ],
+  "filesScanned": 31,
+  "originals": "originalSha256 is of the unredacted bytes of the same path in the evidence root (gzip: of the compressed file); those originals stay only in the evidence root, outside the repository. Digests recorded inside the evidence (resolvedConfigSha256, configFileSha256, and so on) are left as they are and refer to the originals.",
+  "placeholderKinds": [
+    "account-id",
+    "bucket-1",
+    "bucket-2",
+    "bucket-3",
+    "local-evidence-root",
+    "local-runs-root"
+  ],
+  "placeholders": {
+    "account-id": "the AWS account ID (EXPECTED_ACCOUNT_ID, account=)",
+    "aws-profile": "the AWS CLI profile name",
+    "bucket-N": "an S3 bucket name; N numbers resolved-value buckets first, then other referenced buckets",
+    "local-evidence-root": "the local evidence root (EVIDENCE_ROOT, evidenceRootUsed, evidenceRoot)",
+    "local-home": "a remaining home directory path naming the user",
+    "local-path-N": "another local absolute path value",
+    "local-runs-root": "the local runs root (SCHOLARCHAIN_LOCAL_RUNS_ROOT)"
+  },
+  "resolvedConfig": [
+    {
+      "arm": "spark",
+      "originalMatchesResolvedConfigSha256": true,
+      "originalSha256": "3b2d2e7628a9f7ff1cfab4da967a407ec7cb64c69df4f3e36774815441dd6e08",
+      "path": "spark/run-config.resolved.txt",
+      "redactedMatchesResolvedConfigSha256": false,
+      "redactedSha256": "11d7de0ab3d7adada806b4ac6945a54a62bd688a2ae59c61c30ecef26ddfcd3d",
+      "resolvedConfigSha256": "3b2d2e7628a9f7ff1cfab4da967a407ec7cb64c69df4f3e36774815441dd6e08"
+    }
+  ],
+  "runId": "exp-a-pipeline-baseline.20261128T180612Z.a59ba1fdfbd7",
+  "schemaVersion": "scholarchain-experiment-redaction-v1",
+  "valuesFound": {
+    "accountIds": 1,
+    "awsProfileNames": 0,
+    "buckets": 3,
+    "bucketsFromResolvedValues": 3,
+    "homeUserNames": 1,
+    "localPaths": 2
+  }
+}

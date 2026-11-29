@@ -1,0 +1,245 @@
+{
+  "approval": {
+    "approvedOn": "2026-11-28",
+    "approver": "salwa",
+    "gateFile": "docs/agent-runs/phase-16/human-gate.md",
+    "gateFileBlobSha": "44f2d621b61cb90569bed6a3fa72cba644bf9dcd",
+    "manifestSha256": "67fc3eda58291f3ef7849770e129a126458247ded19d11a85627e17884ec841b",
+    "phase": "phase-16",
+    "status": "approved",
+    "verified": true
+  },
+  "attempts": {
+    "hadoop": "none",
+    "spark": "20261128T180612Z"
+  },
+  "checks": [
+    {
+      "detail": "11 staged files redacted, 31 scanned; placeholder kinds: account-id, bucket-1, bucket-2, bucket-3, local-evidence-root, local-runs-root; record raw/redaction-record.json",
+      "name": "redaction",
+      "passed": true
+    },
+    {
+      "detail": "run-summary.txt present",
+      "name": "spark.summary-present",
+      "passed": true
+    },
+    {
+      "detail": "scholarchain-emr-spark-run-v1",
+      "name": "spark.summary-schema",
+      "passed": true
+    },
+    {
+      "detail": "run-config.conf equals HEAD:infra/runs/exp-a-spark.course.conf",
+      "name": "spark.config-committed",
+      "passed": true
+    },
+    {
+      "detail": "24693488375f4d0718ceedb223615856bcc8d9c247aabd6010b8e6ea81493baa",
+      "name": "spark.config-sha256",
+      "passed": true
+    },
+    {
+      "detail": "sha256 equals the manifest pin for infra/runs/exp-a-spark.course.conf",
+      "name": "spark.config-pinned",
+      "passed": true
+    },
+    {
+      "detail": "3b2d2e7628a9f7ff1cfab4da967a407ec7cb64c69df4f3e36774815441dd6e08 (original run-config.resolved.txt in the evidence root; raw/ holds the redacted copy)",
+      "name": "spark.resolved-sha256",
+      "passed": true
+    },
+    {
+      "detail": "EMR_CLUSTER_ID=j-07630492EHUA1TBFQQV0 equals clusterId",
+      "name": "spark.resolved-cluster",
+      "passed": true
+    },
+    {
+      "detail": "8fb780264379f0857c442453d7fed172b1cfb39ce143075c7ad9bcbf4e649749",
+      "name": "spark.job-config-pinned",
+      "passed": true
+    },
+    {
+      "detail": "export run-v1-e7ca4a95dbd29b42cb0cb8eef9820d4a1575b24fa5d5e816a3c923fb647520c9, decisions er-exp-a-20261121T223026Z/decisions-run, benchmarks benchmarks-exp-a-20261121T231441Z/benchmarks.jsonl (resolved list)",
+      "name": "spark.input-pairing",
+      "passed": true
+    },
+    {
+      "detail": "hadoopExportTree=23647dde871e78a40e05f62b8c5207cccc9227b3fb4d503aa9ca641d5761667f (pinned) erDecisionsTree=31f0e6a1355016cd03e2889730f4271b8025dfdec5dcc99321e81a1a1b963aac (pinned) pathBenchmarksTree=50c1703e961d47bcf944c694e2cf775be4a4290686b0bb05e07d007be60e6f97 (pinned)",
+      "name": "spark.input-trees",
+      "passed": true
+    },
+    {
+      "detail": "pipelineStepState=FAILED",
+      "name": "spark.step-state",
+      "passed": false
+    },
+    {
+      "detail": "timedOut=0",
+      "name": "spark.not-timed-out",
+      "passed": true
+    },
+    {
+      "detail": "interrupted=0",
+      "name": "spark.not-interrupted",
+      "passed": true
+    },
+    {
+      "detail": "instances=3",
+      "name": "spark.capacity",
+      "passed": true
+    },
+    {
+      "detail": "cluster j-07630492EHUA1TBFQQV0: release emr-7.0.0, instances 3 <= EMR_MAX_INSTANCES 4, allowed types m5.xlarge (pinned; enforced by CLUSTER-VERIFY, not recorded)",
+      "name": "spark.cluster-profile",
+      "passed": true
+    },
+    {
+      "detail": "gitSha '493735fe9b4c1413c80a31751668ac16321c36e4' does not satisfy the commit rule against code.commitSha 9c1424d71474e9b3e7ef0ac0d7f1d262b8141eb3; descends: no; drifted paths: modules/spark/src/main/scala/scholarchain/spark/FreshJoins.scala, modules/spark/src/main/scala/scholarchain/spark/Windows.scala, modules/spark/src/main/scala/scholarchain/spark/graph/BoundedBfs.scala, modules/spark/src/main/scala/scholarchain/spark/graph/ConnectedLabels.scala, modules/spark/src/main/scala/scholarchain/spark/graph/Coreness.scala, modules/spark/src/main/scala/scholarchain/spark/graph/LabelPropagation.scala, modules/spark/src/main/scala/scholarchain/spark/identity/IdentityResolution.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/BridgeJob.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/CanonicalAuthorshipJob.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/CoauthorGraphJob.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/CollaborationPipeline.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/CollaborationStatsJob.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/CommunitiesJob.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/ComponentsJob.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/CorenessJob.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/PathsJob.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/ResearcherIdentityExport.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/SemanticSummaryJob.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/ServingExport.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/TemporalJob.scala, modules/spark/src/test/scala/org/apache/spark/ListenerBusDrain.scala, modules/spark/src/test/scala/scholarchain/spark/CollaborationStatsJoinSpec.scala, modules/spark/src/test/scala/scholarchain/spark/PipelineSpec.scala",
+      "name": "spark.commit",
+      "passed": false
+    },
+    {
+      "detail": "estimate sum 1.45 <= 5.00",
+      "name": "cost-bound",
+      "passed": true
+    }
+  ],
+  "clusterIds": [
+    "j-07630492EHUA1TBFQQV0"
+  ],
+  "code": {
+    "commitSha": "9c1424d71474e9b3e7ef0ac0d7f1d262b8141eb3",
+    "headShaAtImport": "7ea517a522156d4e6830a205cd633af943fc2cd0"
+  },
+  "datasetSnapshot": "dblp-2026-11-05",
+  "endedAt": "2026-11-28T18:23:22Z",
+  "environment": "course",
+  "estimatedCostUsdSum": "1.45",
+  "experimentId": "exp-a-pipeline-baseline",
+  "failures": [
+    {
+      "at": "2026-11-29T00:03:07Z",
+      "message": "Spark attempt 3 (attempt 20261128T180612Z, cluster j-07630492EHUA1TBFQQV0, spark-collaboration step s-09040372AFRB5UL3AY7N, 2026-11-28T18:19:04Z..18:23:22Z) executed under manifest 423f2fe758fa33af932d1770f334fe5895fc47050b6a851de0cc83f668ffd5e7 (approved_on 2026-11-27 in docs/agent-runs/phase-16/human-gate.md, code.commitSha 467df244109df22a0546707bd8c122a6b39b651d; run-summary gitSha 493735fe9b4c1413c80a31751668ac16321c36e4), which the gate revoked on 2026-11-28 and superseded by 67fc3eda58291f3ef7849770e129a126458247ded19d11a85627e17884ec841b. It is imported against that current approved manifest as the recorded failure, so its commit check fails by design. Failure cause, as the human recorded it in human-gate.md: on EMR Spark 3.5.0-amzn-0 the analyzer failed at 18:23:19Z with the error conflicting attributes: window on the Inner broadcast window-columns join that adds distinctCoauthorCount and weightedDegreeLong (then CollaborationStatsJob.scala:139), after the eacece2c fix let the LeftOuter join resolve. The sealed stderr.gz of that step was collected while the step was running and ends at 18:21:45Z, so it does not hold the exception; the cause is taken from the gate record, not from the step log.",
+      "step": "NOTE"
+    },
+    {
+      "at": "2026-11-29T00:03:07Z",
+      "message": "Metrics: archive 20261128T225300Z-exp-a-a3-p15 (sha256 3894d874a464891b11898696a538696c2b283c049ef67cfc19c8a0e995429b91, 32 files) lists 48 metrics for cluster j-07630492EHUA1TBFQQV0, below the per-cluster cap of 100. Window 2026-11-28T18:00:00Z..2026-11-28T19:00:00Z, period 60 s.",
+      "step": "NOTE"
+    },
+    {
+      "at": "2026-11-29T00:03:07Z",
+      "message": "no Hadoop attempt was imported",
+      "step": "COPY"
+    },
+    {
+      "at": "2026-11-29T00:03:09Z",
+      "message": "spark.step-state: pipelineStepState=FAILED",
+      "step": "CHECK"
+    },
+    {
+      "at": "2026-11-29T00:03:10Z",
+      "message": "spark.commit: gitSha '493735fe9b4c1413c80a31751668ac16321c36e4' does not satisfy the commit rule against code.commitSha 9c1424d71474e9b3e7ef0ac0d7f1d262b8141eb3; descends: no; drifted paths: modules/spark/src/main/scala/scholarchain/spark/FreshJoins.scala, modules/spark/src/main/scala/scholarchain/spark/Windows.scala, modules/spark/src/main/scala/scholarchain/spark/graph/BoundedBfs.scala, modules/spark/src/main/scala/scholarchain/spark/graph/ConnectedLabels.scala, modules/spark/src/main/scala/scholarchain/spark/graph/Coreness.scala, modules/spark/src/main/scala/scholarchain/spark/graph/LabelPropagation.scala, modules/spark/src/main/scala/scholarchain/spark/identity/IdentityResolution.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/BridgeJob.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/CanonicalAuthorshipJob.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/CoauthorGraphJob.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/CollaborationPipeline.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/CollaborationStatsJob.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/CommunitiesJob.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/ComponentsJob.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/CorenessJob.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/PathsJob.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/ResearcherIdentityExport.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/SemanticSummaryJob.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/ServingExport.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/TemporalJob.scala, modules/spark/src/test/scala/org/apache/spark/ListenerBusDrain.scala, modules/spark/src/test/scala/scholarchain/spark/CollaborationStatsJoinSpec.scala, modules/spark/src/test/scala/scholarchain/spark/PipelineSpec.scala",
+      "step": "CHECK"
+    },
+    {
+      "at": "2026-11-29T00:03:10Z",
+      "message": "spark step s-09040372AFRB5UL3AY7N ended FAILED",
+      "step": "STEPS"
+    }
+  ],
+  "importedAt": "2026-11-29T00:03:10Z",
+  "kind": "pipeline-baseline",
+  "limitations": [],
+  "limitsApplied": {
+    "costBoundUsd": "5.00",
+    "costEstimateUsd": "2.53",
+    "durationCapMinutes": 150,
+    "ecsMaxTasks": 0,
+    "emrMaxCapacityUnits": 4,
+    "maxConcurrency": 1,
+    "maxRetries": 0,
+    "modelCallBudget": 0,
+    "requestBudget": 0,
+    "tokenBudget": 0
+  },
+  "manifest": {
+    "path": "experiments/exp-a-pipeline-baseline/manifest.json",
+    "sha256": "67fc3eda58291f3ef7849770e129a126458247ded19d11a85627e17884ec841b"
+  },
+  "outcome": "partial",
+  "redaction": {
+    "filesRedacted": 11,
+    "note": "raw/ holds redacted copies; digest checks ran against the original files in the evidence root, which stay outside the repository",
+    "placeholderKinds": [
+      "account-id",
+      "bucket-1",
+      "bucket-2",
+      "bucket-3",
+      "local-evidence-root",
+      "local-runs-root"
+    ],
+    "record": "redaction-record.json",
+    "sha256": "dc6f1548024ff1956dbf63d3cd80203864e35f8d7e62ca0238b30caeada95267"
+  },
+  "region": "us-east-1",
+  "runId": "exp-a-pipeline-baseline.20261128T180612Z.a59ba1fdfbd7",
+  "schemaVersion": "scholarchain-experiment-pipeline-import-v1",
+  "startedAt": "2026-11-28T18:18:47Z",
+  "steps": [
+    {
+      "arm": "spark",
+      "durationSeconds": 2,
+      "end": "2026-11-28T12:18:59.175000-06:00",
+      "endUtc": "2026-11-28T18:18:59Z",
+      "failure": null,
+      "id": "s-03915642R429UQLRHGSX",
+      "name": "scholarchain bd3e474314b7 2/3 fetch-job-config",
+      "start": "2026-11-28T12:18:57.101000-06:00",
+      "startUtc": "2026-11-28T18:18:57Z",
+      "state": "COMPLETED"
+    },
+    {
+      "arm": "spark",
+      "durationSeconds": 258,
+      "end": "2026-11-28T12:23:22.287000-06:00",
+      "endUtc": "2026-11-28T18:23:22Z",
+      "failure": null,
+      "id": "s-09040372AFRB5UL3AY7N",
+      "name": "scholarchain bd3e474314b7 3/3 spark-collaboration",
+      "start": "2026-11-28T12:19:04.181000-06:00",
+      "startUtc": "2026-11-28T18:19:04Z",
+      "state": "FAILED"
+    },
+    {
+      "arm": "spark",
+      "durationSeconds": 5,
+      "end": "2026-11-28T12:18:52.095000-06:00",
+      "endUtc": "2026-11-28T18:18:52Z",
+      "failure": null,
+      "id": "s-09116193ORF9KS10D1XQ",
+      "name": "scholarchain bd3e474314b7 1/3 fetch-jar",
+      "start": "2026-11-28T12:18:47.831000-06:00",
+      "startUtc": "2026-11-28T18:18:47Z",
+      "state": "COMPLETED"
+    }
+  ],
+  "timeSource": "EMR step timeline (AWS service clock, UTC); import time from the local clock",
+  "toolVersions": {
+    "bash": "5.1",
+    "importScriptSha256": "beedff25cb8bf987c0dfd38283dcaf306ac9aae24fc6f38dd0f8512978fb04e1",
+    "jq": "jq-1.6",
+    "python": "3.10.12"
+  },
+  "workload": {
+    "emrRequestedMaxCapacityUnits": 4,
+    "maxWallMinutes": 60,
+    "partitions": 4,
+    "pipeline": "hadoop-then-spark",
+    "runConfigPaths": [
+      "infra/runs/exp-a-hadoop.course.conf",
+      "infra/runs/exp-a-spark.course.conf"
+    ]
+  }
+}

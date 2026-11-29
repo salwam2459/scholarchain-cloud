@@ -1,0 +1,19 @@
+name	passed	detail
+cost-bound	True	estimate sum 1.45 <= 5.00
+redaction	True	11 staged files redacted, 31 scanned; placeholder kinds: account-id, bucket-1, bucket-2, bucket-3, local-evidence-root, local-runs-root; record raw/redaction-record.json
+spark.capacity	True	instances=3
+spark.cluster-profile	True	cluster j-07630492EHUA1TBFQQV0: release emr-7.0.0, instances 3 <= EMR_MAX_INSTANCES 4, allowed types m5.xlarge (pinned; enforced by CLUSTER-VERIFY, not recorded)
+spark.commit	False	gitSha '493735fe9b4c1413c80a31751668ac16321c36e4' does not satisfy the commit rule against code.commitSha 9c1424d71474e9b3e7ef0ac0d7f1d262b8141eb3; descends: no; drifted paths: modules/spark/src/main/scala/scholarchain/spark/FreshJoins.scala, modules/spark/src/main/scala/scholarchain/spark/Windows.scala, modules/spark/src/main/scala/scholarchain/spark/graph/BoundedBfs.scala, modules/spark/src/main/scala/scholarchain/spark/graph/ConnectedLabels.scala, modules/spark/src/main/scala/scholarchain/spark/graph/Coreness.scala, modules/spark/src/main/scala/scholarchain/spark/graph/LabelPropagation.scala, modules/spark/src/main/scala/scholarchain/spark/identity/IdentityResolution.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/BridgeJob.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/CanonicalAuthorshipJob.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/CoauthorGraphJob.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/CollaborationPipeline.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/CollaborationStatsJob.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/CommunitiesJob.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/ComponentsJob.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/CorenessJob.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/PathsJob.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/ResearcherIdentityExport.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/SemanticSummaryJob.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/ServingExport.scala, modules/spark/src/main/scala/scholarchain/spark/jobs/TemporalJob.scala, modules/spark/src/test/scala/org/apache/spark/ListenerBusDrain.scala, modules/spark/src/test/scala/scholarchain/spark/CollaborationStatsJoinSpec.scala, modules/spark/src/test/scala/scholarchain/spark/PipelineSpec.scala
+spark.config-committed	True	run-config.conf equals HEAD:infra/runs/exp-a-spark.course.conf
+spark.config-pinned	True	sha256 equals the manifest pin for infra/runs/exp-a-spark.course.conf
+spark.config-sha256	True	24693488375f4d0718ceedb223615856bcc8d9c247aabd6010b8e6ea81493baa
+spark.input-pairing	True	export run-v1-e7ca4a95dbd29b42cb0cb8eef9820d4a1575b24fa5d5e816a3c923fb647520c9, decisions er-exp-a-20261121T223026Z/decisions-run, benchmarks benchmarks-exp-a-20261121T231441Z/benchmarks.jsonl (resolved list)
+spark.input-trees	True	hadoopExportTree=23647dde871e78a40e05f62b8c5207cccc9227b3fb4d503aa9ca641d5761667f (pinned) erDecisionsTree=31f0e6a1355016cd03e2889730f4271b8025dfdec5dcc99321e81a1a1b963aac (pinned) pathBenchmarksTree=50c1703e961d47bcf944c694e2cf775be4a4290686b0bb05e07d007be60e6f97 (pinned)
+spark.job-config-pinned	True	8fb780264379f0857c442453d7fed172b1cfb39ce143075c7ad9bcbf4e649749
+spark.not-interrupted	True	interrupted=0
+spark.not-timed-out	True	timedOut=0
+spark.resolved-cluster	True	EMR_CLUSTER_ID=j-07630492EHUA1TBFQQV0 equals clusterId
+spark.resolved-sha256	True	3b2d2e7628a9f7ff1cfab4da967a407ec7cb64c69df4f3e36774815441dd6e08 (original run-config.resolved.txt in the evidence root; raw/ holds the redacted copy)
+spark.step-state	False	pipelineStepState=FAILED
+spark.summary-present	True	run-summary.txt present
+spark.summary-schema	True	scholarchain-emr-spark-run-v1
