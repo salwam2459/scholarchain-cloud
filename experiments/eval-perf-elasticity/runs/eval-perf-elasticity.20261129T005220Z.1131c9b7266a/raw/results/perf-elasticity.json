@@ -1,0 +1,861 @@
+{
+  "archives": [
+    {
+      "contentRead": false,
+      "file": "20261122T175956Z-exp-a-close-p15.tar.gz",
+      "label": "exp-a-close",
+      "sha256": "6fcd793fc5da9c09e615258d19f828a875d2ce0974457883a3cba8d5a70d188c",
+      "sidecarAgrees": true
+    },
+    {
+      "contentRead": false,
+      "file": "20261128T225300Z-exp-a-a3-p15.tar.gz",
+      "label": "exp-a-a3",
+      "sha256": "3894d874a464891b11898696a538696c2b283c049ef67cfc19c8a0e995429b91",
+      "sidecarAgrees": true
+    },
+    {
+      "contentRead": false,
+      "file": "20261128T225308Z-exp-a-a4-p15.tar.gz",
+      "label": "exp-a-a4",
+      "sha256": "4f9730bfadbd2059d7e9f122d16ebcaafa4848d49ad9b85d0233af2dd5546d72",
+      "sidecarAgrees": true
+    },
+    {
+      "contentRead": false,
+      "file": "20261123T045420Z-exp-b-a1-p15.tar.gz",
+      "label": "exp-b-a1",
+      "sha256": "8649563a8e79b8c3450f64f72a5fca4825d9b79b13ab67c218aca8d760dc0808",
+      "sidecarAgrees": true
+    },
+    {
+      "contentRead": false,
+      "file": "20261123T183629Z-exp-b-a2-p15.tar.gz",
+      "label": "exp-b-a2",
+      "sha256": "0aebd054b18f9e67598889243fefb9ebdefa7f58edd2e43cb7fe6ba9fdc0f289",
+      "sidecarAgrees": true
+    }
+  ],
+  "runs": [
+    {
+      "clusterIds": [
+        "j-0691913U7LESAC3WADU",
+        "j-072942910AZQLB02A2DX"
+      ],
+      "commitSha": "9ab89ff26c7ef8ea05a07e191eda6e0dd5b7058a",
+      "cost": {
+        "costBoundUsd": "5.00",
+        "estimatedCostUsdSum": "2.16",
+        "hadoopArmEstimateUsd": "1.08",
+        "kind": "estimate recorded by the run (hourly estimate x bounded wall time), not billed cost",
+        "sparkArmEstimateUsd": "1.08"
+      },
+      "datasetSnapshot": "dblp-2026-11-05",
+      "errors": {
+        "checksFailed": 2,
+        "checksPassed": 41,
+        "recordedFailuresByStep": {
+          "CHECK": 2,
+          "NOTE": 2,
+          "STEPS": 1
+        },
+        "runFailuresCount": 5,
+        "stepsNotCompleted": 1,
+        "taskAttempts": {
+          "NUM_FAILED_MAPS": {
+            "jobs": 9,
+            "jobsReporting": 0,
+            "sum": 0
+          },
+          "NUM_FAILED_REDUCES": {
+            "jobs": 9,
+            "jobsReporting": 0,
+            "sum": 0
+          },
+          "NUM_KILLED_MAPS": {
+            "jobs": 9,
+            "jobsReporting": 6,
+            "sum": 6
+          },
+          "NUM_KILLED_REDUCES": {
+            "jobs": 9,
+            "jobsReporting": 6,
+            "sum": 6
+          }
+        }
+      },
+      "experimentId": "exp-a-pipeline-baseline",
+      "instances": "3",
+      "label": "A1",
+      "latencyMillis": {
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "reason": "no request-serving load was run: the serving path was never enabled (api_service_enabled = false; every deployed run shows api_service=none), so no request latency exists to report",
+        "status": "not available"
+      },
+      "manifestSha256": "a5953594671b521812197f727d7b593d5ac4206570dafb589b6db29a7eca423d",
+      "outcome": "partial",
+      "rawFilesVerified": 72,
+      "recoveryTimeSeconds": {
+        "reason": "no failure-recovery experiment (failure injection) was run; the failed attempts of A and B are recorded failures, not injected faults with a measured recovery",
+        "status": "not measured",
+        "value": null
+      },
+      "runId": "exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4",
+      "scaling": null,
+      "spark": {
+        "clusterId": "j-072942910AZQLB02A2DX",
+        "costEstimateUsd": "1.08",
+        "endUtc": "2026-11-22T05:12:37Z",
+        "failure": "stderr (first exception message): Exception in thread \"main\" org.apache.spark.SparkException: [INTERNAL_ERROR] \\nFailure when resolving conflicting references in Join:\\n'Join LeftOuter\\n:- Project [window#597, researcherId#5727, publicationCount#7610L, totalCoauthorOccurrences#7612L, maximumCoauthorsOnOnePaper#7614L, maximumCoauthorsWo [truncated at 300 characters]",
+        "inputRecords": null,
+        "instances": "3",
+        "jobs": null,
+        "outputRecords": null,
+        "pipelineRunId": "unknown",
+        "shuffleReadBytes": null,
+        "shuffleReadRecords": null,
+        "shuffleWriteBytes": null,
+        "shuffleWriteRecords": null,
+        "stages": null,
+        "startUtc": "2026-11-22T05:08:29Z",
+        "stepId": "s-101701635YREPUC95YHH",
+        "stepState": "FAILED",
+        "stepWallSecondsSum": 252,
+        "tasks": null,
+        "throughput": null,
+        "wallSeconds": 248
+      },
+      "steps": {
+        "byState": {
+          "COMPLETED": 5,
+          "FAILED": 1
+        },
+        "hadoopStepWallSecondsSum": 784,
+        "pipeline": {
+          "hadoop": {
+            "endUtc": "2026-11-21T21:16:35Z",
+            "failure": "",
+            "startUtc": "2026-11-21T21:03:35Z",
+            "state": "COMPLETED",
+            "stepId": "s-031385723GXWYSV2M8ZW",
+            "wallSeconds": 780
+          },
+          "spark": {
+            "endUtc": "2026-11-22T05:12:37Z",
+            "failure": "stderr (first exception message): Exception in thread \"main\" org.apache.spark.SparkException: [INTERNAL_ERROR] \\nFailure when resolving conflicting references in Join:\\n'Join LeftOuter\\n:- Project [window#597, researcherId#5727, publicationCount#7610L, totalCoauthorOccurrences#7612L, maximumCoauthorsOnOnePaper#7614L, maximumCoauthorsWo [truncated at 300 characters]",
+            "startUtc": "2026-11-22T05:08:29Z",
+            "state": "FAILED",
+            "stepId": "s-101701635YREPUC95YHH",
+            "wallSeconds": 248
+          }
+        }
+      },
+      "throughput": {
+        "basis": "MAP_INPUT_RECORDS summed over J01 to J09 and the exported J09 records, over the hadoop-pipeline-full step wall time",
+        "exportedRecords": 672529,
+        "exportedRecordsPerSecond": 862.2166666666667,
+        "inputRecords": 888611,
+        "inputRecordsPerSecond": 1139.2448717948719,
+        "wallSeconds": 780
+      }
+    },
+    {
+      "clusterIds": [
+        "j-0691913U7LESAC3WADU"
+      ],
+      "commitSha": "9ab89ff26c7ef8ea05a07e191eda6e0dd5b7058a",
+      "cost": {
+        "costBoundUsd": "5.00",
+        "estimatedCostUsdSum": "1.08",
+        "hadoopArmEstimateUsd": null,
+        "kind": "estimate recorded by the run (hourly estimate x bounded wall time), not billed cost",
+        "sparkArmEstimateUsd": "1.08"
+      },
+      "datasetSnapshot": "dblp-2026-11-05",
+      "errors": {
+        "checksFailed": 7,
+        "checksPassed": 11,
+        "recordedFailuresByStep": {
+          "CHECK": 7,
+          "COPY": 1,
+          "NOTE": 4,
+          "STEPS": 1
+        },
+        "runFailuresCount": 13,
+        "stepsNotCompleted": 1,
+        "taskAttempts": {
+          "NUM_FAILED_MAPS": {
+            "jobs": 0,
+            "jobsReporting": 0,
+            "sum": 0
+          },
+          "NUM_FAILED_REDUCES": {
+            "jobs": 0,
+            "jobsReporting": 0,
+            "sum": 0
+          },
+          "NUM_KILLED_MAPS": {
+            "jobs": 0,
+            "jobsReporting": 0,
+            "sum": 0
+          },
+          "NUM_KILLED_REDUCES": {
+            "jobs": 0,
+            "jobsReporting": 0,
+            "sum": 0
+          }
+        }
+      },
+      "experimentId": "exp-a-pipeline-baseline",
+      "instances": null,
+      "label": "A2",
+      "latencyMillis": {
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "reason": "no request-serving load was run: the serving path was never enabled (api_service_enabled = false; every deployed run shows api_service=none), so no request latency exists to report",
+        "status": "not available"
+      },
+      "manifestSha256": "a5953594671b521812197f727d7b593d5ac4206570dafb589b6db29a7eca423d",
+      "outcome": "partial",
+      "rawFilesVerified": 47,
+      "recoveryTimeSeconds": {
+        "reason": "no failure-recovery experiment (failure injection) was run; the failed attempts of A and B are recorded failures, not injected faults with a measured recovery",
+        "status": "not measured",
+        "value": null
+      },
+      "runId": "exp-a-pipeline-baseline.20261121T211814Z.fae3f2d19dde",
+      "scaling": null,
+      "spark": {
+        "clusterId": "j-0691913U7LESAC3WADU",
+        "costEstimateUsd": "1.08",
+        "endUtc": "2026-11-21T21:43:00Z",
+        "failure": "stderr (first exception message): Exception in thread \"main\" java.lang.IllegalStateException: export manifest lists no author-affiliations table (a Hadoop export made before Phase 9); re-run Hadoop J09",
+        "inputRecords": null,
+        "instances": "3",
+        "jobs": null,
+        "outputRecords": null,
+        "pipelineRunId": "unknown",
+        "shuffleReadBytes": null,
+        "shuffleReadRecords": null,
+        "shuffleWriteBytes": null,
+        "shuffleWriteRecords": null,
+        "stages": null,
+        "startUtc": "2026-11-21T21:42:40Z",
+        "stepId": "s-00291431QQ6P3O56M0LD",
+        "stepState": "FAILED",
+        "stepWallSecondsSum": 24,
+        "tasks": null,
+        "throughput": null,
+        "wallSeconds": 20
+      },
+      "steps": {
+        "byState": {
+          "COMPLETED": 2,
+          "FAILED": 1
+        },
+        "hadoopStepWallSecondsSum": null,
+        "pipeline": {
+          "spark": {
+            "endUtc": "2026-11-21T21:43:00Z",
+            "failure": "stderr (first exception message): Exception in thread \"main\" java.lang.IllegalStateException: export manifest lists no author-affiliations table (a Hadoop export made before Phase 9); re-run Hadoop J09",
+            "startUtc": "2026-11-21T21:42:40Z",
+            "state": "FAILED",
+            "stepId": "s-00291431QQ6P3O56M0LD",
+            "wallSeconds": 20
+          }
+        }
+      },
+      "throughput": null
+    },
+    {
+      "clusterIds": [
+        "j-07630492EHUA1TBFQQV0"
+      ],
+      "commitSha": "9c1424d71474e9b3e7ef0ac0d7f1d262b8141eb3",
+      "cost": {
+        "costBoundUsd": "5.00",
+        "estimatedCostUsdSum": "1.45",
+        "hadoopArmEstimateUsd": null,
+        "kind": "estimate recorded by the run (hourly estimate x bounded wall time), not billed cost",
+        "sparkArmEstimateUsd": "1.45"
+      },
+      "datasetSnapshot": "dblp-2026-11-05",
+      "errors": {
+        "checksFailed": 2,
+        "checksPassed": 16,
+        "recordedFailuresByStep": {
+          "CHECK": 2,
+          "COPY": 1,
+          "NOTE": 2,
+          "STEPS": 1
+        },
+        "runFailuresCount": 6,
+        "stepsNotCompleted": 1,
+        "taskAttempts": {
+          "NUM_FAILED_MAPS": {
+            "jobs": 0,
+            "jobsReporting": 0,
+            "sum": 0
+          },
+          "NUM_FAILED_REDUCES": {
+            "jobs": 0,
+            "jobsReporting": 0,
+            "sum": 0
+          },
+          "NUM_KILLED_MAPS": {
+            "jobs": 0,
+            "jobsReporting": 0,
+            "sum": 0
+          },
+          "NUM_KILLED_REDUCES": {
+            "jobs": 0,
+            "jobsReporting": 0,
+            "sum": 0
+          }
+        }
+      },
+      "experimentId": "exp-a-pipeline-baseline",
+      "instances": null,
+      "label": "A3",
+      "latencyMillis": {
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "reason": "no request-serving load was run: the serving path was never enabled (api_service_enabled = false; every deployed run shows api_service=none), so no request latency exists to report",
+        "status": "not available"
+      },
+      "manifestSha256": "67fc3eda58291f3ef7849770e129a126458247ded19d11a85627e17884ec841b",
+      "outcome": "partial",
+      "rawFilesVerified": 35,
+      "recoveryTimeSeconds": {
+        "reason": "no failure-recovery experiment (failure injection) was run; the failed attempts of A and B are recorded failures, not injected faults with a measured recovery",
+        "status": "not measured",
+        "value": null
+      },
+      "runId": "exp-a-pipeline-baseline.20261128T180612Z.a59ba1fdfbd7",
+      "scaling": null,
+      "spark": {
+        "clusterId": "j-07630492EHUA1TBFQQV0",
+        "costEstimateUsd": "1.45",
+        "endUtc": "2026-11-28T18:23:22Z",
+        "failure": "absent",
+        "inputRecords": null,
+        "instances": "3",
+        "jobs": null,
+        "outputRecords": null,
+        "pipelineRunId": "unknown",
+        "shuffleReadBytes": null,
+        "shuffleReadRecords": null,
+        "shuffleWriteBytes": null,
+        "shuffleWriteRecords": null,
+        "stages": null,
+        "startUtc": "2026-11-28T18:19:04Z",
+        "stepId": "s-09040372AFRB5UL3AY7N",
+        "stepState": "FAILED",
+        "stepWallSecondsSum": 265,
+        "tasks": null,
+        "throughput": null,
+        "wallSeconds": 258
+      },
+      "steps": {
+        "byState": {
+          "COMPLETED": 2,
+          "FAILED": 1
+        },
+        "hadoopStepWallSecondsSum": null,
+        "pipeline": {
+          "spark": {
+            "endUtc": "2026-11-28T18:23:22Z",
+            "failure": "absent",
+            "startUtc": "2026-11-28T18:19:04Z",
+            "state": "FAILED",
+            "stepId": "s-09040372AFRB5UL3AY7N",
+            "wallSeconds": 258
+          }
+        }
+      },
+      "throughput": null
+    },
+    {
+      "clusterIds": [
+        "j-06793071YRG91EJ0CVGA"
+      ],
+      "commitSha": "9c1424d71474e9b3e7ef0ac0d7f1d262b8141eb3",
+      "cost": {
+        "costBoundUsd": "5.00",
+        "estimatedCostUsdSum": "1.45",
+        "hadoopArmEstimateUsd": null,
+        "kind": "estimate recorded by the run (hourly estimate x bounded wall time), not billed cost",
+        "sparkArmEstimateUsd": "1.45"
+      },
+      "datasetSnapshot": "dblp-2026-11-05",
+      "errors": {
+        "checksFailed": 0,
+        "checksPassed": 19,
+        "recordedFailuresByStep": {
+          "COPY": 1,
+          "NOTE": 2
+        },
+        "runFailuresCount": 3,
+        "stepsNotCompleted": 0,
+        "taskAttempts": {
+          "NUM_FAILED_MAPS": {
+            "jobs": 0,
+            "jobsReporting": 0,
+            "sum": 0
+          },
+          "NUM_FAILED_REDUCES": {
+            "jobs": 0,
+            "jobsReporting": 0,
+            "sum": 0
+          },
+          "NUM_KILLED_MAPS": {
+            "jobs": 0,
+            "jobsReporting": 0,
+            "sum": 0
+          },
+          "NUM_KILLED_REDUCES": {
+            "jobs": 0,
+            "jobsReporting": 0,
+            "sum": 0
+          }
+        }
+      },
+      "experimentId": "exp-a-pipeline-baseline",
+      "instances": null,
+      "label": "A4",
+      "latencyMillis": {
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "reason": "no request-serving load was run: the serving path was never enabled (api_service_enabled = false; every deployed run shows api_service=none), so no request latency exists to report",
+        "status": "not available"
+      },
+      "manifestSha256": "67fc3eda58291f3ef7849770e129a126458247ded19d11a85627e17884ec841b",
+      "outcome": "partial",
+      "rawFilesVerified": 80,
+      "recoveryTimeSeconds": {
+        "reason": "no failure-recovery experiment (failure injection) was run; the failed attempts of A and B are recorded failures, not injected faults with a measured recovery",
+        "status": "not measured",
+        "value": null
+      },
+      "runId": "exp-a-pipeline-baseline.20261128T215155Z.a5c95a68edee",
+      "scaling": null,
+      "spark": {
+        "clusterId": "j-06793071YRG91EJ0CVGA",
+        "costEstimateUsd": "1.45",
+        "endUtc": "2026-11-28T22:19:38Z",
+        "failure": "",
+        "inputRecords": 29352400,
+        "instances": "3",
+        "jobs": 2411,
+        "outputRecords": 4140676,
+        "pipelineRunId": "run:v1:feb722e715385cbb4f0b1902e42e56f2aae89a991a71171a734c344b64880aba",
+        "shuffleReadBytes": 12518797186,
+        "shuffleReadRecords": 121502960,
+        "shuffleWriteBytes": 12205335245,
+        "shuffleWriteRecords": 117300309,
+        "stages": 2425,
+        "startUtc": "2026-11-28T22:03:46Z",
+        "stepId": "s-00372101H7C9BLABPF57",
+        "stepState": "COMPLETED",
+        "stepWallSecondsSum": 957,
+        "tasks": 13117,
+        "throughput": {
+          "basis": "summary.json spark.inputRecords (summed over the Spark job groups; a record read by several jobs counts each time) and spark.outputRecords, over the spark-collaboration step wall time",
+          "inputRecordsPerSecond": 30832.352941176472,
+          "outputRecordsPerSecond": 4349.449579831933,
+          "wallSeconds": 952
+        },
+        "wallSeconds": 952
+      },
+      "steps": {
+        "byState": {
+          "COMPLETED": 3
+        },
+        "hadoopStepWallSecondsSum": null,
+        "pipeline": {
+          "spark": {
+            "endUtc": "2026-11-28T22:19:38Z",
+            "failure": "",
+            "startUtc": "2026-11-28T22:03:46Z",
+            "state": "COMPLETED",
+            "stepId": "s-00372101H7C9BLABPF57",
+            "wallSeconds": 952
+          }
+        }
+      },
+      "throughput": null
+    },
+    {
+      "clusterIds": [
+        "j-0143207BXQ2VJZ9N3KO"
+      ],
+      "commitSha": "5d8bbdbf67b42abb198104c064a5996ee623565b",
+      "cost": {
+        "costBoundUsd": "2.50",
+        "estimatedCostUsdSum": "1.45",
+        "hadoopArmEstimateUsd": "1.45",
+        "kind": "estimate recorded by the run (hourly estimate x bounded wall time), not billed cost",
+        "sparkArmEstimateUsd": null
+      },
+      "datasetSnapshot": "dblp-2026-11-05",
+      "errors": {
+        "checksFailed": 2,
+        "checksPassed": 43,
+        "recordedFailuresByStep": {
+          "CHECK": 2,
+          "NOTE": 2
+        },
+        "runFailuresCount": 4,
+        "stepsNotCompleted": 0,
+        "taskAttempts": {
+          "NUM_FAILED_MAPS": {
+            "jobs": 9,
+            "jobsReporting": 0,
+            "sum": 0
+          },
+          "NUM_FAILED_REDUCES": {
+            "jobs": 9,
+            "jobsReporting": 0,
+            "sum": 0
+          },
+          "NUM_KILLED_MAPS": {
+            "jobs": 9,
+            "jobsReporting": 7,
+            "sum": 7
+          },
+          "NUM_KILLED_REDUCES": {
+            "jobs": 9,
+            "jobsReporting": 9,
+            "sum": 9
+          }
+        }
+      },
+      "experimentId": "exp-b-hadoop-burst",
+      "instances": "3",
+      "label": "B1",
+      "latencyMillis": {
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "reason": "no request-serving load was run: the serving path was never enabled (api_service_enabled = false; every deployed run shows api_service=none), so no request latency exists to report",
+        "status": "not available"
+      },
+      "manifestSha256": "7d9e19d7c2d0966f8432c0fae51b29fb369ff656706a76f3caeb1a240404578d",
+      "outcome": "partial",
+      "rawFilesVerified": 56,
+      "recoveryTimeSeconds": {
+        "reason": "no failure-recovery experiment (failure injection) was run; the failed attempts of A and B are recorded failures, not injected faults with a measured recovery",
+        "status": "not measured",
+        "value": null
+      },
+      "runId": "exp-b-hadoop-burst.20261123T032448Z.bd4b91da4d47",
+      "scaling": {
+        "criteria": [
+          {
+            "criterion": "scale-out",
+            "outcome": "spot-not-granted",
+            "result": "FAIL"
+          },
+          {
+            "criterion": "scale-in",
+            "outcome": "no-scale-in-within-window",
+            "result": "FAIL"
+          },
+          {
+            "criterion": "spot-interruption",
+            "outcome": "none",
+            "result": "pass"
+          },
+          {
+            "criterion": "scaling-bounds",
+            "outcome": "as-approved",
+            "result": "pass"
+          },
+          {
+            "criterion": "capacity-record",
+            "outcome": "complete",
+            "result": "pass"
+          }
+        ],
+        "events": {
+          "scale-in-released": 0,
+          "scale-in-requested": 1,
+          "scale-out-provisioned": 0,
+          "scale-out-requested": 1,
+          "spot-reclaimed": 0,
+          "total": 2
+        },
+        "peakRequested": 4,
+        "peakRunning": 3,
+        "scaleIn": {
+          "outcome": "no-scale-in-within-window",
+          "passed": false,
+          "releasedRowUtc": null,
+          "stepsEndToInstanceEndSeconds": [],
+          "stepsEndToReleasedSeconds": null
+        },
+        "scaleOut": {
+          "outcome": "spot-not-granted",
+          "passed": false,
+          "provisionedRowUtc": null,
+          "requestRowUtc": "2026-11-23T03:29:56Z",
+          "requestToProvisionedSeconds": null,
+          "stepsStartToRequestSeconds": 188,
+          "taskInstanceCreatedToReadySeconds": null,
+          "via": []
+        },
+        "snapshots": 45,
+        "source": "derived capacity rows (instance-group and list-instances snapshots), the recorded metrics, not configuration"
+      },
+      "spark": null,
+      "steps": {
+        "byState": {
+          "COMPLETED": 3
+        },
+        "hadoopStepWallSecondsSum": 2753,
+        "pipeline": {
+          "hadoop": {
+            "endUtc": "2026-11-23T04:12:51Z",
+            "failure": "",
+            "startUtc": "2026-11-23T03:27:05Z",
+            "state": "COMPLETED",
+            "stepId": "s-0895325RP7FPYQCAYWB",
+            "wallSeconds": 2746
+          }
+        }
+      },
+      "throughput": {
+        "basis": "MAP_INPUT_RECORDS summed over J01 to J09 and the exported J09 records, over the hadoop-pipeline-full step wall time",
+        "exportedRecords": 672529,
+        "exportedRecordsPerSecond": 244.9122359796067,
+        "inputRecords": 888611,
+        "inputRecordsPerSecond": 323.6019664967225,
+        "wallSeconds": 2746
+      }
+    },
+    {
+      "clusterIds": [
+        "j-0728104168HI78QOZS5V"
+      ],
+      "commitSha": "5d8bbdbf67b42abb198104c064a5996ee623565b",
+      "cost": {
+        "costBoundUsd": "2.50",
+        "estimatedCostUsdSum": "1.45",
+        "hadoopArmEstimateUsd": "1.45",
+        "kind": "estimate recorded by the run (hourly estimate x bounded wall time), not billed cost",
+        "sparkArmEstimateUsd": null
+      },
+      "datasetSnapshot": "dblp-2026-11-05",
+      "errors": {
+        "checksFailed": 1,
+        "checksPassed": 44,
+        "recordedFailuresByStep": {
+          "CHECK": 1,
+          "NOTE": 2
+        },
+        "runFailuresCount": 3,
+        "stepsNotCompleted": 0,
+        "taskAttempts": {
+          "NUM_FAILED_MAPS": {
+            "jobs": 9,
+            "jobsReporting": 0,
+            "sum": 0
+          },
+          "NUM_FAILED_REDUCES": {
+            "jobs": 9,
+            "jobsReporting": 0,
+            "sum": 0
+          },
+          "NUM_KILLED_MAPS": {
+            "jobs": 9,
+            "jobsReporting": 8,
+            "sum": 8
+          },
+          "NUM_KILLED_REDUCES": {
+            "jobs": 9,
+            "jobsReporting": 9,
+            "sum": 10
+          }
+        }
+      },
+      "experimentId": "exp-b-hadoop-burst",
+      "instances": "3",
+      "label": "B2",
+      "latencyMillis": {
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "reason": "no request-serving load was run: the serving path was never enabled (api_service_enabled = false; every deployed run shows api_service=none), so no request latency exists to report",
+        "status": "not available"
+      },
+      "manifestSha256": "7d9e19d7c2d0966f8432c0fae51b29fb369ff656706a76f3caeb1a240404578d",
+      "outcome": "partial",
+      "rawFilesVerified": 54,
+      "recoveryTimeSeconds": {
+        "reason": "no failure-recovery experiment (failure injection) was run; the failed attempts of A and B are recorded failures, not injected faults with a measured recovery",
+        "status": "not measured",
+        "value": null
+      },
+      "runId": "exp-b-hadoop-burst.20261123T144255Z.019d29e6c024",
+      "scaling": {
+        "criteria": [
+          {
+            "criterion": "scale-out",
+            "outcome": "scale-out",
+            "result": "pass"
+          },
+          {
+            "criterion": "scale-in",
+            "outcome": "scale-in",
+            "result": "pass"
+          },
+          {
+            "criterion": "spot-interruption",
+            "outcome": "none",
+            "result": "pass"
+          },
+          {
+            "criterion": "scaling-bounds",
+            "outcome": "as-approved",
+            "result": "pass"
+          },
+          {
+            "criterion": "capacity-record",
+            "outcome": "complete",
+            "result": "pass"
+          }
+        ],
+        "events": {
+          "scale-in-released": 1,
+          "scale-in-requested": 1,
+          "scale-out-provisioned": 2,
+          "scale-out-requested": 1,
+          "spot-reclaimed": 0,
+          "total": 5
+        },
+        "peakRequested": 4,
+        "peakRunning": 4,
+        "scaleIn": {
+          "outcome": "scale-in",
+          "passed": true,
+          "releasedRowUtc": "2026-11-23T15:17:13Z",
+          "stepsEndToInstanceEndSeconds": [
+            163
+          ],
+          "stepsEndToReleasedSeconds": 207
+        },
+        "scaleOut": {
+          "outcome": "scale-out",
+          "passed": true,
+          "provisionedRowUtc": "2026-11-23T14:51:30Z",
+          "requestRowUtc": "2026-11-23T14:46:57Z",
+          "requestToProvisionedSeconds": 273,
+          "stepsStartToRequestSeconds": 197,
+          "taskInstanceCreatedToReadySeconds": 171,
+          "via": [
+            "TASK"
+          ]
+        },
+        "snapshots": 47,
+        "source": "derived capacity rows (instance-group and list-instances snapshots), the recorded metrics, not configuration"
+      },
+      "spark": null,
+      "steps": {
+        "byState": {
+          "COMPLETED": 3
+        },
+        "hadoopStepWallSecondsSum": 1796,
+        "pipeline": {
+          "hadoop": {
+            "endUtc": "2026-11-23T15:13:46Z",
+            "failure": "",
+            "startUtc": "2026-11-23T14:43:54Z",
+            "state": "COMPLETED",
+            "stepId": "s-07220263BE2CKQ9LA5XN",
+            "wallSeconds": 1792
+          }
+        }
+      },
+      "throughput": {
+        "basis": "MAP_INPUT_RECORDS summed over J01 to J09 and the exported J09 records, over the hadoop-pipeline-full step wall time",
+        "exportedRecords": 672529,
+        "exportedRecordsPerSecond": 375.29520089285717,
+        "inputRecords": 888611,
+        "inputRecordsPerSecond": 495.87667410714283,
+        "wallSeconds": 1792
+      }
+    }
+  ],
+  "schemaVersion": "eval-perf-elasticity-v1",
+  "sparkAttempts": {
+    "attempts": [
+      {
+        "clusterIds": [
+          "j-0691913U7LESAC3WADU"
+        ],
+        "failure": "stderr (first exception message): Exception in thread \"main\" java.lang.IllegalStateException: export manifest lists no author-affiliations table (a Hadoop export made before Phase 9); re-run Hadoop J09",
+        "label": "A2",
+        "ordinal": 1,
+        "runId": "exp-a-pipeline-baseline.20261121T211814Z.fae3f2d19dde",
+        "startUtc": "2026-11-21T21:42:40Z",
+        "stepState": "FAILED",
+        "wallSeconds": 20
+      },
+      {
+        "clusterIds": [
+          "j-0691913U7LESAC3WADU",
+          "j-072942910AZQLB02A2DX"
+        ],
+        "failure": "stderr (first exception message): Exception in thread \"main\" org.apache.spark.SparkException: [INTERNAL_ERROR] \\nFailure when resolving conflicting references in Join:\\n'Join LeftOuter\\n:- Project [window#597, researcherId#5727, publicationCount#7610L, totalCoauthorOccurrences#7612L, maximumCoauthorsOnOnePaper#7614L, maximumCoauthorsWo [truncated at 300 characters]",
+        "label": "A1",
+        "ordinal": 2,
+        "runId": "exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4",
+        "startUtc": "2026-11-22T05:08:29Z",
+        "stepState": "FAILED",
+        "wallSeconds": 248
+      },
+      {
+        "clusterIds": [
+          "j-07630492EHUA1TBFQQV0"
+        ],
+        "failure": "absent",
+        "label": "A3",
+        "ordinal": 3,
+        "runId": "exp-a-pipeline-baseline.20261128T180612Z.a59ba1fdfbd7",
+        "startUtc": "2026-11-28T18:19:04Z",
+        "stepState": "FAILED",
+        "wallSeconds": 258
+      },
+      {
+        "clusterIds": [
+          "j-06793071YRG91EJ0CVGA"
+        ],
+        "failure": "",
+        "label": "A4",
+        "ordinal": 4,
+        "runId": "exp-a-pipeline-baseline.20261128T215155Z.a5c95a68edee",
+        "startUtc": "2026-11-28T22:03:46Z",
+        "stepState": "COMPLETED",
+        "wallSeconds": 952
+      }
+    ],
+    "basis": "every given run with a spark-collaboration step, ordered by its start time; the ordinal is the position among the runs given"
+  },
+  "variability": {
+    "hadoopPipelineWallSeconds": {
+      "A1": 780,
+      "B1": 2746,
+      "B2": 1792
+    },
+    "note": "the completed Hadoop runs read the same pinned inputs but differ in configuration (A: 4 reducers on 3 instances; B: 16 reducers with a task-group scale-out), so they are not repeats of one configuration and no interval is computed; each B attempt is a single observation of its scaling behaviour",
+    "sparkNote": "1 of the 4 given runs with a Spark step completed it; no interval is computed from a single observation",
+    "sparkPipelineWallSeconds": {
+      "A4": 952
+    }
+  }
+}
