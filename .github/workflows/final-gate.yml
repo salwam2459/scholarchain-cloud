@@ -1,0 +1,127 @@
+# final-gate.yml - an independent CI path for the ScholarChain final gate (Phase 17 stage 3).
+#
+# Owner: infra-engineer (.github/workflows/**, docs/agents.md section 2).
+#
+# Runs the same source-controlled gates a human runs locally, on a GitHub-hosted runner:
+#   1. sbt -batch clean check                    (the repository definition of done)
+#   2. bash scripts/check.sh --require-all-tools (every AWS-free gate; no gate may be SKIPPED;
+#                                                 note it runs 'sbt -batch check' a second time)
+#   3. terraform fmt -check -recursive infra/terraform, then init -backend=false and validate for
+#      each root (environments/course, environments/prod, bootstrap/state-backend)
+#
+# NEVER: reference a secret, grant an OIDC token, configure AWS credentials, contact AWS, read a
+# Terraform backend, plan, apply, or upload artifacts. AWS_* is left unset and the EC2 instance
+# metadata endpoint is disabled, so any accidental AWS call fails instead of finding credentials.
+#
+# Every third-party action is pinned to a full commit SHA; the comment names the release tag.
+
+name: final-gate
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: final-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  AWS_EC2_METADATA_DISABLED: "true"
+  TF_IN_AUTOMATION: "1"
+  TF_INPUT: "0"
+  TERRAFORM_VERSION: "1.17.2"
+  TFSEC_VERSION: "1.28.14"
+  TFSEC_LINUX_AMD64_SHA256: "329ae7f67f2f1813ebe08de498719ea7003c75d3ca24bb0b038369062508008e"
+
+jobs:
+  final-gate:
+    name: final gate (sbt check, check.sh, terraform validate)
+    runs-on: ubuntu-latest
+    # sbt clean check takes about 20 minutes locally and check.sh repeats sbt check, so the job
+    # normally needs 45 to 60 minutes on a hosted runner. The ceiling bounds a hung run.
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the repository (full history)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Java 17 (Amazon Corretto)
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: corretto
+          java-version: "17"
+
+      - name: Set up sbt (runner matches project/build.properties)
+        uses: sbt/setup-sbt@20cf087132cf939c160f0e53f87ba33634003e3e # v1.5.16
+        with:
+          sbt-runner-version: 1.11.7
+          disk-cache: false
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+
+      - name: Install jq, shellcheck, and tfsec
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends jq shellcheck
+          tmp="$(mktemp -d)"
+          curl -fsSL --retry 3 --max-time 300 -o "$tmp/tfsec.tar.gz" \
+            "https://github.com/aquasecurity/tfsec/releases/download/v${TFSEC_VERSION}/tfsec_${TFSEC_VERSION}_linux_amd64.tar.gz"
+          echo "${TFSEC_LINUX_AMD64_SHA256}  $tmp/tfsec.tar.gz" | sha256sum -c -
+          tar -xzf "$tmp/tfsec.tar.gz" -C "$tmp" tfsec
+          sudo install -m 0755 "$tmp/tfsec" /usr/local/bin/tfsec
+          rm -rf "$tmp"
+
+      - name: Record tool versions
+        run: |
+          set -euo pipefail
+          java -version 2>&1
+          command -v sbt
+          terraform version
+          jq --version
+          shellcheck --version
+          tfsec --version
+          python3 --version
+          bash --version | head -n 1
+          git --version
+
+      - name: sbt clean check (definition of done)
+        timeout-minutes: 60
+        run: sbt -batch clean check
+
+      - name: scripts/check.sh with every tool required
+        if: ${{ !cancelled() }}
+        timeout-minutes: 60
+        run: bash scripts/check.sh --require-all-tools
+
+      - name: terraform fmt check (all of infra/terraform)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: terraform -chdir=infra/terraform fmt -check -recursive -no-color
+
+      - name: terraform init (no backend) and validate, per root
+        if: ${{ !cancelled() }}
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          for root in infra/terraform/environments/course infra/terraform/environments/prod infra/terraform/bootstrap/state-backend; do
+            echo "step [final-gate] TERRAFORM-VALIDATE $root"
+            terraform -chdir="$root" init -backend=false -input=false -lockfile=readonly -no-color > /dev/null
+            terraform -chdir="$root" validate -no-color
+            echo "ok   [final-gate] TERRAFORM-VALIDATE $root"
+          done

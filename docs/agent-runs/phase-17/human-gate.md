@@ -46,3 +46,19 @@ Stage 3 local replays observed by the orchestrator (WSL clean clone ~/scholarcha
 - API fixture suites (HttpIdempotencySmokeContractSpec, ContractExamplesSpec, QueryApiSpec, EvidenceApiSpec, ExplainApiSpec, UnsupportedClaimSpec): 6 suites, 66 tests, 66 passed, 0 failed.
 - scripts/check.sh --skip-sbt, provider cache cleared: every gate passed except SHELLCHECK (the seven findings accepted above). TERRAFORM-VALIDATE passed for 3 roots.
 - Evaluation dry runs at the compatible commits: G1, G2 and G6 at fc441b4 PASSED. G5 at e3f7337 PASSED. G7 REFUSED on the deploy/course input drift only.
+
+Stage 3 commit 91137e73910c0198342221d1232398e620539238 (2026-11-28).
+
+Storage incident during the final gate (observed by the orchestrator 2026-11-28/29, read-only checks):
+- The full bash scripts/check.sh at 91137e7 in ~/scholarchain-final failed 11 gates. The cause is silent on-disk corruption, not code.
+- 5 of 2001 clone files no longer matched their git blobs, with timestamps unchanged: experiments/README.md, experiments/_contract/lib/manifest-rules.jq, experiments/_contract/lib/run-record-rules.jq, experiments/_contract/lib/schema-subset.jq, and experiments/_contract/examples/query-load.pending.json. The same files had passed in the --skip-sbt run about 30 minutes after the clone.
+- The sbt launcher failed with NoClassDefFoundError sbt/internal/util/Terminal$, after an earlier passing sbt clean check.
+- On the Windows disk, git object 9749e5b8 (a commit) became corrupt after the clone had copied it intact.
+- The evidence archives (5 digests) and the 6 local SHA256SUMS files verified.
+- A hardware fault (RAM or SSD) is suspected and is being tested by the human. The full check.sh result is recorded as not obtained.
+
+Human decision, 2026-11-29: the final gate gets a second, independent path. A GitHub Actions workflow, .github/workflows/final-gate.yml (owner infra-engineer under docs/agents.md section 2; the human named build-engineer, and the orchestrator routed the work to the owner), runs on push to main and on manual dispatch, on ubuntu-latest with Java 17 Corretto and sbt. It runs sbt clean check, scripts/check.sh, and terraform fmt -check and validate for each root with no backend. It uses no secrets, makes no AWS calls, and adds no new scripts. The human pushes it after the repository is confirmed safe on origin.
+- The run URL and job log are recorded here and in the release manifest as final gate evidence, next to any local result.
+- The local rerun happens after the hardware tests pass. It uses a fresh clone, cleared sbt and coursier caches, and a file-by-file blob hash check before and after each gate.
+
+README prerequisite (human decision, 2026-11-29): a Windows clone needs git config --global core.longpaths true before checkout.

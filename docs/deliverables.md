@@ -248,8 +248,13 @@ runs: `docs/architecture.md`, `docs/data-lineage.md`, `docs/threat-model.md`,
   tests in `scripts/tests/`, and [`scripts/README.md`](../scripts/README.md).
 - Regression tests: `bash scripts/tests/run-tests.sh` printed `DONE status=PASSED passed=636
   failed=0` (replayed on 2026-11-29).
-- Missing: the optional CI workflows are **not done**. `.github/workflows/` holds only `.gitkeep`.
-  `scripts/rollback.sh` has never been executed: no rollback evidence directory exists under the
+- CI: **prepared, not yet run** (human decision, 2026-11-29). One final-gate workflow,
+  `.github/workflows/final-gate.yml` (authored by `infra-engineer`), runs `sbt clean check`,
+  `scripts/check.sh`, and the Terraform fmt, init and validate checks with no secrets and no AWS
+  calls. It is not pushed and has never run, so no CI result exists; the human records the run URL
+  and job log in the release manifest and the phase 17 human gate after the push (README "Build,
+  format, test, and package").
+- Missing: `scripts/rollback.sh` has never been executed: no rollback evidence directory exists under the
   evidence root, and the failed deploys printed only a pointer to it.
 
 ## D14 Deployment package: partial

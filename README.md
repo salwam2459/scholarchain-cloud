@@ -50,8 +50,11 @@ Measured facts only. Each one links to its evidence.
   line 59), so **there is no deployed HTTP endpoint**. Neptune is disabled in the course
   environment (`neptune.enabled = false`, same file, line 92).
 - **Not done:** the retrieval and answer-quality evaluations (manifests of kind `not-evaluated`),
-  the optional OpenSearch tier, the CI workflows (`.github/workflows/` holds only `.gitkeep`),
-  Experiments C to F, the release manifest (`releases/` is empty), and the video.
+  the optional OpenSearch tier, Experiments C to F, the release manifest (`releases/` is empty),
+  and the video.
+- **Prepared, not yet run:** one CI final-gate workflow, `.github/workflows/final-gate.yml`
+  (human decision, 2026-11-29). It has not been pushed or run, so no CI result exists. See
+  [Build](#build-format-test-and-package).
 
 ## Problem statement
 
@@ -154,12 +157,15 @@ recorded as negative results in `experiments/**` and in the phase gates.
 
 These steps follow `docs/course/spec.md` lines 820-834.
 
-1. **Clone and check out the submitted tag.**
+1. **Clone and check out the submitted tag.** On Windows, first run
+   `git config --global core.longpaths true` (a prerequisite, see
+   [Required local software](#required-local-software)). Then
    `git -c core.longpaths=true clone <repository URL> scholarchain-cloud && cd scholarchain-cloud`.
    Then run `git checkout <submitted tag>`. No tag exists yet, so replay pending (stage 3): the
-   human tags the final commit. On Windows, keep `core.longpaths=true` for every git command,
-   because raw evidence paths are long. Run the bash tooling in a native WSL clone, for example
-   `~/scholarchain-final`, not under `/mnt/c`.
+   human tags the final commit. Raw evidence paths under `experiments/*/runs/*/raw/hadoop/reports/...`
+   exceed the Windows 260-character path limit; without long paths the checkout fails and
+   `git status` then shows false ` D` (deleted) lines for those files. Run the bash tooling in a
+   native WSL clone, for example `~/scholarchain-final`, not under `/mnt/c`.
 2. **Install the toolchain** listed in [Required local software](#required-local-software),
    including Claude Code. The recorded version is 2.1.316
    ([`docs/agent-runs/version-record.txt`](docs/agent-runs/version-record.txt)). `claude --version`
@@ -313,7 +319,7 @@ lines. The Terraform, AWS CLI, and Docker values below match that addendum.
 | AWS SDK for Java v2 | 2.57.11 | from the ledger |
 | WSL 2 Ubuntu | 22.04 or later (every script runs in Linux or WSL) | kernel 6.18.58.1-microsoft-standard-WSL2 |
 | bash | 4.4 or later | 5.1.16 |
-| git | any recent | 2.47.1.windows.1 (Windows), 2.34.1 (WSL) |
+| git | any recent; on Windows, `git config --global core.longpaths true` before `git clone` (see below) | 2.47.1.windows.1 (Windows), 2.34.1 (WSL) |
 | jq | 1.6 or later | 1.6 |
 | python3 | 3.10 or later | 3.10.12 (WSL), 3.13.5 (Windows) |
 | Terraform | 1.17.x; provider `hashicorp/aws` 6.73.0 from the lock files | 1.17.2 |
@@ -327,6 +333,17 @@ lines. The Terraform, AWS CLI, and Docker values below match that addendum.
 
 WSL should have at least 16 GB of swap for the full `sbt check` (the author's WSL showed 16 GB swap
 and about 8 GB of RAM on 2026-11-29).
+
+**Windows prerequisite: long paths (human decision, 2026-11-29).** Before cloning on Windows, run:
+
+```bash
+git config --global core.longpaths true
+```
+
+The raw evidence paths under `experiments/*/runs/*/raw/hadoop/reports/...` exceed the Windows
+260-character path limit. Without this setting a Windows clone fails checkout on those run
+directories, and `git status` then lists them as false ` D` (deleted) lines although nothing was
+deleted in the repository. A WSL or Linux clone does not need the setting.
 
 MCP server prerequisites (from [`docs/agents.md`](docs/agents.md) section 7): `uvx` for `aws-api`
 and `aws-docs`, Docker for `terraform`, and network access to GitHub for `github`. In the stage 3
@@ -386,7 +403,8 @@ so run in WSL for the full suite.
 | Package the three job JARs | `sbt packageJobs` | replay failed (toolchain), pending (stage 3) |
 | Build the services image locally | `sbt dockerLocal` | pending (stage 3) |
 | Package through the script (dry run, checksums keyed by Git SHA) | `bash scripts/package.sh course --artifacts jobs` | pending (stage 3, human) |
-| All AWS-free repository gates | `bash scripts/check.sh` | **Full `check.sh` result: rerun after the stage 3 commit** (this is the one place that records it; it is not claimed as passed). History: (1) replayed in a native WSL clone at `e3f7337` (code identical to `063eb5b`) on 2026-11-29: `DONE status=FAILED failed=8 skipped=none`. Passed: AGENT-CONSTITUTION, JSON-CONFIG (9 files), HOOK-SYNTAX (6), BASH-SYNTAX (39), SCRIPTS-TESTS (636/0), EXPERIMENT-CONTRACT (153/0), EXPERIMENT-MANIFESTS (9), TERRAFORM-FMT, TERRAFORM-VALIDATE (3 roots), SECURITY-SCAN (findings printed as WARN). Failed: SHELLCHECK on 7 files under `experiments/**` (warnings SC2034, SC2115, SC2100; owner `experiment-engineer`) and SBT-CHECK (the broken WSL JDK). (2) Stage 3, orchestrator, 2026-11-28, `bash scripts/check.sh --skip-sbt` in the clean clone at `e6f66a1` with the Terraform provider cache cleared: AGENT-CONSTITUTION, JSON-CONFIG (9), HOOK-SYNTAX (6), BASH-SYNTAX (39), SCRIPTS-TESTS 636/0, EXPERIMENT-CONTRACT 153/0, EXPERIMENT-MANIFESTS (9), TERRAFORM-FMT and TERRAFORM-VALIDATE (3 roots) all ok; SHELLCHECK failed on the same seven experiment files. The human accepted those findings as cosmetic, and `infra-engineer` is adding the seven files to `SC_ACCEPTED` in `scripts/check.sh`. The sbt part was run separately, as the `sbt -batch clean check` above |
+| All AWS-free repository gates | `bash scripts/check.sh` | **Full `check.sh` result: not obtained** (this is the one place that records it; it is not claimed as passed). It stays "not obtained" until it is rerun on healthy hardware and through the CI final gate (next row). (3) On 2026-11-28/29 the full `bash scripts/check.sh` at `91137e7` in the WSL clean clone failed 11 gates because of silent on-disk corruption, not code: 5 of the 2001 clone files (`experiments/README.md`, `experiments/_contract/lib/manifest-rules.jq`, `run-record-rules.jq`, `schema-subset.jq`, and `experiments/_contract/examples/query-load.pending.json`) no longer matched their git blobs, although they had passed at the earlier `--skip-sbt` run; the sbt launcher's cached jars failed with `NoClassDefFoundError: sbt/internal/util/Terminal$` after an earlier passing `sbt clean check`; and on the Windows disk one git object (commit `9749e5b8`) became corrupt after a clean clone had copied it intact. The 5 evidence-archive digests and the 6 local `SHA256SUMS` files verified. A hardware fault (RAM or SSD) is suspected and is being tested by the human. These facts were observed by the orchestrator on 2026-11-28/29 with read-only commands (`git hash-object` over every tracked file against the index in `~/scholarchain-final`, `git fsck` on the Windows repository, `sha256sum -c` on the archives and `SHA256SUMS` files); logs not archived in the repository. Earlier history: (1) replayed in a native WSL clone at `e3f7337` (code identical to `063eb5b`) on 2026-11-29: `DONE status=FAILED failed=8 skipped=none`. Passed: AGENT-CONSTITUTION, JSON-CONFIG (9 files), HOOK-SYNTAX (6), BASH-SYNTAX (39), SCRIPTS-TESTS (636/0), EXPERIMENT-CONTRACT (153/0), EXPERIMENT-MANIFESTS (9), TERRAFORM-FMT, TERRAFORM-VALIDATE (3 roots), SECURITY-SCAN (findings printed as WARN). Failed: SHELLCHECK on 7 files under `experiments/**` (warnings SC2034, SC2115, SC2100; owner `experiment-engineer`) and SBT-CHECK (the broken WSL JDK). (2) Stage 3, orchestrator, 2026-11-28, `bash scripts/check.sh --skip-sbt` in the clean clone at `e6f66a1` with the Terraform provider cache cleared: AGENT-CONSTITUTION, JSON-CONFIG (9), HOOK-SYNTAX (6), BASH-SYNTAX (39), SCRIPTS-TESTS 636/0, EXPERIMENT-CONTRACT 153/0, EXPERIMENT-MANIFESTS (9), TERRAFORM-FMT and TERRAFORM-VALIDATE (3 roots) all ok; SHELLCHECK failed on the same seven experiment files. The human accepted those findings as cosmetic, and `infra-engineer` is adding the seven files to `SC_ACCEPTED` in `scripts/check.sh`. The sbt part was run separately, as the `sbt -batch clean check` above |
+| Independent final gate (CI) | GitHub Actions workflow `.github/workflows/final-gate.yml` (authored by `infra-engineer`): on push to `main` and `workflow_dispatch`, `ubuntu-latest` with Java 17 Corretto and sbt, runs `sbt clean check`, `bash scripts/check.sh`, and `terraform fmt -check` plus `init -backend=false` and `validate` for each root. No secrets, no AWS calls, no new scripts | **prepared, not yet run** (human decision, 2026-11-29). The human pushes it after the repository is confirmed safe on origin; the run URL and job log are then recorded in the release manifest under `releases/` and in `docs/agent-runs/phase-17/human-gate.md`, next to the local result. Run URL and result: `<final-gate run: pending>` |
 
 ## Bounded local sample
 
@@ -445,7 +463,7 @@ codes come from each script's header (`bash scripts/<script>.sh --help`) and
 
 | Script | Command (dry run by default where it can change anything) | Additional variables | Executors | Replay status |
 |---|---|---|---|---|
-| `check.sh` | `bash scripts/check.sh [--skip-sbt] [--strict]` | none (AWS-free) | infra, deploy, test, documentation engineers | `--skip-sbt` replayed in stage 3; full run after the stage 3 commit, see [Build](#build-format-test-and-package) |
+| `check.sh` | `bash scripts/check.sh [--skip-sbt] [--strict]` | none (AWS-free) | infra, deploy, test, documentation engineers | `--skip-sbt` replayed in stage 3; full run **not obtained** (suspected hardware fault), see [Build](#build-format-test-and-package) |
 | `package.sh` | `bash scripts/package.sh course --artifacts jobs`; image: `bash scripts/package.sh course --artifacts image --outputs <outputs.json> --execute` | `SCHOLARCHAIN_AWS_REGION` | deploy-engineer, infra-engineer | pending (stage 3). Latest real: jobs `package/course/20261128T214018Z-872dcecdb9fe` (`DONE status=BUILT artifacts=jobs jars=3`), image `package/course/20261128T213047Z-661cccc9b342` (`DONE status=PUSHED ... digest=sha256:536095e5...`) |
 | `plan.sh` | `bash scripts/plan.sh course --backend-config <file>` | `TF_VAR_*` as in `infra/terraform/README.md` | infra-engineer (and the human) | pending (stage 3) |
 | `deploy.sh` | `bash scripts/deploy.sh course --plan-dir <plan evidence dir> --approved-plan-sha256 <hex> --human-gate docs/agent-runs/phase-NN/human-gate.md --backend-config <file>` | deployment profile | deploy-engineer | not rerun (human decision). See [Deployment](#deployment-and-smoke-test) |
@@ -650,8 +668,11 @@ RunLedger table backup, with `pre-inventory.txt` and `post-inventory.txt` in the
   failed on an analyzer error in Amazon's Spark 3.5.0-amzn-0 that does not reproduce on Apache
   Spark. Attempt four completed after the FreshJoins change in `9c1424d`
   (`docs/agent-runs/phase-16/human-gate.md`).
-- **Optional components not implemented:** OpenSearch and CI workflows. There is no SQS embedding
-  queue. Embeddings use a manifest-driven queue, by phase 8 human decision.
+- **Optional components not implemented:** OpenSearch. There is no SQS embedding queue.
+  Embeddings use a manifest-driven queue, by phase 8 human decision.
+- **CI: prepared, not yet run.** One final-gate workflow, `.github/workflows/final-gate.yml`, is
+  prepared but not pushed or run, so there is no CI result (see
+  [Build](#build-format-test-and-package)).
 - **Datasets:** the OpenAlex, ORCID, and Crossref license findings were read from the providers'
   pages by documentation-engineer on 2026-11-28, **confirmed by the human on 2026-11-28**, and the
   manifest license fields were updated to VERIFIED by `dataset-engineer` in stage 3
@@ -679,8 +700,10 @@ RunLedger table backup, with `pre-inventory.txt` and `post-inventory.txt` in the
     native clone it passed on 2026-11-29.
   - The full `bash scripts/check.sh` with `sbt check` needs a native WSL clone with 16 GB of swap.
     The final gate uses `~/scholarchain-final`, which did not exist yet on 2026-11-29. It was
-    created in stage 3 (clean clone at `e6f66a1`, 2026-11-28); `sbt -batch clean check` passed there,
-    and the full `check.sh` is rerun after the stage 3 commit (see
+    created in stage 3 (clean clone at `e6f66a1`, 2026-11-28); `sbt -batch clean check` passed there.
+    The full `check.sh` at `91137e7` (2026-11-28/29) failed 11 gates because of silent on-disk
+    corruption, not code; a hardware fault is suspected, and the result is **not obtained** until
+    it is rerun on healthy hardware and through the CI final gate (see
     [Build](#build-format-test-and-package)).
 - **Toolchain state found on 2026-11-29 (manual action):**
   - The WSL JDK `/usr/lib/jvm/java-17-amazon-corretto` has a corrupt `lib/jvm.cfg`: `java -version`
@@ -729,7 +752,7 @@ Status and evidence locations for every item are in [`docs/deliverables.md`](doc
 | D10 | Runtime collaboration-analysis package | [`modules/rag/`](modules/rag/), [`prompts/`](prompts/) | complete |
 | D11 | Microservices package | [`modules/services/`](modules/services/), [`docs/api-reference.md`](docs/api-reference.md) | complete (not deployed) |
 | D12 | Terraform package | [`infra/terraform/`](infra/terraform/) | complete |
-| D13 | Reproducibility automation | [`scripts/`](scripts/) | partial: no CI, rollback never run |
+| D13 | Reproducibility automation | [`scripts/`](scripts/) | partial: CI final gate prepared, not yet run; rollback never run |
 | D14 | Deployment package | evidence root `deploy/`, `smoke/`; [`releases/`](releases/) | partial: no release manifest; no smoke test after 2026-11-19, covered by the API fixture suites (see Deployment and smoke test) |
 | D15 | Experiment package | [`experiments/`](experiments/) | partial: C to F not run |
 | D16 | Evaluation package | [`experiments/eval-*`](experiments/), [`reports/phase-16-results.md`](reports/phase-16-results.md) | partial: G3, G4 not evaluated |
@@ -784,7 +807,8 @@ repository.
 |---|---|---|
 | `sbt -batch clean check` | `e6f66a1` | rc=0, `[success]` with total time 1164 s, 10 test blocks, 3662 succeeded, 0 failed, 1 canceled, no `[error]` lines; wall time 27 min 18 s |
 | `sbt -batch "testOnly *HttpIdempotencySmokeContractSpec *ContractExamplesSpec *QueryApiSpec *EvidenceApiSpec *ExplainApiSpec *UnsupportedClaimSpec"` | `e6f66a1` | rc=0, 6 suites, 66 tests, 66 succeeded, 0 failed (per suite in [Deployment and smoke test](#deployment-and-smoke-test)) |
-| `bash scripts/check.sh --skip-sbt` (provider cache cleared) | `e6f66a1` | every gate ok (AGENT-CONSTITUTION, JSON-CONFIG 9, HOOK-SYNTAX 6, BASH-SYNTAX 39, SCRIPTS-TESTS 636/0, EXPERIMENT-CONTRACT 153/0, EXPERIMENT-MANIFESTS 9, TERRAFORM-FMT, TERRAFORM-VALIDATE 3 roots) except SHELLCHECK on the seven experiment files (accepted as cosmetic by the human). Full `check.sh`: rerun after the stage 3 commit |
+| `bash scripts/check.sh --skip-sbt` (provider cache cleared) | `e6f66a1` | every gate ok (AGENT-CONSTITUTION, JSON-CONFIG 9, HOOK-SYNTAX 6, BASH-SYNTAX 39, SCRIPTS-TESTS 636/0, EXPERIMENT-CONTRACT 153/0, EXPERIMENT-MANIFESTS 9, TERRAFORM-FMT, TERRAFORM-VALIDATE 3 roots) except SHELLCHECK on the seven experiment files (accepted as cosmetic by the human). Full `check.sh`: not obtained (see [Build](#build-format-test-and-package)) |
+| `bash scripts/check.sh` (full, with sbt), 2026-11-28/29 | `91137e7` | **result not obtained**: 11 gates failed because of silent on-disk corruption, not code (5 of 2001 clone files no longer matched their git blobs; the sbt launcher's cached jars failed with `NoClassDefFoundError: sbt/internal/util/Terminal$`; one Windows git object, commit `9749e5b8`, became corrupt). The 5 evidence-archive digests and the 6 local `SHA256SUMS` files verified. Suspected RAM or SSD fault, being tested by the human; rerun on healthy hardware and through the CI final gate. Details in [Build](#build-format-test-and-package) |
 | `experiments/_eval/run.sh --manifest <each phase 16 manifest> --phase 16` (dry run) | `e6f66a1` (HEAD) | every evaluation REFUSED, code 30 (stage 30 of the validator, HEAD drift outside the allowed paths) |
 | the same dry run for `eval-er-gold`, `eval-factory-metrics`, `eval-graph-correctness` | `fc441b4` | `DONE status=PASSED run_id=none exit=0` for each |
 | the same dry run for `eval-perf-elasticity` | `e3f7337` | `DONE status=PASSED` |

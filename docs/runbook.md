@@ -31,7 +31,8 @@ Related: [architecture](architecture.md), [service limits](service-limits.md),
 | cleanup script, Phase 8 mode | not rerun (human only); documented from the runs of 2026-11-17 | section 8 |
 | cleanup script, `--terraform-env` dry run (the plan-only rehearsal) | not yet run (human only) | section 8 |
 | `sbt check` in a native WSL clone with 16 GB swap | not replayed by this work order (memory and time). **Replayed in stage 3** by the orchestrator as `sbt -batch clean check` (2026-11-28, clean clone at `e6f66a1`): rc=0, 3662 succeeded, 0 failed, 1 canceled | section 4.7 |
-| `bash scripts/check.sh --skip-sbt` in the native WSL clean clone, provider cache cleared | **replayed in stage 3** by the orchestrator (2026-11-28, `e6f66a1`): every gate ok except SHELLCHECK on the seven experiment files (accepted as cosmetic). The full `check.sh` is rerun after the stage 3 commit (README "Build, format, test, and package") | sections 4.6 and 9 |
+| `bash scripts/check.sh --skip-sbt` in the native WSL clean clone, provider cache cleared | **replayed in stage 3** by the orchestrator (2026-11-28, `e6f66a1`): every gate ok except SHELLCHECK on the seven experiment files (accepted as cosmetic). The full `check.sh` at `91137e7` (2026-11-28/29) failed 11 gates because of silent on-disk corruption, not code; its result is **not obtained** until it is rerun on healthy hardware and through the CI final gate (README "Build, format, test, and package") | sections 4.6 and 9 |
+| CI final gate, `.github/workflows/final-gate.yml` (GitHub Actions) | **prepared, not yet run** (human decision, 2026-11-29): not pushed, no run exists | README "Build, format, test, and package" |
 | `experiments/_eval/run.sh --manifest <manifest> --phase 16` (dry run) | **replayed in stage 3** by the orchestrator at each manifest's last compatible commit, not at HEAD | section 4.8 |
 
 The WSL evidence root is `$HOME/scholarchain-evidence/` (`SCHOLARCHAIN_EVIDENCE_ROOT`). Its
@@ -44,6 +45,11 @@ No file in it was changed.
 The prerequisites are listed in `scripts/README.md` lines 9-31:
 
 - **Environment.** Linux or WSL 2. Git Bash is not supported, because it has no `jq`.
+- **Windows clone: long paths (human decision, 2026-11-29).** Before `git clone` on Windows, run
+  `git config --global core.longpaths true`. Paths under
+  `experiments/*/runs/*/raw/hadoop/reports/...` exceed the Windows 260-character limit. Without the
+  setting, checkout fails on those run directories and `git status` shows false ` D` (deleted)
+  lines for them; nothing was deleted in the repository. See section 9, item 5.
 - **Tools.** bash 4.4 or later, jq 1.6 or later, terraform 1.17.x (1.17.2 observed on
   2026-11-28), AWS CLI v2, and sbt with a JDK 17.
 - **Credentials.** Only a named `AWS_PROFILE`. Every AWS script refuses static keys in the
@@ -472,7 +478,24 @@ run also wrote `post-inventory.txt`.
 
    The stage 3 `check.sh --skip-sbt` run failed on the same seven files. The human accepted the
    findings as cosmetic on 2026-11-28, and `infra-engineer` is adding the seven files to
-   `SC_ACCEPTED` in `scripts/check.sh`. The full `check.sh` is rerun after the stage 3 commit.
+   `SC_ACCEPTED` in `scripts/check.sh`. The full `check.sh` result is **not obtained** (item 6).
 3. **TERRAFORM-VALIDATE fails on the `/mnt/c` checkout (infra-engineer, informational).** See
    section 4.6. The configuration itself validates in a native clone.
 4. **No release record (deploy-engineer).** `releases/` is empty.
+5. **False ` D` lines in a Windows checkout (human, prerequisite).** A Windows clone made without
+   `git config --global core.longpaths true` fails checkout on the long run-directory paths under
+   `experiments/*/runs/*/raw/hadoop/reports/...`, and `git status` then lists those files as
+   ` D` (deleted) with "Filename too long" warnings. These are not real deletions. Run
+   `git config --global core.longpaths true` before `git clone` on Windows (section 1).
+6. **Full `check.sh` not obtained: suspected hardware fault (human).** On 2026-11-28/29 the full
+   `bash scripts/check.sh` at `91137e7` in the WSL clean clone failed 11 gates because of silent
+   on-disk corruption, not code. 5 of the 2001 clone files (`experiments/README.md`,
+   `experiments/_contract/lib/manifest-rules.jq`, `run-record-rules.jq`, `schema-subset.jq`, and
+   `experiments/_contract/examples/query-load.pending.json`) no longer matched their git blobs,
+   although they had passed at the earlier `--skip-sbt` run. The sbt launcher's cached jars failed
+   with `NoClassDefFoundError: sbt/internal/util/Terminal$` after an earlier passing
+   `sbt clean check`. On the Windows disk one git object (commit `9749e5b8`) became corrupt after a
+   clean clone had copied it intact. The 5 evidence-archive digests and the 6 local `SHA256SUMS`
+   files verified. A RAM or SSD fault is suspected and is being tested by the human. The result
+   stays "not obtained" until the full `check.sh` is rerun on healthy hardware and through the CI
+   final gate (`.github/workflows/final-gate.yml`, prepared, not yet run).

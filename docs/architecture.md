@@ -23,7 +23,7 @@ ownership map [docs/agents.md](agents.md).
 | Graph-RAG runtime agents | `modules/rag` | no: exercised by local tests with fake deterministic model clients; `models.llm-model-id = "deterministic-rules"` | `modules/services/src/universal/conf/scholarchain.conf` line 34 |
 | REST API on ECS Fargate | `modules/services` | no: `api_service_enabled = false` in every deploy (`api_service=none` in each deploy.sh DONE line) | `course.tfvars` line 59 |
 | OpenSearch tier (optional) | **not implemented** | no | `infra/terraform/README.md` "OpenSearch decision" (Phase 7 human decision 1) |
-| CI workflows (optional) | **not implemented**: `.github/workflows/` holds only `.gitkeep` | no | repository tree |
+| CI final-gate workflow (optional) | **prepared, not yet run**: one workflow, `.github/workflows/final-gate.yml` (human decision, 2026-11-29) | no: not pushed, never run | README "Build, format, test, and package" |
 
 ## 2. Build-time diagram: the agent factory, modules, Terraform, scripts, evidence
 
@@ -236,8 +236,12 @@ Spot task group at a 0.20 USD bid (`infra/terraform/modules/emr/main.tf` lines
 
 - **OpenSearch.** No module under `modules/` has an OpenSearch client and there is no Terraform
   module for it (`infra/terraform/README.md` lines 202-207). Vector retrieval is S3 Vectors only.
-- **CI.** `.github/workflows/` contains only `.gitkeep`. The definition of done is the local
-  `sbt check` and `scripts/check.sh`.
+- **CI: prepared, not yet run.** One GitHub Actions workflow, `.github/workflows/final-gate.yml`,
+  is prepared as an independent final gate (push to `main` and `workflow_dispatch`;
+  `ubuntu-latest`, Java 17 Corretto, sbt; `sbt clean check`, `scripts/check.sh`, and Terraform
+  `fmt -check`, `init -backend=false`, and `validate` per root; no secrets and no AWS calls). It
+  has not been pushed or run. The definition of done remains the local `sbt check` and
+  `scripts/check.sh`.
 - **SQS-driven embedding workers.** The embedding queue is manifest driven, with no SQS consumer
   (`modules/storage/src/main/scala/scholarchain/storage/embedding/EmbeddingQueue.scala` line 44;
   Phase 8 human decision 2). The `pipeline-events` SQS queue and its DLQ carry EventBridge workflow

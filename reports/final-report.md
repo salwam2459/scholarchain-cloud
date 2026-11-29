@@ -340,9 +340,16 @@ approved plan, with 0 tfplan mismatches ([`docs/evaluation.md`](../docs/evaluati
 blocks, 3662 succeeded, 0 failed, 1 canceled, no `[error]` lines, total time 1164 s (wall time
 27 min 18 s). The output is not archived in the repository; the record is the
 [README](../README.md) section "Stage 3 replays". This build is outside G7, so the G7 record stays
-FAILED as frozen. The full `scripts/check.sh` is rerun after the stage 3 commit; its stage 3
-`--skip-sbt` run failed only SHELLCHECK on seven experiment files, which the human accepted as
-cosmetic.
+FAILED as frozen. The stage 3 `--skip-sbt` run of `scripts/check.sh` failed only SHELLCHECK on
+seven experiment files, which the human accepted as cosmetic. The full `scripts/check.sh` result is
+**not obtained**: its run at `91137e7` failed 11 gates because of silent on-disk corruption, not
+code (section 23). An independent CI final gate, the GitHub Actions workflow
+`.github/workflows/final-gate.yml` (push to `main` and `workflow_dispatch`; `ubuntu-latest`, Java 17
+Corretto, sbt; `sbt clean check`, `scripts/check.sh`, and Terraform `fmt -check`,
+`init -backend=false` and `validate` per root; no secrets, no AWS calls), is **prepared, not yet
+run** (human decision, 2026-11-29). Its run URL and result will be recorded in the release manifest
+and the phase 17 human gate after the human pushes it; the README build table holds the
+placeholder.
 
 **Evaluation replays run at the manifest's pinned commit, not at HEAD** (human decision,
 2026-11-28). The validator's stage 30 refuses a HEAD that differs from `code.commitSha` outside
@@ -547,7 +554,20 @@ See [`docs/evaluation.md`](../docs/evaluation.md) section 12. In short:
     because its pinned deploy-records input has drifted (23 records at the pin, 25 now);
   - evaluation replays must check out each manifest's last compatible commit; at HEAD they are
     refused with code 30 (section 15);
-  - the full `scripts/check.sh` is rerun after the stage 3 commit;
+  - the full `scripts/check.sh` result is **not obtained**. On 2026-11-28/29 the full
+    `bash scripts/check.sh` at `91137e7` in the WSL clean clone failed 11 gates because of silent
+    on-disk corruption, not code: 5 of the 2001 clone files (`experiments/README.md`,
+    `experiments/_contract/lib/manifest-rules.jq`, `run-record-rules.jq`, `schema-subset.jq` and
+    `experiments/_contract/examples/query-load.pending.json`) no longer matched their git blobs,
+    although they had passed at the earlier `--skip-sbt` run; the sbt launcher's cached jars failed
+    with `NoClassDefFoundError: sbt/internal/util/Terminal$` after an earlier passing
+    `sbt clean check`; and on the Windows disk one git object (commit `9749e5b8`) became corrupt
+    after a clean clone had copied it intact. The 5 evidence-archive digests and the 6 local
+    `SHA256SUMS` files verified. A hardware fault (RAM or SSD) is suspected and is being tested by
+    the human. The result stays "not obtained" until it is rerun on healthy hardware and through
+    the CI final gate;
+  - CI is **prepared, not yet run**: `.github/workflows/final-gate.yml` is not pushed and has no
+    run, so there is no CI result (section 15);
   - `uv` is not installed and the `terraform` MCP server failed to connect in stage 3, so the
     `aws-api`, `aws-docs` and `terraform` MCP servers were unavailable;
   - two wall-clock-bound tests in `DownstreamTimeoutSpec`;
@@ -629,7 +649,7 @@ replays". documentation-engineer did not run these itself.
 |---|---|
 | `sbt -batch clean check` | rc=0, 3662 succeeded, 0 failed, 1 canceled, 10 test blocks, no `[error]` lines |
 | `sbt -batch "testOnly *HttpIdempotencySmokeContractSpec *ContractExamplesSpec *QueryApiSpec *EvidenceApiSpec *ExplainApiSpec *UnsupportedClaimSpec"` | rc=0, 6 suites, 66 tests, 66 succeeded, 0 failed |
-| `bash scripts/check.sh --skip-sbt` | all gates ok except SHELLCHECK on seven experiment files (accepted as cosmetic by the human); the full `check.sh` is rerun after the stage 3 commit |
+| `bash scripts/check.sh --skip-sbt` | all gates ok except SHELLCHECK on seven experiment files (accepted as cosmetic by the human); the full `check.sh` result is not obtained (section 23) |
 | `experiments/_eval/run.sh ... --phase 16` dry runs at HEAD | every evaluation REFUSED, code 30 |
 | the same dry runs at the last compatible commit | G1, G2, G6 at `fc441b4` and G5 at `e3f7337`: `DONE status=PASSED`. G7 at `fc441b4`: REFUSED at VERIFY-INPUTS, code 2 (deploy-records drift). G3 and G4: REFUSED at KIND, code 2, by design |
 
