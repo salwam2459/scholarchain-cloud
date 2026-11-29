@@ -1,0 +1,20 @@
+name	passed	detail
+cost-bound	True	estimate sum 1.45 <= 5.00
+redaction	True	20 staged files redacted, 76 scanned; placeholder kinds: account-id, bucket-1, bucket-2, bucket-3, local-evidence-root, local-runs-root; record raw/redaction-record.json
+spark.capacity	True	instances=3
+spark.cluster-profile	True	cluster j-06793071YRG91EJ0CVGA: release emr-7.0.0, instances 3 <= EMR_MAX_INSTANCES 4, allowed types m5.xlarge (pinned; enforced by CLUSTER-VERIFY, not recorded)
+spark.commit	True	gitSha 7ea517a522156d4e6830a205cd633af943fc2cd0 descends from code.commitSha with only experiment or evidence changes
+spark.config-committed	True	run-config.conf equals HEAD:infra/runs/exp-a-spark.course.conf
+spark.config-pinned	True	sha256 equals the manifest pin for infra/runs/exp-a-spark.course.conf
+spark.config-sha256	True	24693488375f4d0718ceedb223615856bcc8d9c247aabd6010b8e6ea81493baa
+spark.input-pairing	True	export run-v1-e7ca4a95dbd29b42cb0cb8eef9820d4a1575b24fa5d5e816a3c923fb647520c9, decisions er-exp-a-20261121T223026Z/decisions-run, benchmarks benchmarks-exp-a-20261121T231441Z/benchmarks.jsonl (resolved list)
+spark.input-trees	True	hadoopExportTree=23647dde871e78a40e05f62b8c5207cccc9227b3fb4d503aa9ca641d5761667f (pinned) erDecisionsTree=31f0e6a1355016cd03e2889730f4271b8025dfdec5dcc99321e81a1a1b963aac (pinned) pathBenchmarksTree=50c1703e961d47bcf944c694e2cf775be4a4290686b0bb05e07d007be60e6f97 (pinned)
+spark.job-config-pinned	True	8fb780264379f0857c442453d7fed172b1cfb39ce143075c7ad9bcbf4e649749
+spark.not-interrupted	True	interrupted=0
+spark.not-timed-out	True	timedOut=0
+spark.resolved-cluster	True	EMR_CLUSTER_ID=j-06793071YRG91EJ0CVGA equals clusterId
+spark.resolved-sha256	True	c9ca26c91219e224c7d9425c1c366901f38427ca121e942c5f419db1387943bb (original run-config.resolved.txt in the evidence root; raw/ holds the redacted copy)
+spark.run-directory	True	one new run directory (runs-new.txt) and reports/summary.json
+spark.step-state	True	COMPLETED
+spark.summary-present	True	run-summary.txt present
+spark.summary-schema	True	scholarchain-emr-spark-run-v1

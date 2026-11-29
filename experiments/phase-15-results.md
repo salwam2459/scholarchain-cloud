@@ -4,15 +4,21 @@ Owner: experiment-engineer. Work order WO-15-R1, written 2026-11-23 at HEAD `474
 by WO-15-R2 (human close decisions) and WO-15-R3 (code-review fixes), both based on commit `95d4dfb`. Every
 number below is copied from a repository file, a sealed archive, or a command output quoted in an
 experiment-engineer report of this phase; each one names its source. Paths are relative to the
-repository root. `A1`, `A2`, `B1` and `B2` abbreviate the run IDs below. This file reports; it does
-not re-derive anything.
+repository root. `A1`, `A2`, `A3`, `A4`, `B1` and `B2` abbreviate the run IDs below. This file
+reports; it does not re-derive anything.
+
+Amended in phase 16 by WO-16-EA-A4-IMPORT (2026-11-28/29, HEAD `456d156` at the attempt-four
+import). The amendment adds Experiment A Spark attempts three and four, which ran in phase 16 under
+the phase 16 gate (`docs/agent-runs/phase-16/human-gate.md`). Attempt four completed, so the Spark
+arm now has a completed result (section 2.1). The run labels A1 to A4 are not attempt numbers: the
+Spark attempts are one = A2, two = A1 (with the Hadoop arm), three = A3, four = A4.
 
 ## 1. Header
 
 | Field | Value | Source |
 |---|---|---|
 | Phase | 15 (spec: `docs/course/spec.md`, "Phase 15: run the data pipeline and elasticity experiments") | `docs/course/spec.md` lines 2000-2069 |
-| Region | us-east-1 (all four runs) | `region` in each `derived/<run>/summary.json` |
+| Region | us-east-1 (all six runs) | `region` in each `derived/<run>/summary.json` |
 | Dataset snapshot | dblp-2026-11-05 | `dataset.snapshot` in both manifests; `datasetSnapshot` in each A `summary.json`; `hadoop.snapshot` check in each B `checks.tsv` |
 | Environment | course | `target.environment` in both manifests |
 
@@ -21,6 +27,7 @@ Manifests and approvals (human gate: `docs/agent-runs/phase-15/human-gate.md`):
 | Experiment | Manifest | Approved canonical sha256 (current) | Gate line | Superseded approval |
 |---|---|---|---|---|
 | A | `experiments/exp-a-pipeline-baseline/manifest.json` (code.commitSha `9ab89ff26c7ef8ea05a07e191eda6e0dd5b7058a`) | `a5953594671b521812197f727d7b593d5ac4206570dafb589b6db29a7eca423d` | line 95 (approved_on 2026-11-21, cost_bound_usd 5.00) | `c4ee7edab9192aab8fee2b98ef90ca9313d0fea2bd082bb11ecfb0ba4e8fa0dd`, line 21 (2026-11-20; approval commit fcc8bd6, per A2's NOTE) |
+| A (phase 16, current) | `experiments/exp-a-pipeline-baseline/manifest.json` (code.commitSha `9c1424d71474e9b3e7ef0ac0d7f1d262b8141eb3`) | `67fc3eda58291f3ef7849770e129a126458247ded19d11a85627e17884ec841b` | phase 16 gate, attempt four section (approved_on 2026-11-28, cost_bound_usd 5.00) | `423f2fe758fa33af932d1770f334fe5895fc47050b6a851de0cc83f668ffd5e7` (2026-11-27, attempt three, code.commitSha `467df244`), revoked in the phase 16 gate; that gate also revokes `a5953594…` |
 | B | `experiments/exp-b-hadoop-burst/manifest.json` (code.commitSha `5d8bbdbf67b42abb198104c064a5996ee623565b`) | `7d9e19d7c2d0966f8432c0fae51b29fb369ff656706a76f3caeb1a240404578d` | line 157 (approved_on 2026-11-23, cost_bound_usd 2.50) | `d67b609770f8ef404edd0cc366a9a92827cf9d8af4b1646f794fbe152d1728c0`, line 124 (2026-11-22; approval commit 575932c; code.commitSha `6dcd6ccdd273e9fd713216b4b257d027b9871b8b`) |
 
 Runs (step windows from each run's `derived/<run>/steps.tsv`; gitSha from `raw/<arm>/run-summary.txt`):
@@ -30,11 +37,15 @@ Runs (step windows from each run's `derived/<run>/steps.tsv`; gitSha from `raw/<
 | A1 `exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4` | hadoop | j-0691913U7LESAC3WADU | 2026-11-21T21:03:21Z .. 21:16:35Z | 2fc031abb6f85904d4bc0947873f1cda8a697b4c | partial |
 | A1 (same run) | spark | j-072942910AZQLB02A2DX | 2026-11-22T05:08:15Z .. 05:12:37Z | 5ef17aec94989861522df755afe676060db992b4 | (spark step FAILED) |
 | A2 `exp-a-pipeline-baseline.20261121T211814Z.fae3f2d19dde` | spark | j-0691913U7LESAC3WADU | 2026-11-21T21:42:26Z .. 21:43:00Z | 2fc031abb6f85904d4bc0947873f1cda8a697b4c | partial |
+| A3 `exp-a-pipeline-baseline.20261128T180612Z.a59ba1fdfbd7` (phase 16) | spark | j-07630492EHUA1TBFQQV0 | 2026-11-28T18:18:47Z .. 18:23:22Z | 493735fe9b4c1413c80a31751668ac16321c36e4 | partial (spark step FAILED) |
+| A4 `exp-a-pipeline-baseline.20261128T215155Z.a5c95a68edee` (phase 16) | spark | j-06793071YRG91EJ0CVGA | 2026-11-28T22:03:31Z .. 22:19:38Z | 7ea517a522156d4e6830a205cd633af943fc2cd0 | partial (spark step COMPLETED; no Hadoop arm in this run) |
 | B1 `exp-b-hadoop-burst.20261123T032448Z.bd4b91da4d47` | hadoop | j-0143207BXQ2VJZ9N3KO | 2026-11-23T03:26:48Z .. 04:12:51Z | 4fcfba664b932cdb826018ac4ca3b86cc4e51196 | partial |
 | B2 `exp-b-hadoop-burst.20261123T144255Z.019d29e6c024` | hadoop | j-0728104168HI78QOZS5V | 2026-11-23T14:43:40Z .. 15:13:46Z | a54170633e2ec9d1d1dcc6b4daf999e11b33a82a | partial |
 
 Commits of record: B tools merged `dd30a7c`; A address limitation `683ed56`; attempt-one attribution
-decisions `c0cb194` and `90f8c59`; B1 imported `2d969cc`; B2 imported `47489d7`.
+decisions `c0cb194` and `90f8c59`; B1 imported `2d969cc`; B2 imported `47489d7`. Phase 16: A
+attempt four approved `661cccc`; A3 imported `456d156`; A4 imported but not committed when this
+amendment was written.
 
 ## 2. Experiment A (Hadoop and Spark baseline)
 
@@ -84,6 +95,84 @@ A2 from line 93):
   unredacted in the committed raw step logs; the human accepted them as is, and B's import tooling
   redacts them, or refuses the import where it cannot. Source: A1 `results.md` line 125, A2 line
   111, and `summary.json` unredactedAddresses.
+
+### 2.1 Spark arm: four attempts, completed in attempt four (phase 16 amendment)
+
+Sources: the manifest's successCriteria entry 8 (limitation 8), the phase 16 gate
+(`docs/agent-runs/phase-16/human-gate.md`, sections "Experiment A attempt three" and "attempt
+four"), and each run's `derived/<run>/summary.json`, `steps.tsv`, `checks.tsv`, `failures.tsv` and
+`spark-groups.tsv`.
+
+| Spark attempt | Run | Cluster, step | Code | Result | Cause, as recorded |
+|---|---|---|---|---|---|
+| one | A2 | j-0691913U7LESAC3WADU | gitSha 2fc031ab, under the superseded manifest c4ee7eda (code.commitSha d24205a) | FAILED after 20 s | `java.lang.IllegalStateException: export manifest lists no author-affiliations table`: the 77cece8b Hadoop export predates Phase 9 (A2 `steps.tsv`; manifest limitation (4)) |
+| two | A1 | j-072942910AZQLB02A2DX, s-101701635YREPUC95YHH | gitSha 5ef17aec | FAILED after 248 s | `[INTERNAL_ERROR] Failure when resolving conflicting references in Join: Join LeftOuter, conflicting attribute window`, at CollaborationStatsJob.scala:96, on EMR Spark 3.5.0-amzn-0 (manifest limitation 8) |
+| three | A3 | j-07630492EHUA1TBFQQV0, s-09040372AFRB5UL3AY7N | code.commitSha 467df244 (gitSha 493735fe), with the eacece2c LeftOuter fix | FAILED at 18:23:19Z; step 258 s | the same analyzer error (conflicting attributes: window) on the next join, the Inner broadcast window-columns join that adds distinctCoauthorCount and weightedDegreeLong (then CollaborationStatsJob.scala:139) (phase 16 gate; manifest limitation 8) |
+| four | A4 | j-06793071YRG91EJ0CVGA, s-00372101H7C9BLABPF57 | code.commitSha 9c1424d (FreshJoins; gitSha 7ea517a descends with experiment and evidence changes only, check `spark.commit` passed) | COMPLETED, rc=0; step 952 s | none |
+
+Archives (evidence root, outside the repository; tar sha256 verified by the orchestrator, archive
+`SHA256SUMS` verified in WSL by experiment-engineer; each archive's `pipeline/1` is byte-identical
+(`diff -r`) to the original attempt directory that was imported):
+
+| Attempt | Archive | tar.gz sha256 | Entries | Metrics listed / exported, window |
+|---|---|---|---|---|
+| three | 20261128T225300Z-exp-a-a3-p15 | `3894d874a464891b11898696a538696c2b283c049ef67cfc19c8a0e995429b91` | 32 | 48 / 48 for j-07630492EHUA1TBFQQV0, 2026-11-28T18:00:00Z..19:00:00Z, 60 s |
+| four | 20261128T225308Z-exp-a-a4-p15 | `4f9730bfadbd2059d7e9f122d16ebcaafa4848d49ad9b85d0233af2dd5546d72` | 77 | 47 / 47 for j-06793071YRG91EJ0CVGA, 2026-11-28T21:20:00Z..23:40:00Z, 60 s |
+
+**A3** (`derived/exp-a-pipeline-baseline.20261128T180612Z.a59ba1fdfbd7/`, Spark attempt three).
+Imported against the current manifest 67fc3eda… as the recorded failure, through
+`--spark-attempt` with NOTEs, as attempt one was. Outcome partial; 16 checks passed, 2 failed
+(`spark.step-state` FAILED, and `spark.commit` by design: 493735fe does not descend from 9c1424d);
+6 failures. EMR recorded no FailureDetails (`steps.tsv` failure column `absent`). The sealed
+`stderr.gz` of s-09040372AFRB5UL3AY7N was collected while the step was running and ends at
+18:21:45Z, before the failure, so the cause above comes from the gate record, not from a sealed log
+line (A3 NOTE 1). Estimated cost 1.45.
+
+**A4** (`derived/exp-a-pipeline-baseline.20261128T215155Z.a5c95a68edee/`, Spark attempt four).
+Outcome partial: the importer marks a run without a Hadoop attempt as partial (importer header,
+"Outcome"; failures.tsv row `COPY no Hadoop attempt was imported`). All 19 checks passed, 0 failed,
+including `spark.step-state` COMPLETED, `spark.run-directory` (one new run directory and
+reports/summary.json), `spark.commit`, `spark.config-pinned`, `spark.job-config-pinned`,
+`spark.resolved-sha256` (c9ca26c9…), `spark.input-pairing` and `spark.input-trees`. Failures: the two
+NOTEs and the COPY row; no check failure.
+
+Spark arm (A4) next to the Hadoop arm (A1), from each `summary.json` and `steps.tsv`:
+
+| Field | Hadoop arm (A1) | Spark arm (A4) |
+|---|---|---|
+| cluster | j-0691913U7LESAC3WADU | j-06793071YRG91EJ0CVGA |
+| step state | COMPLETED | COMPLETED |
+| main step wall time | 780 s (hadoop-pipeline-full) | 952 s (spark-collaboration) |
+| step wall time, all steps summed | 784 s | 957 s |
+| instances (CLUSTER-VERIFY, before submission) | 3 (bound 3) | 3 (bound 4) |
+| jobs | 9 | 2411 |
+| stages | n/a | 2425 |
+| tasks | TOTAL_LAUNCHED_MAPS 187, TOTAL_LAUNCHED_REDUCES 37 | 13117 |
+| input records | MAP_INPUT_RECORDS 888611 | 29352400 (listener sum over job groups) |
+| output records | 672529 | 4140676 |
+| shuffle | REDUCE_SHUFFLE_BYTES 305711685 | read 12518797186 B / 121502960 records; write 12205335245 B / 117300309 records |
+| Spark pipeline run ID | n/a | run:v1:feb722e715385cbb4f0b1902e42e56f2aae89a991a71171a734c344b64880aba |
+| cost estimate | 1.08 USD (0.72 × 90 / 60) | 1.45 USD (0.97 × 90 / 60 = 1.455) |
+
+The two arms ran on different clusters (2026-11-21 and 2026-11-28), and the Spark arm reads the
+Hadoop arm's J09 export, so the rows are not a speed comparison. Spark's 16 job groups are in A4
+`spark-groups.tsv`. Estimated sum for the two arms that completed: 1.08 + 1.45 = 2.53 USD, against
+the 5.00 bound. These are estimates, not billed cost.
+
+A4 CloudWatch (`cloudwatch.tsv`, cluster j-06793071YRG91EJ0CVGA, window above): TaskNodesRequested
+and TaskNodesRunning have maximum 0.0 over 63 datapoints; CoreNodesRunning has maximum 2.0. This is a
+cluster-wide 60 s reading over the metric window. It does not remove the limitation below.
+
+Attempt-four limitations, which stay as the manifest states them (limitation 8):
+- The course cluster carries a Spot task group that Spark dynamic allocation may or may not use, so
+  the run is not strictly at minimum capacity.
+- The FreshJoins fix was unproven against Amazon's 3.5.0-amzn-0 fork before attempt four. Attempt
+  four is the one EMR test of it (n=1). Before that, the only proof was local, on Apache Spark 3.5.0,
+  and at row level.
+- Parquet bytes vary run to run locally, and the per-job listener job counts shift between
+  j5-paths, j6-communities and j7-bridges while rows stay identical. Neither is explained, and this
+  run does not explain them.
+- Attempt four is the last cluster for this experiment (phase 16 gate).
 
 ## 3. Experiment B (Hadoop burst, 16 reducers, Spot task group)
 
@@ -232,7 +321,10 @@ Limits:
 ### 4.3 "Raw experiment data is preserved": met, with stated exceptions
 
 - **Run seals.** Each run's `raw/SHA256SUMS` verifies with `sha256sum -c --quiet` (command output
-  quoted in section 7): A1 72 files, A2 47, B1 56, B2 54.
+  quoted in section 7): A1 72 files, A2 47, B1 56, B2 54. Phase 16: A3 35 entries (`raw/SHA256SUMS`
+  sha256 `ffd0c0fd8e7d02fee7d9d9146954b55a66ae56922ee19dba191c132bcf8b8eac`) and A4 80 entries
+  (`05a6e3be8878f5a5a72f3aa43dca9eb69d6de530df926283e0d0bf49951156ed`), both `sha256sum -c` OK at
+  import; their archives are listed in section 2.1.
 - **Sealed archives** in the evidence root, outside the repository. Each was verified by tar
   sha256, its `.tar.gz.sha256` file, and the archive `SHA256SUMS`:
   - 20261122T175956Z-exp-a-close-p15: `6fcd793fc5da9c09e615258d19f828a875d2ce0974457883a3cba8d5a70d188c`
@@ -299,8 +391,10 @@ Failures recorded in this phase:
   the cause recorded as killed attempts that the raw logs cannot classify. It is not relaxed, not
   rerun, and kept separate from the spec gate.
 - **`hadoop.commit` on B1, by design.** It was imported against the current manifest (B1 NOTE 1).
-- **A failures.** Both Spark arms FAILED (section 2). The A1 `hadoop.commit` failed. The A2
-  by-design checks failed. Three refused A attempts are recorded in A2's failures.
+- **A failures.** Spark attempts one, two and three FAILED (sections 2 and 2.1), and each is its own
+  imported run (A2, A1, A3). The A1 `hadoop.commit` failed. The A2 by-design checks failed, and so
+  did the A3 `spark.commit`. Three refused A attempts are recorded in A2's failures. Spark attempt
+  four (A4) COMPLETED with no failed check.
 - **Metric caps.** A1, B1 and B2 (section 4.2).
 - **Approvals recorded after B2 ran.** The gate says so at line 155; B2's NOTE records it. The
   human accepted this as recorded (section 8). The approvals that gated the execute were in the gate before the run: the plan (PLAN-APPROVED, gate
@@ -357,14 +451,23 @@ Overall (human, verbatim): solo project under the deadline, scope cut to the pha
 - `hadoop.reducers-16` fails in both B attempts; the cause is killed attempts that the raw logs
   cannot classify as speculative or not. By the human's decision it stays a failed criterion, is
   not relaxed, and is not rerun (section 8).
-- B1 and A2 were imported against superseded approvals through the note path, so their commit,
-  config and lineage checks fail by design.
+- B1, A2 and A3 were imported against superseded approvals through the note path, so their commit,
+  config and lineage checks fail by design (for A3 only `spark.commit` fails; its configuration and lineage checks pass).
 - A raw keeps unredacted private addresses (accepted by the human).
 - raw/ file modes are not enforced on DrvFs.
 - The spec's Experiment B is "Hadoop and Spark burst" (`docs/course/spec.md` lines 2019-2022), but
   B ran the Hadoop arm only (B manifest `workload.pipeline` "hadoop", `manifest.json` line 309). No
-  Spark arm succeeded in Phase 15 (A1 and A2 `summary.json` spark.stepState FAILED), so there is no
-  successful Spark baseline and no Spark burst.
+  Spark arm succeeded in Phase 15 (A1 and A2 `summary.json` spark.stepState FAILED). In phase 16,
+  Spark attempt three failed (A3) and attempt four completed (A4 `summary.json` spark.stepState
+  COMPLETED), so a single (n=1) Spark baseline exists. There is still no Spark burst.
+- A4, the Spark baseline, carries the attempt-four limitations in section 2.1: the Spot task group
+  (not strictly minimum capacity), the fix unproven on EMR before this one run, and the unexplained
+  Parquet byte and listener job-count variation.
+- The A3 failure cause is recorded only in the phase 16 gate. Its sealed step stderr ends before the
+  failure.
+- The two Experiment A arms are separate runs on separate clusters (Hadoop A1, Spark A4). No single
+  import holds both completed arms, so the `cluster-profile-consistent` check exists only in A1. The
+  committed run configurations both pin emr-7.0.0 and m5.xlarge.
 - Experiments C to F were not run; Phase 15 shows EMR elasticity only. The spec's other scaling
   rules (embedding workers, retrievers, rank and synthesis, DynamoDB, Step Functions and SQS) have no
   experiment evidence in this phase.

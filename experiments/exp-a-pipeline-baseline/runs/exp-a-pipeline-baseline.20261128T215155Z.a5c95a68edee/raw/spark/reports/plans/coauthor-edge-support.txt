@@ -1,0 +1,11 @@
+AdaptiveSparkPlan isFinalPlan=false
++- Project [window#8214, windowStartYear#8215, windowEndYear#8216, edgeId#8587, researcherA#8337, researcherB#8338, workId#8180, year#8185, workTitle#8194 AS title#8742, spark-coauthor-edge-support-v2 AS supportSchemaVersion#8743, struct(schemaVersion, provenance-v1, sourceDataset, source#8183, sourceRecordId, sourceRecordId#8184, snapshot, snapshot#8189, runId, run:v1:feb722e715385cbb4f0b1902e42e56f2aae89a991a71171a734c344b64880aba, producer, spark.j2-coauthor-graph, policyVersion, coauthor-v1, derivedFrom, [run:v1:e7ca4a95dbd29b42cb0cb8eef9820d4a1575b24fa5d5e816a3c923fb647520c9,run:v1:c777d56ab2b83bfb0c6b6ab1e884fd749ade4ffdeac5f73c112aa003a928370f]) AS provenance#8752]
+   +- SortMergeJoin [window#8214, researcherA#8337, researcherB#8338], [window#8540, researcherA#8543, researcherB#8544], Inner
+      :- Sort [window#8214 ASC NULLS FIRST, researcherA#8337 ASC NULLS FIRST, researcherB#8338 ASC NULLS FIRST], false, 0
+      :  +- Exchange hashpartitioning(window#8214, researcherA#8337, researcherB#8338, 4), ENSURE_REQUIREMENTS, [plan_id=111294]
+      :     +- Filter ((isnotnull(window#8214) AND isnotnull(researcherA#8337)) AND isnotnull(researcherB#8338))
+      :        +- Scan ExistingRDD[window#8214,windowStartYear#8215,windowEndYear#8216,researcherA#8337,researcherB#8338,workId#8180,year#8185,workTitle#8194,source#8183,sourceRecordId#8184,snapshot#8189]
+      +- Sort [window#8540 ASC NULLS FIRST, researcherA#8543 ASC NULLS FIRST, researcherB#8544 ASC NULLS FIRST], false, 0
+         +- Exchange hashpartitioning(window#8540, researcherA#8543, researcherB#8544, 4), ENSURE_REQUIREMENTS, [plan_id=111295]
+            +- Project [window#8540, researcherA#8543, researcherB#8544, edgeId#8587]
+               +- Scan ExistingRDD[window#8540,windowStartYear#8541,windowEndYear#8542,edgeId#8587,researcherA#8543,researcherB#8544,policyVersion#8611,jointPublicationCount#8545L,firstCollaborationYear#8546,lastCollaborationYear#8547,representativeWorkIds#8559,supportTable#8612,provenance#8621]

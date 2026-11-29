@@ -1,0 +1,318 @@
+{
+  "schemaVersion": "spark-load-manifest-v2",
+  "target": "s3-vectors",
+  "runId": "run:v1:feb722e715385cbb4f0b1902e42e56f2aae89a991a71171a734c344b64880aba",
+  "snapshot": "dblp-2026-11-05",
+  "stage": "spark.collaboration-pipeline",
+  "codeVersion": "git-7ea517a52215",
+  "windows": [
+    "1964-1999",
+    "2000-2009",
+    "2010-2019",
+    "2020-2026",
+    "1964-2026"
+  ],
+  "runDirectory": "the directory that holds this _reports folder; table paths are relative to it",
+  "runManifest": "_reports/run-manifest.json",
+  "reproductionManifest": "_reports/reproduction-manifest.json",
+  "note": "One vector per summary row (key summaryId). The facts are structured data with evidence pointers, not text: rendering templates, chunking, and the embedding model belong to the RAG stage, vector writes to the storage stage. Facts with untrustedText = true are source text and must be treated as data.",
+  "vectors": [
+    {
+      "table": "semantic-summaries",
+      "path": "semantic-summaries",
+      "format": "parquet",
+      "partitionColumn": "window",
+      "keyColumns": [
+        "summaryId"
+      ],
+      "uniqueKey": true,
+      "rows": 141208,
+      "rowsByWindow": {
+        "1964-1999": 14120,
+        "1964-2026": 69385,
+        "2000-2009": 14742,
+        "2010-2019": 19177,
+        "2020-2026": 23784
+      },
+      "duplicateKeys": 0,
+      "columns": [
+        {
+          "name": "windowStartYear",
+          "type": "int"
+        },
+        {
+          "name": "windowEndYear",
+          "type": "int"
+        },
+        {
+          "name": "summaryId",
+          "type": "string"
+        },
+        {
+          "name": "summaryKind",
+          "type": "string"
+        },
+        {
+          "name": "subjectId",
+          "type": "string"
+        },
+        {
+          "name": "summaryVersion",
+          "type": "string"
+        },
+        {
+          "name": "facts",
+          "type": "array<struct<name:string,value:string,untrustedText:boolean,evidence:array<struct<table:string,window:string,key:string,column:string,value:string>>>>"
+        },
+        {
+          "name": "factCount",
+          "type": "int"
+        },
+        {
+          "name": "untrustedFactCount",
+          "type": "int"
+        },
+        {
+          "name": "provenance",
+          "type": "struct<schemaVersion:string,sourceDataset:string,sourceRecordId:string,snapshot:string,runId:string,producer:string,policyVersion:string,derivedFrom:array<string>>"
+        },
+        {
+          "name": "window",
+          "type": "string"
+        }
+      ],
+      "fileCount": 20,
+      "bytes": 156266613,
+      "checksum": "sha256:bf844847977bce90b09ec0f5c58fc9702a17c906faa18e2681dce473422814ea",
+      "files": [
+        {
+          "path": "semantic-summaries/window=1964-1999/part-00000-b8ab9e1e-54f8-4562-96e2-e903b23eea1d.c000.snappy.parquet",
+          "bytes": 2805535,
+          "sha256": "sha256:d52e3b73b665420f45f53a28ebf88788e037df8a1852486e1bd9314a7cbb9f18"
+        },
+        {
+          "path": "semantic-summaries/window=1964-1999/part-00001-b8ab9e1e-54f8-4562-96e2-e903b23eea1d.c000.snappy.parquet",
+          "bytes": 2805550,
+          "sha256": "sha256:52bb86f8a8db709d6a2ecd700bf3cbde11850c3afe3cd19aed7831fa1f738567"
+        },
+        {
+          "path": "semantic-summaries/window=1964-1999/part-00002-b8ab9e1e-54f8-4562-96e2-e903b23eea1d.c000.snappy.parquet",
+          "bytes": 2781502,
+          "sha256": "sha256:47084bbab48b8feea1a4adba478e5a8c9cecc6041b96abe8fd5eb5e675fc576f"
+        },
+        {
+          "path": "semantic-summaries/window=1964-1999/part-00003-b8ab9e1e-54f8-4562-96e2-e903b23eea1d.c000.snappy.parquet",
+          "bytes": 2899660,
+          "sha256": "sha256:08bd7794c15731a79c93f7bcba03db4fe851df9094104f8934f5f40bb7c0423f"
+        },
+        {
+          "path": "semantic-summaries/window=1964-2026/part-00000-b8ab9e1e-54f8-4562-96e2-e903b23eea1d.c000.snappy.parquet",
+          "bytes": 20449098,
+          "sha256": "sha256:ff69c24e5dbf0491ff66bdbb2028d6974c805338de04a5b4a17c1394c79e8c69"
+        },
+        {
+          "path": "semantic-summaries/window=1964-2026/part-00001-b8ab9e1e-54f8-4562-96e2-e903b23eea1d.c000.snappy.parquet",
+          "bytes": 20129707,
+          "sha256": "sha256:32cfbc3b843d52a28477253063af853b8e73f18b508044d33fbd5415dd61cfa7"
+        },
+        {
+          "path": "semantic-summaries/window=1964-2026/part-00002-b8ab9e1e-54f8-4562-96e2-e903b23eea1d.c000.snappy.parquet",
+          "bytes": 20356704,
+          "sha256": "sha256:49e04c98ed524c29d0547d50cef0670645ae64621a250c7a2907758f461d5ca6"
+        },
+        {
+          "path": "semantic-summaries/window=1964-2026/part-00003-b8ab9e1e-54f8-4562-96e2-e903b23eea1d.c000.snappy.parquet",
+          "bytes": 20363706,
+          "sha256": "sha256:d4580ae6d11d95fd7536e236de85a9f2491216b82b73ca7970da3dfbb8464e6d"
+        },
+        {
+          "path": "semantic-summaries/window=2000-2009/part-00000-b8ab9e1e-54f8-4562-96e2-e903b23eea1d.c000.snappy.parquet",
+          "bytes": 3260544,
+          "sha256": "sha256:16cf99d0af1845f46ac894b9e252cc93fba07676a4f4e8a4ac91564cbaadc116"
+        },
+        {
+          "path": "semantic-summaries/window=2000-2009/part-00001-b8ab9e1e-54f8-4562-96e2-e903b23eea1d.c000.snappy.parquet",
+          "bytes": 3298028,
+          "sha256": "sha256:73ef2049d177f356d4e0e45e3d989baf390553f891e4562a1fabc288c00a2024"
+        },
+        {
+          "path": "semantic-summaries/window=2000-2009/part-00002-b8ab9e1e-54f8-4562-96e2-e903b23eea1d.c000.snappy.parquet",
+          "bytes": 3303924,
+          "sha256": "sha256:c61ec6e9b3e1f877bb22466cd2402b385fd05a0504de93ab0b9b1ba7befda3cf"
+        },
+        {
+          "path": "semantic-summaries/window=2000-2009/part-00003-b8ab9e1e-54f8-4562-96e2-e903b23eea1d.c000.snappy.parquet",
+          "bytes": 3414852,
+          "sha256": "sha256:85e8cfa51cce1ce2c00af5da775b6b68bfc826d49926ca3132d9ab2110dd2d9b"
+        },
+        {
+          "path": "semantic-summaries/window=2010-2019/part-00000-b8ab9e1e-54f8-4562-96e2-e903b23eea1d.c000.snappy.parquet",
+          "bytes": 5480070,
+          "sha256": "sha256:6d8b32a6eaf3d5f1e53ab0a769e4080bd4ed98db42768d7100dd95cc4d70a840"
+        },
+        {
+          "path": "semantic-summaries/window=2010-2019/part-00001-b8ab9e1e-54f8-4562-96e2-e903b23eea1d.c000.snappy.parquet",
+          "bytes": 5039456,
+          "sha256": "sha256:0fb979ed4ac8cdcd8f1ca68afaaf3ddf0c6b68559db1dce7c32998ef0ff258e2"
+        },
+        {
+          "path": "semantic-summaries/window=2010-2019/part-00002-b8ab9e1e-54f8-4562-96e2-e903b23eea1d.c000.snappy.parquet",
+          "bytes": 5410631,
+          "sha256": "sha256:882efce128aca3af4c2c77fd63ec031d581c90a58d52009a81b33a17d7a31c56"
+        },
+        {
+          "path": "semantic-summaries/window=2010-2019/part-00003-b8ab9e1e-54f8-4562-96e2-e903b23eea1d.c000.snappy.parquet",
+          "bytes": 5417608,
+          "sha256": "sha256:ef8acd95ca01438a40e9efe33389b8e1e1c79ce498d7551a37ebf25a56dcc6ae"
+        },
+        {
+          "path": "semantic-summaries/window=2020-2026/part-00000-b8ab9e1e-54f8-4562-96e2-e903b23eea1d.c000.snappy.parquet",
+          "bytes": 7389131,
+          "sha256": "sha256:174831f7afa242cd73e7e342ad11208a4b8cf7b307d81008f3aec2ed2aa3e4fc"
+        },
+        {
+          "path": "semantic-summaries/window=2020-2026/part-00001-b8ab9e1e-54f8-4562-96e2-e903b23eea1d.c000.snappy.parquet",
+          "bytes": 7055867,
+          "sha256": "sha256:76699baabeaac22847da1e3cfcac4497deadce8ca69344aaed18deb1a0263d3f"
+        },
+        {
+          "path": "semantic-summaries/window=2020-2026/part-00002-b8ab9e1e-54f8-4562-96e2-e903b23eea1d.c000.snappy.parquet",
+          "bytes": 7491458,
+          "sha256": "sha256:b91030200cc250d216cef8fcb4f02f8f416699b3384010f7584f79c8a92648dc"
+        },
+        {
+          "path": "semantic-summaries/window=2020-2026/part-00003-b8ab9e1e-54f8-4562-96e2-e903b23eea1d.c000.snappy.parquet",
+          "bytes": 7113582,
+          "sha256": "sha256:882f019a0c9f80308badd9bf6b694cee93d697a4dd3ad5644d975446960a8462"
+        }
+      ],
+      "jsonLines": {
+        "format": "jsonl",
+        "path": "jsonl/semantic-summaries",
+        "rows": 141208,
+        "rowsByWindow": {
+          "1964-1999": 14120,
+          "1964-2026": 69385,
+          "2000-2009": 14742,
+          "2010-2019": 19177,
+          "2020-2026": 23784
+        },
+        "fileCount": 20,
+        "bytes": 1015014993,
+        "checksum": "sha256:bfd7bfe82e52d45a27a8bef8cfc01fdc2530c98a6c155b33f6498d32b492f056",
+        "files": [
+          {
+            "path": "jsonl/semantic-summaries/window=1964-1999/part-00000-bc38054d-ff8d-485a-a620-5e58b192dbef-c000.json",
+            "bytes": 21962088,
+            "sha256": "sha256:fda8130c4e2013bccb84b5aca87a9f8452920ec3a3fbdceca147e0e589e114a6"
+          },
+          {
+            "path": "jsonl/semantic-summaries/window=1964-1999/part-00001-bc38054d-ff8d-485a-a620-5e58b192dbef-c000.json",
+            "bytes": 22192136,
+            "sha256": "sha256:3ec7824c5cbf554eb6ac9f6c331e99eaa2ae4cb06602b19ce7c51b7c6c1ce2fb"
+          },
+          {
+            "path": "jsonl/semantic-summaries/window=1964-1999/part-00002-bc38054d-ff8d-485a-a620-5e58b192dbef-c000.json",
+            "bytes": 21917956,
+            "sha256": "sha256:fab56708a36980cb4c4739922f4f4e7ea3aa69dd2c2e7de538e3a3878787278f"
+          },
+          {
+            "path": "jsonl/semantic-summaries/window=1964-1999/part-00003-bc38054d-ff8d-485a-a620-5e58b192dbef-c000.json",
+            "bytes": 22695659,
+            "sha256": "sha256:7d22479107786d3ffc1a0cd40896dfeac8865191ea0d8601deddb9e0defcb71b"
+          },
+          {
+            "path": "jsonl/semantic-summaries/window=1964-2026/part-00000-107f101b-8c95-4c08-bef5-249dd60a3cb7-c000.json",
+            "bytes": 125583726,
+            "sha256": "sha256:188de8104c4ab7a90e1cf0f72ba724e64fe393f35d0b2bb6e481b6ac9ca142bf"
+          },
+          {
+            "path": "jsonl/semantic-summaries/window=1964-2026/part-00001-107f101b-8c95-4c08-bef5-249dd60a3cb7-c000.json",
+            "bytes": 125475687,
+            "sha256": "sha256:f14df86b9a86497a9ec2816cfa95def1662416f1cdc112ed034b01ee2cd996d3"
+          },
+          {
+            "path": "jsonl/semantic-summaries/window=1964-2026/part-00002-107f101b-8c95-4c08-bef5-249dd60a3cb7-c000.json",
+            "bytes": 126028821,
+            "sha256": "sha256:69e32de093ccf783a3fe82f20cca57953833c491cdcef9d22459f66ecfb6179e"
+          },
+          {
+            "path": "jsonl/semantic-summaries/window=1964-2026/part-00003-107f101b-8c95-4c08-bef5-249dd60a3cb7-c000.json",
+            "bytes": 124541661,
+            "sha256": "sha256:b8fcec2f8827472d90d023c08e39bf63655ee404f7dce5492db2b59a3044b42d"
+          },
+          {
+            "path": "jsonl/semantic-summaries/window=2000-2009/part-00000-56bb0779-39c8-4563-83b6-2985b1cff7d2-c000.json",
+            "bytes": 25300511,
+            "sha256": "sha256:47d717a15662b3f63b2b94dd7ab510e9f29d132246125a987f09f32893caa39e"
+          },
+          {
+            "path": "jsonl/semantic-summaries/window=2000-2009/part-00001-56bb0779-39c8-4563-83b6-2985b1cff7d2-c000.json",
+            "bytes": 24927682,
+            "sha256": "sha256:fa69fc31b966fcfaff5de6e6afd37228564f264a1b27a5fbc50cd75e4abd9b83"
+          },
+          {
+            "path": "jsonl/semantic-summaries/window=2000-2009/part-00002-56bb0779-39c8-4563-83b6-2985b1cff7d2-c000.json",
+            "bytes": 25676633,
+            "sha256": "sha256:d7249bc9b1bb916652b850b21611d0c6b3bb6ec93f781e4f34480192b04f6b16"
+          },
+          {
+            "path": "jsonl/semantic-summaries/window=2000-2009/part-00003-56bb0779-39c8-4563-83b6-2985b1cff7d2-c000.json",
+            "bytes": 24789495,
+            "sha256": "sha256:eb28fe3eb886a06ecb9396a8edd144c9c8ded813d2270b4e8f53ac258bbc4754"
+          },
+          {
+            "path": "jsonl/semantic-summaries/window=2010-2019/part-00000-8f56dd5a-d9e7-48f7-bcb1-6b77121d2f13-c000.json",
+            "bytes": 34487513,
+            "sha256": "sha256:bbe748b4762fa081e9b166bb6e988cb3bcae021b13e0c21d0c4aaae6cb3d0203"
+          },
+          {
+            "path": "jsonl/semantic-summaries/window=2010-2019/part-00001-8f56dd5a-d9e7-48f7-bcb1-6b77121d2f13-c000.json",
+            "bytes": 34905011,
+            "sha256": "sha256:9585a9d36df6440cc9e8ac6398d82e64993f2a1a805d90b9af45858a87f3bbd8"
+          },
+          {
+            "path": "jsonl/semantic-summaries/window=2010-2019/part-00002-8f56dd5a-d9e7-48f7-bcb1-6b77121d2f13-c000.json",
+            "bytes": 34822184,
+            "sha256": "sha256:6470c6b7be8876ac4cdce8431096c1248e6366c16afac61ac71f69d4f7f3f7cf"
+          },
+          {
+            "path": "jsonl/semantic-summaries/window=2010-2019/part-00003-8f56dd5a-d9e7-48f7-bcb1-6b77121d2f13-c000.json",
+            "bytes": 35005673,
+            "sha256": "sha256:cd6a913a51df1fbf5c787586ac04644757ec94ebae426da97fe6879d8d785184"
+          },
+          {
+            "path": "jsonl/semantic-summaries/window=2020-2026/part-00000-7ee6b3f9-4a2f-4301-be43-4d18daaeb83e-c000.json",
+            "bytes": 45592062,
+            "sha256": "sha256:4a204fd9c2d2ea0da1bc018daa391eabb4ee6cd4070b7b519eb204a49d899f2b"
+          },
+          {
+            "path": "jsonl/semantic-summaries/window=2020-2026/part-00001-7ee6b3f9-4a2f-4301-be43-4d18daaeb83e-c000.json",
+            "bytes": 45950016,
+            "sha256": "sha256:2bbb337348bba20b2e19e5089d63cacab6d19ea35fede942a47b33f2c8868574"
+          },
+          {
+            "path": "jsonl/semantic-summaries/window=2020-2026/part-00002-7ee6b3f9-4a2f-4301-be43-4d18daaeb83e-c000.json",
+            "bytes": 46972201,
+            "sha256": "sha256:f14337f904c750d84216b2d966e3c0ccbc34c7b7a6bab075dcb27d96c651f60e"
+          },
+          {
+            "path": "jsonl/semantic-summaries/window=2020-2026/part-00003-7ee6b3f9-4a2f-4301-be43-4d18daaeb83e-c000.json",
+            "bytes": 46188278,
+            "sha256": "sha256:d68a77076da7381fbe1306a016b389a6a0212831328f6b1912f581dff2012b1b"
+          }
+        ]
+      },
+      "vectorKeyColumn": "summaryId",
+      "contentColumn": "facts",
+      "metadataColumns": [
+        "summaryKind",
+        "subjectId",
+        "window",
+        "summaryVersion",
+        "factCount",
+        "untrustedFactCount"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+*(1) Scan ExistingRDD[window#27193,windowStartYear#27198,windowEndYear#27199,queryId#27194,benchmarkId#27197,sourceResearcherId#27196,targetResearcherId#27195,status#27272,distance#27202,shortestPathCount#27290L,shortestPathCountSaturated#27291,path#27203,sourceComponentId#27200,targetComponentId#27201,maxDepth#27292,methodVersion#27293,provenance#27302]

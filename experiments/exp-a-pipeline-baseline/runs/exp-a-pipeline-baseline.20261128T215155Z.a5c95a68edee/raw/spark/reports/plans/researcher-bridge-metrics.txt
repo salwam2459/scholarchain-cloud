@@ -1,0 +1,1 @@
+*(1) Scan ExistingRDD[window#22610,windowStartYear#22612,windowEndYear#22613,researcherId#22611,communityId#22614,metricVersion#22655,bridgeMeasure#22656,degree#22657L,crossCommunityDegree#22658L,participationCoefficient#22659,distinctCommunitiesConnected#22660L,provenance#22669]

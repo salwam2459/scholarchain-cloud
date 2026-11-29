@@ -1,0 +1,177 @@
+AdaptiveSparkPlan isFinalPlan=false
++- Union
+   :- Project [window#7196, windowStartYear#7197, windowEndYear#7198, j1-authored AS job#7281, code#7260 AS code#7282, mentionId#7166 AS subjectId#7283, researcherId#7165 AS objectId#7284, workId#7164 AS workId#7285, year#7170 AS year#7286]
+   :  +- Generate explode(violationCodes#7179), [workId#7164, researcherId#7165, mentionId#7166, year#7170, window#7196, windowStartYear#7197, windowEndYear#7198], false, [code#7260]
+   :     +- Project [workId#7164, researcherId#7165, mentionId#7166, year#7170, violationCodes#7179, window#7196, windowStartYear#7197, windowEndYear#7198]
+   :        +- Filter (size(violationCodes#7179, true) > 0)
+   :           +- Scan ExistingRDD[workId#7164,researcherId#7165,mentionId#7166,source#7167,sourceRecordId#7168,authorPosition#7169,year#7170,snapshot#7171,runId#7172,resolutionStatus#7173,mentionWorkId#7174,matchConfidence#7175,researcherExists#7176,workYear#7177,workExists#7178,violationCodes#7179,window#7196,windowStartYear#7197,windowEndYear#7198]
+   :- Project [window#7663, windowStartYear#7744, windowEndYear#7745, j1-work-venue AS job#7758, WORK_VENUE_NODE_MISSING AS code#7759, workId#6937 AS subjectId#7760, venueId#6942 AS objectId#7761, workId#6937, year#6941]
+   :  +- BroadcastHashJoin [window#7663], [window#7743], Inner, BuildRight, false
+   :     :- Project [venueId#6942, window#7663, workId#6937, year#6941]
+   :     :  +- BroadcastNestedLoopJoin BuildRight, Inner, ((year#6941 >= windowStartYear#7664) AND (year#6941 <= windowEndYear#7665))
+   :     :     :- SortMergeJoin [venueId#6942], [venueId#7729], LeftAnti
+   :     :     :  :- Sort [venueId#6942 ASC NULLS FIRST], false, 0
+   :     :     :  :  +- Exchange hashpartitioning(venueId#6942, 4), ENSURE_REQUIREMENTS, [plan_id=114760]
+   :     :     :  :     +- Project [workId#6937, year#6941, venueId#6942]
+   :     :     :  :        +- Filter (isnotnull(venueId#6942) AND isnotnull(year#6941))
+   :     :     :  :           +- Scan ExistingRDD[workId#6937,source#6938,sourceRecordId#6939,title#6940,year#6941,venueId#6942,doi#6943,authorSlotCount#6944,snapshot#6945,runId#6946,policyVersion#6947,inAuthorshipScope#6975]
+   :     :     :  +- Sort [venueId#7729 ASC NULLS FIRST], false, 0
+   :     :     :     +- Exchange hashpartitioning(venueId#7729, 4), ENSURE_REQUIREMENTS, [plan_id=115260]
+   :     :     :        +- HashAggregate(keys=[venueId#7729], functions=[], output=[venueId#7729], schema specialized)
+   :     :     :           +- Project [entityId#239 AS venueId#7729]
+   :     :     :              +- Filter isnotnull(entityId#239)
+   :     :     :                 +- SerializeFromObject [staticinvoke(class org.apache.spark.unsafe.types.UTF8String, StringType, fromString, knownnotnull(assertnotnull(input[0, scholarchain.spark.io.EntityRow, true])).entityId, true, false, true) AS entityId#239, staticinvoke(class org.apache.spark.unsafe.types.UTF8String, StringType, fromString, knownnotnull(assertnotnull(input[0, scholarchain.spark.io.EntityRow, true])).sourceNamespace, true, false, true) AS sourceNamespace#240, staticinvoke(class org.apache.spark.unsafe.types.UTF8String, StringType, fromString, knownnotnull(assertnotnull(input[0, scholarchain.spark.io.EntityRow, true])).sourceKey, true, false, true) AS sourceKey#241, staticinvoke(class org.apache.spark.unsafe.types.UTF8String, StringType, fromString, knownnotnull(assertnotnull(input[0, scholarchain.spark.io.EntityRow, true])).name, true, false, true) AS name#242, staticinvoke(class org.apache.spark.unsafe.types.UTF8String, StringType, fromString, unwrapoption(ObjectType(class java.lang.String), knownnotnull(assertnotnull(input[0, scholarchain.spark.io.EntityRow, true])).countryCode), true, false, true) AS countryCode#243, staticinvoke(class org.apache.spark.unsafe.types.UTF8String, StringType, fromString, knownnotnull(assertnotnull(input[0, scholarchain.spark.io.EntityRow, true])).sourceDataset, true, false, true) AS sourceDataset#244, staticinvoke(class org.apache.spark.unsafe.types.UTF8String, StringType, fromString, knownnotnull(assertnotnull(input[0, scholarchain.spark.io.EntityRow, true])).snapshot, true, false, true) AS snapshot#245, staticinvoke(class org.apache.spark.unsafe.types.UTF8String, StringType, fromString, knownnotnull(assertnotnull(input[0, scholarchain.spark.io.EntityRow, true])).runId, true, false, true) AS runId#246]
+   :     :     :                    +- Scan[obj#238]
+   :     :     +- BroadcastExchange IdentityBroadcastMode, [plan_id=114766]
+   :     :        +- LocalTableScan [window#7663, windowStartYear#7664, windowEndYear#7665]
+   :     +- BroadcastExchange HashedRelationBroadcastMode(List(input[0, string, true]),false), [plan_id=114770]
+   :        +- LocalTableScan [window#7743, windowStartYear#7744, windowEndYear#7745]
+   :- Project [window#8214, windowStartYear#8215, windowEndYear#8216, j2-pairs AS job#8303, code#8281, mentionA#8182 AS subjectId#8305, mentionB#8181 AS objectId#8306, workId#8180, year#8185]
+   :  +- Generate explode(violationCodes#8196), [workId#8180, mentionB#8181, mentionA#8182, year#8185, window#8214, windowStartYear#8215, windowEndYear#8216], false, [code#8281]
+   :     +- Project [workId#8180, mentionB#8181, mentionA#8182, year#8185, violationCodes#8196, window#8214, windowStartYear#8215, windowEndYear#8216]
+   :        +- Filter (size(violationCodes#8196, true) > 0)
+   :           +- Scan ExistingRDD[workId#8180,mentionB#8181,mentionA#8182,source#8183,sourceRecordId#8184,year#8185,positionA#8186,positionB#8187,teamSize#8188,snapshot#8189,runId#8190,researcherOfA#8191,researcherOfB#8192,workYear#8193,workTitle#8194,workExists#8195,violationCodes#8196,window#8214,windowStartYear#8215,windowEndYear#8216]
+   :- Project [window#9094, windowStartYear#9113, windowEndYear#9114, j3-stats AS job#9329, WEIGHTED_DEGREE_NE_TOTAL_COAUTHOR_OCCURRENCES AS code#9330, researcherId#9095 AS subjectId#9331, null AS objectId#9332, null AS workId#9333, null AS year#9334]
+   :  +- Filter (isnotnull(totalCoauthorOccurrences#9097L) AND NOT (weightedDegree#9155 = cast(totalCoauthorOccurrences#9097L as double)))
+   :     +- Scan ExistingRDD[window#9094,windowStartYear#9113,windowEndYear#9114,researcherId#9095,metricVersion#9153,publicationCount#9096L,distinctCoauthorCount#9140L,totalCoauthorOccurrences#9097L,averageCoauthorsPerPaper#9154,maximumCoauthorsOnOnePaper#9098L,weightedDegree#9155,maximumCoauthorsWorkIds#9099,maximumCoauthorsWorkCount#9100L,provenance#9164]
+   :- Project [window#8992, windowStartYear#7197, windowEndYear#7198, j3-stats AS job#9344, EDGE_ENDPOINT_WITHOUT_AUTHORED_WORK AS code#9345, researcherId#8993 AS subjectId#9346, null AS objectId#9347, null AS workId#9348, null AS year#9349]
+   :  +- BroadcastHashJoin [window#8992], [window#7196], Inner, BuildRight, false
+   :     :- SortMergeJoin [window#8992, researcherId#8993], [window#7196, researcherId#7165], LeftAnti
+   :     :  :- Sort [window#8992 ASC NULLS FIRST, researcherId#8993 ASC NULLS FIRST], false, 0
+   :     :  :  +- HashAggregate(keys=[window#8992, researcherId#8993], functions=[], output=[window#8992, researcherId#8993], schema specialized)
+   :     :  :     +- Exchange hashpartitioning(window#8992, researcherId#8993, 4), ENSURE_REQUIREMENTS, [plan_id=114773]
+   :     :  :        +- HashAggregate(keys=[window#8992, researcherId#8993], functions=[], output=[window#8992, researcherId#8993], schema specialized)
+   :     :  :           +- Union
+   :     :  :              :- Project [window#8540 AS window#8992, researcherA#8543 AS researcherId#8993]
+   :     :  :              :  +- Scan ExistingRDD[window#8540,windowStartYear#8541,windowEndYear#8542,edgeId#8587,researcherA#8543,researcherB#8544,policyVersion#8611,jointPublicationCount#8545L,firstCollaborationYear#8546,lastCollaborationYear#8547,representativeWorkIds#8559,supportTable#8612,provenance#8621]
+   :     :  :              +- Project [window#9002, researcherB#9007 AS researcherId#8998]
+   :     :  :                 +- Scan ExistingRDD[window#9002,windowStartYear#9003,windowEndYear#9004,edgeId#9005,researcherA#9006,researcherB#9007,policyVersion#9008,jointPublicationCount#9009L,firstCollaborationYear#9010,lastCollaborationYear#9011,representativeWorkIds#9012,supportTable#9013,provenance#9014]
+   :     :  +- Sort [window#7196 ASC NULLS FIRST, researcherId#7165 ASC NULLS FIRST], false, 0
+   :     :     +- HashAggregate(keys=[window#7196, researcherId#7165], functions=[], output=[window#7196, researcherId#7165], schema specialized)
+   :     :        +- Exchange hashpartitioning(window#7196, researcherId#7165, 4), ENSURE_REQUIREMENTS, [plan_id=114786]
+   :     :           +- HashAggregate(keys=[window#7196, researcherId#7165], functions=[], output=[window#7196, researcherId#7165], schema specialized)
+   :     :              +- Project [window#7196, researcherId#7165]
+   :     :                 +- SortMergeJoin [window#7196, workId#7164], [window#8908, workId#8910], Inner
+   :     :                    :- Sort [window#7196 ASC NULLS FIRST, workId#7164 ASC NULLS FIRST], false, 0
+   :     :                    :  +- Exchange hashpartitioning(window#7196, workId#7164, 4), ENSURE_REQUIREMENTS, [plan_id=114779]
+   :     :                    :     +- Filter ((isnotnull(window#7196) AND isnotnull(workId#7164)) AND isnotnull(researcherId#7165))
+   :     :                    :        +- Scan ExistingRDD[window#7196,researcherId#7165,workId#7164]
+   :     :                    +- Sort [window#8908 ASC NULLS FIRST, workId#8910 ASC NULLS FIRST], false, 0
+   :     :                       +- HashAggregate(keys=[window#8908, workId#8910], functions=[], output=[window#8908, workId#8910], schema specialized)
+   :     :                          +- Exchange hashpartitioning(window#8908, workId#8910, 4), ENSURE_REQUIREMENTS, [plan_id=114775]
+   :     :                             +- HashAggregate(keys=[window#8908, workId#8910], functions=[], output=[window#8908, workId#8910], schema specialized)
+   :     :                                +- Project [window#8908, workId#8910]
+   :     :                                   +- Filter (isnotnull(window#8908) AND isnotnull(workId#8910))
+   :     :                                      +- Scan ExistingRDD[window#8908,researcherId#8909,workId#8910]
+   :     +- BroadcastExchange HashedRelationBroadcastMode(List(input[0, string, false]),false), [plan_id=114796]
+   :        +- HashAggregate(keys=[window#7196, windowStartYear#7197, windowEndYear#7198], functions=[], output=[window#7196, windowStartYear#7197, windowEndYear#7198], schema specialized)
+   :           +- Exchange hashpartitioning(window#7196, windowStartYear#7197, windowEndYear#7198, 4), ENSURE_REQUIREMENTS, [plan_id=114793]
+   :              +- HashAggregate(keys=[window#7196, windowStartYear#7197, windowEndYear#7198], functions=[], output=[window#7196, windowStartYear#7197, windowEndYear#7198], schema specialized)
+   :                 +- Project [window#7196, windowStartYear#7197, windowEndYear#7198]
+   :                    +- Filter isnotnull(window#7196)
+   :                       +- Scan ExistingRDD[window#7196,windowStartYear#7197,windowEndYear#7198,researcherId#7165,workId#7164,mentionId#7166,authorPosition#7169,year#7170,matchConfidence#7175,resolutionStatus#7173,provenance#7304]
+   :- Project [window#34116, windowStartYear#34117, windowEndYear#34118, j4-components AS job#14449, COMPONENT_EDGE_SPLIT AS code#14450, researcherA#34120 AS subjectId#14451, researcherB#34121 AS objectId#14452, null AS workId#14453, null AS year#14454]
+   :  +- SortMergeJoin [window#34116, researcherB#34121], [window#14390, researcherB#14385], Inner, NOT (componentA#14332 = componentB#14386)
+   :     :- Sort [window#34116 ASC NULLS FIRST, researcherB#34121 ASC NULLS FIRST], false, 0
+   :     :  +- Exchange hashpartitioning(window#34116, researcherB#34121, 4), ENSURE_REQUIREMENTS, [plan_id=114808]
+   :     :     +- Project [window#34116, researcherA#34120, windowStartYear#34117, windowEndYear#34118, researcherB#34121, componentA#14332]
+   :     :        +- SortMergeJoin [window#34116, researcherA#34120], [window#14195, researcherA#14331], Inner
+   :     :           :- Sort [window#34116 ASC NULLS FIRST, researcherA#34120 ASC NULLS FIRST], false, 0
+   :     :           :  +- Exchange hashpartitioning(window#34116, researcherA#34120, 4), ENSURE_REQUIREMENTS, [plan_id=114800]
+   :     :           :     +- Project [window#34116, windowStartYear#34117, windowEndYear#34118, researcherA#34120, researcherB#34121]
+   :     :           :        +- Scan ExistingRDD[window#34116,windowStartYear#34117,windowEndYear#34118,edgeId#34119,researcherA#34120,researcherB#34121,policyVersion#34122,jointPublicationCount#34123L,firstCollaborationYear#34124,lastCollaborationYear#34125,representativeWorkIds#34126,supportTable#34127,provenance#34128]
+   :     :           +- Sort [window#14195 ASC NULLS FIRST, researcherA#14331 ASC NULLS FIRST], false, 0
+   :     :              +- Exchange hashpartitioning(window#14195, researcherA#14331, 4), ENSURE_REQUIREMENTS, [plan_id=114801]
+   :     :                 +- Project [window#14195, researcherId#14196 AS researcherA#14331, componentId#14201 AS componentA#14332]
+   :     :                    +- Scan ExistingRDD[window#14195,windowStartYear#14197,windowEndYear#14198,researcherId#14196,componentId#14201,componentSize#14211L,representativeResearcherId#14200,methodVersion#14230,provenance#14239]
+   :     +- Sort [window#14390 ASC NULLS FIRST, researcherB#14385 ASC NULLS FIRST], false, 0
+   :        +- Exchange hashpartitioning(window#14390, researcherB#14385, 4), ENSURE_REQUIREMENTS, [plan_id=114809]
+   :           +- Project [window#14390, researcherId#14393 AS researcherB#14385, componentId#14394 AS componentB#14386]
+   :              +- Scan ExistingRDD[window#14390,windowStartYear#14391,windowEndYear#14392,researcherId#14393,componentId#14394,componentSize#14395L,representativeResearcherId#14396,methodVersion#14397,provenance#14398]
+   :- Project [window#8540, windowStartYear#14480, windowEndYear#14481, j4-components AS job#14464, COMPONENT_VERTEX_NOT_RESEARCHER AS code#14465, researcherId#14433 AS subjectId#14466, null AS objectId#14467, null AS workId#14468, null AS year#14469]
+   :  +- BroadcastHashJoin [window#8540], [window#14479], Inner, BuildRight, false
+   :     :- Project [window#8540, vertex#9426 AS researcherId#14433]
+   :     :  +- SortMergeJoin [window#8540, vertex#9426], [window#7343, researcherId#7344], LeftAnti
+   :     :     :- Project [window#8540, vertex#9426]
+   :     :     :  +- Filter isnotnull(window#8540)
+   :     :     :     +- Scan ExistingRDD[window#8540,vertex#9426,label#14004]
+   :     :     +- Sort [window#7343 ASC NULLS FIRST, researcherId#7344 ASC NULLS FIRST], false, 0
+   :     :        +- Exchange hashpartitioning(window#7343, researcherId#7344, 4), ENSURE_REQUIREMENTS, [plan_id=115268]
+   :     :           +- HashAggregate(keys=[window#7343, researcherId#7344], functions=[], output=[window#7343, researcherId#7344], schema specialized)
+   :     :              +- Project [window#7343, researcherId#7344]
+   :     :                 +- Scan ExistingRDD[window#7343,windowStartYear#7345,windowEndYear#7346,researcherId#7344]
+   :     +- BroadcastExchange HashedRelationBroadcastMode(List(input[0, string, true]),false), [plan_id=115325]
+   :        +- AdaptiveSparkPlan isFinalPlan=false
+   :           +- HashAggregate(keys=[window#14479, windowStartYear#14480, windowEndYear#14481], functions=[], output=[window#14479, windowStartYear#14480, windowEndYear#14481], schema specialized)
+   :              +- Exchange hashpartitioning(window#14479, windowStartYear#14480, windowEndYear#14481, 4), ENSURE_REQUIREMENTS, [plan_id=114819]
+   :                 +- HashAggregate(keys=[window#14479, windowStartYear#14480, windowEndYear#14481], functions=[], output=[window#14479, windowStartYear#14480, windowEndYear#14481], schema specialized)
+   :                    +- Project [window#14479, windowStartYear#14480, windowEndYear#14481]
+   :                       +- Scan ExistingRDD[window#14479,windowStartYear#14480,windowEndYear#14481,edgeId#14482,researcherA#14483,researcherB#14484,policyVersion#14485,jointPublicationCount#14486L,firstCollaborationYear#14487,lastCollaborationYear#14488,representativeWorkIds#14489,supportTable#14490,provenance#14491]
+   :- Project [window#27430, windowStartYear#27459, windowEndYear#27460, j5-paths AS job#31930, PATH_HOP_EDGE_MISSING AS code#31931, fromResearcherId#27436 AS subjectId#31932, toResearcherId#27437 AS objectId#31933, null AS workId#31934, null AS year#31935]
+   :  +- Filter isnull(edgeId#27438)
+   :     +- Scan ExistingRDD[window#27430,windowStartYear#27459,windowEndYear#27460,hopId#27480,queryId#27433,benchmarkId#27434,hopIndex#27435,fromResearcherId#27436,toResearcherId#27437,edgeId#27438,researcherA#27431,researcherB#27432,jointPublicationCount#27439L,firstCollaborationYear#27440,lastCollaborationYear#27441,representativeWorkIds#27442,supportTable#27443,methodVersion#27481,provenance#27490]
+   :- Project [window#23732, windowStartYear#23736, windowEndYear#23737, j5-paths AS job#31945, PATH_COMPONENT_DISAGREEMENT AS code#31946, sourceResearcherId#23733 AS subjectId#31947, targetResearcherId#23735 AS objectId#31948, null AS workId#31949, null AS year#31950]
+   :  +- Filter ((isnotnull(distance#27048) AND ((isnull(sourceComponentId#23739) OR isnull(targetComponentId#23750)) OR NOT (sourceComponentId#23739 = targetComponentId#23750))) OR ((isnull(distance#27048) AND ((isnotnull(sourceComponentId#23739) AND isnotnull(targetComponentId#23750)) AND (sourceComponentId#23739 = targetComponentId#23750))) AND isnull(activeAtStop#27221)))
+   :     +- SortMergeJoin [window#23732, queryId#23738], [window#27009, queryId#27010], LeftOuter
+   :        :- Project [window#23732, queryId#23738, targetResearcherId#23735, sourceResearcherId#23733, windowStartYear#23736, windowEndYear#23737, sourceComponentId#23739, targetComponentId#23750, distance#27048]
+   :        :  +- SortMergeJoin [window#23732, queryId#23738], [window#27164, queryId#27165], LeftOuter
+   :        :     :- Sort [window#23732 ASC NULLS FIRST, queryId#23738 ASC NULLS FIRST], false, 0
+   :        :     :  +- Exchange hashpartitioning(window#23732, queryId#23738, 4), ENSURE_REQUIREMENTS, [plan_id=114826]
+   :        :     :     +- Project [window#23732, targetResearcherId#23735, sourceResearcherId#23733, windowStartYear#23736, windowEndYear#23737, queryId#23738, sourceComponentId#23739, targetComponentId#23750]
+   :        :     :        +- Scan ExistingRDD[window#23732,targetResearcherId#23735,sourceResearcherId#23733,benchmarkId#23734,windowStartYear#23736,windowEndYear#23737,queryId#23738,sourceComponentId#23739,targetComponentId#23750]
+   :        :     +- Sort [window#27164 ASC NULLS FIRST, queryId#27165 ASC NULLS FIRST], false, 0
+   :        :        +- Exchange hashpartitioning(window#27164, queryId#27165, 4), ENSURE_REQUIREMENTS, [plan_id=114827]
+   :        :           +- Project [window#23732 AS window#27164, queryId#23738 AS queryId#27165, distance#27048]
+   :        :              +- Scan ExistingRDD[window#23732,queryId#23738,distance#27048,path#27049,pathCount#27050L,pathCountSaturated#27051]
+   :        +- Sort [window#27009 ASC NULLS FIRST, queryId#27010 ASC NULLS FIRST], false, 0
+   :           +- Exchange hashpartitioning(window#27009, queryId#27010, 4), ENSURE_REQUIREMENTS, [plan_id=114834]
+   :              +- Project [window#27009, queryId#27010, true AS activeAtStop#27221]
+   :                 +- Filter isnotnull(queryId#27010)
+   :                    +- Scan ExistingRDD[window#27009,queryId#27010]
+   :- Project [window#31667, windowStartYear#31669, windowEndYear#31670, j5-paths AS job#31969, PATH_ESTIMATE_COVERAGE_MISMATCH AS code#31970, componentId#31668 AS subjectId#31971, null AS objectId#31972, null AS workId#31973, null AS year#31974]
+   :  +- Filter (NOT reachedDepthBound#31721 AND NOT (reachablePairsObserved#31744L = expectedPairs#31761L))
+   :     +- Scan ExistingRDD[window#31667,windowStartYear#31669,windowEndYear#31670,componentId#31668,componentSize#31671L,sampledSources#31672L,sampleSize#31757,seed#31758,exact#31759,reachedDepthBound#31721,maxDepth#31760,reachablePairsObserved#31744L,expectedPairs#31761L,averagePathLength#31762,effectiveDiameter#31676,effectiveDiameterQuantile#31763,maxObservedDistance#31675,methodVersion#31764,provenance#31773]
+   :- Project [window#22013, windowStartYear#22015, windowEndYear#22016, j6-communities AS job#22450, COMMUNITY_SPANS_COMPONENTS AS code#22451, communityId#22020 AS subjectId#22452, null AS objectId#22453, null AS workId#22454, null AS year#22455]
+   :  +- Filter (componentCount#22319L > 1)
+   :     +- HashAggregate(keys=[window#22013, windowStartYear#22015, windowEndYear#22016, communityId#22020, representativeResearcherId#22019], functions=[count(distinct componentId#22021)], output=[window#22013, windowStartYear#22015, windowEndYear#22016, communityId#22020, componentCount#22319L], schema specialized)
+   :        +- Exchange hashpartitioning(window#22013, windowStartYear#22015, windowEndYear#22016, communityId#22020, representativeResearcherId#22019, 4), ENSURE_REQUIREMENTS, [plan_id=114843]
+   :           +- HashAggregate(keys=[window#22013, windowStartYear#22015, windowEndYear#22016, communityId#22020, representativeResearcherId#22019], functions=[partial_count(distinct componentId#22021)], output=[window#22013, windowStartYear#22015, windowEndYear#22016, communityId#22020, representativeResearcherId#22019, count#35189L], schema specialized)
+   :              +- HashAggregate(keys=[window#22013, windowStartYear#22015, windowEndYear#22016, communityId#22020, representativeResearcherId#22019, componentId#22021], functions=[], output=[window#22013, windowStartYear#22015, windowEndYear#22016, communityId#22020, representativeResearcherId#22019, componentId#22021], schema specialized)
+   :                 +- Exchange hashpartitioning(window#22013, windowStartYear#22015, windowEndYear#22016, communityId#22020, representativeResearcherId#22019, componentId#22021, 4), ENSURE_REQUIREMENTS, [plan_id=114839]
+   :                    +- HashAggregate(keys=[window#22013, windowStartYear#22015, windowEndYear#22016, communityId#22020, representativeResearcherId#22019, componentId#22021], functions=[], output=[window#22013, windowStartYear#22015, windowEndYear#22016, communityId#22020, representativeResearcherId#22019, componentId#22021], schema specialized)
+   :                       +- Project [window#22013, windowStartYear#22015, windowEndYear#22016, communityId#22020, representativeResearcherId#22019, componentId#22021]
+   :                          +- Scan ExistingRDD[window#22013,windowStartYear#22015,windowEndYear#22016,researcherId#22014,communityId#22020,communitySize#22033L,representativeResearcherId#22019,propagationLabel#22017,componentId#22021,methodVersion#22066,provenance#22075]
+   :- Project [window#22610, windowStartYear#22612, windowEndYear#22613, j7-bridges AS job#22795, BRIDGE_DEGREE_NE_DISTINCT_COAUTHORS AS code#22796, researcherId#22611 AS subjectId#22797, null AS objectId#22798, null AS workId#22799, null AS year#22800]
+   :  +- Filter NOT (coalesce(distinctCoauthorCount#34162L, 0) = degree#22657L)
+   :     +- SortMergeJoin [window#22610, researcherId#22611], [window#34156, researcherId#34159], LeftOuter
+   :        :- Sort [window#22610 ASC NULLS FIRST, researcherId#22611 ASC NULLS FIRST], false, 0
+   :        :  +- Exchange hashpartitioning(window#22610, researcherId#22611, 4), ENSURE_REQUIREMENTS, [plan_id=114848]
+   :        :     +- Project [window#22610, windowStartYear#22612, windowEndYear#22613, researcherId#22611, degree#22657L]
+   :        :        +- Scan ExistingRDD[window#22610,windowStartYear#22612,windowEndYear#22613,researcherId#22611,communityId#22614,metricVersion#22655,bridgeMeasure#22656,degree#22657L,crossCommunityDegree#22658L,participationCoefficient#22659,distinctCommunitiesConnected#22660L,provenance#22669]
+   :        +- Sort [window#34156 ASC NULLS FIRST, researcherId#34159 ASC NULLS FIRST], false, 0
+   :           +- Exchange hashpartitioning(window#34156, researcherId#34159, 4), ENSURE_REQUIREMENTS, [plan_id=114849]
+   :              +- Project [window#34156, researcherId#34159, distinctCoauthorCount#34162L]
+   :                 +- Scan ExistingRDD[window#34156,windowStartYear#34157,windowEndYear#34158,researcherId#34159,metricVersion#34160,publicationCount#34161L,distinctCoauthorCount#34162L,totalCoauthorOccurrences#34163L,averageCoauthorsPerPaper#34164,maximumCoauthorsOnOnePaper#34165L,weightedDegree#34166,maximumCoauthorsWorkIds#34167,maximumCoauthorsWorkCount#34168L,provenance#34169]
+   :- Project [window#23516, windowStartYear#23517, windowEndYear#23518, j8-kcore AS job#23607, CORENESS_EXCEEDS_DEGREE AS code#23608, researcherId#23519 AS subjectId#23609, null AS objectId#23610, null AS workId#23611, null AS year#23612]
+   :  +- Filter (coreness#23540 > degree#23539)
+   :     +- Scan ExistingRDD[window#23516,windowStartYear#23517,windowEndYear#23518,researcherId#23519,methodVersion#23538,degree#23539,coreness#23540,provenance#23549]
+   +- Project [window#23486, windowStartYear#34184, windowEndYear#34185, j8-kcore AS job#23622, CORENESS_VERTEX_NOT_RESEARCHER AS code#23623, researcherId#23588 AS subjectId#23624, null AS objectId#23625, null AS workId#23626, null AS year#23627]
+      +- BroadcastHashJoin [window#23486], [window#34183], Inner, BuildRight, false
+         :- Project [window#23486, vertex#23487 AS researcherId#23588]
+         :  +- SortMergeJoin [window#23486, vertex#23487], [window#34179, researcherId#34182], LeftAnti
+         :     :- Sort [window#23486 ASC NULLS FIRST, vertex#23487 ASC NULLS FIRST], false, 0
+         :     :  +- Exchange hashpartitioning(window#23486, vertex#23487, 4), ENSURE_REQUIREMENTS, [plan_id=114856]
+         :     :     +- Project [window#23486, vertex#23487]
+         :     :        +- Scan ExistingRDD[window#23486,vertex#23487,degree#23488,coreness#23502]
+         :     +- Sort [window#34179 ASC NULLS FIRST, researcherId#34182 ASC NULLS FIRST], false, 0
+         :        +- Exchange hashpartitioning(window#34179, researcherId#34182, 4), ENSURE_REQUIREMENTS, [plan_id=115275]
+         :           +- HashAggregate(keys=[window#34179, researcherId#34182], functions=[], output=[window#34179, researcherId#34182], schema specialized)
+         :              +- Project [window#34179, researcherId#34182]
+         :                 +- Scan ExistingRDD[window#34179,windowStartYear#34180,windowEndYear#34181,researcherId#34182]
+         +- BroadcastExchange HashedRelationBroadcastMode(List(input[0, string, true]),false), [plan_id=115335]
+            +- AdaptiveSparkPlan isFinalPlan=false
+               +- HashAggregate(keys=[window#34183, windowStartYear#34184, windowEndYear#34185], functions=[], output=[window#34183, windowStartYear#34184, windowEndYear#34185], schema specialized)
+                  +- Exchange hashpartitioning(window#34183, windowStartYear#34184, windowEndYear#34185, 4), ENSURE_REQUIREMENTS, [plan_id=114862]
+                     +- HashAggregate(keys=[window#34183, windowStartYear#34184, windowEndYear#34185], functions=[], output=[window#34183, windowStartYear#34184, windowEndYear#34185], schema specialized)
+                        +- Project [window#34183, windowStartYear#34184, windowEndYear#34185]
+                           +- Scan ExistingRDD[window#34183,windowStartYear#34184,windowEndYear#34185,edgeId#34186,researcherA#34187,researcherB#34188,policyVersion#34189,jointPublicationCount#34190L,firstCollaborationYear#34191,lastCollaborationYear#34192,representativeWorkIds#34193,supportTable#34194,provenance#34195]

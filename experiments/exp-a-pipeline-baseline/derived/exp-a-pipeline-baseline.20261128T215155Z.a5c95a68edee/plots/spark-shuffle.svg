@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="454" font-family="sans-serif" font-size="12">
+<text x="10" y="22" font-size="14">Spark shuffle write per job group (bytes)</text>
+<text x="252" y="53" text-anchor="end">checks</text>
+<rect x="260" y="40" width="6" height="18" fill="#4a78a8"/>
+<text x="272" y="53">46142424</text>
+<text x="252" y="77" text-anchor="end">decode</text>
+<rect x="260" y="64" width="1" height="18" fill="#4a78a8"/>
+<text x="267" y="77">5016</text>
+<text x="252" y="101" text-anchor="end">inputs</text>
+<rect x="260" y="88" width="1" height="18" fill="#4a78a8"/>
+<text x="267" y="101">0</text>
+<text x="252" y="125" text-anchor="end">output</text>
+<rect x="260" y="112" width="126" height="18" fill="#4a78a8"/>
+<text x="392" y="125">954607542</text>
+<text x="252" y="149" text-anchor="end">spark.j1-canonical-authorship</text>
+<rect x="260" y="136" width="2" height="18" fill="#4a78a8"/>
+<text x="268" y="149">19510402</text>
+<text x="252" y="173" text-anchor="end">spark.j1-canonical-identity</text>
+<rect x="260" y="160" width="92" height="18" fill="#4a78a8"/>
+<text x="358" y="173">702365056</text>
+<text x="252" y="197" text-anchor="end">spark.j10-semantic-summaries</text>
+<rect x="260" y="184" width="103" height="18" fill="#4a78a8"/>
+<text x="369" y="197">784222245</text>
+<text x="252" y="221" text-anchor="end">spark.j11-export</text>
+<rect x="260" y="208" width="114" height="18" fill="#4a78a8"/>
+<text x="380" y="221">870088316</text>
+<text x="252" y="245" text-anchor="end">spark.j2-coauthor-graph</text>
+<rect x="260" y="232" width="19" height="18" fill="#4a78a8"/>
+<text x="285" y="245">147755415</text>
+<text x="252" y="269" text-anchor="end">spark.j3-collaboration-stats</text>
+<rect x="260" y="256" width="12" height="18" fill="#4a78a8"/>
+<text x="278" y="269">93837676</text>
+<text x="252" y="293" text-anchor="end">spark.j4-components</text>
+<rect x="260" y="280" width="266" height="18" fill="#4a78a8"/>
+<text x="532" y="293">2019315583</text>
+<text x="252" y="317" text-anchor="end">spark.j5-paths</text>
+<rect x="260" y="304" width="410" height="18" fill="#4a78a8"/>
+<text x="676" y="317">3104149205</text>
+<text x="252" y="341" text-anchor="end">spark.j6-communities</text>
+<rect x="260" y="328" width="386" height="18" fill="#4a78a8"/>
+<text x="652" y="341">2925071431</text>
+<text x="252" y="365" text-anchor="end">spark.j7-bridges</text>
+<rect x="260" y="352" width="19" height="18" fill="#4a78a8"/>
+<text x="285" y="365">144583546</text>
+<text x="252" y="389" text-anchor="end">spark.j8-kcore</text>
+<rect x="260" y="376" width="35" height="18" fill="#4a78a8"/>
+<text x="301" y="389">265798871</text>
+<text x="252" y="413" text-anchor="end">spark.j9-temporal</text>
+<rect x="260" y="400" width="16" height="18" fill="#4a78a8"/>
+<text x="282" y="413">127882517</text>
+</svg>

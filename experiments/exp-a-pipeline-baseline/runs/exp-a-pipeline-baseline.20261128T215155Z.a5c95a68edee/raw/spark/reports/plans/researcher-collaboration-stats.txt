@@ -1,0 +1,1 @@
+*(1) Scan ExistingRDD[window#9094,windowStartYear#9113,windowEndYear#9114,researcherId#9095,metricVersion#9153,publicationCount#9096L,distinctCoauthorCount#9140L,totalCoauthorOccurrences#9097L,averageCoauthorsPerPaper#9154,maximumCoauthorsOnOnePaper#9098L,weightedDegree#9155,maximumCoauthorsWorkIds#9099,maximumCoauthorsWorkCount#9100L,provenance#9164]

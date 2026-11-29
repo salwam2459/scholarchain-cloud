@@ -1,0 +1,9 @@
+ARTIFACTS_S3_URI=s3://<redacted:bucket-1>/jobs
+EMR_CLUSTER_ID=j-06793071YRG91EJ0CVGA
+EVIDENCE_ROOT=<redacted:local-evidence-root>
+EXPECTED_ACCOUNT_ID=<redacted:account-id>
+OUTPUT_S3_URI=s3://<redacted:bucket-2>/scholarchain/dev/graph
+RAW_S3_URI=s3://<redacted:bucket-3>/scholarchain/dev/raw
+SPARK_LOCAL_ER_DECISIONS=<redacted:local-runs-root>/er-exp-a-20261121T223026Z/decisions-run
+SPARK_LOCAL_HADOOP_EXPORT=<redacted:local-runs-root>/run-v1-e7ca4a95dbd29b42cb0cb8eef9820d4a1575b24fa5d5e816a3c923fb647520c9/output/j09-graph-candidate-export/snapshot=dblp-2026-11-05/run_id=run-v1-e7ca4a95dbd29b42cb0cb8eef9820d4a1575b24fa5d5e816a3c923fb647520c9
+SPARK_PATH_BENCHMARKS=<redacted:local-runs-root>/benchmarks-exp-a-20261121T231441Z/benchmarks.jsonl

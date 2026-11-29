@@ -1,0 +1,667 @@
+[
+  {
+    "Id": "m40_average",
+    "Label": "MemoryTotalMB Average JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "MemoryTotalMB",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "Average"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m40_sum",
+    "Label": "MemoryTotalMB Sum JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "MemoryTotalMB",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "Sum"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m40_minimum",
+    "Label": "MemoryTotalMB Minimum JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "MemoryTotalMB",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "Minimum"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m40_maximum",
+    "Label": "MemoryTotalMB Maximum JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "MemoryTotalMB",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "Maximum"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m40_samplecount",
+    "Label": "MemoryTotalMB SampleCount JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "MemoryTotalMB",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "SampleCount"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m41_average",
+    "Label": "AppsKilled Average JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "AppsKilled",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "Average"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m41_sum",
+    "Label": "AppsKilled Sum JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "AppsKilled",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "Sum"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m41_minimum",
+    "Label": "AppsKilled Minimum JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "AppsKilled",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "Minimum"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m41_maximum",
+    "Label": "AppsKilled Maximum JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "AppsKilled",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "Maximum"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m41_samplecount",
+    "Label": "AppsKilled SampleCount JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "AppsKilled",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "SampleCount"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m42_average",
+    "Label": "HDFSBytesWritten Average JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "HDFSBytesWritten",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "Average"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m42_sum",
+    "Label": "HDFSBytesWritten Sum JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "HDFSBytesWritten",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "Sum"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m42_minimum",
+    "Label": "HDFSBytesWritten Minimum JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "HDFSBytesWritten",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "Minimum"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m42_maximum",
+    "Label": "HDFSBytesWritten Maximum JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "HDFSBytesWritten",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "Maximum"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m42_samplecount",
+    "Label": "HDFSBytesWritten SampleCount JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "HDFSBytesWritten",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "SampleCount"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m43_average",
+    "Label": "MRUnhealthyNodes Average JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "MRUnhealthyNodes",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "Average"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m43_sum",
+    "Label": "MRUnhealthyNodes Sum JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "MRUnhealthyNodes",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "Sum"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m43_minimum",
+    "Label": "MRUnhealthyNodes Minimum JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "MRUnhealthyNodes",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "Minimum"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m43_maximum",
+    "Label": "MRUnhealthyNodes Maximum JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "MRUnhealthyNodes",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "Maximum"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m43_samplecount",
+    "Label": "MRUnhealthyNodes SampleCount JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "MRUnhealthyNodes",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "SampleCount"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m44_average",
+    "Label": "AppsSubmitted Average JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "AppsSubmitted",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "Average"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m44_sum",
+    "Label": "AppsSubmitted Sum JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "AppsSubmitted",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "Sum"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m44_minimum",
+    "Label": "AppsSubmitted Minimum JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "AppsSubmitted",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "Minimum"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m44_maximum",
+    "Label": "AppsSubmitted Maximum JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "AppsSubmitted",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "Maximum"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m44_samplecount",
+    "Label": "AppsSubmitted SampleCount JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "AppsSubmitted",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "SampleCount"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m45_average",
+    "Label": "MemoryAllocatedMB Average JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "MemoryAllocatedMB",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "Average"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m45_sum",
+    "Label": "MemoryAllocatedMB Sum JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "MemoryAllocatedMB",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "Sum"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m45_minimum",
+    "Label": "MemoryAllocatedMB Minimum JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "MemoryAllocatedMB",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "Minimum"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m45_maximum",
+    "Label": "MemoryAllocatedMB Maximum JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "MemoryAllocatedMB",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "Maximum"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m45_samplecount",
+    "Label": "MemoryAllocatedMB SampleCount JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "MemoryAllocatedMB",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "SampleCount"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m46_average",
+    "Label": "AppsFailed Average JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "AppsFailed",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "Average"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m46_sum",
+    "Label": "AppsFailed Sum JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "AppsFailed",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "Sum"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m46_minimum",
+    "Label": "AppsFailed Minimum JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "AppsFailed",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "Minimum"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m46_maximum",
+    "Label": "AppsFailed Maximum JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "AppsFailed",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "Maximum"
+    },
+    "ReturnData": true
+  },
+  {
+    "Id": "m46_samplecount",
+    "Label": "AppsFailed SampleCount JobFlowId=j-06793071YRG91EJ0CVGA",
+    "MetricStat": {
+      "Metric": {
+        "Namespace": "AWS/ElasticMapReduce",
+        "MetricName": "AppsFailed",
+        "Dimensions": [
+          {
+            "Name": "JobFlowId",
+            "Value": "j-06793071YRG91EJ0CVGA"
+          }
+        ]
+      },
+      "Period": 60,
+      "Stat": "SampleCount"
+    },
+    "ReturnData": true
+  }
+]

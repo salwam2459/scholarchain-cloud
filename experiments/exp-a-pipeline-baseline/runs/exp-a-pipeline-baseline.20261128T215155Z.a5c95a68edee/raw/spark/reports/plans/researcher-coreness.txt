@@ -1,0 +1,1 @@
+*(1) Scan ExistingRDD[window#23516,windowStartYear#23517,windowEndYear#23518,researcherId#23519,methodVersion#23538,degree#23539,coreness#23540,provenance#23549]

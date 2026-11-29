@@ -1,0 +1,147 @@
+{
+  "approvalVerified": true,
+  "checksFailed": 0,
+  "checksPassed": 19,
+  "cloudwatchClusters": [
+    {
+      "alsoCovers": [],
+      "cap": null,
+      "clusterId": "j-06793071YRG91EJ0CVGA",
+      "datapointsFrom": "2026-11-28T21:50:00Z",
+      "datapointsTo": "2026-11-28T22:52:00Z",
+      "exported": 47,
+      "listTruncated": false,
+      "listed": 47,
+      "usedByThisRun": [
+        "spark"
+      ]
+    }
+  ],
+  "clusterIds": [
+    "j-06793071YRG91EJ0CVGA"
+  ],
+  "commitSha": "9c1424d71474e9b3e7ef0ac0d7f1d262b8141eb3",
+  "costBoundUsd": "5.00",
+  "datasetSnapshot": "dblp-2026-11-05",
+  "endedAt": "2026-11-28T22:19:38Z",
+  "estimatedCostUsdSum": "1.45",
+  "experimentId": "exp-a-pipeline-baseline",
+  "failures": 3,
+  "hadoop": {
+    "MAP_INPUT_RECORDS": null,
+    "MAP_OUTPUT_RECORDS": null,
+    "MILLIS_MAPS": null,
+    "MILLIS_REDUCES": null,
+    "NUM_FAILED_MAPS": null,
+    "NUM_FAILED_REDUCES": null,
+    "NUM_KILLED_MAPS": null,
+    "NUM_KILLED_REDUCES": null,
+    "REDUCE_INPUT_RECORDS": null,
+    "REDUCE_OUTPUT_RECORDS": null,
+    "REDUCE_SHUFFLE_BYTES": null,
+    "SPILLED_RECORDS": null,
+    "TOTAL_LAUNCHED_MAPS": null,
+    "TOTAL_LAUNCHED_REDUCES": null,
+    "clusterId": null,
+    "costEstimateUsd": null,
+    "instances": null,
+    "jobs": 0,
+    "outputRecords": null,
+    "resolvedConfigSha256": null,
+    "stepState": null,
+    "stepWallSecondsSum": null
+  },
+  "hadoopOutputs": null,
+  "j01InputParity": [],
+  "limitations": [
+    "CloudWatch EMR metrics are cluster-wide aggregates at the export period over the metric window, not per step and not per arm",
+    "raw/ holds at least 2618 private VPC IPv4 address occurrences (RFC 1918 dotted quads) and at least 47430 internal EC2 host name occurrences (*.ec2.internal, *.compute.internal and ip-a-b-c-d host labels) of the terminated cluster, present and unredacted in the committed raw step logs; counted in file contents (by file group: spark/step-logs 2618 IPv4 and 47430 host names in 4 files): Experiment A's importer had no address rule, the human accepted them as is (not secrets: private-subnet addresses and internal host names of terminated clusters; no re-import, no history rewrite), and Experiment B's import tooling (experiments/exp-b-hadoop-burst/tools/lib/redactor.py) redacts them, or refuses the import where it cannot.",
+    "reference-parity.tsv compares with the Phase 4 local run; Hadoop code changed after Phase 4 (Phases 5, 9, 11), so a difference is information to explain, not a failure"
+  ],
+  "manifestSha256": "67fc3eda58291f3ef7849770e129a126458247ded19d11a85627e17884ec841b",
+  "outcome": "partial",
+  "rawFilesVerified": 80,
+  "redaction": {
+    "filesRedacted": 20,
+    "filesScanned": 76,
+    "placeholderKinds": [
+      "account-id",
+      "bucket-1",
+      "bucket-2",
+      "bucket-3",
+      "local-evidence-root",
+      "local-runs-root"
+    ],
+    "redactedFiles": [
+      "spark/reports/plans/researcher-bridge-metrics-flat.txt",
+      "spark/reports/plans/researcher-collaboration-stats-flat.txt",
+      "spark/reports/plans/researcher-communities-flat.txt",
+      "spark/reports/plans/researcher-components-flat.txt",
+      "spark/reports/plans/researcher-coreness-flat.txt",
+      "spark/reports/plans/researcher-metric-rankings.txt",
+      "spark/reports/reproduction-manifest.json",
+      "spark/reports/summary.json",
+      "spark/run-config.env.txt",
+      "spark/run-config.resolved.txt",
+      "spark/run-summary.txt",
+      "spark/serving-load.input.json",
+      "spark/step-logs/s-00372101H7C9BLABPF57/controller.gz",
+      "spark/step-logs/s-00372101H7C9BLABPF57/stderr.gz",
+      "spark/step-logs/s-03874212C5MXPWQ4196U/controller.gz",
+      "spark/step-logs/s-10309053KQL8KHC2VVUH/controller.gz",
+      "spark/steps.json",
+      "spark/steps/s-00372101H7C9BLABPF57.json",
+      "spark/steps/s-03874212C5MXPWQ4196U.json",
+      "spark/steps/s-10309053KQL8KHC2VVUH.json"
+    ],
+    "resolvedConfigOriginalMatches": [
+      "spark"
+    ],
+    "resolvedConfigRedactedDiffers": [
+      "spark"
+    ]
+  },
+  "referenceParity": {
+    "different": 0,
+    "equal": 0
+  },
+  "region": "us-east-1",
+  "runId": "exp-a-pipeline-baseline.20261128T215155Z.a5c95a68edee",
+  "siblingRunsSkipped": [],
+  "siblingRunsUsed": [],
+  "spark": {
+    "clusterId": "j-06793071YRG91EJ0CVGA",
+    "costEstimateUsd": "1.45",
+    "erDecisionsTree": "31f0e6a1355016cd03e2889730f4271b8025dfdec5dcc99321e81a1a1b963aac",
+    "groups": 16,
+    "hadoopExportTree": "23647dde871e78a40e05f62b8c5207cccc9227b3fb4d503aa9ca641d5761667f",
+    "inputRecords": 29352400,
+    "instances": "3",
+    "jobs": 2411,
+    "outputRecords": 4140676,
+    "pathBenchmarksTree": "50c1703e961d47bcf944c694e2cf775be4a4290686b0bb05e07d007be60e6f97",
+    "resolvedConfigSha256": "c9ca26c91219e224c7d9425c1c366901f38427ca121e942c5f419db1387943bb",
+    "runId": "run:v1:feb722e715385cbb4f0b1902e42e56f2aae89a991a71171a734c344b64880aba",
+    "shuffleReadBytes": 12518797186,
+    "shuffleReadRecords": 121502960,
+    "shuffleWriteBytes": 12205335245,
+    "shuffleWriteRecords": 117300309,
+    "stages": 2425,
+    "stepState": "COMPLETED",
+    "stepWallSecondsSum": 957,
+    "tasks": 13117
+  },
+  "startedAt": "2026-11-28T22:03:31Z",
+  "unredactedAddresses": {
+    "byFileGroup": {
+      "spark/step-logs": {
+        "files": 4,
+        "internalEc2HostName": 47430,
+        "privateIpv4": 2618
+      }
+    },
+    "files": 4,
+    "internalEc2HostName": 47430,
+    "privateIpv4": 2618
+  }
+}

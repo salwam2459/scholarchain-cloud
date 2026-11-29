@@ -1,0 +1,6 @@
+AdaptiveSparkPlan isFinalPlan=false
++- HashAggregate(keys=[window#14195, windowStartYear#14197, windowEndYear#14198, componentId#14201, representativeResearcherId#14200], functions=[count(1)], output=[window#14195, windowStartYear#14197, windowEndYear#14198, componentId#14201, componentSize#14270L, representativeResearcherId#14200, methodVersion#14277, provenance#14286], schema specialized)
+   +- Exchange hashpartitioning(window#14195, windowStartYear#14197, windowEndYear#14198, componentId#14201, representativeResearcherId#14200, 4), ENSURE_REQUIREMENTS, [plan_id=111916]
+      +- HashAggregate(keys=[window#14195, windowStartYear#14197, windowEndYear#14198, componentId#14201, representativeResearcherId#14200], functions=[partial_count(1)], output=[window#14195, windowStartYear#14197, windowEndYear#14198, componentId#14201, representativeResearcherId#14200, count#34998L], schema specialized)
+         +- Project [window#14195, windowStartYear#14197, windowEndYear#14198, componentId#14201, representativeResearcherId#14200]
+            +- Scan ExistingRDD[window#14195,windowStartYear#14197,windowEndYear#14198,researcherId#14196,componentId#14201,componentSize#14211L,representativeResearcherId#14200,methodVersion#14230,provenance#14239]
