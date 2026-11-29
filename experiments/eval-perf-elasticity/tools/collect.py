@@ -5,7 +5,7 @@ Owner: experiment-engineer. Standard library only; no network, no AWS.
 
 Reads only committed, redacted evidence: each run's derived/<runId>/ tables (summary.json,
 steps.tsv, hadoop-jobs.tsv, failures.tsv, scaling.tsv when present) written by the experiment's
-derive.py from its raw/, and checks each run's raw/SHA256SUMS. The three evidence archives are
+derive.py from its raw/, and checks each run's raw/SHA256SUMS. The evidence archives given are
 verified by digest only (archive file sha256 equals its .sha256 sidecar); their content, which
 holds unredacted values, is never read or copied.
 
@@ -18,6 +18,14 @@ MEASURED (per run): pipeline step wall seconds and states; throughput = MAP_INPU
   task attempts; non-COMPLETED steps; recorded failures by step; scaling delays from the recorded
   capacity rows (scale-out request and provisioning, task-instance readiness, scale-in release and
   instance end); the estimated cost recorded by the run (an estimate, not billed cost).
+  Spark arm (WO-16-G5-RERUN), when the run has a spark-collaboration step: its state and wall
+  seconds, and from summary.json spark.*: jobs, stages, tasks, input and output records, shuffle
+  read and write, instances, pipeline run ID and cost estimate; Spark throughput = output records
+  and input records over the spark-collaboration step wall seconds, only for a COMPLETED step (a
+  failed attempt has no figures, they stay null, never zero). Spark input records are the sum over
+  derive.py's Spark job groups (spark-groups.tsv), so a record read by several jobs counts each time.
+  sparkAttempts lists every given run with a spark-collaboration step, ordered by that step's
+  start time; its ordinal is the position among the runs given, not a recorded attempt number.
 NOT AVAILABLE: request latency p50, p95, p99 (no request-serving load was run: the serving path
   was never enabled); recovery time (no failure-recovery experiment was run).
 EXIT CODES: 0 written; 1 an input is missing or a raw checksum or archive digest fails; 2 usage.
@@ -84,6 +92,42 @@ def verify_raw(raw):
     return n
 
 
+SPARK_FIELDS = ("jobs", "stages", "tasks", "inputRecords", "outputRecords", "shuffleReadBytes", "shuffleReadRecords",
+                "shuffleWriteBytes", "shuffleWriteRecords")
+
+
+def spark_figures(sp, step):
+    """The Spark arm of one run, or None when the run has no spark-collaboration step."""
+    if not step:
+        return None
+    completed = step["state"] == "COMPLETED"
+    w = step["wallSeconds"]
+    out = {"stepId": step["stepId"], "stepState": step["state"], "startUtc": step["startUtc"], "endUtc": step["endUtc"],
+           "wallSeconds": w, "failure": step["failure"], "stepWallSecondsSum": sp.get("stepWallSecondsSum"), "clusterId": sp.get("clusterId"),
+           "instances": sp.get("instances"), "pipelineRunId": sp.get("runId"), "costEstimateUsd": sp.get("costEstimateUsd")}
+    for k in SPARK_FIELDS:
+        out[k] = sp.get(k) if completed else None
+    throughput = None
+    if completed and w:
+        inp, outp = out["inputRecords"], out["outputRecords"]
+        throughput = {"wallSeconds": w,
+                      "inputRecordsPerSecond": inp / w if inp is not None else None,
+                      "outputRecordsPerSecond": outp / w if outp is not None else None,
+                      "basis": "summary.json spark.inputRecords (summed over the Spark job groups; a record read by several jobs counts each time) and spark.outputRecords, over the spark-collaboration step wall time"}
+    out["throughput"] = throughput
+    return out
+
+
+def spark_attempts(figures):
+    rows = [(r["spark"]["startUtc"], r["label"], r) for r in figures if r.get("spark")]
+    rows.sort(key=lambda x: (x[0], x[1]))
+    return {"basis": "every given run with a spark-collaboration step, ordered by its start time; the ordinal is the position among the runs given",
+            "attempts": [{"ordinal": i + 1, "label": lab, "runId": r["runId"], "clusterIds": r["clusterIds"],
+                          "stepState": r["spark"]["stepState"], "startUtc": start, "wallSeconds": r["spark"]["wallSeconds"],
+                          "failure": r["spark"]["failure"]}
+                         for i, (start, lab, r) in enumerate(rows)]}
+
+
 def run_figures(repo, label, exp_id, run_id):
     d = os.path.join(repo, "experiments", exp_id, "derived", run_id)
     raw = os.path.join(repo, "experiments", exp_id, "runs", run_id, "raw")
@@ -102,7 +146,8 @@ def run_figures(repo, label, exp_id, run_id):
         by_state[st["state"]] = by_state.get(st["state"], 0) + 1
         if st["name"].endswith(PIPELINE_STEP.get(st["arm"], "\0")):
             arms[st["arm"]] = {"stepId": st["stepId"], "state": st["state"], "startUtc": st["startUtc"],
-                               "endUtc": st["endUtc"], "wallSeconds": intval(st["durationSeconds"])}
+                               "endUtc": st["endUtc"], "wallSeconds": intval(st["durationSeconds"]),
+                               "failure": st.get("failure") or ""}
     hadoop = arms.get("hadoop")
     throughput = None
     if hadoop and hadoop["state"] == "COMPLETED" and hadoop["wallSeconds"]:
@@ -112,6 +157,7 @@ def run_figures(repo, label, exp_id, run_id):
                       "inputRecordsPerSecond": inp / w if inp is not None else None,
                       "exportedRecordsPerSecond": outp / w if outp is not None else None,
                       "basis": "MAP_INPUT_RECORDS summed over J01 to J09 and the exported J09 records, over the hadoop-pipeline-full step wall time"}
+    spark = spark_figures(s.get("spark") or {}, arms.get("spark"))
     attempts = {}
     for k in ("NUM_FAILED_MAPS", "NUM_FAILED_REDUCES", "NUM_KILLED_MAPS", "NUM_KILLED_REDUCES"):
         vals = [intval(j.get(k)) for j in jobs]
@@ -144,11 +190,13 @@ def run_figures(repo, label, exp_id, run_id):
         "clusterIds": s.get("clusterIds"), "instances": h.get("instances"), "rawFilesVerified": verified,
         "steps": {"byState": by_state, "pipeline": arms, "hadoopStepWallSecondsSum": h.get("stepWallSecondsSum")},
         "throughput": throughput,
+        "spark": spark,
         "errors": {"taskAttempts": attempts, "stepsNotCompleted": sum(v for k, v in by_state.items() if k != "COMPLETED"),
                    "recordedFailuresByStep": fail_by_step, "runFailuresCount": s.get("failures"),
                    "checksFailed": s.get("checksFailed"), "checksPassed": s.get("checksPassed")},
         "scaling": scale,
         "cost": {"estimatedCostUsdSum": s.get("estimatedCostUsdSum"), "hadoopArmEstimateUsd": h.get("costEstimateUsd"),
+                 "sparkArmEstimateUsd": spark["costEstimateUsd"] if spark else None,
                  "costBoundUsd": s.get("costBoundUsd"), "kind": "estimate recorded by the run (hourly estimate x bounded wall time), not billed cost"},
         **NOT_AVAILABLE,
     }
@@ -177,6 +225,16 @@ def flat_rows(runs):
         if tp:
             add("hadoop.inputRecordsPerSecond", tp["inputRecordsPerSecond"], "records-per-second")
             add("hadoop.exportedRecordsPerSecond", tp["exportedRecordsPerSecond"], "records-per-second")
+        sp = r.get("spark")
+        if sp:
+            note = "" if sp["stepState"] == "COMPLETED" else "not produced (spark step %s)" % sp["stepState"]
+            stp = sp["throughput"] or {}
+            add("spark.inputRecordsPerSecond", stp.get("inputRecordsPerSecond"), "records-per-second", note)
+            add("spark.outputRecordsPerSecond", stp.get("outputRecordsPerSecond"), "records-per-second", note)
+            for k in SPARK_FIELDS:
+                add("spark.%s" % k, sp[k], "bytes" if k.endswith("Bytes") else "count", note)
+            add("spark.instances", sp["instances"], "count", "CLUSTER-VERIFY value before submission")
+            add("spark.costEstimateUsd", sp["costEstimateUsd"], "usd", "estimate, not billed")
         for k, v in sorted(r["errors"]["taskAttempts"].items()):
             add("hadoop.%s" % k, v["sum"], "count", "%d of %d jobs report the counter" % (v["jobsReporting"], v["jobs"]))
         add("stepsNotCompleted", r["errors"]["stepsNotCompleted"], "count")
@@ -237,9 +295,17 @@ def main(argv):
         "schemaVersion": "eval-perf-elasticity-v1",
         "runs": figures,
         "archives": checked,
+        "sparkAttempts": spark_attempts(figures),
         "variability": {
             "hadoopPipelineWallSeconds": dict(walls),
+            "sparkPipelineWallSeconds": {r["label"]: r["spark"]["wallSeconds"] for r in figures
+                                         if r.get("spark") and r["spark"]["stepState"] == "COMPLETED"},
             "note": "the completed Hadoop runs read the same pinned inputs but differ in configuration (A: 4 reducers on 3 instances; B: 16 reducers with a task-group scale-out), so they are not repeats of one configuration and no interval is computed; each B attempt is a single observation of its scaling behaviour",
+            "sparkNote": "%d of the %d given runs with a Spark step completed it; no interval is computed from %s" % (
+                sum(1 for r in figures if r.get("spark") and r["spark"]["stepState"] == "COMPLETED"),
+                sum(1 for r in figures if r.get("spark")),
+                "a single observation" if sum(1 for r in figures if r.get("spark") and r["spark"]["stepState"] == "COMPLETED") <= 1
+                else "runs that are not declared repeats of one configuration"),
         },
     }
     try:
