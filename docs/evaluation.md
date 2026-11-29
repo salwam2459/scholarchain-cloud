@@ -399,8 +399,12 @@ Its outcome is **FAILED**, exit 1, frozen at `cfddac4` (`run-record.json`).
 
 The timing test was changed after the freeze, in commit `4d01941`. The gate records `sbt check` with
 "3656 reported, 3655 succeeded, 0 failed, 1 canceled" (gate line 97). G7 was not rerun (gate line
-80), so the G7 record stays FAILED. A clean-checkout build is a phase 17 gate item, and its replay
-is pending (stage 3). The earlier attempt `eval-reproducibility.20261124T122548Z.c969f345df61`
+80), so the G7 record stays FAILED. A clean-checkout build is a phase 17 gate item. In stage 3
+(2026-11-28) the orchestrator ran `sbt -batch clean check` in the WSL clean clone
+`~/scholarchain-final` at `e6f66a1`: rc=0, 3662 succeeded, 0 failed, 1 canceled (README, "Stage 3
+replays"). That build ran outside G7, so it does not change the G7 record. G7 itself cannot be
+re-executed against the current evidence root, because its `deploy-records` input has drifted
+(section 13). The earlier attempt `eval-reproducibility.20261124T122548Z.c969f345df61`
 FAILED when WSL was killed for low memory (gate line 58).
 
 The REDERIVE step covered the four phase 15 runs. Section 12 records a replay in this work order
@@ -488,7 +492,41 @@ repository, and nothing under `experiments/**` was written.
 | `jq` over each `raw/run-record.json` | outcomes and code.commitSha as in section 1 |
 | `python3 -I experiments/eval-perf-elasticity/tools/collect.py --repo . --run A1=… … --run B2=…` (no `--archive`; output to the scratchpad) | `OK runs=6 archives=0`. The tsv is byte-identical to the committed G5 rerun. The JSON is identical apart from the `archives` block, which is empty without the evidence root |
 | `python3 -I experiments/<exp>/tools/derive.py --run-dir experiments/<exp>/runs/<runId>` for A1, A2, A3, A4, B1 and B2, in a throwaway clone of HEAD | exit 0 for all six. `git status` of each derived directory was empty: 14 + 14 + 14 + 14 + 19 + 19 = 94 files byte-identical |
-| `bash experiments/_eval/run.sh --manifest experiments/eval-perf-elasticity/manifest.json --phase 16` (dry run) | KIND, VALIDATE-MANIFEST (sha256 `efea95a3…`), LIMITS, BIND-TOOLS and CLOCK passed. VERIFY-INPUTS refused with code 2, because `SCHOLARCHAIN_EVIDENCE_ROOT` is not set in this environment (the archives are outside the repository). `DONE status=REFUSED run_id=none exit=2`. A dry run needs the evidence root |
+| `bash experiments/_eval/run.sh --manifest experiments/eval-perf-elasticity/manifest.json --phase 16` (dry run) | KIND, VALIDATE-MANIFEST (sha256 `efea95a3…`), LIMITS, BIND-TOOLS and CLOCK passed. VERIFY-INPUTS refused with code 2, because `SCHOLARCHAIN_EVIDENCE_ROOT` is not set in this environment (the archives are outside the repository). `DONE status=REFUSED run_id=none exit=2`. A dry run needs the evidence root. With the evidence root set and at a compatible commit it passed in stage 3 (section 13.1) |
 
-Not replayed here, and pending for stage 3: `sbt check` and `sbt clean check`; the full `run.sh
---execute` of any group; and every cloud command.
+Not replayed here: the full `run.sh --execute` of any group except G5 (README, Exercise 2), and
+every cloud command. `sbt -batch clean check` was replayed by the orchestrator in stage 3 (below).
+
+### 13.1 Replaying an evaluation: at the manifest's pinned commit, not at HEAD
+
+By the human's decision of 2026-11-28, an evaluation is replayed at its manifest's pinned commit,
+not at HEAD, and the manifests are not re-pinned. The reason is stage 30 of
+`experiments/_contract/validate-experiment-manifest.sh --check-repo`, which `run.sh` calls: it
+refuses when HEAD differs from the manifest's `code.commitSha` outside `experiments/**`,
+`docs/agent-runs/**` and `releases/**`, and on any change under `experiments/_contract/**` (the
+validator header, lines 34-36). The phase 17 documentation commit `e6f66a1` touches `README.md`,
+`docs/**` and `reports/**`, so at HEAD every phase 16 dry run is refused with code 30.
+
+Procedure: in a throwaway clone, take the **last compatible commit**, the latest commit `C` after
+the pin for which `git diff --no-renames --name-only <pin> C` lists nothing outside the three
+allowed trees and nothing under `experiments/_contract/`; check it out; then run
+`SCHOLARCHAIN_EVIDENCE_ROOT=$HOME/scholarchain-evidence SCHOLARCHAIN_LOCAL_RUNS_ROOT=$HOME/scholarchain-runs/local bash experiments/_eval/run.sh --manifest experiments/<id>/manifest.json --phase 16`.
+The loop that computes `C` is in the README, Exercise 2. documentation-engineer replayed it with
+git only on 2026-11-28 in the main checkout at `e6f66a1`.
+
+| Group | Manifest | Pin | Last compatible commit | Stage 3 dry run (orchestrator, 2026-11-28) |
+|---|---|---|---|---|
+| G1 | `eval-er-gold` | `11874a9` | `fc441b4` | at `fc441b4`: `DONE status=PASSED run_id=none exit=0` |
+| G2 | `eval-graph-correctness` | `90b4771` | `fc441b4` | at `fc441b4`: `DONE status=PASSED run_id=none exit=0` |
+| G6 | `eval-factory-metrics` | `9565ab2` | `fc441b4` | at `fc441b4`: `DONE status=PASSED run_id=none exit=0` |
+| G5 | `eval-perf-elasticity` | `5d6c099` | `063eb5b` | at `e3f7337` (also compatible): `DONE status=PASSED` |
+| G7 | `eval-reproducibility` | `11874a9` | `fc441b4` | at `fc441b4`, with `datasets/downloads` linked in: **REFUSED at VERIFY-INPUTS, code 2** (input drift, below) |
+| G3, G4 | `eval-retrieval`, `eval-answer-quality` | `aab4832` | `d0b570f` | REFUSED at KIND, code 2, by design (kind `not-evaluated`) |
+| all | any | n/a | HEAD `e6f66a1` | REFUSED, code 30 |
+
+**G7 input drift.** The only VERIFY-INPUTS error was
+`deploy-records: tree evidence:deploy/course has sha256 2b950d9a9c73cfc994caed348c1d939a0681f57d7e636b2d26b7e75c845ff689, pinned 418396dfb250c7895ec0960831d3db81f4d6a11b5ff2160d3dceaf78ecf141d4`.
+The live `deploy/course` tree has grown to 25 deploy records since the pin; G7 checked 23
+(section 9). The drift is in the input, not in the result: the frozen G7 `raw/SHA256SUMS` still
+verifies (the table above). A G7 replay also needs `datasets/downloads/`, which git ignores and a
+clone lacks; without it the dataset inputs are unavailable too.

@@ -6,6 +6,10 @@ phase 16 human gate. It does not compute new metrics. Every number names the fil
 Paths are relative to the repository root, and the links are relative to this file. Ratios are
 rounded to 4 decimal places; the cited files hold the exact values.
 
+Dated corrections: on 2026-11-28 (phase 17 stage 3) two correction notes were added in sections 13
+and 14, because Spark attempt four later completed on EMR. The original text is kept unchanged above
+each note.
+
 Each group has a **Measured** part (values copied from a frozen file) and, where needed, an
 **Interpretation** part. Interpretation is labelled and is never a metric.
 
@@ -984,6 +988,17 @@ Each other figure in this report was read from the cited frozen file and not rec
 - **G2 input.** The audit covers one local Spark output from Phase 6, not an EMR run. The EMR Spark
   arms of Experiment A failed (gate line 18; `experiments/phase-15-results.md` section 2). The
   provenance sample is 100 edges of one window (1964-2026).
+
+  > **Correction (2026-11-28, phase 17 stage 3, documentation-engineer).** The sentence "The EMR
+  > Spark arms of Experiment A failed" was true when this report was written on 2026-11-24. It is no
+  > longer true. Spark attempt four completed on EMR on 2026-11-28: run
+  > `exp-a-pipeline-baseline.20261128T215155Z.a5c95a68edee` (A4), cluster
+  > `j-06793071YRG91EJ0CVGA`, step `s-00372101H7C9BLABPF57`, "COMPLETED, rc=0; step 952 s"
+  > ([`experiments/phase-15-results.md`](../experiments/phase-15-results.md) section 2.1;
+  > [`derived/.../summary.json`](../experiments/exp-a-pipeline-baseline/derived/exp-a-pipeline-baseline.20261128T215155Z.a5c95a68edee/summary.json);
+  > [`docs/agent-runs/phase-16/human-gate.md`](../docs/agent-runs/phase-16/human-gate.md) lines
+  > 149 and 152). The G2 statement itself still holds: G2 audited the Phase 6 local output, not
+  > A4. The original sentence is kept above, unchanged.
 - **G2 known graphs.** The suites are hand-built fixtures, and their reports come from a G7 build
   that failed on an unrelated test.
 - **G5.** There is one run per configuration and A and B are confounded. Costs are estimates.
@@ -1017,3 +1032,15 @@ Each other figure in this report was read from the cited frozen file and not rec
 - Spark on EMR: no successful EMR Spark run exists (gate line 18). The local Apache Spark 3.5.0
   reproduction directory was removed in a disk cleanup, and the 3.5.6 comparison did not complete
   (gate line 18).
+
+  > **Correction (2026-11-28, phase 17 stage 3, documentation-engineer).** "No successful EMR Spark
+  > run exists" was true on 2026-11-24 and is no longer true. Spark attempt four (A4,
+  > `exp-a-pipeline-baseline.20261128T215155Z.a5c95a68edee`) completed on EMR on 2026-11-28 with
+  > rc=0, and all 19 of its import checks passed
+  > ([`experiments/phase-15-results.md`](../experiments/phase-15-results.md) section 2.1;
+  > [`docs/agent-runs/phase-16/human-gate.md`](../docs/agent-runs/phase-16/human-gate.md) lines
+  > 149 and 152). It is one observation (n=1). The G5 rerun that reads A3 and A4 is
+  > `eval-perf-elasticity.20261129T005220Z.1131c9b7266a`
+  > ([`experiments/eval-perf-elasticity/runs/`](../experiments/eval-perf-elasticity/runs/)). The
+  > missing local Apache Spark comparison above is unchanged. The original bullet is kept above,
+  > unchanged.

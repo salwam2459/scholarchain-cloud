@@ -53,3 +53,5 @@ Final plan for phase 14. Course environment, 0 to add, 4 to change in place, 0 t
 PLAN-APPROVED environment=course plan_sha256=442c4bd5dc9f52849903e4c36c29695d2a3addb98dc6fa9bde6665bb4731843f git_sha=8eb047fc4a978e39a7bf6902736b61d8c3475e20 approver=salwa approved_on=2026-11-18
 
 Phase 14 status. Deploy succeeded, image digests match the deployed revisions, smoke test passed with 0 failures, no critical alarms. The deployment report is archived under the evidence root.
+
+Retroactive ratification, recorded 2026-11-28 in Phase 17. Commit 374a534 on 2026-11-19 added a DynamoDB delete and batch write block to .claude/hooks/guard-dangerous.sh. The change was made on the human's instruction, only tightens the hook, and was not recorded in any gate at the time. It is ratified by salwa on 2026-11-28. The missing record is noted as a factory process gap in reports/final-report.md.

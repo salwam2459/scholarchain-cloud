@@ -1,7 +1,13 @@
 # ScholarChain final report
 
 Owner: `documentation-engineer` (work order WO-17-DOC-C, phase 17 stage 2). Written 2026-11-29 at
-HEAD `063eb5b`. Links are relative to this file.
+HEAD `063eb5b`. Links are relative to this file. Updated in phase 17 stage 3 (2026-11-28, HEAD
+`e6f66a1`) with the human's stage 2 decisions: dataset licenses (section 3), the smoke-test gap
+(section 13), the NAT cost (section 20), the `374a534` factory process gap (sections 6.1 and 21),
+and the final infrastructure state (section 25). Updated again in stage 3 (2026-11-28) with the
+human's follow-up decisions: the license findings confirmed and the ORCID and Crossref limitations
+(sections 3 and 23), evaluation replays at the pinned commit with the G7 input drift (sections 15
+and 26), and the orchestrator's stage 3 `sbt -batch clean check` (section 15).
 
 This report describes what exists in the repository and what was measured. Every number names the
 committed file or run ID it comes from. A row marked "derived here" shows its arithmetic. Where the
@@ -73,15 +79,30 @@ audit G2 covered the Phase 6 local Spark output, not A4
 The manifest is [`datasets/dataset-manifest.yaml`](../datasets/dataset-manifest.yaml), and its field
 rules are in [`datasets/schemas/dataset-manifest.md`](../datasets/schemas/dataset-manifest.md).
 
-| Source | License status in the manifest |
-|---|---|
-| DBLP XML dump | CC0-1.0, VERIFIED by the human on 2026-10-31 (manifest lines 76-81) |
-| OpenAlex snapshot | UNVERIFIED (lines 341-342) |
-| ORCID Public Data File 2025 | UNVERIFIED by human decision (lines 526-527, and `human_verified_facts`) |
-| Crossref Public Data File 2025 | UNVERIFIED (lines 710-711) |
+| Source | License status in the manifest | Read from the provider's page on 2026-11-28 |
+|---|---|---|
+| DBLP XML dump | CC0-1.0, VERIFIED by the human on 2026-10-31 (manifest lines 76-81) | not re-read |
+| OpenAlex snapshot | VERIFIED: confirmed by the human 2026-11-28, manifest updated by dataset-engineer (UNVERIFIED before stage 3) | CC0-1.0: `https://openalex.s3.amazonaws.com/LICENSE.txt` is the CC0 1.0 Universal legal code, and `https://openalex.org/about` says "Our data is CC0" |
+| ORCID Public Data File 2025 | VERIFIED: confirmed by the human 2026-11-28, manifest updated by dataset-engineer (UNVERIFIED by human decision before stage 3) | CC0-1.0 for the Public Data File (`https://info.orcid.org/public-data-file-use-policy/`). That pinned file was **not the source actually used**: the records this project fetched came from the ORCID public API, which is under the Public APIs Terms of Service, a "limited royalty-free license to make non-commercial use of the Public APIs" (`https://info.orcid.org/public-client-terms-of-service/`) |
+| Crossref Public Data File 2025 | VERIFIED: confirmed by the human 2026-11-28, manifest updated by dataset-engineer (UNVERIFIED before stage 3) | No single license. Per `https://www.crossref.org/documentation/retrieve-metadata/`, bibliographic metadata are facts not subject to copyright, Crossref-generated data is CC0, and abstracts stay under publisher or author copyright. The DOI's distribution page says "No license specified" |
 
-Three license entries are still UNVERIFIED. That is an open item for the human, not a finding of
-this report. The committed samples under [`datasets/samples/`](../datasets/samples/) are
+The third column was read by documentation-engineer from the URLs shown on 2026-11-28. The human
+**confirmed these findings on 2026-11-28**, and dataset-engineer updated the manifest license fields
+to VERIFIED in stage 3. The exact quotes, the fetched URLs, the sha256 of the OpenAlex
+`LICENSE.txt`, and one ambiguity (the ORCID figshare record now lists only version 2, while the
+manifest pins `.v1`) are in [`docs/data-lineage.md`](../docs/data-lineage.md) section 3.1. Two
+consequences follow from the providers' own wording, and the human decided both on 2026-11-28 with
+no code change and no rerun:
+
+- **ORCID.** The ORCID records came from the public API under its non-commercial terms, and were
+  used for a non-commercial course project. The manifest's Public Data File pin was not the source
+  actually used.
+- **Crossref abstracts.** The abstracts that the Hadoop normalizer keeps remain under publisher or
+  author copyright. They are retained only for research and course evaluation and are not
+  redistributed. This is a known limitation and a threat-model item
+  ([`docs/threat-model.md`](../docs/threat-model.md) T8).
+
+The committed samples under [`datasets/samples/`](../datasets/samples/) are
 **synthetic**: hand-written, fictitious records
 ([`datasets/samples/README.md`](../datasets/samples/README.md)). The real bounded slices are on the
 local disk under `datasets/downloads/`, which git ignores (`.gitignore` line 46). They are pinned by
@@ -187,7 +208,7 @@ exactly.
 | `docs/agent-runs/phase-14/agent-report.md` | The human classed it as the one confirmed "substantial human rewrite": its plan-approval lines carried commit hashes that `human-gate.md` did not support, and they "were rewritten on human instruction" (phase 16 gate line 67) | Yes, by human decision. The record does not say whether the human or the orchestrator typed the rewrite |
 | `docs/agent-runs/README.md` | "the factory engineer drafted this text and was not allowed to write this file, so the human saved it" (README line 25); "Human authored file" (phase 01 gate line 21) | **Not settled.** The two records label it differently, and neither says whether the text changed when it was saved |
 | Phase 2 evidence relays (`prompt.md`, `repair-01.md`, `repair-02.md`, `agent-report.md`, `review-report.md`) | "assembled by the orchestrator at my request. They are relays, not verbatim agent output... Headings were shifted and escaped characters were converted back." (phase 02 gate, "Notes about the evidence files") | Formatting edits are disclosed. Who made them is **not stated** |
-| `.claude/hooks/guard-dangerous.sh`, 2 lines added in commit `374a534` (2026-11-19, a block rule for DynamoDB delete and batch-write operations) | No phase record names this change. The commit message is "Add phase 14 prompt and agent report files". `grep` for the rule name and the commit hash in `docs/` and `.claude/` finds nothing | **Not settled.** Neither the author nor a ratification is recorded for this constitutional change |
+| `.claude/hooks/guard-dangerous.sh`, 2 lines added in commit `374a534` (2026-11-19, a block rule for DynamoDB delete and batch-write operations) | No phase record named this change when it was made. The commit message is "Add phase 14 prompt and agent report files". On 2026-11-28 the human recorded that it was made "on the human's instruction" and "only tightens the hook", and ratified it retroactively ([`docs/agent-runs/phase-14/human-gate.md`](../docs/agent-runs/phase-14/human-gate.md) line 57) | **Settled retroactively** on 2026-11-28, ratified by salwa. The missing record at the time is a factory process gap (section 21) |
 
 **(d) Human-authored prompts, labels, decisions and explanations.**
 
@@ -294,6 +315,15 @@ course environment (`api_service_enabled = false`, line 59). The comment at line
 reason is cost. Every deployed record shows `api_service=none` (G7 `deploy-check.json`
 `apiServiceValues`).
 
+**Smoke-test gap.** The last `smoke-test.sh` runs were on 2026-11-19: two PASSED runs, both logging
+"api service not enabled; HTTP checks skipped". No smoke test was run after the 13 deploys that
+followed. By the human's stage 2 decision, this gap is covered by the API fixture suites replayed in
+stage 3, and it is stated as such here. The suites are `HttpIdempotencySmokeContractSpec`,
+`ContractExamplesSpec`, `QueryApiSpec`, `EvidenceApiSpec` and `ExplainApiSpec`. They passed in
+stage 3 with 0 failures. Their pass counts are recorded in one place only, the [README](../README.md) section "Deployment and smoke
+test". The fixture suites run the API in process or over loopback. They do not exercise a deployed
+endpoint, and **the deployed endpoint is not enabled**.
+
 ## 14. Terraform architecture
 
 The tree is under [`infra/terraform/`](../infra/terraform/), with `course` and `prod` environments
@@ -304,9 +334,25 @@ approved plan, with 0 tfplan mismatches ([`docs/evaluation.md`](../docs/evaluati
 
 ## 15. Build, deployment, experiment and reproduction automation
 
-`sbt check` is the definition of done. The latest recorded result is "3656 reported, 3655 succeeded,
-0 failed, 1 canceled" (phase 16 gate line 97). It was not replayed here, and the replay is pending
-(stage 3). The operational scripts are in [`scripts/`](../scripts/), and the executor rules are in
+`sbt check` is the definition of done. The phase 16 gate records "3656 reported, 3655 succeeded,
+0 failed, 1 canceled" (gate line 97). In stage 3 (2026-11-28) the orchestrator ran
+`sbt -batch clean check` in the WSL clean clone `~/scholarchain-final` at `e6f66a1`: rc=0, 10 test
+blocks, 3662 succeeded, 0 failed, 1 canceled, no `[error]` lines, total time 1164 s (wall time
+27 min 18 s). The output is not archived in the repository; the record is the
+[README](../README.md) section "Stage 3 replays". This build is outside G7, so the G7 record stays
+FAILED as frozen. The full `scripts/check.sh` is rerun after the stage 3 commit; its stage 3
+`--skip-sbt` run failed only SHELLCHECK on seven experiment files, which the human accepted as
+cosmetic.
+
+**Evaluation replays run at the manifest's pinned commit, not at HEAD** (human decision,
+2026-11-28). The validator's stage 30 refuses a HEAD that differs from `code.commitSha` outside
+`experiments/**`, `docs/agent-runs/**` and `releases/**`, so after the phase 17 documentation commit
+every phase 16 dry run at HEAD is refused with code 30. At each manifest's last compatible commit,
+the stage 3 dry runs of G1, G2 and G6 (`fc441b4`) and G5 (`e3f7337`) printed `DONE status=PASSED`.
+G7 at `fc441b4` was refused at VERIFY-INPUTS: the live `deploy/course` evidence tree has grown to
+25 records since the pin, so its digest no longer matches. That is input drift; the frozen G7
+`raw/SHA256SUMS` still verifies, and the manifests are not re-pinned. The procedure is in the
+README, Exercise 2. The operational scripts are in [`scripts/`](../scripts/), and the executor rules are in
 `docs/agents.md` section 6. The evaluation runner is
 [`experiments/_eval/run.sh`](../experiments/_eval/run.sh). Every derived table of A1 to A4, B1 and
 B2 was rebuilt byte-identically in a fresh clone for this report (section 26).
@@ -389,6 +435,17 @@ These costs are not estimated in any committed file:
 - NAT time (the gate quotes "about 33 dollars a month while it runs", phase 15 gate line 3);
 - the standing course environment.
 
+**NAT gateway, final state.** By the human's stage 2 decision, `nat_mode = "single"` stays in the
+committed `course.tfvars` (line 46) as the final state. One NAT gateway accrues an hourly charge plus
+a per-GB data-processing charge for as long as it exists, until cleanup. The repository's own
+estimate is "about 0.045 USD per hour plus data" and "about 33 USD per month"
+([`infra/terraform/README.md`](../infra/terraform/README.md) line 93). That file labels its prices
+as "UNVERIFIED us-east-1 list-price estimates" (line 87). It is a list-price estimate, not billed
+cost. The phase 15 agent report says "The NAT has been on since 2026-11-19" (line 266). Derived
+here, as an illustration and not a measurement: at 0.045 USD per hour, the hourly part alone is
+about 1.08 USD per day (0.045 x 24), before data processing. See
+[`docs/service-limits.md`](../docs/service-limits.md) section 9.
+
 The course budget is 25 USD (phase 12 gate line 31). The committed `course.tfvars` comments estimate
 that a running API with ALB, Fargate, Neptune and NAT would "exceed the 25 USD course budget several
 times over" (lines 51-54), which is why the API stayed off. Whether actual spending stayed within
@@ -438,6 +495,15 @@ Every failure below is kept as its own record. None was edited away.
   The workaround each time was the Write or Edit tool. The Phase 12 attempt to fix precision with a
   shell lexer opened real bypasses (1 critical, 7 major findings) and was reverted (section 6). The
   false positives remain a known limit (phase 06 gate line 57; phase 07 gate line 71; phase 13 gate line 149).
+- **Factory process gap: an unrecorded constitutional change.** Commit `374a534` (2026-11-19)
+  added a DynamoDB delete and batch-write block rule to `.claude/hooks/guard-dangerous.sh`, a
+  `factory-engineer` path, without a phase gate record. Its commit message ("Add phase 14 prompt
+  and agent report files") does not mention the change. It was made on the human's instruction and
+  only tightens the hook. It was ratified retroactively by salwa on 2026-11-28
+  ([`docs/agent-runs/phase-14/human-gate.md`](../docs/agent-runs/phase-14/human-gate.md) line 57).
+  The lesson: the rule that constitutional changes need a recorded human ratification
+  ([`CLAUDE.md`](../CLAUDE.md), "Orchestration rules") was upheld by review after the fact. No check
+  in the repository flags a hook diff that has no gate record.
 - **Other recorded failures.**
   - Phase 14: the three apply blockers (EMR subscription, the SSE-KMS bucket policy, a leftover
     DynamoDB table name), the dashboard `flatten()` error, and an EMR bootstrap timeout (phase 14
@@ -468,11 +534,26 @@ See [`docs/evaluation.md`](../docs/evaluation.md) section 12. In short:
   manifest-driven queue ([phase-15-results.md](../experiments/phase-15-results.md) section 5).
 - Not run: Experiments C, D, E and F, and a Spark burst.
 - Not evaluated: retrieval (G3), answer quality (G4) and LLM adjudication quality (G1).
+- Known data limitations (human decisions of 2026-11-28, no code change, no rerun; section 3 and
+  [`docs/threat-model.md`](../docs/threat-model.md) T8):
+  - **Crossref abstracts** remain under publisher or author copyright. The pipeline keeps them;
+    they are retained only for research and course evaluation and are not redistributed.
+  - **ORCID records** came from the ORCID public API, under its non-commercial terms, and were used
+    for a non-commercial course project. The manifest's Public Data File pin was not the source
+    actually used.
 - Open:
-  - three UNVERIFIED dataset licenses;
-  - the G7 record stays FAILED until a clean-checkout build passes;
+  - the G7 record stays FAILED as frozen. A clean-checkout `sbt -batch clean check` passed in
+    stage 3 outside G7 (section 15), and G7 cannot be re-executed against the current evidence root
+    because its pinned deploy-records input has drifted (23 records at the pin, 25 now);
+  - evaluation replays must check out each manifest's last compatible commit; at HEAD they are
+    refused with code 30 (section 15);
+  - the full `scripts/check.sh` is rerun after the stage 3 commit;
+  - `uv` is not installed and the `terraform` MCP server failed to connect in stage 3, so the
+    `aws-api`, `aws-docs` and `terraform` MCP servers were unavailable;
   - two wall-clock-bound tests in `DownstreamTimeoutSpec`;
-  - the unrecorded guard change in `374a534` (section 6.1).
+  - no smoke test after 2026-11-19, a gap covered by the API fixture suites (section 13);
+  - `rollback.sh` has never been executed;
+  - the `374a534` guard change, now ratified retroactively (sections 6.1 and 21).
 
 ## 24. Lessons learned
 
@@ -505,9 +586,22 @@ it:
   deleted (phase 14 agent report line 37);
 - the Terraform-mode usage (`cleanup.sh --terraform-env`, script header lines 117-122).
 
-The final cleanup is planned after grading. The committed `course.tfvars` still has
-`emr.cluster_enabled = true` and `nat_mode = "single"` (lines 114 and 46). No AWS call was made for
-this report, so the live state of the environment was not checked.
+**Final infrastructure state.** By the human's stage 2 decision, the committed `course.tfvars`
+keeps `emr.cluster_enabled = true` (line 114) and `nat_mode = "single"` (line 46), and they are
+documented as the final state:
+
+- `emr.cluster_enabled = true` makes Terraform create the long-running, idle auto-terminating EMR
+  cluster that `scripts/run-bounded-pipeline.sh` uses
+  (`infra/terraform/modules/emr/variables.tf` line 138). The cluster terminates itself after 1,800 s
+  idle, with a 180-minute lifetime bound (`course.tfvars` lines 111-112). A later course plan
+  re-adds a cluster that has terminated, as the phase 15 recreations show (phase 15 gate line 40).
+  The human confirmed on 2026-11-28 that no EMR cluster is running. No AWS call was made for this
+  report.
+- `nat_mode = "single"` keeps one NAT gateway with one elastic IP in the first public subnet
+  (`course.tfvars` lines 39-41). It accrues hourly and per-GB charges until cleanup, about 33 USD per
+  month at the repository's UNVERIFIED list-price estimate (section 20).
+
+Cleanup is planned after grading. Until then the NAT gateway keeps accruing charges.
 
 Contributions: the project is a solo project ([phase-15-results.md](../experiments/phase-15-results.md)
 section 5, the human's statement). The human architect wrote the prompts, labels, decisions and
@@ -525,4 +619,19 @@ Run on 2026-11-29 by documentation-engineer, locally, with no AWS call.
 | `derive.py --run-dir` for A1, A2, A3, A4, B1 and B2 in a fresh clone of HEAD (WSL) | exit 0 each; 94 derived files byte-identical |
 | `experiments/_eval/run.sh --manifest experiments/eval-perf-elasticity/manifest.json --phase 16` (dry run, WSL) | refused at VERIFY-INPUTS, code 2: `SCHOLARCHAIN_EVIDENCE_ROOT` not set (the archives are outside the repository) |
 | `git shortlog -sne HEAD`; `git log --grep=Co-Authored-By`; `git show 374a534` | as cited in section 6.1 |
-| `sbt -batch "contractTests/testOnly ...UnsupportedClaimSpec" "services/testOnly ...QueryApiSpec ...EvidenceApiSpec ...ExplainApiSpec"` (Windows) | **failed before any test ran**: sbt project loading stopped with `NoClassDefFoundError: scala/collection/compat/MapViewExtensionMethods$` during dependency resolution of `project/project`. Replay pending (stage 3) |
+| `sbt -batch "contractTests/testOnly ...UnsupportedClaimSpec" "services/testOnly ...QueryApiSpec ...EvidenceApiSpec ...ExplainApiSpec"` (Windows) | **failed before any test ran**: sbt project loading stopped with `NoClassDefFoundError: scala/collection/compat/MapViewExtensionMethods$` during dependency resolution of `project/project`. Superseded by the stage 3 replay below |
+
+Stage 3 replays (2026-11-28), run by the orchestrator in the WSL clean clone `~/scholarchain-final`
+at `e6f66a1` unless a commit is named, and recorded in the [README](../README.md) section "Stage 3
+replays". documentation-engineer did not run these itself.
+
+| Command | Result |
+|---|---|
+| `sbt -batch clean check` | rc=0, 3662 succeeded, 0 failed, 1 canceled, 10 test blocks, no `[error]` lines |
+| `sbt -batch "testOnly *HttpIdempotencySmokeContractSpec *ContractExamplesSpec *QueryApiSpec *EvidenceApiSpec *ExplainApiSpec *UnsupportedClaimSpec"` | rc=0, 6 suites, 66 tests, 66 succeeded, 0 failed |
+| `bash scripts/check.sh --skip-sbt` | all gates ok except SHELLCHECK on seven experiment files (accepted as cosmetic by the human); the full `check.sh` is rerun after the stage 3 commit |
+| `experiments/_eval/run.sh ... --phase 16` dry runs at HEAD | every evaluation REFUSED, code 30 |
+| the same dry runs at the last compatible commit | G1, G2, G6 at `fc441b4` and G5 at `e3f7337`: `DONE status=PASSED`. G7 at `fc441b4`: REFUSED at VERIFY-INPUTS, code 2 (deploy-records drift). G3 and G4: REFUSED at KIND, code 2, by design |
+
+documentation-engineer replayed the last-compatible-commit computation with git only on 2026-11-28
+(README, Exercise 2).

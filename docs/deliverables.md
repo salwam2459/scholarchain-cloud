@@ -2,7 +2,11 @@
 
 Owner: `documentation-engineer` (work order WO-17-DOC-A, phase 17 stage 2). Written on 2026-11-29
 at commit `063eb5b`. The deliverable list and minimum contents come from `docs/course/spec.md`
-lines 2759-2784.
+lines 2759-2784. Updated in phase 17 stage 3 (2026-11-28, from HEAD `e6f66a1`) with the human's
+stage 2 decisions: D01 access, D02 version record, D05 licenses, D14 smoke-test coverage, and D19.
+Updated again in stage 3 (2026-11-28) with the human's follow-up decisions (D05 licenses confirmed,
+ORCID and Crossref limitations, evaluation replays at the pinned commit) and the orchestrator's
+stage 3 replays (D02, D04, D14, D16).
 
 Status values:
 
@@ -27,10 +31,10 @@ runs: `docs/architecture.md`, `docs/data-lineage.md`, `docs/threat-model.md`,
 | ID | Deliverable | Status |
 |---|---|---|
 | D01 | Private Git repository | partial |
-| D02 | Agentic constitution | partial |
+| D02 | Agentic constitution | complete |
 | D03 | Agent run evidence | partial |
-| D04 | Deterministic build | complete (replay pending, see D04) |
-| D05 | Dataset package | partial |
+| D04 | Deterministic build | complete (`sbt -batch clean check` passed in stage 3) |
+| D05 | Dataset package | complete, with two known limitations (see D05) |
 | D06 | Hadoop package | complete |
 | D07 | Entity-resolution package | complete |
 | D08 | Spark package | complete |
@@ -44,7 +48,7 @@ runs: `docs/architecture.md`, `docs/data-lineage.md`, `docs/threat-model.md`,
 | D16 | Evaluation package | partial |
 | D17 | Documentation package | partial (in progress) |
 | D18 | Final report | partial (draft, parallel, uncommitted) |
-| D19 | Demonstration video | not done |
+| D19 | Demonstration video | not done (video only, recorded after stage 4) |
 | D20 | Cleanup evidence | partial |
 
 ## D01 Private Git repository: partial
@@ -53,11 +57,12 @@ runs: `docs/architecture.md`, `docs/data-lineage.md`, `docs/threat-model.md`,
   (2026-10-18, "Phase 0: seed factory engineer agent"), and HEAD was `063eb5b` when this file was
   written.
 - Missing: no Git tag exists (`git tag -l` printed nothing on 2026-11-29). The submitted commit has
-  not been tagged yet. Instructor access is set on GitHub and cannot be checked from the
-  repository.
+  not been tagged yet.
+- Access: instructor and TA repository access is granted (human statement in the phase 17 stage 2
+  decisions, 2026-11-28). It is a GitHub setting and cannot be checked from the repository.
 - Phase commit hashes: `docs/agent-runs/phase-NN/commit.txt` for phases 00 to 16.
 
-## D02 Agentic constitution: partial
+## D02 Agentic constitution: complete
 
 - [`CLAUDE.md`](../CLAUDE.md), [`docs/agents.md`](agents.md) (owned by `factory-engineer`,
   referenced and not edited), 18 role files in [`.claude/agents/`](../.claude/agents/),
@@ -67,11 +72,14 @@ runs: `docs/architecture.md`, `docs/data-lineage.md`, `docs/threat-model.md`,
 - Validation: `bash .claude/hooks/validate-agent-files.sh` printed
   `RESULT: PASS - 267 passed, 0 failed, 0 warnings` (replayed on 2026-11-29, README replay record).
 - Invocation instructions: the README agent catalog and "Reproducing the agentic workflow".
-- Missing: the tool-version record
-  [`docs/agent-runs/version-record.txt`](agent-runs/version-record.txt) is dated 2026-11-02 and
-  says "Not installed yet, record versions when installed: terraform, aws cli, docker, uv". The
-  README lists the versions observed on 2026-11-29. The record file is human-owned, so updating it
-  is a human action.
+- Tool-version record: [`docs/agent-runs/version-record.txt`](agent-runs/version-record.txt). The
+  2026-11-02 record said the Terraform, AWS CLI, Docker and uv versions were not recorded yet. Its
+  2026-11-28 addendum, written by the orchestrator on the human's instruction, adds Terraform
+  v1.17.2, AWS CLI 2.40.1 (WSL) and 2.39.6 (Windows), Docker 29.10.0, and the reinstalled WSL
+  Corretto 17.0.21.1, and records uv and uvx as not installed. So the two awslabs MCP servers
+  cannot start until uv is installed (README "Reproducing the agentic workflow", step 5). In stage 3
+  (2026-11-28) uv was still not installed, and the `terraform` MCP server also failed to connect in
+  that session.
 
 ## D03 Agent run evidence: partial
 
@@ -84,7 +92,7 @@ runs: `docs/architecture.md`, `docs/data-lineage.md`, `docs/threat-model.md`,
   evidence gaps from transcripts and git log.
 - Missing: `docs/agent-runs/phase-17/` does not exist yet. This phase is in progress.
 
-## D04 Deterministic build: complete (replay pending)
+## D04 Deterministic build: complete
 
 - [`build.sbt`](../build.sbt) (aliases `fmt`, `check`, `packageJobs`, `dockerLocal`),
   [`project/Versions.scala`](../project/Versions.scala) (single version ledger),
@@ -102,8 +110,15 @@ runs: `docs/architecture.md`, `docs/data-lineage.md`, `docs/threat-model.md`,
   WSL JDK's `jvm.cfg` is corrupt
   (`Error: missing 'y2..' JVM at /usr/lib/jvm/java-17-amazon-corretto/lib/...`). The final gate
   needs both toolchains repaired (README "Known limitations").
+- Stage 3 replay (orchestrator, 2026-11-28, WSL clean clone `~/scholarchain-final` at `e6f66a1`,
+  on the reinstalled WSL JDK): `sbt -batch clean check` rc=0, 10 test blocks, 3662 succeeded,
+  0 failed, 1 canceled, no `[error]` lines, total time 1164 s (README "Stage 3 replays"). Compared
+  with the Windows run of `repair-07.md:81` (3663 reported, 3458 succeeded, 205 canceled), the
+  total is the same 3663 (3662 + 1), and the cancellations fell from 205 to 1. That is consistent
+  with the Hadoop and Spark runtime tests, which cancel on Windows by design, running in WSL. The
+  Windows sbt toolchain was not retested.
 
-## D05 Dataset package: partial
+## D05 Dataset package: complete, with two known limitations
 
 - Manifest [`datasets/dataset-manifest.yaml`](../datasets/dataset-manifest.yaml) with DBLP,
   OpenAlex, ORCID, and Crossref. Schemas are in [`datasets/schemas/`](../datasets/schemas/),
@@ -111,9 +126,25 @@ runs: `docs/architecture.md`, `docs/data-lineage.md`, `docs/threat-model.md`,
   [`datasets/scripts/`](../datasets/scripts/).
 - Validation: `bash datasets/scripts/validate-manifest.sh` printed "246 checks, 0 failed" (replayed
   on 2026-11-29 in a WSL clone).
-- Missing: the licenses of OpenAlex, ORCID, and Crossref are `UNVERIFIED` by human decision
-  (manifest lines 342, 527, 711). Only DBLP is recorded as `CC0-1.0`, and its verification step is
-  still open (manifest lines 76-84). The ORCID sample is synthetic
+- Licenses: DBLP is recorded as `CC0-1.0`, VERIFIED by the human on 2026-10-31, and its
+  evidence-page step is still open (manifest DBLP `license` block). By the human's stage 2
+  decision, documentation-engineer read the OpenAlex, ORCID, and Crossref licenses from the
+  providers' pages on 2026-11-28 (URLs and quotes in [`docs/data-lineage.md`](data-lineage.md)
+  section 3.1). Those findings were **confirmed by the human on 2026-11-28, and the manifest was
+  updated by dataset-engineer** (license fields set to VERIFIED in stage 3; before that they were
+  `UNVERIFIED`). In short: OpenAlex is CC0-1.0 (`https://openalex.s3.amazonaws.com/LICENSE.txt`).
+  The ORCID Public Data File is CC0-1.0 (`https://info.orcid.org/public-data-file-use-policy/`).
+  Crossref has no single license: metadata facts are not subject to copyright, Crossref-generated
+  data is CC0, and abstracts stay under publisher or author copyright
+  (`https://www.crossref.org/documentation/retrieve-metadata/`).
+- Known limitations (human decisions of 2026-11-28; no code change, no rerun):
+  - ORCID: the records came from the public API under its non-commercial terms
+    (`https://info.orcid.org/public-client-terms-of-service/`), used for a non-commercial course
+    project. The manifest's Public Data File pin was not the source actually used.
+  - Crossref abstracts: kept by the Hadoop normalizer; they remain under publisher or author
+    copyright, are retained only for research and course evaluation, and are not redistributed
+    ([`docs/threat-model.md`](threat-model.md) T8).
+- The ORCID sample is synthetic
   ([`datasets/samples/orcid/synthetic-summaries/`](../datasets/samples/orcid/synthetic-summaries/)).
   Full downloads are kept out of Git under `datasets/downloads/`.
 
@@ -233,7 +264,13 @@ runs: `docs/architecture.md`, `docs/data-lineage.md`, `docs/threat-model.md`,
 - Smoke tests: `$SCHOLARCHAIN_EVIDENCE_ROOT/smoke/course/20261119T020146Z-8921eafcb159` and
   `20261119T045216Z-84991e1404f3`, both `DONE status=PASSED environment=course failures=0
   aws_mutations=0`, with "api service not enabled; HTTP checks skipped". No smoke test was run after
-  the deployments from 2026-11-20 onward.
+  the deployments from 2026-11-20 onward (13 deploys).
+- Smoke-test gap coverage (human decision, phase 17 stage 2): the gap is covered by the API fixture
+  suites in stage 3, and it is stated as such. The suites are `HttpIdempotencySmokeContractSpec`,
+  `ContractExamplesSpec`, `QueryApiSpec`, `EvidenceApiSpec`, and `ExplainApiSpec`. They passed in
+  stage 3, with 0 failures; the pass counts are recorded in the README section "Deployment and
+  smoke test". They test the HTTP
+  contract without AWS. The deployed endpoint is not enabled.
 - Missing: `releases/` holds only `.gitkeep`. The release manifest (commit SHA, image digests, plan
   checksum, snapshots, run IDs, prompt and model versions, test counts, and checksums) is not
   written yet (owner `deploy-engineer`). Rollback evidence does not exist (D13).
@@ -276,6 +313,14 @@ human gate. The G5 run of 2026-11-29 is newer than that report. Its run record s
 timing assertion in `DownstreamTimeoutSpec`. Every reproduction step in it passed, and the timing
 spec was gated afterwards in `4d01941`. The method write-up is `docs/evaluation.md` (parallel).
 
+Replays (human decision, 2026-11-28): evaluations are replayed at each manifest's pinned commit,
+not at HEAD, and the manifests are not re-pinned. At HEAD `e6f66a1` every dry run is refused with
+code 30. In stage 3 the orchestrator's dry runs at the last compatible commit passed for G1, G2 and
+G6 (`fc441b4`) and G5 (`e3f7337`). G7 at `fc441b4` was refused at VERIFY-INPUTS because its pinned
+deploy-records input has drifted (25 deploy records now, 23 at the pin); its frozen
+`raw/SHA256SUMS` still verifies. Procedure and results: README, Exercise 2 and "Experiment
+reproduction"; [`docs/evaluation.md`](evaluation.md) section 13.1.
+
 ## D17 Documentation package: partial (in progress)
 
 - This stage: [`README.md`](../README.md), [`docs/api-reference.md`](api-reference.md), and this
@@ -292,12 +337,15 @@ spec was gated afterwards in `4d01941`. The method write-up is `docs/evaluation.
 - [`reports/final-report.md`](../reports/final-report.md) was written by a parallel
   documentation-engineer run in this stage. It existed, uncommitted, when the link check ran on
   2026-11-29. It has not been reviewed by `code-reviewer` or accepted in a human gate, and this run
-  did not review its content.
+  did not review its content. It was committed in `e6f66a1` and updated in stage 3 (2026-11-28) with
+  the human's stage 2 decisions.
 
-## D19 Demonstration video: not done
+## D19 Demonstration video: not done (recorded after stage 4)
 
-- Placeholder: `VIDEO-LINK-TO-BE-ADDED-BY-THE-HUMAN`. The demo script is `docs/demo-script.md`
-  (parallel).
+- Form: **video only** (human decision, phase 17 stage 2). The human records it from
+  [`docs/demo-script.md`](demo-script.md) after stage 4.
+- Link: none yet. The placeholder `VIDEO-LINK-TO-BE-ADDED-BY-THE-HUMAN` stays until the recording
+  exists. No URL is given here.
 
 ## D20 Cleanup evidence: partial
 
@@ -311,3 +359,8 @@ spec was gated afterwards in `4d01941`. The method write-up is `docs/evaluation.
   plan-only rehearsal (`scripts/cleanup.sh --terraform-env course --backend-config <file>` without
   `--execute`) is replay pending (stage 3, human only). Before and after inventories of the final
   teardown do not exist yet.
+- Final state until the teardown (human decision, phase 17 stage 2): `emr.cluster_enabled = true`
+  and `nat_mode = "single"` stay in `course.tfvars`. The human confirmed on 2026-11-28 that no EMR
+  cluster is running. The NAT gateway accrues hourly and per-GB charges until cleanup, about 33 USD
+  per month at the repository's UNVERIFIED list-price estimate
+  ([`docs/service-limits.md`](service-limits.md) section 9).

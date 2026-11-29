@@ -82,7 +82,12 @@ skip() {
 }
 cd "$SC_REPO_ROOT"
 
-# Findings accepted as cosmetic (Phase 11 human gate, restated in the Phase 12 gate): file -> codes.
+# Findings accepted as cosmetic: file -> codes. The scripts/ entries come from the Phase 11 human
+# gate (restated in the Phase 12 gate). The experiments/ entries come from the Phase 17 stage 3 gate
+# (docs/agent-runs/phase-17/human-gate.md). Those seven files are bound by frozen experiment
+# approvals (experiments/_eval/run.sh BIND-TOOLS; exp-b importScriptSha256), so they are not edited
+# and their findings are accepted here instead. The four SC2100 hits in eval-reproducibility are
+# false positives on run-ID strings.
 # Only these codes are excluded, only in these files. Removing an entry is always safe.
 # (The comma lists are shellcheck -e arguments, not array elements.)
 # shellcheck disable=SC2054
@@ -91,6 +96,13 @@ declare -A SC_ACCEPTED=(
   [scripts/lib/pipeline-common.sh]=SC2034
   [scripts/run-embedding-ingestion.sh]=SC2128,SC2178
   [scripts/wsl-sync.sh]=SC2054
+  [experiments/_eval/tests/test-run.sh]=SC2034
+  [experiments/eval-er-gold/tools/test-tools.sh]=SC2115,SC2034
+  [experiments/eval-factory-metrics/tools/test-tools.sh]=SC2034
+  [experiments/eval-graph-correctness/tools/test-tools.sh]=SC2034
+  [experiments/eval-perf-elasticity/tools/test-tools.sh]=SC2034
+  [experiments/eval-reproducibility/tools/test-tools.sh]=SC2100,SC2034
+  [experiments/exp-b-hadoop-burst/tools/import-pipeline-evidence.sh]=SC2034
 )
 
 # ------------------------------------------------------------------ constitution and configuration

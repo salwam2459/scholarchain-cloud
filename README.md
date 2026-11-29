@@ -10,7 +10,7 @@ controlled agentic software factory.**
 | Institution | University of Illinois Chicago |
 | Project type | Individual course project |
 | Final report | [`reports/final-report.md`](reports/final-report.md) |
-| Demonstration video | `VIDEO-LINK-TO-BE-ADDED-BY-THE-HUMAN` (placeholder) |
+| Demonstration video | recorded after stage 4 by the human from [`docs/demo-script.md`](docs/demo-script.md); no link yet (`VIDEO-LINK-TO-BE-ADDED-BY-THE-HUMAN`) |
 | Deliverable index | [`docs/deliverables.md`](docs/deliverables.md) |
 
 This README was written by `documentation-engineer` under work order WO-17-DOC-A (phase 17,
@@ -19,6 +19,19 @@ stage 2) on 2026-11-29, at commit `063eb5b`. Every command below has a replay st
 reason), or **replay pending (stage 3)** (not run in this stage, because it touches AWS, because the
 fence forbids this agent from running it, or because the local toolchain failed). The full record
 is in [Command replay record](#command-replay-record).
+
+Updated in phase 17 stage 3 (2026-11-28, from HEAD `e6f66a1`) with the human's stage 2 decisions:
+the dataset license findings, the smoke-test gap coverage, the final infrastructure state with the
+NAT cost, the video-only demonstration, repository access, and the version record addendum. The
+replay record dates its runs in UTC (2026-11-29). The stage 3 dates are local time (UTC-6), so
+2026-11-28 local overlaps 2026-11-29 UTC.
+
+Updated again in phase 17 stage 3 (2026-11-28) with the human's follow-up decisions 2 to 5:
+evaluations are replayed at each manifest's pinned commit, not at HEAD; the ORCID records came from
+the public API under its non-commercial terms; Crossref abstracts are a known limitation; and the
+three dataset licenses were confirmed by the human. The same update adds the orchestrator's stage 3
+replays, run in the WSL clean clone `~/scholarchain-final` at `e6f66a1`. They are listed in
+[Stage 3 replays](#stage-3-replays-orchestrator-2026-11-28).
 
 ## Status at a glance
 
@@ -159,8 +172,10 @@ These steps follow `docs/course/spec.md` lines 820-834.
 5. **Confirm the control plane is loaded.** `/agents` lists the 18 subagents, `/hooks` shows the
    hooks from `.claude/settings.json`, `claude mcp list` shows `github`, `aws-api`, `terraform`,
    and `aws-docs`, and `/memory` shows `CLAUDE.md` importing `docs/agents.md`. Replay pending
-   (stage 3, human, interactive). Note: `uvx` is not installed in the author's WSL (checked on
-   2026-11-29), so the two awslabs MCP servers cannot start there until it is.
+   (stage 3, human, interactive). MCP prerequisites as observed in stage 3 (2026-11-28): `uv` and
+   `uvx` are not installed, so the two awslabs MCP servers (`aws-api`, `aws-docs`) cannot start
+   until `uv` is installed. The `terraform` MCP server also failed to connect in the stage 3
+   session. A grader who needs the MCP servers installs `uv` and Docker first.
 6. **Run the safe validation and the dangerous-command probe.**
    - `bash .claude/hooks/validate-agent-files.sh` (replayed: `RESULT: PASS - 267 passed, 0 failed, 0 warnings`).
    - Probe: write a hook payload whose command is a Terraform destroy to a file outside the
@@ -181,7 +196,8 @@ These steps follow `docs/course/spec.md` lines 820-834.
 8. **Run the test and review gates when the phase record requires them.** If the archived folder
    has `test-report.md`, ask "Use the test-engineer agent to ...". If it has `review-report.md`,
    ask "Use the code-reviewer agent to review the diff of this phase". The definition of done is
-   `sbt check` (replay failed on 2026-11-29 for toolchain reasons, see below).
+   `sbt check`. Its replay failed on 2026-11-29 for toolchain reasons; `sbt -batch clean check`
+   then passed in the stage 3 clean clone on 2026-11-28 (see [Build](#build-format-test-and-package)).
 9. **Route every `BLOCKED-ON`** through the orchestrator to the named owner. Never edit another
    owner's files. The ownership hook blocks such writes.
 10. **Compare** the reproduced report, tests, and diff with the archived folder. Wording will
@@ -216,6 +232,43 @@ commit, and `git status --porcelain` printed nothing. The same procedure with
 needs the evidence archives under `$SCHOLARCHAIN_EVIDENCE_ROOT/archive/course/`, which the human
 holds outside Git. A grader without them stops at `VERIFY-INPUTS`.
 
+**Replay each evaluation at its manifest's pinned commit, not at HEAD** (human decision,
+2026-11-28). The runner calls `experiments/_contract/validate-experiment-manifest.sh --check-repo`,
+whose stage 30 refuses when HEAD differs from the manifest's `code.commitSha` outside
+`experiments/**`, `docs/agent-runs/**` and `releases/**`, or changes `experiments/_contract/**`
+at all (validator header, lines 34-36). The phase 17 documentation commit `e6f66a1` changes
+`README.md`, `docs/**` and `reports/**`, so at HEAD every phase 16 evaluation dry run is refused with
+code 30 (observed in stage 3). The manifests stay pinned where they are (they are not re-pinned).
+Instead, check out the **last compatible commit**: the latest commit `C` after the pin for which
+`git diff --no-renames --name-only <pin> C` lists nothing outside those three trees and nothing
+under `experiments/_contract/`. In a throwaway clone:
+
+```bash
+ID=eval-perf-elasticity
+PIN=$(jq -r .code.commitSha experiments/$ID/manifest.json)
+LAST=$PIN
+for C in $(git rev-list --reverse --ancestry-path "$PIN"..HEAD); do
+  D=$(git diff --no-renames --name-only "$PIN" "$C")
+  if [ -z "$(printf '%s\n' "$D" | grep -v '^$' | grep -Ev '^(experiments|docs/agent-runs|releases)/')" ] &&
+     [ -z "$(printf '%s\n' "$D" | grep '^experiments/_contract/')" ]; then LAST=$C; fi
+done
+git -c core.longpaths=true checkout --detach "$LAST"
+```
+
+Replayed by documentation-engineer on 2026-11-28 (git only, in the main checkout at `e6f66a1`):
+
+| Manifest | Pin (`code.commitSha`) | Last compatible commit |
+|---|---|---|
+| `eval-er-gold` | `11874a9` | `fc441b4` |
+| `eval-factory-metrics` | `9565ab2` | `fc441b4` |
+| `eval-graph-correctness` | `90b4771` | `fc441b4` |
+| `eval-reproducibility` | `11874a9` | `fc441b4` |
+| `eval-perf-elasticity` | `5d6c099` | `063eb5b` (the stage 3 replay used `e3f7337`, which is also compatible) |
+| `eval-retrieval`, `eval-answer-quality` | `aab4832` | `d0b570f` (irrelevant: kind `not-evaluated`) |
+
+The stage 3 results at those commits are in [Experiment reproduction](#experiment-reproduction).
+Then run the evaluation:
+
 ```bash
 export SCHOLARCHAIN_EVIDENCE_ROOT="$HOME/scholarchain-evidence"
 bash experiments/_eval/run.sh --manifest experiments/eval-perf-elasticity/manifest.json --phase 16             # dry run
@@ -230,7 +283,10 @@ Replayed on 2026-11-29 in a throwaway WSL clone at `063eb5b`. The dry run passed
 created run `eval-perf-elasticity.20261129T015605Z.df2f47c69d79` with `DONE status=PASSED ...
 exit=0`. Both result files matched the committed run byte for byte: `perf-elasticity.json`
 `5b6ba4fb43963c3a...` and `perf-elasticity.tsv` `759372183604584c...`. The new run exists only in the
-throwaway clone and is not committed.
+throwaway clone and is not committed. `063eb5b` differs from the G5 pin `5d6c099` only under
+`experiments/**` and `docs/agent-runs/**`, so stage 30 accepted it. In stage 3 the orchestrator
+reran the dry run at `e3f7337` with `SCHOLARCHAIN_EVIDENCE_ROOT=$HOME/scholarchain-evidence` and
+`SCHOLARCHAIN_LOCAL_RUNS_ROOT=$HOME/scholarchain-runs/local`: `DONE status=PASSED`.
 
 **Exercise 3: replay a small phase on a branch.** On a branch, open a fresh session and paste
 [`docs/agent-runs/phase-16/prompt.md`](docs/agent-runs/phase-16/prompt.md) or a single repair work
@@ -242,12 +298,14 @@ session and a working sbt.
 
 Pinned versions come from [`project/Versions.scala`](project/Versions.scala), `scripts/README.md`,
 and the lock files. "Observed" is what the author's machine printed on 2026-11-29. The recorded
-values are in [`docs/agent-runs/version-record.txt`](docs/agent-runs/version-record.txt) (2026-11-02).
+values are in [`docs/agent-runs/version-record.txt`](docs/agent-runs/version-record.txt): the
+2026-11-02 record, plus a 2026-11-28 addendum with the Terraform, AWS CLI, Docker, uv, and WSL JDK
+lines. The Terraform, AWS CLI, and Docker values below match that addendum.
 
 | Tool | Pinned or required | Observed 2026-11-29 |
 |---|---|---|
 | Claude Code | recorded 2.1.316 | 2.1.332 (Windows) |
-| JDK | bytecode target 17 (`javaRelease`); runtime image `eclipse-temurin:21.0.8_9-jre-noble` | Windows: Java 21.0.8. WSL: Amazon Corretto 17, **broken** (corrupt `jvm.cfg`, see limitations) |
+| JDK | bytecode target 17 (`javaRelease`); runtime image `eclipse-temurin:21.0.8_9-jre-noble` | Windows: Java 21.0.8. WSL: Amazon Corretto 17, **broken** on 2026-11-29 (corrupt `jvm.cfg`, see limitations); the version record addendum lists Corretto 17.0.21.1, "reinstalled by the human 2026-11-28" |
 | sbt | 1.11.7 (`project/build.properties`) | launcher 2.0.11 |
 | Scala | 3.3.6, and 2.12.18 for `sparkAnalytics` and the second `core` build | from the ledger |
 | scalafmt | 3.9.4 | from the ledger |
@@ -264,11 +322,16 @@ values are in [`docs/agent-runs/version-record.txt`](docs/agent-runs/version-rec
 | shellcheck | 0.8 or later (optional) | 0.8.0 |
 | tfsec | 1.28.x (optional) | 1.28.14 |
 | curl | 7.55 or later | present |
-| uv (`uvx`) | needed for the aws-api and aws-docs MCP servers | **not installed** in WSL |
+| uv (`uvx`) | needed for the aws-api and aws-docs MCP servers | **not installed** in WSL or Windows (version record addendum; still not installed in stage 3, 2026-11-28) |
 | Node.js | none required | v24.15.0 (version record) |
 
 WSL should have at least 16 GB of swap for the full `sbt check` (the author's WSL showed 16 GB swap
 and about 8 GB of RAM on 2026-11-29).
+
+MCP server prerequisites (from [`docs/agents.md`](docs/agents.md) section 7): `uvx` for `aws-api`
+and `aws-docs`, Docker for `terraform`, and network access to GitHub for `github`. In the stage 3
+session (2026-11-28) `uv` was not installed, so `aws-api` and `aws-docs` could not start, and the
+`terraform` MCP server failed to connect.
 
 ## AWS prerequisites
 
@@ -315,15 +378,15 @@ so run in WSL for the full suite.
 | Purpose | Command | Replay status |
 |---|---|---|
 | Format sources (rewrites files) | `sbt fmt` | replay failed (toolchain): Windows sbt stopped loading the project with `NoClassDefFoundError: scala/collection/compat/MapViewExtensionMethods$`. Pending (stage 3) |
-| Format check only | `sbt scalafmtSbtCheck scalafmtCheckAll` | pending (stage 3), same reason |
-| Compile everything, tests included | `sbt Test/compile` | pending (stage 3), same reason |
-| Definition of done (policy, format, compile, module tests, AWS-free contract tests, test marker) | `sbt check` | replay failed (toolchain), pending (stage 3). Last recorded pass: "tests reported: 3663 (succeeded 3458, failed 0, ... canceled 205 ...)", [`docs/agent-runs/phase-16/repair-07.md`](docs/agent-runs/phase-16/repair-07.md) line 81 |
-| Clean build from a clean checkout (final gate) | `sbt clean check` | pending (stage 3) |
-| One module's tests | `sbt services/test` (likewise `hadoop`, `entityResolution`, `sparkAnalytics`, `storage`, `rag`, `contractTests`, `sparkFixtureTests`) | pending (stage 3) |
+| Format check only | `sbt scalafmtSbtCheck scalafmtCheckAll` | not run on its own; both run inside the stage 3 `sbt -batch clean check`, which passed (the `check` alias, `build.sbt` line 374) |
+| Compile everything, tests included | `sbt Test/compile` | not run on its own; runs inside the stage 3 `sbt -batch clean check`, which passed |
+| Definition of done (policy, format, compile, module tests, AWS-free contract tests, test marker) | `sbt check` | Windows replay failed on 2026-11-29 (toolchain). Passed as `sbt -batch clean check` in stage 3 (next row). Earlier recorded pass, on Windows: "tests reported: 3663 (succeeded 3458, failed 0, ... canceled 205 ...)", [`docs/agent-runs/phase-16/repair-07.md`](docs/agent-runs/phase-16/repair-07.md) line 81; the 205 cancellations were Hadoop and Spark runtime tests that cancel on Windows |
+| Clean build from a clean checkout (final gate) | `sbt -batch clean check` | **passed in stage 3** (orchestrator, 2026-11-28, WSL clean clone `~/scholarchain-final` at `e6f66a1`): rc=0, `[success]` with total time 1164 s, 10 test blocks, 3662 succeeded, 0 failed, 1 canceled, no `[error]` lines, wall time 27 min 18 s |
+| One module's tests | `sbt services/test` (likewise `hadoop`, `entityResolution`, `sparkAnalytics`, `storage`, `rag`, `contractTests`, `sparkFixtureTests`) | not run on their own; every module's tests run inside the stage 3 `sbt -batch clean check`. The six API fixture suites were run on their own in stage 3 (see [Deployment and smoke test](#deployment-and-smoke-test)) |
 | Package the three job JARs | `sbt packageJobs` | replay failed (toolchain), pending (stage 3) |
 | Build the services image locally | `sbt dockerLocal` | pending (stage 3) |
 | Package through the script (dry run, checksums keyed by Git SHA) | `bash scripts/package.sh course --artifacts jobs` | pending (stage 3, human) |
-| All AWS-free repository gates | `bash scripts/check.sh` | replayed in a native WSL clone at `e3f7337` (code identical to `063eb5b`): `DONE status=FAILED failed=8 skipped=none`. Passed: AGENT-CONSTITUTION, JSON-CONFIG (9 files), HOOK-SYNTAX (6), BASH-SYNTAX (39), SCRIPTS-TESTS (636/0), EXPERIMENT-CONTRACT (153/0), EXPERIMENT-MANIFESTS (9), TERRAFORM-FMT, TERRAFORM-VALIDATE (3 roots), SECURITY-SCAN (findings printed as WARN). Failed: SHELLCHECK on 7 files under `experiments/**` (warnings SC2034, SC2115, SC2100; owner `experiment-engineer`) and SBT-CHECK (the broken WSL JDK) |
+| All AWS-free repository gates | `bash scripts/check.sh` | **Full `check.sh` result: rerun after the stage 3 commit** (this is the one place that records it; it is not claimed as passed). History: (1) replayed in a native WSL clone at `e3f7337` (code identical to `063eb5b`) on 2026-11-29: `DONE status=FAILED failed=8 skipped=none`. Passed: AGENT-CONSTITUTION, JSON-CONFIG (9 files), HOOK-SYNTAX (6), BASH-SYNTAX (39), SCRIPTS-TESTS (636/0), EXPERIMENT-CONTRACT (153/0), EXPERIMENT-MANIFESTS (9), TERRAFORM-FMT, TERRAFORM-VALIDATE (3 roots), SECURITY-SCAN (findings printed as WARN). Failed: SHELLCHECK on 7 files under `experiments/**` (warnings SC2034, SC2115, SC2100; owner `experiment-engineer`) and SBT-CHECK (the broken WSL JDK). (2) Stage 3, orchestrator, 2026-11-28, `bash scripts/check.sh --skip-sbt` in the clean clone at `e6f66a1` with the Terraform provider cache cleared: AGENT-CONSTITUTION, JSON-CONFIG (9), HOOK-SYNTAX (6), BASH-SYNTAX (39), SCRIPTS-TESTS 636/0, EXPERIMENT-CONTRACT 153/0, EXPERIMENT-MANIFESTS (9), TERRAFORM-FMT and TERRAFORM-VALIDATE (3 roots) all ok; SHELLCHECK failed on the same seven experiment files. The human accepted those findings as cosmetic, and `infra-engineer` is adding the seven files to `SC_ACCEPTED` in `scripts/check.sh`. The sbt part was run separately, as the `sbt -batch clean check` above |
 
 ## Bounded local sample
 
@@ -382,7 +445,7 @@ codes come from each script's header (`bash scripts/<script>.sh --help`) and
 
 | Script | Command (dry run by default where it can change anything) | Additional variables | Executors | Replay status |
 |---|---|---|---|---|
-| `check.sh` | `bash scripts/check.sh [--skip-sbt] [--strict]` | none (AWS-free) | infra, deploy, test, documentation engineers | replayed, see [Build](#build-format-test-and-package) |
+| `check.sh` | `bash scripts/check.sh [--skip-sbt] [--strict]` | none (AWS-free) | infra, deploy, test, documentation engineers | `--skip-sbt` replayed in stage 3; full run after the stage 3 commit, see [Build](#build-format-test-and-package) |
 | `package.sh` | `bash scripts/package.sh course --artifacts jobs`; image: `bash scripts/package.sh course --artifacts image --outputs <outputs.json> --execute` | `SCHOLARCHAIN_AWS_REGION` | deploy-engineer, infra-engineer | pending (stage 3). Latest real: jobs `package/course/20261128T214018Z-872dcecdb9fe` (`DONE status=BUILT artifacts=jobs jars=3`), image `package/course/20261128T213047Z-661cccc9b342` (`DONE status=PUSHED ... digest=sha256:536095e5...`) |
 | `plan.sh` | `bash scripts/plan.sh course --backend-config <file>` | `TF_VAR_*` as in `infra/terraform/README.md` | infra-engineer (and the human) | pending (stage 3) |
 | `deploy.sh` | `bash scripts/deploy.sh course --plan-dir <plan evidence dir> --approved-plan-sha256 <hex> --human-gate docs/agent-runs/phase-NN/human-gate.md --backend-config <file>` | deployment profile | deploy-engineer | not rerun (human decision). See [Deployment](#deployment-and-smoke-test) |
@@ -435,7 +498,32 @@ families on the deployed image. It skipped Neptune ("Neptune is disabled in cour
 checks skipped"). Of the 25 deploy attempts between 2026-11-17 and 2026-11-28, the failed and refused
 ones are kept as evidence. Phase 14 records the three apply blockers and their repairs
 ([`docs/agent-runs/phase-14/human-gate.md`](docs/agent-runs/phase-14/human-gate.md)). No smoke test
-was run after the deployments from 2026-11-20 onward, and `rollback.sh` has never been executed.
+was run after the deployments from 2026-11-20 onward (13 deploys), and `rollback.sh` has never been
+executed.
+
+**How the smoke-test gap is covered.** By the human's phase 17 stage 2 decision, the smoke-test gap
+is covered by the API fixture suites in stage 3, and it is stated as such. The suites are
+`HttpIdempotencySmokeContractSpec`, `ContractExamplesSpec`, `QueryApiSpec`, `EvidenceApiSpec`, and
+`ExplainApiSpec`. They run the API in process or over loopback, with no AWS call. They cover the
+HTTP contract that `smoke-test.sh` would check, not the deployed resources. **The deployed endpoint
+is not enabled.** Stage 3 pass counts (orchestrator, 2026-11-28, WSL clean clone
+`~/scholarchain-final` at `e6f66a1`), from
+`sbt -batch "testOnly *HttpIdempotencySmokeContractSpec *ContractExamplesSpec *QueryApiSpec *EvidenceApiSpec *ExplainApiSpec *UnsupportedClaimSpec"`:
+rc=0, 6 suites, 66 tests, 66 succeeded, 0 failed. The per-suite counts are recorded only here; the
+other documents point here.
+
+| Suite | Tests | Succeeded | Failed |
+|---|---|---|---|
+| `HttpIdempotencySmokeContractSpec` | 7 | 7 | 0 |
+| `ContractExamplesSpec` | 6 | 6 | 0 |
+| `QueryApiSpec` | 25 | 25 | 0 |
+| `EvidenceApiSpec` | 6 | 6 | 0 |
+| `ExplainApiSpec` | 9 | 9 | 0 |
+| `UnsupportedClaimSpec` (claim verification, added to the five smoke-gap suites) | 13 | 13 | 0 |
+| **Total** | **66** | **66** | **0** |
+
+The output of this run is not archived in the repository; the counts are the orchestrator's stage 3
+observation.
 
 ## API query examples
 
@@ -473,7 +561,9 @@ sbt "contractTests/testOnly scholarchain.tests.runtime.HttpIdempotencySmokeContr
     "services/testOnly scholarchain.services.api.ContractExamplesSpec"
 ```
 
-Replay failed in this stage (sbt toolchain), pending (stage 3). The archived JUnit reports of the G7
+The Windows replay of 2026-11-29 failed (sbt toolchain). The stage 3 replay in WSL passed both
+suites (7 and 6 tests, 0 failures; see [Deployment and smoke test](#deployment-and-smoke-test)).
+The archived JUnit reports of the G7
 reproducibility run show `HttpIdempotencySmokeContractSpec` with 7 tests and 0 failures, and
 `ContractExamplesSpec` with 6 tests and 0 failures. They are under
 `experiments/eval-reproducibility/runs/eval-reproducibility.20261124T155002Z.f1d73ee1ccb9/raw/results/sbt-test-reports/`,
@@ -492,16 +582,28 @@ The contract is in [`experiments/README.md`](experiments/README.md). Approvals a
 | A pipeline baseline (Hadoop and Spark on EMR) | cloud: `bash scripts/run-bounded-pipeline.sh --config infra/runs/exp-a-hadoop.course.conf --pipeline hadoop`, likewise `exp-a-spark.course.conf --pipeline spark`, then `archive-evidence.sh`, `experiments/exp-a-pipeline-baseline/tools/import-pipeline-evidence.sh`, and `derive.py`; local: Exercise 1 | cloud: pending (stage 3, dry run). Local derive: replayed, byte-identical for 4 of 4 runs |
 | B Hadoop burst (scale-out and scale-in) | cloud: `bash scripts/run-bounded-pipeline.sh --config infra/runs/exp-b-hadoop.course.conf --pipeline hadoop`; local: `python3 -I experiments/exp-b-hadoop-burst/tools/derive.py --run-dir experiments/exp-b-hadoop-burst/runs/<runId>` | cloud: pending (stage 3). Local derive: replayed, 2 of 2, tree unchanged |
 | C, D, E, F | **not run**. No manifests exist. Reasons in `experiments/phase-15-results.md` section 5 | n/a |
-| G1, G2, G5, G6, G7 local evaluations | `bash experiments/_eval/run.sh --manifest experiments/<id>/manifest.json --phase 16 [--execute]` | G5 replayed (Exercise 2). The others are pending (stage 3) |
-| G3 retrieval, G4 answer quality | **not evaluated** (manifests of kind `not-evaluated`; the runner refuses them at `KIND`) | n/a |
+| G1, G2, G5, G6, G7 local evaluations | at each manifest's **last compatible commit**, not HEAD (Exercise 2): `SCHOLARCHAIN_EVIDENCE_ROOT=$HOME/scholarchain-evidence SCHOLARCHAIN_LOCAL_RUNS_ROOT=$HOME/scholarchain-runs/local bash experiments/_eval/run.sh --manifest experiments/<id>/manifest.json --phase 16 [--execute]` | At HEAD `e6f66a1`: every dry run REFUSED, code 30 (by design). Stage 3 dry runs at the compatible commit (orchestrator, 2026-11-28): G1 `eval-er-gold`, G6 `eval-factory-metrics`, G2 `eval-graph-correctness` at `fc441b4`: `DONE status=PASSED run_id=none exit=0`. G5 at `e3f7337`: `DONE status=PASSED`; its `--execute` was replayed on 2026-11-29 (Exercise 2). G7 `eval-reproducibility` at `fc441b4`: **REFUSED at VERIFY-INPUTS, code 2** (input drift, below) |
+| G3 retrieval, G4 answer quality | **not evaluated** (manifests of kind `not-evaluated`; the runner refuses them at `KIND`) | stage 3: REFUSED at `KIND`, code 2, by design |
 | Contract and runner self-tests | `bash experiments/_contract/tests/run-tests.sh`; `bash experiments/_eval/tests/test-run.sh` | replayed: `DONE status=PASSED passed=153 failed=0`; `DONE status=PASSED passed=45 failed=0` |
+
+**G7 input drift (recorded by human decision, 2026-11-28).** The G7 dry run at `fc441b4` was given
+`datasets/downloads/` linked in from the working repository, because that directory is git-ignored
+and absent from a fresh clone. It then failed at `VERIFY-INPUTS` with one error only:
+`deploy-records: tree evidence:deploy/course has sha256 2b950d9a9c73cfc994caed348c1d939a0681f57d7e636b2d26b7e75c845ff689, pinned 418396dfb250c7895ec0960831d3db81f4d6a11b5ff2160d3dceaf78ecf141d4`.
+The live `deploy/course` tree under the evidence root has grown to 25 deploy records since the
+manifest was pinned (G7 checked 23, `deploy-check.json`), so G7 cannot be re-executed against the
+current evidence root. This is input drift, not a changed result: the frozen G7 record's
+`raw/SHA256SUMS` still verifies (stage 2 replay, [Command replay record](#command-replay-record)),
+and by the same decision the manifests are not re-pinned. A G7 replay also needs `datasets/downloads/` present;
+without it the dataset inputs are unavailable as well.
 
 ## Final report and video
 
-- Final report: [`reports/final-report.md`](reports/final-report.md) (written in parallel in this
-  stage).
-- Demonstration video: `VIDEO-LINK-TO-BE-ADDED-BY-THE-HUMAN` (placeholder). Script:
-  [`docs/demo-script.md`](docs/demo-script.md).
+- Final report: [`reports/final-report.md`](reports/final-report.md) (written in phase 17 stage 2,
+  updated in stage 3).
+- Demonstration: **video only**. The human records it from
+  [`docs/demo-script.md`](docs/demo-script.md) after stage 4. There is no link yet; the placeholder
+  `VIDEO-LINK-TO-BE-ADDED-BY-THE-HUMAN` stays until the recording exists.
 - Other documents: [`docs/threat-model.md`](docs/threat-model.md),
   [`docs/service-limits.md`](docs/service-limits.md), and [`docs/runbook.md`](docs/runbook.md).
 
@@ -550,8 +652,25 @@ RunLedger table backup, with `pre-inventory.txt` and `post-inventory.txt` in the
   (`docs/agent-runs/phase-16/human-gate.md`).
 - **Optional components not implemented:** OpenSearch and CI workflows. There is no SQS embedding
   queue. Embeddings use a manifest-driven queue, by phase 8 human decision.
-- **Datasets:** the OpenAlex, ORCID, and Crossref licenses are `UNVERIFIED`, and the ORCID sample is
-  synthetic (`datasets/dataset-manifest.yaml`).
+- **Datasets:** the OpenAlex, ORCID, and Crossref license findings were read from the providers'
+  pages by documentation-engineer on 2026-11-28, **confirmed by the human on 2026-11-28**, and the
+  manifest license fields were updated to VERIFIED by `dataset-engineer` in stage 3
+  (`datasets/dataset-manifest.yaml`). Findings, with the exact URLs and quotes, are in
+  [`docs/data-lineage.md`](docs/data-lineage.md) section 3.1:
+  - OpenAlex: CC0-1.0 (`https://openalex.s3.amazonaws.com/LICENSE.txt`; `https://openalex.org/about`).
+  - ORCID: the Public Data File is CC0-1.0 (`https://info.orcid.org/public-data-file-use-policy/`),
+    but **the Public Data File pinned in the manifest is not the source this project used**. The
+    ORCID records came from the public API, under the ORCID Public APIs Terms of Service, a limited
+    non-commercial license (`https://info.orcid.org/public-client-terms-of-service/`), and were used
+    for a non-commercial course project (human decision, 2026-11-28; no rerun).
+  - Crossref: no single license. Metadata facts are not subject to copyright, Crossref-generated
+    data is CC0, and abstracts stay under publisher or author copyright
+    (`https://www.crossref.org/documentation/retrieve-metadata/`). **Known limitation** (human
+    decision, 2026-11-28; no code change, no rerun): the pipeline keeps Crossref abstracts; they
+    remain under publisher or author copyright, are retained only for research and course
+    evaluation, and are not redistributed. It is also a threat-model item
+    ([`docs/threat-model.md`](docs/threat-model.md) T8).
+  - The committed ORCID sample is synthetic.
 - **Error model:** `403 FORBIDDEN` is defined but never returned (one API key, no roles). The
   request schema accepts only `constraints.timeoutMillis` (see `docs/api-reference.md` section 4).
 - **Final-gate items (known):**
@@ -559,18 +678,38 @@ RunLedger table backup, with `pre-inventory.txt` and `post-inventory.txt` in the
     `.terraform/providers` and run `terraform init -backend=false` in a native WSL clone. In a
     native clone it passed on 2026-11-29.
   - The full `bash scripts/check.sh` with `sbt check` needs a native WSL clone with 16 GB of swap.
-    The final gate uses `~/scholarchain-final`, which did not exist yet on 2026-11-29.
+    The final gate uses `~/scholarchain-final`, which did not exist yet on 2026-11-29. It was
+    created in stage 3 (clean clone at `e6f66a1`, 2026-11-28); `sbt -batch clean check` passed there,
+    and the full `check.sh` is rerun after the stage 3 commit (see
+    [Build](#build-format-test-and-package)).
 - **Toolchain state found on 2026-11-29 (manual action):**
   - The WSL JDK `/usr/lib/jvm/java-17-amazon-corretto` has a corrupt `lib/jvm.cfg`: `java -version`
-    prints `Error: missing 'y2..' JVM`. Any WSL sbt run fails until the JDK is reinstalled.
+    prints `Error: missing 'y2..' JVM`. Any WSL sbt run fails until the JDK is reinstalled. The
+    2026-11-28 addendum of `docs/agent-runs/version-record.txt` records Corretto 17.0.21.1,
+    "reinstalled by the human 2026-11-28". The stage 3 WSL `sbt -batch clean check` (2026-11-28)
+    ran on the reinstalled JDK and passed.
   - The Windows sbt fails to load the project with
     `java.lang.NoClassDefFoundError: scala/collection/compat/MapViewExtensionMethods$`, which looks
     like a damaged sbt or coursier cache.
   - `scripts/check.sh` also fails SHELLCHECK on 7 files under `experiments/**` (owner
-    `experiment-engineer`).
-- **Release, tag, and video** are not done yet (`releases/` is empty, no Git tag).
-- **EMR toggle:** `course.tfvars` at HEAD still has `emr.cluster_enabled = true` (line 114). Whether
-  a cluster is running was not checked, because this stage makes no AWS calls.
+    `experiment-engineer`). It failed the same way in the stage 3 `--skip-sbt` run. The human
+    accepted the findings as cosmetic on 2026-11-28, and `infra-engineer` is adding the seven files
+    to `SC_ACCEPTED` in `scripts/check.sh`.
+  - `uv` is not installed and the `terraform` MCP server failed to connect in stage 3, so the
+    `aws-api`, `aws-docs`, and `terraform` MCP servers were unavailable (see
+    [Required local software](#required-local-software)).
+  - Evaluation replays at HEAD are refused with code 30 after the phase 17 documentation commit.
+    They are replayed at each manifest's last compatible commit instead (Exercise 2), and G7 shows
+    input drift in the deploy records ([Experiment reproduction](#experiment-reproduction)).
+- **Release, tag, and video** are not done yet (`releases/` is empty, no Git tag). The video is
+  recorded by the human after stage 4.
+- **Final infrastructure state (human decision, phase 17 stage 2):** `course.tfvars` keeps
+  `emr.cluster_enabled = true` (line 114) and `nat_mode = "single"` (line 46) as the final state.
+  The human confirmed on 2026-11-28 that no EMR cluster is running. The single NAT gateway accrues
+  hourly and per-GB charges until cleanup, about 0.045 USD per hour plus data, or about 33 USD per
+  month, by the repository's UNVERIFIED list-price estimate (`infra/terraform/README.md` line 93),
+  not billed cost. Cleanup is planned after grading
+  ([`docs/service-limits.md`](docs/service-limits.md) section 9).
 
 ## Deliverable index
 
@@ -578,11 +717,11 @@ Status and evidence locations for every item are in [`docs/deliverables.md`](doc
 
 | ID | Deliverable | Main location | Status |
 |---|---|---|---|
-| D01 | Private Git repository | this repository (history from `74a795f`, 2026-10-18) | partial: no tag yet |
-| D02 | Agentic constitution | [`CLAUDE.md`](CLAUDE.md), [`docs/agents.md`](docs/agents.md), [`.claude/`](.claude/), [`.mcp.json`](.mcp.json), [`docs/agent-runs/version-record.txt`](docs/agent-runs/version-record.txt) | partial: version record incomplete |
+| D01 | Private Git repository | this repository (history from `74a795f`, 2026-10-18) | partial: no tag yet; instructor and TA access granted (human statement, 2026-11-28) |
+| D02 | Agentic constitution | [`CLAUDE.md`](CLAUDE.md), [`docs/agents.md`](docs/agents.md), [`.claude/`](.claude/), [`.mcp.json`](.mcp.json), [`docs/agent-runs/version-record.txt`](docs/agent-runs/version-record.txt) | complete: version record has the 2026-11-28 addendum (uv recorded as not installed) |
 | D03 | Agent run evidence | [`docs/agent-runs/`](docs/agent-runs/) phases 00 to 16 | partial: phase 17 in progress |
-| D04 | Deterministic build | [`build.sbt`](build.sbt), [`project/`](project/), [`.scalafmt.conf`](.scalafmt.conf) | complete (replay pending) |
-| D05 | Dataset package | [`datasets/`](datasets/) | partial: three licenses unverified |
+| D04 | Deterministic build | [`build.sbt`](build.sbt), [`project/`](project/), [`.scalafmt.conf`](.scalafmt.conf) | complete: `sbt -batch clean check` passed in the stage 3 clean clone (2026-11-28) |
+| D05 | Dataset package | [`datasets/`](datasets/) | complete, with two known limitations: three licenses confirmed by the human 2026-11-28, manifest updated by dataset-engineer ([lineage](docs/data-lineage.md) section 3.1); ORCID records came from the public API, not the pinned Public Data File; Crossref abstracts stay under copyright |
 | D06 | Hadoop package | [`modules/hadoop/`](modules/hadoop/) | complete |
 | D07 | Entity-resolution package | [`modules/entity-resolution/`](modules/entity-resolution/), [`experiments/eval-er-gold/`](experiments/eval-er-gold/) | complete |
 | D08 | Spark package | [`modules/spark/`](modules/spark/), [`tests/spark-fixtures/`](tests/spark-fixtures/) | complete |
@@ -591,12 +730,12 @@ Status and evidence locations for every item are in [`docs/deliverables.md`](doc
 | D11 | Microservices package | [`modules/services/`](modules/services/), [`docs/api-reference.md`](docs/api-reference.md) | complete (not deployed) |
 | D12 | Terraform package | [`infra/terraform/`](infra/terraform/) | complete |
 | D13 | Reproducibility automation | [`scripts/`](scripts/) | partial: no CI, rollback never run |
-| D14 | Deployment package | evidence root `deploy/`, `smoke/`; [`releases/`](releases/) | partial: no release manifest |
+| D14 | Deployment package | evidence root `deploy/`, `smoke/`; [`releases/`](releases/) | partial: no release manifest; no smoke test after 2026-11-19, covered by the API fixture suites (see Deployment and smoke test) |
 | D15 | Experiment package | [`experiments/`](experiments/) | partial: C to F not run |
 | D16 | Evaluation package | [`experiments/eval-*`](experiments/), [`reports/phase-16-results.md`](reports/phase-16-results.md) | partial: G3, G4 not evaluated |
 | D17 | Documentation package | this README, [`docs/`](docs/) | partial: in progress |
 | D18 | Final report | [`reports/final-report.md`](reports/final-report.md) | partial: draft, not yet reviewed |
-| D19 | Demonstration video | placeholder above | not done |
+| D19 | Demonstration video | video only, from [`docs/demo-script.md`](docs/demo-script.md) | not done: recorded after stage 4 |
 | D20 | Cleanup evidence | evidence root `cleanup/` | partial: final teardown after grading |
 
 ## Command replay record
@@ -622,7 +761,8 @@ sbt.
 | `derive.py` for Experiment A (4 runs) and B (2 runs) | WSL clone | local | replayed: all `DONE status=DERIVED`, derived files byte-identical, tree unchanged |
 | `experiments/_eval/run.sh` G5 dry run and `--execute` | WSL clone | local (reads the evidence root) | replayed: `DONE status=PASSED`, results byte-identical to `eval-perf-elasticity.20261129T005220Z.1131c9b7266a` |
 | `sbt -batch check`, `sbt -batch fmt`, `sbt -batch packageJobs` | Windows clone | local | **replay failed**: project load error `NoClassDefFoundError: scala/collection/compat/MapViewExtensionMethods$` (rc=1 each; `fmt` changed 0 files). `sbt -batch projects` in the main checkout failed the same way |
-| `sbt Test/compile`, `sbt clean check`, module `test`/`testOnly`, `sbt dockerLocal` | n/a | local | pending (stage 3) |
+| `sbt Test/compile`, `sbt clean check`, module `test`/`testOnly` | WSL clean clone (stage 3) | local | replayed in stage 3, see the next table |
+| `sbt dockerLocal` | n/a | local | pending (stage 3) |
 | `bash scripts/run-local-pipeline.sh --config <file> --dry-run` | n/a | local | pending (stage 3): not an allowed executor |
 | `bash scripts/plan.sh course --backend-config <file>` | n/a | AWS | pending (stage 3, human) |
 | `bash scripts/package.sh course --artifacts jobs` (dry run) | n/a | local build, AWS for push | pending (stage 3, human) |
@@ -632,3 +772,25 @@ sbt.
 | `bash scripts/cleanup.sh --terraform-env course --backend-config <file>` (plan only) | n/a | AWS (read-only) | pending (stage 3, human only) |
 | `claude`, `/agents`, `/hooks`, `claude mcp list` | n/a | local (MCP servers reach GitHub and AWS read-only) | pending (stage 3, human, interactive). `claude --version` replayed: `2.1.332 (Claude Code)` |
 | `curl` API examples | n/a | AWS | not run: no deployed endpoint |
+
+### Stage 3 replays (orchestrator, 2026-11-28)
+
+Run by the orchestrator in the WSL clean clone `~/scholarchain-final`, cloned from the local
+repository at `e6f66a1`, on 2026-11-28 (local time). documentation-engineer did not run these; it
+records them as the orchestrator reported them. Their console output is not archived in the
+repository.
+
+| Command | Checkout | Result |
+|---|---|---|
+| `sbt -batch clean check` | `e6f66a1` | rc=0, `[success]` with total time 1164 s, 10 test blocks, 3662 succeeded, 0 failed, 1 canceled, no `[error]` lines; wall time 27 min 18 s |
+| `sbt -batch "testOnly *HttpIdempotencySmokeContractSpec *ContractExamplesSpec *QueryApiSpec *EvidenceApiSpec *ExplainApiSpec *UnsupportedClaimSpec"` | `e6f66a1` | rc=0, 6 suites, 66 tests, 66 succeeded, 0 failed (per suite in [Deployment and smoke test](#deployment-and-smoke-test)) |
+| `bash scripts/check.sh --skip-sbt` (provider cache cleared) | `e6f66a1` | every gate ok (AGENT-CONSTITUTION, JSON-CONFIG 9, HOOK-SYNTAX 6, BASH-SYNTAX 39, SCRIPTS-TESTS 636/0, EXPERIMENT-CONTRACT 153/0, EXPERIMENT-MANIFESTS 9, TERRAFORM-FMT, TERRAFORM-VALIDATE 3 roots) except SHELLCHECK on the seven experiment files (accepted as cosmetic by the human). Full `check.sh`: rerun after the stage 3 commit |
+| `experiments/_eval/run.sh --manifest <each phase 16 manifest> --phase 16` (dry run) | `e6f66a1` (HEAD) | every evaluation REFUSED, code 30 (stage 30 of the validator, HEAD drift outside the allowed paths) |
+| the same dry run for `eval-er-gold`, `eval-factory-metrics`, `eval-graph-correctness` | `fc441b4` | `DONE status=PASSED run_id=none exit=0` for each |
+| the same dry run for `eval-perf-elasticity` | `e3f7337` | `DONE status=PASSED` |
+| the same dry run for `eval-reproducibility`, with `datasets/downloads` linked in | `fc441b4` | REFUSED at VERIFY-INPUTS, code 2: the `deploy-records` tree digest differs from the pin (G7 input drift, see [Experiment reproduction](#experiment-reproduction)) |
+| the same dry run for `eval-answer-quality`, `eval-retrieval` | n/a | REFUSED at KIND, code 2, by design (kind `not-evaluated`) |
+| `claude mcp list` prerequisites | n/a | `uv`/`uvx` not installed (so `aws-api`, `aws-docs` cannot start); the `terraform` MCP server failed to connect in the stage 3 session |
+
+The last-compatible-commit computation (Exercise 2) was replayed by documentation-engineer with git
+only, in the main checkout at `e6f66a1`, on 2026-11-28; its output is the table in Exercise 2.

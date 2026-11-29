@@ -1,6 +1,8 @@
 # ScholarChain service limits, Region, and bounds
 
 Owner: `documentation-engineer` (work order WO-17-DOC-B, phase 17). Written on 2026-11-28.
+Updated in phase 17 stage 3 (2026-11-28) with section 9, the final infrastructure state and the NAT
+cost.
 
 **How these limits were verified.** No live AWS quota or Service Quotas check was made for this
 document, and none is claimed. Each value below is verified in exactly one of four ways, named in
@@ -172,3 +174,30 @@ The core defaults file holds only `__UNSET__` placeholders. Loading fails closed
 required key is set from the environment or a versioned file
 (`modules/core/src/main/resources/scholarchain-defaults.conf` lines 1-16). No bucket, endpoint,
 account ID, threshold or model ID is hardcoded there.
+
+## 9. Final infrastructure state and the NAT cost
+
+By the human's stage 2 decision in phase 17, the two toggles below stay as committed and are
+documented as the final state of the course environment. Cleanup is planned after grading
+([runbook](runbook.md) section 8).
+
+| Toggle | Committed value | What it means | Verified by | Source |
+|---|---|---|---|---|
+| `emr.cluster_enabled` | `true` | Terraform creates the long-running, idle auto-terminating EMR cluster used by `scripts/run-bounded-pipeline.sh`. The module describes it as an "Expensive scale change: human approval." The cluster ends itself after 1,800 s idle and has a 180-minute lifetime bound. A later course plan re-adds a cluster that has terminated | TF, GATE | `infra/terraform/environments/course/course.tfvars` lines 111-112 and 114; `infra/terraform/modules/emr/variables.tf` line 138; the recreations in `docs/agent-runs/phase-15/human-gate.md` lines 40, 52, 64 and 76 |
+| Running cluster | none | The human confirmed on 2026-11-28 that no EMR cluster is running | human statement (phase 17 stage 2 decisions) | not checked against AWS for this document |
+| `nat_mode` | `"single"` | One NAT gateway with one elastic IP in the first public subnet. Every app route table sends `0.0.0.0/0` to it, and the data tier gets no internet route. The tfvars comment calls `"single"` a run-window setting and `"none"` the default between windows | TF | `course.tfvars` lines 34-46 |
+
+**NAT cost.** A NAT gateway is charged per hour and per GB of data processed for as long as it
+exists, so this one accrues charges until the final cleanup removes it.
+
+| Item | Figure | Status | Source |
+|---|---|---|---|
+| NAT hourly charge | about 0.045 USD per hour, plus data | UNVERIFIED list-price estimate for us-east-1, not billed cost | `infra/terraform/README.md` line 93; the file labels its prices UNVERIFIED at line 87 |
+| NAT always on | about 33 USD per month | UNVERIFIED list-price estimate, not billed cost | `infra/terraform/README.md` line 93; quoted in `docs/agent-runs/phase-15/human-gate.md` line 3 |
+| NAT hourly part per day | about 1.08 USD (0.045 x 24, before data processing) | derived here; an illustration, not a measurement | the row above |
+| NAT on since | 2026-11-19 | statement in a phase record | `docs/agent-runs/phase-15/agent-report.md` line 266 |
+| Elastic IP of the NAT | 0.005 USD per in-use public IPv4 address per hour | list price from the AWS Price List file fetched on 2026-11-28 (offer `AmazonVPC`, Region `us-east-1`, publication date 2026-11-25T05:52:56Z); not billed cost | `https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/current/us-east-1/index.json`, usage type `USE1-PublicIPv4:InUseAddress`, description "$0.005 per In-use public IPv4 address per hour" |
+
+The NAT gateway's own hourly and per-GB prices are not in the `AmazonVPC` offer file, so the
+repository's estimate above was not re-checked against an AWS price source. The Region is
+`us-east-1` (`course.tfvars` line 6). Billed cost is not in the repository and is not claimed.

@@ -1,6 +1,10 @@
 # ScholarChain operations runbook
 
 Owner: `documentation-engineer` (work order WO-17-DOC-B, phase 17). Written on 2026-11-28.
+Updated in phase 17 stage 3 (2026-11-28) with the human's stage 2 decisions on the smoke-test gap
+(section 3) and the final infrastructure state (section 8). Updated again in stage 3 with the
+orchestrator's replays (section 0, sections 4.7 and 4.8) and the human's decision to replay
+evaluations at the pinned commit, not at HEAD (section 4.8).
 
 This runbook covers deployment, smoke tests, common failures, rollback, incident escalation, and
 cleanup for the `course` environment. Every procedure runs through an approved script in
@@ -21,12 +25,14 @@ Related: [architecture](architecture.md), [service limits](service-limits.md),
 | `bash scripts/run-bounded-pipeline.sh` (dry-run form) | replay pending (stage 3) | human |
 | `bash scripts/run-experiment.sh` (dry-run form) | replay pending (stage 3) | human |
 | `bash scripts/deploy.sh ...` | not rerun; documented from the run of 2026-11-28 | section 2 |
-| `bash scripts/smoke-test.sh ...` | not rerun; documented from the runs of 2026-11-19 | section 3 |
+| `bash scripts/smoke-test.sh ...` | not rerun; documented from the runs of 2026-11-19. The gap after 2026-11-19 is covered by the API fixture suites (human decision) | section 3 |
 | `bash scripts/rollback.sh ...` | not rerun; **never executed** against a live service | section 5 |
 | `bash scripts/archive-evidence.sh ...` | not rerun; documented from the archives of 2026-11-22 to 2026-11-28 | section 6 |
 | cleanup script, Phase 8 mode | not rerun (human only); documented from the runs of 2026-11-17 | section 8 |
 | cleanup script, `--terraform-env` dry run (the plan-only rehearsal) | not yet run (human only) | section 8 |
-| `sbt check` in a native WSL clone with 16 GB swap | not replayed by this work order (memory and time) | section 4.7 |
+| `sbt check` in a native WSL clone with 16 GB swap | not replayed by this work order (memory and time). **Replayed in stage 3** by the orchestrator as `sbt -batch clean check` (2026-11-28, clean clone at `e6f66a1`): rc=0, 3662 succeeded, 0 failed, 1 canceled | section 4.7 |
+| `bash scripts/check.sh --skip-sbt` in the native WSL clean clone, provider cache cleared | **replayed in stage 3** by the orchestrator (2026-11-28, `e6f66a1`): every gate ok except SHELLCHECK on the seven experiment files (accepted as cosmetic). The full `check.sh` is rerun after the stage 3 commit (README "Build, format, test, and package") | sections 4.6 and 9 |
+| `experiments/_eval/run.sh --manifest <manifest> --phase 16` (dry run) | **replayed in stage 3** by the orchestrator at each manifest's last compatible commit, not at HEAD | section 4.8 |
 
 The WSL evidence root is `$HOME/scholarchain-evidence/` (`SCHOLARCHAIN_EVIDENCE_ROOT`). Its
 subdirectories are `deploy/course/`, `smoke/course/`, `archive/course/`, `plan/course/`,
@@ -46,6 +52,10 @@ The prerequisites are listed in `scripts/README.md` lines 9-31:
   committed. `SCHOLARCHAIN_EVIDENCE_ROOT` is an absolute path outside the repository.
 - **Backend configuration.** A copy of `infra/terraform/environments/<env>/backend.hcl.example`
   kept outside the repository.
+- **MCP servers (optional for operations).** `aws-api` and `aws-docs` need `uvx` (from `uv`), and
+  `terraform` needs Docker ([docs/agents.md](agents.md) section 7). In stage 3 (2026-11-28) `uv`
+  was not installed, so `aws-api` and `aws-docs` could not start, and the `terraform` MCP server
+  failed to connect in that session. The scripts in this runbook do not use MCP.
 
 ## 2. Deployment
 
@@ -135,6 +145,19 @@ PASSED.
 
 **Gap.** The 13 deploys after 2026-11-19 have no smoke-test run under `smoke/course/`, and the HTTP
 checks have never run, because the API service was never enabled.
+
+**How the gap is covered (human decision, phase 17 stage 2).** The smoke-test gap is covered by the
+API fixture suites in stage 3, and it is stated as such. The suites are:
+
+- `HttpIdempotencySmokeContractSpec`
+  ([`tests/contracts/.../HttpIdempotencySmokeContractSpec.scala`](../tests/contracts/src/test/scala/scholarchain/tests/runtime/HttpIdempotencySmokeContractSpec.scala)),
+  which sends the exact smoke-test HTTP requests to the API over a loopback server;
+- `ContractExamplesSpec`, `QueryApiSpec`, `EvidenceApiSpec` and `ExplainApiSpec`
+  ([`modules/services/src/test/scala/scholarchain/services/api/`](../modules/services/src/test/scala/scholarchain/services/api/)).
+
+They passed in stage 3 with 0 failures. Their pass counts are recorded in one place, the README
+section "Deployment and smoke test". These suites do not touch AWS. They cover the HTTP contract, not the deployed resources, and
+**the deployed endpoint is not enabled**.
 
 ## 4. Common failures and their real occurrences
 
@@ -250,9 +273,45 @@ checks have never run, because the API service was never enabled.
   memory limit was raised, the G7 rerun peaked at 5,586 MB of 7,943 MB with no swap used (phase
   16 gate line 79). A later check recorded "about 7.2 GB available plus 16 GB swap in WSL"
   (`docs/agent-runs/phase-16/agent-report.md` line 921).
-- **Not replayed** by this work order.
+- **Not replayed** by this work order. **Stage 3:** the orchestrator ran `sbt -batch clean check`
+  in the native WSL clean clone `~/scholarchain-final` at `e6f66a1` on 2026-11-28: rc=0, 10 test
+  blocks, 3662 succeeded, 0 failed, 1 canceled, no `[error]` lines, total time 1164 s, wall time
+  27 min 18 s. It did not run out of memory.
 
-### 4.8 Other recorded apply failures
+### 4.8 Evaluation dry run refused with code 30 at HEAD
+
+- **Symptom.** `experiments/_eval/run.sh --manifest experiments/<id>/manifest.json --phase 16`
+  is refused with code 30, from stage 30 of the manifest validator, whose message reads "HEAD ...
+  differs from $.code.commitSha ... outside experiments/** (except experiments/_contract/**),
+  docs/agent-runs/**, releases/**" (`experiments/_contract/validate-experiment-manifest.sh`
+  line 313).
+- **Occurrence.** Stage 3, 2026-11-28, clean clone at HEAD `e6f66a1`: every phase 16 evaluation was
+  refused, because the phase 17 documentation commit changed `README.md`, `docs/**` and
+  `reports/**`. An earlier occurrence on the G1 run led to the phase 16 re-pinning to `11874a9`
+  (`reports/phase-16-results.md` section 10).
+- **Fix (human decision, 2026-11-28).** Replay at the manifest's pinned commit, not at HEAD, and do
+  not re-pin the manifests. In a throwaway clone, check out the last compatible commit (the latest
+  commit `C` after `code.commitSha` with `git diff --no-renames --name-only <pin> C` empty outside
+  `experiments/**`, `docs/agent-runs/**` and `releases/**`, and empty under
+  `experiments/_contract/**`; the loop is in the README, Exercise 2), then run:
+
+  ```text
+  SCHOLARCHAIN_EVIDENCE_ROOT=$HOME/scholarchain-evidence \
+  SCHOLARCHAIN_LOCAL_RUNS_ROOT=$HOME/scholarchain-runs/local \
+  bash experiments/_eval/run.sh --manifest experiments/<id>/manifest.json --phase 16
+  ```
+
+- **Stage 3 results.** `eval-er-gold`, `eval-factory-metrics` and `eval-graph-correctness` at
+  `fc441b4`, and `eval-perf-elasticity` at `e3f7337`: `DONE status=PASSED`. `eval-retrieval` and
+  `eval-answer-quality` are refused at KIND by design.
+- **G7 input drift.** `eval-reproducibility` at `fc441b4`, with `datasets/downloads` linked in from
+  the working repository (it is git-ignored and absent from a clone), was refused at VERIFY-INPUTS
+  with code 2 and one error: the `deploy-records` tree `evidence:deploy/course` hashes to
+  `2b950d9a…ff689`, pinned `418396df…41d4`. The deploy tree has grown to 25 records since the pin.
+  This cannot be fixed without changing the evidence root or re-pinning, and neither is done. The
+  frozen G7 record's `raw/SHA256SUMS` still verifies ([evaluation](evaluation.md) section 13.1).
+
+### 4.9 Other recorded apply failures
 
 | Evidence directory | Date | Cause, from `run.log` | Fix |
 |---|---|---|---|
@@ -375,11 +434,19 @@ run also wrote `post-inventory.txt`.
   directory exists under the evidence root.
 - The planned cleanup date is after grading. No exact date is recorded in the repository.
 - The resources carry `tag_expiration = "2026-12-31"` (`course.tfvars`).
-- Until the teardown, the always-on baseline and the toggles in
-  [service limits](service-limits.md) keep costing money:
-  - `nat_mode = "single"`, which the tfvars comment says to return to `"none"` after the run
-    window;
-  - `emr.cluster_enabled = true`.
+- **Final state before cleanup (human decision, phase 17 stage 2).** `nat_mode = "single"` and
+  `emr.cluster_enabled = true` stay in `course.tfvars` (lines 46 and 114) and are documented as the
+  final state. The tfvars comment still says to return `nat_mode` to `"none"` after a run window.
+  By the human's decision that is not done, and the NAT is removed by the final teardown instead.
+- **What keeps costing money until the teardown.** The always-on baseline and the single NAT
+  gateway. The NAT accrues an hourly charge plus a per-GB data-processing charge until cleanup,
+  about 0.045 USD per hour plus data, or about 33 USD per month, by the repository's UNVERIFIED
+  list-price estimate (`infra/terraform/README.md` line 93). That is not billed cost. Details are in
+  [service limits](service-limits.md) section 9.
+- **EMR.** The human confirmed on 2026-11-28 that no EMR cluster is running. With
+  `cluster_enabled = true`, a later course plan adds a terminated cluster again (as in the phase 15
+  recreations, `docs/agent-runs/phase-15/human-gate.md` line 40), so step 1 of the
+  teardown (the `cleanup_mode` plan) must be read for an EMR add before approval.
 
 ## 9. Open findings from this work order
 
@@ -393,11 +460,19 @@ run also wrote `post-inventory.txt`.
    - **Repair path.** The working-tree file hashes to the same ID (`git hash-object` gives
      `1df923b4…70fe`), so its content is intact. The object can be rewritten from it, or fetched
      from `origin`. Both are human actions on `.git`.
+   - **Stage 3 status.** On 2026-11-28 `git cat-file -p 1df923b4…70fe` in the main checkout read
+     the blob with rc=0 (documentation-engineer), and the orchestrator's clean clone
+     `~/scholarchain-final`, cloned from the local repository at `e6f66a1`, was used for the stage 3
+     replays. How the object was repaired is not recorded here.
 2. **SHELLCHECK gate fails (experiment-engineer).** `check.sh` reports 7 SHELLCHECK failures:
    - `experiments/_eval/tests/test-run.sh`;
    - the `tools/test-tools.sh` files of `eval-er-gold`, `eval-factory-metrics`,
      `eval-graph-correctness`, `eval-perf-elasticity` and `eval-reproducibility`;
    - `experiments/exp-b-hadoop-burst/tools/import-pipeline-evidence.sh`.
+
+   The stage 3 `check.sh --skip-sbt` run failed on the same seven files. The human accepted the
+   findings as cosmetic on 2026-11-28, and `infra-engineer` is adding the seven files to
+   `SC_ACCEPTED` in `scripts/check.sh`. The full `check.sh` is rerun after the stage 3 commit.
 3. **TERRAFORM-VALIDATE fails on the `/mnt/c` checkout (infra-engineer, informational).** See
    section 4.6. The configuration itself validates in a native clone.
 4. **No release record (deploy-engineer).** `releases/` is empty.

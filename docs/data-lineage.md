@@ -68,9 +68,55 @@ Bucket names are redacted in the committed copies as `<redacted:bucket-N>`
 | ORCID Public Data File 2025 | `snapshot_date: null` (line 535) | iDs from the slices and fetched works | `.../orcid/snapshot_date=<YYYY-MM-DD>/` |
 | Crossref Public Data File 2025 | `snapshot_date: null` (line 715) | one request per DOI | `.../crossref/snapshot_date=<YYYY-MM-DD>/` |
 
-The DOI subset rule is a fixed 100/100 split per source (manifest line 221). Licenses of OpenAlex,
-ORCID and Crossref are recorded as UNVERIFIED in the manifest (line 29 and the per-dataset
-`license` blocks); that is a stated gap, not a resolved one.
+The DOI subset rule is a fixed 100/100 split per source (manifest line 221).
+
+The ORCID row names the dataset the manifest pins. The ORCID records actually used came from the
+ORCID public API, not from that Public Data File, and the Crossref records include abstracts that
+stay under copyright. Both are known limitations recorded by human decision (section 3.1).
+
+### 3.1 Dataset licenses (verified 2026-11-28, phase 17 stage 3)
+
+By the human's stage 2 decision, documentation-engineer read the OpenAlex, ORCID and Crossref
+licenses from the providers' own pages on 2026-11-28. The findings below were **confirmed by the
+human on 2026-11-28** ("License findings confirmed by salwa on 2026-11-28"), and the per-dataset
+`license` blocks of `datasets/dataset-manifest.yaml` were **updated to VERIFIED by
+`dataset-engineer`** in stage 3. Before that update the manifest recorded the three licenses as
+UNVERIFIED, under its own rule that agent observations stay UNVERIFIED until the human confirms
+them.
+
+The pages were fetched with `curl -sS -L` on 2026-11-28 (local time, UTC-6; 2026-11-29T03:2xZ to
+03:36Z). The quotes are copied exactly from the fetched text, with HTML tags removed.
+
+| Dataset | Page fetched (HTTP 200 unless noted) | Exact statement quoted | Finding |
+|---|---|---|---|
+| OpenAlex | `https://openalex.s3.amazonaws.com/LICENSE.txt` (sha256 `6d489af6292662d9e36d34ce49423784984a5f6e41d7b58f49b01264df59fa03`, 7047 bytes) | The file opens "Creative Commons Legal Code" / "CC0 1.0 Universal" and is the full CC0 1.0 legal code | CC0-1.0 for the snapshot bucket |
+| OpenAlex | `https://openalex.org/about` | "Our data is CC0, our code is open source, and our governance is transparent." (page description) | CC0 for OpenAlex data in general, which covers the REST API records the subset used (manifest line 392) |
+| ORCID | `https://info.orcid.org/public-data-file-use-policy/` | "The Public Data File is available under a Creative Commons CC0 1.0 Universal public domain dedication." and "(ii) the underlying data elements remain subject to any rights of the individuals featured, including rights of privacy and publicity." | CC0-1.0 for the Public Data File, with the privacy caveat |
+| ORCID | `https://api.figshare.com/v2/articles/30375589` (figshare record behind DOI `10.23640/07243.30375589`) | `"license": {"value": 2, "name": "CC0", "url": "https://creativecommons.org/publicdomain/zero/1.0/"}` and "ORCID publishes this file once per year under a Creative Commons CC0 1.0 Universal public domain dedication." | Same license. **Ambiguity:** the record now lists only version 2 (DOI `10.23640/07243.30375589.v2`). The manifest pins `.v1`, and `https://doi.org/10.23640/07243.30375589.v1` redirected to the figshare page, which returned HTTP 202 with an empty body, so the v1 landing page itself was not read |
+| ORCID | `https://info.orcid.org/public-client-terms-of-service/` ("Last updated 23 October 2024") | "We grant you a limited royalty-free license to make non-commercial use of the Public APIs ..." and "In addition, we grant you a limited license to use any Registry data marked “public” subject to these Terms of Service." | The project did **not** use the Public Data File. Its ORCID records came from the public API `https://pub.orcid.org/v3.0/{orcid}/record` (manifest line 585). Those records fall under these Public APIs Terms of Service (a limited, non-commercial license), not under CC0 |
+| Crossref | `https://doi.org/10.13003/87bfgcee6g` (redirects to `https://academictorrents.com/details/e0eda0104902d61c025e27e4846b66491d4c9f98`) | The page's license field: "No license specified, the work may be protected by copyright." | The distribution page states no license |
+| Crossref | `https://www.crossref.org/documentation/retrieve-metadata/`, section "Licensing" | "Almost all of the metadata we hold is reusable without restriction, with the exception of abstracts which are subject to publisher or author copyright. The majority of metadata is considered to be ‘facts’ which are not copyrightable and are thus in the public domain (CC0)." and "We release any Crossref-generated data, including aggregations, as public domain material." | No single license and no SPDX id. The terms are: bibliographic metadata, including references, are facts not subject to copyright; Crossref-generated data is CC0; abstracts stay under publisher or author copyright. This covers both the public data file and the REST API `/works/{doi}` records the subset used (manifest line 772) |
+
+Consequences that the documents keep:
+
+- **Crossref abstracts stay under copyright (known limitation).** The Hadoop normalizer keeps the
+  Crossref `abstract` field
+  (`modules/hadoop/src/main/scala/scholarchain/hadoop/sources/SourceNormalizers.scala` line 603),
+  and J02 writes them to the `abstracts` output (194 records in the A1 J09 export, section 4). Per
+  Crossref's own statement, those abstracts remain under the publisher's or author's copyright. By
+  the human's decision of 2026-11-28, they are **retained only for research and course evaluation,
+  and are not redistributed**. This is a known limitation and a threat-model item
+  ([threat model](threat-model.md) T8). No code change and no rerun were made for it.
+- **ORCID records came from the public API, not the pinned Public Data File.** The manifest pins
+  the ORCID Public Data File 2025 (DOI `10.23640/07243.30375589.v1`), which is CC0-1.0. That pin
+  was **not the source actually used**: the pipeline fetched its ORCID records from the public API
+  `https://pub.orcid.org/v3.0/{orcid}/record` (the ORCID `endpoint` field of the manifest), under the ORCID Public APIs
+  Terms of Service, a limited license for non-commercial use. By the human's decision of
+  2026-11-28, the records were used under those non-commercial terms for a non-commercial course
+  project. No rerun was made. The committed ORCID sample is synthetic
+  ([`datasets/samples/README.md`](../datasets/samples/README.md)).
+- **Who changed what.** documentation-engineer did not edit `datasets/**`. The manifest's license
+  fields, and its statement of the ORCID source, are written by `dataset-engineer`.
 
 Observed in A1: J01 read two content-addressed DBLP slices,
 `scholarchain/dev/raw/dblp-xml/sha256=196a0b13…f3c4/dblp.xml` (10,000 input records, 9,934

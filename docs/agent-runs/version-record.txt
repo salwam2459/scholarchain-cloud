@@ -12,4 +12,15 @@ sbt runner version: 2.0.11
 v24.15.0
 Python 3.13.5
 git version 2.47.1.windows.1
-Not installed yet, record versions when installed: terraform, aws cli, docker, uv 
+Not installed yet, record versions when installed: terraform, aws cli, docker, uv
+
+Addendum written 2026-11-28 (Phase 17), by the orchestrator on the human's instruction: "version-record.txt gets Terraform, AWS CLI, Docker and uv versions from the local toolchain". Each line is the observed output of the tool's version command. The 2026-11-02 record above is unchanged.
+WSL (Ubuntu 22.04, where the final gate runs):
+Terraform v1.17.2
+aws-cli/2.40.1 Python/3.14.8 Linux/6.18.58.1-microsoft-standard-WSL2 exe/x86_64.ubuntu.22
+Docker version 29.10.0, build fdd4b8e
+openjdk version "17.0.21.1" 2026-11-17 LTS (Corretto-17.0.21.1.2, reinstalled by the human 2026-11-28)
+Windows:
+aws-cli/2.39.6 Python/3.14.8 Windows/11 exe/AMD64
+terraform and docker: not on the Windows PATH (used from WSL only)
+uv and uvx: not installed on Windows or WSL ("uv: command not found"), so the two awslabs MCP servers that need uvx do not start.

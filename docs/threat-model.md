@@ -1,6 +1,7 @@
 # ScholarChain threat model
 
-Owner: `documentation-engineer` (work order WO-17-DOC-B, phase 17). Written on 2026-11-28. Every
+Owner: `documentation-engineer` (work order WO-17-DOC-B, phase 17). Written on 2026-11-28, and
+updated in stage 3 with T8 (dataset content rights). Every
 control below names the file that implements it. "Residual risk" is what the control does not
 cover, taken from the accepted-risk records where one exists.
 
@@ -55,7 +56,7 @@ by tests and code review, not by live traffic.
 | | **Bounded expansion.** Teams above the oversize threshold of 100 are routed to `oversize-teams` (J01 `counters.json`, `teamStats.oversizeThreshold`; `CoauthorPairExpansionJob.scala` line 29). |
 | | **Conservative matching.** ER accepts only at score ≥ 0.93 and leaves the 0.65 to 0.93 band UNRESOLVED (`modules/entity-resolution/src/main/resources/scholarchain/er/er-policy-v1.conf` lines 24-32). |
 | | **Evaluation and size bounds.** ER was evaluated against the human-labelled Phase 5 gold set (see [evaluation](evaluation.md)). Input size is capped by `MAX_INPUT_BYTES` in each run config (`infra/runs/exp-a-spark.course.conf`). |
-| Residual risk | The upstream licenses and integrity of OpenAlex, ORCID and Crossref are UNVERIFIED (`datasets/dataset-manifest.yaml` line 29). A content hash detects a changed file, not a poisoned upstream. Name-based blocking can still merge two people when the score passes the threshold. |
+| Residual risk | The OpenAlex, ORCID and Crossref licenses were read from the providers' pages by documentation-engineer on 2026-11-28, confirmed by the human on 2026-11-28, and recorded as VERIFIED in the manifest by dataset-engineer ([data lineage](data-lineage.md) section 3.1). The content-rights items that follow from them are T8. Upstream integrity is still unverified. A content hash detects a changed file, not a poisoned upstream. Name-based blocking can still merge two people when the score passes the threshold. |
 
 ### T3. Credential exposure
 
@@ -121,6 +122,20 @@ by tests and code review, not by live traffic.
 | | **Human-owned records.** Phase evidence is human owned (agents.md section 3). Approvals must be whole-line records, and any revocation overrides an approval (`scripts/README.md` lines 92-127). |
 | Residual risk | On the DrvFs checkout under `/mnt/c`, `chmod -R a-w` has no effect, so integrity rests on SHA256SUMS and git, not file modes (`experiments/phase-15-results.md` section 4.3). A committed symlink inside `raw/` could escape the seal walk; the review records this as a minor finding that needs a tampered commit (`docs/agent-runs/phase-15/agent-report.md` lines 5228, 6165). |
 
+### T8. Dataset content rights and terms of use
+
+Added in phase 17 stage 3 from the human's decisions of 2026-11-28. No code change and no rerun
+were made for either item.
+
+| | |
+|---|---|
+| Assets | the rights of publishers, authors and ORCID record holders in the ingested data; the project's compliance with the providers' terms |
+| Vectors | **Crossref abstracts.** The Hadoop normalizer keeps the Crossref `abstract` field (`modules/hadoop/src/main/scala/scholarchain/hadoop/sources/SourceNormalizers.scala` line 603), and J02 writes an `abstracts` output (194 records in the A1 J09 export, [data lineage](data-lineage.md) section 4). Crossref states that abstracts "are subject to publisher or author copyright" (`https://www.crossref.org/documentation/retrieve-metadata/`). Copies of abstracts in the raw and curated buckets, in evidence archives, or in rendered chunks could be redistributed beyond research use. |
+| | **ORCID API terms.** The ORCID records came from the public API (`https://pub.orcid.org/v3.0/{orcid}/record`), which is under the ORCID Public APIs Terms of Service, "a limited royalty-free license to make non-commercial use of the Public APIs" (`https://info.orcid.org/public-client-terms-of-service/`). They did not come from the CC0 Public Data File that the manifest pins. Commercial use of these records, or a claim that they are CC0, would breach or misstate those terms. |
+| Controls | **Retention and use (human decision, 2026-11-28).** Crossref abstracts remain under publisher or author copyright, are retained only for research and course evaluation, and are not redistributed. ORCID records are used under the API's non-commercial terms, for a non-commercial course project. The committed dataset samples are synthetic ([`datasets/samples/README.md`](../datasets/samples/README.md)). The real downloads stay under `datasets/downloads/`, which git ignores. |
+| | **Documented source.** The data lineage, the README, the final report and the manifest (written by `dataset-engineer`) state that the ORCID source was the public API, not the pinned Public Data File ([data lineage](data-lineage.md) section 3.1). |
+| Residual risk | **Known limitation.** No technical control enforces either rule: the pipeline still keeps abstracts, and nothing removes them from buckets, archives or chunks. The course buckets remain until the final teardown, planned after grading ([runbook](runbook.md) section 8), and evidence archives outside Git are held by the human. The ORCID records were not re-fetched from the Public Data File, so the manifest pin and the source used differ. |
+
 ## 3. Summary of residual risks accepted by the human
 
 The accepted residual risks are:
@@ -129,7 +144,10 @@ The accepted residual risks are:
 - the redaction-record sha256 residual (phase 15 gate line 29);
 - the unredacted private addresses in Experiment A raw logs (`experiments/phase-15-results.md`
   section 4.3);
-- the host name in the failed G2 log (`docs/agent-runs/phase-16/human-gate.md` line 107).
+- the host name in the failed G2 log (`docs/agent-runs/phase-16/human-gate.md` line 107);
+- the Crossref abstracts kept under publisher or author copyright, for research and course
+  evaluation only and not redistributed, and the ORCID API records used under the API's
+  non-commercial terms (T8, known limitations; human decisions of 2026-11-28).
 
 Untested areas:
 
