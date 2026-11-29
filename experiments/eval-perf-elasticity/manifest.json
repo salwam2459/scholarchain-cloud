@@ -1,13 +1,13 @@
 {
   "approval": {
-    "approvedOn": "2026-11-24",
+    "approvedOn": "2026-11-28",
     "approver": "salwa",
-    "manifestSha256": "a59d82ed14c9496bd4d0e48bcb436d09375b6c76f31c91387b0a6a469f0259e5",
+    "manifestSha256": "efea95a343275158fe3ededcfdee2e9f00f00f773e8ef19530e821f98123962f",
     "phase": "phase-16",
     "status": "approved"
   },
   "code": {
-    "commitSha": "11874a93ce3bfa525b48de15ec461a1547593c56",
+    "commitSha": "5d6c09905ad30d14296eaeca120c46ab4b6b759f",
     "loadGeneratorPaths": [
       "experiments/eval-perf-elasticity/tools/driver.sh",
       "experiments/eval-perf-elasticity/tools/collect.py",
@@ -30,12 +30,13 @@
   "experimentId": "eval-perf-elasticity",
   "hypothesis": {
     "nullHypothesis": "A raw tree fails its SHA256SUMS, an archive digest differs from its sidecar, or a recorded figure cannot be read.",
-    "statement": "From the committed, redacted derived tables of A1, A2, B1 and B2 (each run's raw/SHA256SUMS verified) and the three evidence archives (verified by digest only), collect.py reports Hadoop throughput (input and exported records per second of the pipeline step), failed and killed task attempts, non-completed steps and recorded failures, the scaling delays measured from the recorded capacity rows (B2: steps start to scale-out request 197 s, request to provisioned 273 s, task instance created to ready 171 s; scale-in released 207 s and instance ended 163 s after the steps end; B1 scale-out spot-not-granted, a negative result) and the recorded cost estimates. Request latency p50, p95 and p99 are stated as not available (no serving load was run) and recovery time as not measured. Local and AWS-free: run by experiments/_eval/run.sh (human decision D1), which disables AWS for the driver; the target fields are required by the v1 schema and unused. Every budget is 0 and the cost bound 0.00.",
+    "statement": "From the committed, redacted derived tables of A1, A2, A3, A4, B1 and B2 (each run's raw/SHA256SUMS verified) and the five evidence archives (verified by digest only), collect.py reports Hadoop throughput (input and exported records per second of the pipeline step); the Experiment A Spark arm (spark-collaboration step state and wall time; jobs, stages, tasks, input and output records, shuffle bytes and records, instances and cost estimate; input and output records per second for a COMPLETED step only, null for a failed one); the Spark attempts in step-start order (one A2, two A1 and three A3 failed; four A4 completed); failed and killed task attempts, non-completed steps and recorded failures; the scaling delays measured from the recorded capacity rows (B2: steps start to scale-out request 197 s, request to provisioned 273 s, task instance created to ready 171 s; scale-in released 207 s and instance ended 163 s after the steps end; B1 scale-out spot-not-granted, a negative result) and the recorded cost estimates. Request latency p50, p95 and p99 are stated as not available (no serving load was run) and recovery time as not measured. Local and AWS-free: run by experiments/_eval/run.sh (human decision D1), which disables AWS for the driver; the target fields are required by the v1 schema and unused. Every budget is 0 and the cost bound 0.00. Limitations: one completed Spark run (n=1, A4, code 9c1424d, cluster j-06793071YRG91EJ0CVGA), on a course cluster with a Spot task group, so not strictly at minimum capacity; Spark input records are summed over job groups and count re-reads; Spark and Hadoop ran on different clusters and Spark reads the Hadoop export, so their rates are no speed comparison.",
     "successCriteria": [
-      "perf-elasticity.json and perf-elasticity.tsv hold the four runs with throughput, errors, scaling and cost exactly as recorded in the derived tables, and every raw/SHA256SUMS verifies.",
-      "The three archives' sha256 equal their .sha256 sidecars; their content is never read.",
+      "perf-elasticity.json and perf-elasticity.tsv hold the six runs (A1, A2, A3, A4, B1, B2) with throughput, errors, scaling and cost exactly as recorded in the derived tables, and every raw/SHA256SUMS verifies.",
+      "The Spark arm of A4 is reported exactly as its derived summary.json and steps.tsv record it (step COMPLETED, wall seconds, jobs, stages, tasks, input and output records, shuffle, instances, cost estimate), with records per second over the spark-collaboration step wall time; A3, A2 and A1 are reported as failed Spark attempts with null figures, never zeros, and sparkAttempts lists all four in step-start order.",
+      "The five archives' sha256 equal their .sha256 sidecars; their content is never read.",
       "p50, p95 and p99 are null with status not available and the reason; recovery time is null with status not measured; nothing is estimated in their place.",
-      "Variability is stated: the completed Hadoop runs differ in configuration, so no interval is computed from them."
+      "Variability is stated: the completed Hadoop runs differ in configuration, and only one Spark run completed, so no interval is computed from either."
     ]
   },
   "kind": "evaluation",
@@ -55,6 +56,15 @@
     {
       "description": "Input and exported records per second of the hadoop-pipeline-full step wall time.",
       "name": "throughput",
+      "source": "pipeline-counters",
+      "statistics": [
+        "value"
+      ],
+      "unit": "count-per-second"
+    },
+    {
+      "description": "Input and output records per second of the spark-collaboration step wall time, for a COMPLETED step only (input records summed over Spark job groups).",
+      "name": "sparkThroughput",
       "source": "pipeline-counters",
       "statistics": [
         "value"
@@ -121,9 +131,9 @@
     "environment": "course",
     "regionFrom": "AWS_REGION"
   },
-  "title": "Group 5: performance and elasticity from the Experiment A and B evidence",
+  "title": "Group 5: performance and elasticity from the Experiment A (Hadoop and Spark) and B evidence",
   "workload": {
-    "itemCount": 4,
+    "itemCount": 6,
     "judge": {
       "callsPerItem": 0,
       "kind": "deterministic"

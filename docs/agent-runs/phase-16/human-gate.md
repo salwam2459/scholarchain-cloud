@@ -143,3 +143,14 @@ The human's record and decisions, quoted: "Experiment A attempt three failed on 
 
 EXPERIMENT-APPROVED experiment_id=exp-a-pipeline-baseline manifest_sha256=67fc3eda58291f3ef7849770e129a126458247ded19d11a85627e17884ec841b approver=salwa approved_on=2026-11-28 cost_bound_usd=5.00
 EXPERIMENT-REVOKED manifest_sha256=423f2fe758fa33af932d1770f334fe5895fc47050b6a851de0cc83f668ffd5e7 experiment_id=exp-a-pipeline-baseline (approved 2026-11-27 for attempt three at code.commitSha 467df244, attempt three failed on EMR, superseded by attempt four)
+
+## Experiment A attempt four result and G5 rerun approval (decided and recorded 2026-11-28)
+
+The human's record and decisions, quoted: "Experiment A attempt four COMPLETED on EMR, rc=0, cluster j-06793071YRG91EJ0CVGA, attempt spark-0b8969ca6ccc9fc4533bbb901b8c79e1/attempt-20261128T215155Z. Attempt three FAILED on cluster j-07630492EHUA1TBFQQV0, attempt spark-bd3e474314b7a96d552f5ae3ade91566/attempt-20261128T180612Z." Archives: attempt three 20261128T225300Z-exp-a-a3-p15, sha256 3894d874a464891b11898696a538696c2b283c049ef67cfc19c8a0e995429b91; attempt four 20261128T225308Z-exp-a-a4-p15, sha256 4f9730bfadbd2059d7e9f122d16ebcaafa4848d49ad9b85d0233af2dd5546d72. "Then rerun phase 16 G5, local, reading the archives, with its manifest re pinned and approved at cost 0.00, approver salwa, approved_on 2026-11-28, so the Spark numbers appear in performance and elasticity."
+
+- Attempt three imported as the recorded failure: run exp-a-pipeline-baseline.20261128T180612Z.a59ba1fdfbd7, commit 456d15657562d9d78924b516a0a79b40129b75c9. Its sealed stderr ends at 18:21:45Z, before the failure, so its cause rests on this gate's attempt four section.
+- Attempt four imported: run exp-a-pipeline-baseline.20261128T215155Z.a5c95a68edee, 19 of 19 checks passed, commit 6169813fc60d34f044536d791f0128f0690982e6, with experiments/phase-15-results.md section 2.1.
+- G5 tools extended to A3 and A4: commit 5d6c09905ad30d14296eaeca120c46ab4b6b759f. The G5 manifest pins it as code.commitSha.
+
+EXPERIMENT-APPROVED experiment_id=eval-perf-elasticity manifest_sha256=efea95a343275158fe3ededcfdee2e9f00f00f773e8ef19530e821f98123962f approver=salwa approved_on=2026-11-28 cost_bound_usd=0.00
+EXPERIMENT-REVOKED manifest_sha256=a59d82ed14c9496bd4d0e48bcb436d09375b6c76f31c91387b0a6a469f0259e5 experiment_id=eval-perf-elasticity (approved 2026-11-24 at code.commitSha 11874a9, superseded by the rerun that reads Experiment A attempts three and four)
