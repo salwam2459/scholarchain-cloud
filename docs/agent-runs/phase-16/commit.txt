@@ -1,0 +1,50 @@
+Phase 16 commits
+
+RECONSTRUCTED in Phase 17 (2026-11-29) by the orchestrator on the human's explicit instruction, from git log only. The human did not name a closing commit for Phase 16. The list runs from git log 7e0cdb7..e3f7337, oldest first, with each commit's own subject line. 7e0cdb7 is the Phase 15 closing commit (phase-15/commit.txt). e3f7337 is the last commit before the Phase 17 stage 1 inventory, which made no commit. Commits that edit docs/agent-runs/phase-15/human-gate.md (Experiment A attempt three and four plan approvals and dry-run digests) fall in this range in time and are listed here.
+
+40569ef  Start phase 16 with the work order and plan decisions
+b9975d5  Add the run-local-pipeline.sh executor row, ratified in the phase 16 gate
+aab4832  Add the phase 16 evaluation runner, contract amendment and pending manifests
+82b5e71  Set code.commitSha in the phase 16 manifests
+500ce1f  Record phase 16 evaluation manifest approvals
+d0b570f  Freeze the failed G7 reproducibility attempt (WSL killed for low memory)
+07666d8  Force LF on raw experiment evidence and every SHA256SUMS
+11874a9  Add the wsl-sync and embedding-ingestion executor rows, ratified in the phase 16 gate
+9ed157d  Re-pin the phase 16 evaluation manifests to 11874a9 and record the new approvals
+4cbb555  Freeze the G1 entity-resolution evaluation raw output
+825e7a0  Freeze the G5 performance and elasticity evaluation raw output
+bf2501b  Freeze the failed G6 factory-metrics evaluation run as a negative result
+eddbc48  Record the phase 16 run notes, the G6 decisions and the author reset in the gate
+9565ab2  Mask local root paths in G6 count.py excerpts
+9a6ea73  Re-pin the G6 manifest to the count.py fix and record its approval
+28a451e  Freeze the G6 factory-metrics evaluation raw output
+cfddac4  Freeze the failed G7 reproducibility rerun (one timing test failed in sbt clean check)
+677004f  Record the G6 and G7 rerun outcomes and the G7 decisions in the phase 16 gate
+ed47aea  Freeze the failed G2 graph-correctness run as a negative result
+90b4771  Count an empty integrity-violations table as zero in GraphAudit
+defcbf7  Re-pin the G2 manifest to the GraphAudit fix and record its approval
+fc441b4  Freeze the G2 graph-correctness evaluation raw output
+4d01941  Gate the DownstreamTimeoutSpec timeout tests instead of bounding wall-clock time
+e0d2f26  Bring the wsl-sync header and the scripts README executor table in line with docs/agents.md section 6
+77a662c  Add the phase 16 evaluation report and the phase 16 review record
+2ac4ce6  Revoke superseded phase 16 approvals and assemble the phase 15 and 16 agent evidence
+9f7fe93  Accept phase 16
+eacece2  phase-16 spark-engineer: give the researcher metrics join's right side fresh attribute IDs
+e09aa0b  Update the Experiment A manifest for attempt three after the Spark join fix
+467df24  Raise the Experiment A Spark arm instance bound to 4 for the Spot task group
+73fd727  Approve Experiment A attempt three, pinned to the Spark config commit
+3a04249  Record Experiment A attempt three plan approval
+493735f  Record Experiment A attempt three cluster id and Spark digest
+9c1424d  phase-16 spark-engineer: give both inputs of every Spark join fresh attribute IDs
+661cccc  Approve Experiment A attempt four, pinned to the FreshJoins commit
+872dcec  Record Experiment A attempt four plan approval
+7ea517a  Record Experiment A attempt four cluster id and Spark digest
+456d156  Import Experiment A attempt three as the recorded Spark failure
+6169813  Import Experiment A attempt four and record the completed Spark arm
+5d6c099  Extend the G5 performance and elasticity tools to Experiment A attempts three and four
+90f4be0  Approve the G5 rerun with Experiment A attempts three and four
+e3f7337  Freeze the G5 rerun with the Experiment A Spark arm
+
+42 commits, including 0 merge commits.
+
+Last Phase 16 commit: e3f7337cf50fb6d79a0bc67fcff2813c46a2ea09 (Freeze the G5 rerun with the Experiment A Spark arm, 2026-11-29).
