@@ -83,4 +83,34 @@ Stage 4 started 2026-11-29 on the human's instruction.
 Stage 4 results (2026-11-29):
 - test-engineer final run: it cites CI run 46311464410 at 5f29c6d as the clean-checkout result, on the human's report, and gives a static inventory of tests/**: contractTests 54 suites and 613 tests, sparkFixtureTests 13 suites and 63 tests, 676 in all. Both projects run inside sbt clean check. No supplementary local run was made, because only JDK 21 is installed on Windows and WSL is read-only.
 - code-reviewer final read-only review: the first verdict was REQUEST_CHANGES with six minor findings. Four went to documentation-engineer (stale ShellCheck and clone-repair wording, the deliverables evidence status, manifest line citations), one to infra-engineer (the check.sh header comment) and one to dataset-engineer (the Crossref verify_step text). All six were repaired, and the re-review verdict is APPROVE with no findings.
+- Stage 4 repair commit: 794b5bef25cb6773f16e38b88e8df3d2c644a0b8.
 - Risks the reviewer carried forward, not defects: tfsec is advisory in check.sh (no --strict); shellcheck comes unpinned from apt; SC_ACCEPTED codes apply to the whole of each frozen file; the CI job log is not archived; the hardware fault is unresolved.
+
+Second final gate CI run, at 794b5be (2026-11-30):
+- Run https://github.com/salwam2459/scholarchain-cloud/actions/runs/46341403859, reported by the human as all steps green.
+- Job log archive downloaded by the human to C:\Users\majee\ci-logs-794b5be.zip, sha256 3c78c32a45ec95d142d5b76db216e1309bc6cea99e030ecd4666d7f0a0dd601a. The orchestrator recomputed the hash, unpacked the archive read-only and observed:
+  - checkout of 794b5bef25cb6773f16e38b88e8df3d2c644a0b8
+  - sbt clean check: 10 test projects, 3662 succeeded, 0 failed, 1 canceled, no [error] lines; contractTests 613/613, sparkFixtureTests 63/63
+  - scripts/check.sh --require-all-tools: DONE status=PASSED failed=0 skipped=none
+  - terraform validate: "Success! The configuration is valid." for environments/course, environments/prod and bootstrap/state-backend
+  - no occurrence of the AWS account ID anywhere in the log
+- The archive stays outside the repository; this record holds its hash. The first run's (46311464410) log archive was not captured.
+- The earlier line "the CI job log is not archived" now applies to the first run only.
+
+Stage 3 AWS and tooling replays, run by the human on 2026-11-30 in setup A: WSL disk read-write, clean clone at 794b5bef25cb6773f16e38b88e8df3d2c644a0b8, evidence root $HOME/scholarchain-evidence. As reported by the human:
+1. plan.sh course at image tag 661cccc: DONE add=2 change=2 destroy=0 replace=1, plan_sha256 dc7dcf810da6d1a25c2754cd2d156d0f725b7036a1f6df4ff021accdd1e3b2a6, evidence plan/course/20261130T023715Z-794b5bef25cb. The human states the differences are the transient EMR cluster, the Spot group, the scaling policy and their dashboard and alarm references. This is the documented final state with no cluster alive, and nothing else differs from the deployed stack. The plan is recorded for evidence only and is not approved for apply.
+2. package.sh course --artifacts jobs: DONE status=BUILT jars=3, sha256 84027dff…dc52, eae035b0…3833, 5598b1cb…9c2e. These are identical to the 2026-11-28 build. Evidence package/course/20261130T025210Z-794b5bef25cb. The WSL sbt launcher cache was corrupt and was replaced first.
+3. run-bounded-pipeline.sh dry run against the last cluster id: DONE mode=dry-run aws_calls=0. Gap found: a fresh clone has no datasets/downloads, so the README bounded-run section must give the dataset retrieval command to run first. This is not yet fixed and is owned by documentation-engineer.
+4. run-experiment.sh (exp-a manifest, phase 16): refused as expected, validator code 30, DONE status=REFUSED exit=2.
+5. cleanup.sh --terraform-env course dry run: DONE mode=dry-run status=NOT_READY resources=252 deletes=206 refusals=18 preserved record holders 23, destroy_plan_sha256 d3215e362e49498f9f779296face1a76c68684ded7804122f939e62394b4244b, aws_mutations=0. Evidence cleanup-terraform/course/20261130T024258Z-dry-run. This is the D20 pre-cleanup inventory; the real cleanup runs after grading.
+6. claude mcp list:
+   - Claude Docs and Google Drive connected.
+   - github pending approval and missing GITHUB_PAT; it is not used.
+   - aws-api and aws-docs need uv, already recorded.
+   - terraform (docker) pending approval.
+   - /agents is removed in this Claude Code version. The 18 agent files and 6 hook files are listed in C:\Users\majee\claude-agents-hooks.txt (sha256 49059e2fc9dbb2eaa5719845f0ca6dafd810b8ce8e737a84fd000f1c0500f9d7).
+   - /hooks shows 7 hooks on 4 events, screenshot C:\Users\majee\claude-hooks.png (sha256 c2150d5e5327f773f83590efe78aead8b3f49d8e79afa57b9fa46da3ea2459cb).
+
+Correction to the storage incident list above: deploy-engineer identified 5 local SHA256SUMS files under the evidence root, one per evidence archive. Five are identified and verified. The earlier count of 6 is not supported by an identified file.
+
+Release manifest decisions (orchestrator defaults, which the human did not change when instructing the manifest to be written): account ID redacted in committed records; release ID course-final-794b5bef25cb; archive-evidence.sh not run for this release.

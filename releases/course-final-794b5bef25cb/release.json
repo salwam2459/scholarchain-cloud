@@ -1,0 +1,308 @@
+{
+  "schema": "scholarchain-release-v1",
+  "releaseId": "course-final-794b5bef25cb",
+  "recordedBy": "deploy-engineer",
+  "recordedOn": "2026-11-30",
+  "kind": "release-manifest-of-existing-deployment",
+  "note": "No deploy.sh, package.sh, smoke-test.sh, rollback.sh or archive-evidence.sh was run by deploy-engineer for this record. It records the course deployment of 2026-11-28 (image built from 661cccc) and the release source commit 794b5be. modules/**, infra/**, build, docker and prompts are unchanged between them. The 2026-11-30 replays were run by the human and are recorded as evidence only.",
+  "decisions": {
+    "source": "docs/agent-runs/phase-17/human-gate.md:116",
+    "accountId": "redacted in committed records",
+    "releaseId": "course-final-794b5bef25cb",
+    "archiveEvidence": "archive-evidence.sh not run for this release"
+  },
+  "source": {
+    "releaseCommit": "794b5bef25cb6773f16e38b88e8df3d2c644a0b8",
+    "parentOnOrigin": "5f29c6d788af0ef79926e693a8bcb23e474bf0f3",
+    "deployedImageCommit": "661cccc9b342e799eee067b9374d6624077fd973",
+    "deployHeadCommit": "872dcecdb9fe7bd6d829109243a48f123f3ee2f3",
+    "unchangedSince661cccc": ["infra/**", "modules/**", "build.sbt", "project/**", "docker/**", "prompts/**", "compose.yaml", ".gitattributes", ".gitignore", ".claude/**", "CLAUDE.md", "docs/agents.md", ".mcp.json"],
+    "changedSince661cccc": [
+      ".github/workflows/final-gate.yml (new, CI only)",
+      "datasets/dataset-manifest.yaml (license fields and line 904 text)",
+      "scripts/check.sh (header comment, and 7 SC_ACCEPTED entries from 91137e73910c0198342221d1232398e620539238 per phase-17 stage 3 decision 1; lint gate only, no runtime effect)",
+      "experiments/** (Experiment A attempt 3 and 4 imports, derived outputs, G5 rerun)",
+      "experiments/phase-15-results.md",
+      "docs/**",
+      "README.md",
+      "reports/**"
+    ],
+    "diff5f29c6dTo794b5be": {
+      "summary": "9 files changed, 166 insertions, 89 deletions",
+      "files": ["README.md", "datasets/dataset-manifest.yaml", "docs/agent-runs/phase-17/human-gate.md", "docs/architecture.md", "docs/data-lineage.md", "docs/deliverables.md", "docs/runbook.md", "reports/final-report.md", "scripts/check.sh"]
+    }
+  },
+  "ci": [
+    {
+      "commit": "5f29c6d788af0ef79926e693a8bcb23e474bf0f3",
+      "runUrl": "https://github.com/salwam2459/scholarchain-cloud/actions/runs/46311464410",
+      "workflow": "final-gate",
+      "result": "passed, first attempt",
+      "steps": {
+        "sbtCleanCheck": "22m55s",
+        "checkShRequireAllTools": "16m52s",
+        "terraformFmtCheck": "passed",
+        "terraformInitNoBackendValidate": "passed for course, prod, state-backend"
+      },
+      "reportedBy": "human",
+      "source": "docs/agent-runs/phase-17/human-gate.md:68-74",
+      "jobLogArchived": false,
+      "jobLogNote": "The log archive of this run was not captured (docs/agent-runs/phase-17/human-gate.md:97-98)."
+    },
+    {
+      "commit": "794b5bef25cb6773f16e38b88e8df3d2c644a0b8",
+      "runUrl": "https://github.com/salwam2459/scholarchain-cloud/actions/runs/46341403859",
+      "workflow": "final-gate",
+      "result": "all steps green",
+      "reportedBy": "human",
+      "verifiedByOrchestratorFromJobLog": {
+        "checkout": "794b5bef25cb6773f16e38b88e8df3d2c644a0b8",
+        "sbtCleanCheck": {"testProjects": 10, "succeeded": 3662, "failed": 0, "canceled": 1, "errorLines": 0, "contractTests": "613/613", "sparkFixtureTests": "63/63"},
+        "checkShRequireAllTools": "DONE status=PASSED failed=0 skipped=none",
+        "terraformValidate": "Success! The configuration is valid. for environments/course, environments/prod, bootstrap/state-backend",
+        "accountIdInLog": "none"
+      },
+      "source": "docs/agent-runs/phase-17/human-gate.md:89-98",
+      "jobLogArchived": true,
+      "jobLogArchive": {
+        "location": "outside the repository (human-held zip ci-logs-794b5be.zip)",
+        "sha256": "3c78c32a45ec95d142d5b76db216e1309bc6cea99e030ecd4666d7f0a0dd601a",
+        "sha256RecomputedByDeployEngineer": true
+      }
+    }
+  ],
+  "deployment": {
+    "environment": "course",
+    "environmentKind": "ephemeral",
+    "terraformRoot": "infra/terraform/environments/course",
+    "accountId": "REDACTED-12-DIGIT",
+    "accountCheck": "plan metadata account equals caller_account (plan/course/20261128T211435Z-661cccc9b342/metadata.txt)",
+    "region": "us-east-1",
+    "planSha256": "4f950b08816b72f1f5b2e7c033e93d21e0b563232e03f15b8b6369795487e3e1",
+    "planApproval": {
+      "gateFile": "docs/agent-runs/phase-15/human-gate.md",
+      "line": 170,
+      "reviewLine": 169,
+      "commit": "872dcecdb9fe7bd6d829109243a48f123f3ee2f3",
+      "approvedOn": "2026-11-28"
+    },
+    "planSummary": {
+      "add": 2, "change": 6, "destroy": 0, "replace": 4, "import": 0,
+      "statefulReplaceOrDelete": 0, "iamChanges": 1, "securityChanges": 1, "highCostCreates": 2,
+      "replaced": ["ecs task definition api", "ecs task definition ingestion", "ecs task definition loader", "emr managed scaling policy"],
+      "iamAndSecurity": ["update module.stack.module.workflow.aws_iam_role_policy.sfn"],
+      "highCost": ["module.stack.module.emr.aws_emr_cluster.this[0]", "module.stack.module.emr.aws_emr_instance_group.task_spot[0]"]
+    },
+    "deployedAt": "2026-11-28T21:51:19Z",
+    "deployResult": "DONE status=DEPLOYED; VERIFY-TASK-DEFINITIONS ok; VERIFY-IMAGE ok",
+    "image": {
+      "repository": "scholarchain-course/services",
+      "tag": "661cccc9b342e799eee067b9374d6624077fd973",
+      "digest": "sha256:536095e5eda1db3a12d04ffd33d0849ef1932113eaf8c0808684ad994392d5ad",
+      "sizeBytes": 140246559,
+      "mediaType": "application/vnd.oci.image.index.v1+json",
+      "pushedAt": "2026-11-28T15:40:04.776000-06:00",
+      "tagMutability": "IMMUTABLE"
+    },
+    "taskDefinitions": [
+      {"workload": "api", "familyRevision": "scholarchain-course-api:19", "main": "scholarchain.services.runtime.ApiServerMain"},
+      {"workload": "ingestion", "familyRevision": "scholarchain-course-ingestion:19", "main": "scholarchain.services.ingestion.EmbeddingIngestionMain"},
+      {"workload": "loader", "familyRevision": "scholarchain-course-loader:19", "main": "scholarchain.services.runtime.LoaderMain"}
+    ],
+    "apiService": null,
+    "previousRelease": {
+      "evidence": "deploy/course/20261128T175930Z-3a04249993cb",
+      "plannedGitSha": "73fd7275fe415453caf3dbab791ae39c9f10137a",
+      "planSha256": "cdef897f6152b98763a893eb0b388efe2e366c25618ee342f2e20f0b8d6f4511",
+      "imageDigest": "sha256:db84717787b31f40d7eda0fe90babe19fc965df98ffef141d186a5eabde514c1",
+      "revision": 18,
+      "deployedAt": "2026-11-28T18:05:37Z"
+    },
+    "liveStateVerified": false,
+    "liveStateNote": "No AWS call was made for this record. Phase 17 stage 2 records no EMR cluster running (docs/agent-runs/phase-17/human-gate.md:13).",
+    "evidenceRoot": "$SCHOLARCHAIN_EVIDENCE_ROOT (WSL, outside the repository)",
+    "evidenceFiles": {
+      "deploy/course/20261128T214530Z-872dcecdb9fe/deployed.json": "fc522ed2a92a6db5e8dbcdd34fe102b4aa5b9b7d4f503fd241db5fb5683124dc",
+      "deploy/course/20261128T214530Z-872dcecdb9fe/revisions.json": "9b3a9bf87e6ea0c5246b6241582afbeecff19c6d588b977fe680af8264154ab3",
+      "deploy/course/20261128T214530Z-872dcecdb9fe/outputs.json": "8b7cd1e77eb17466597aad1dba20d250add4e9d07655fa01d8955007592bf356",
+      "deploy/course/20261128T214530Z-872dcecdb9fe/summary.txt": "9320f8b6f80ebc97db7431388849e19e7b368b803778d778a0d8bb16bd42dd41",
+      "deploy/course/20261128T214530Z-872dcecdb9fe/ecr-image.json": "d3226988fe0c120cb68d2e73eea2531cba2a46825ed2f50af6e76ec644e1ae24",
+      "deploy/course/20261128T214530Z-872dcecdb9fe/run.log": "9251c0981c865ca8fc5aee1a8191c44126877f58b69d1723b85ac2852b09b780",
+      "deploy/course/20261128T214530Z-872dcecdb9fe/taskdef-scholarchain-course-api.json": "28b862c91e75f14f83feb4507e4459efbc9acf893eb0377a5288b02e947ceeeb",
+      "deploy/course/20261128T214530Z-872dcecdb9fe/taskdef-scholarchain-course-ingestion.json": "e2cf631c79623eea86dc524ec092e42339ec17f66c26de2b5b4db164727f0e06",
+      "deploy/course/20261128T214530Z-872dcecdb9fe/taskdef-scholarchain-course-loader.json": "e90ef2f14b08b4414bde640c89118d3f1cb5ca6723ed1c335a666aa40952147e",
+      "plan/course/20261128T211435Z-661cccc9b342/plan.tfplan": "4f950b08816b72f1f5b2e7c033e93d21e0b563232e03f15b8b6369795487e3e1",
+      "plan/course/20261128T211435Z-661cccc9b342/plan.sha256": "61726ecab6b5c5a5adfb1b60a5b68046d797af486ef163f44ea9312cb49ea628",
+      "plan/course/20261128T211435Z-661cccc9b342/metadata.txt": "edbe04100ba64e2564bf95361152e958987c530ab34fe28671edc39b546a7063",
+      "plan/course/20261128T211435Z-661cccc9b342/summary.json": "c7bb7efe10bcdf7633bd08b00843d655aa1c7f51cc48d596ad77265fa5a4e580",
+      "package/course/20261128T213047Z-661cccc9b342/image.txt": "95494a22809a1805e802e102e279f59f5ba5248a75636f2c729237c2e38f928e",
+      "package/course/20261128T213047Z-661cccc9b342/pushed.json": "d3226988fe0c120cb68d2e73eea2531cba2a46825ed2f50af6e76ec644e1ae24",
+      "package/course/20261128T214018Z-872dcecdb9fe/artifacts.json": "05cbda7ae520294ba319f98a8f4c0427e651788e2e28fe2e1924fee1eb0b0749",
+      "package/course/20261128T214018Z-872dcecdb9fe/artifacts.sha256": "fe3f37b235e0973d03c98babbbaea50f1dc241f245e109c8f86872e606d0b4a5"
+    }
+  },
+  "jobArtifacts": {
+    "builtAtCommit": "872dcecdb9fe7bd6d829109243a48f123f3ee2f3",
+    "source": "package/course/20261128T214018Z-872dcecdb9fe/artifacts.sha256",
+    "rebuiltIdenticallyAt": {"commit": "794b5bef25cb6773f16e38b88e8df3d2c644a0b8", "evidence": "package/course/20261130T025210Z-794b5bef25cb/artifacts.sha256", "artifactsSha256FileSha256": "fe3f37b235e0973d03c98babbbaea50f1dc241f245e109c8f86872e606d0b4a5"},
+    "jars": [
+      {"path": "modules/hadoop/target/scala-3.3.6/scholarchain-hadoop-0.1.0.jar", "bytes": 12038217, "sha256": "84027dffb6b352907cd03381ce0ce6a35bbcbae4bd78966e7c00b733e6c6dc52"},
+      {"path": "modules/entity-resolution/target/scala-3.3.6/scholarchain-entity-resolution-0.1.0.jar", "bytes": 12813976, "sha256": "eae035b0b23a58f9e43d397881270be4d461f4e5074d4cfcf3a0578f7e2d3833"},
+      {"path": "modules/spark/target/scala-2.12/scholarchain-spark-analytics-0.1.0.jar", "bytes": 3543057, "sha256": "5598b1cb6fe9100c33f512d6dc205b9a6e4bd99e5871391412343a4360bf9c2e"}
+    ]
+  },
+  "evidenceArchives": {
+    "note": "Each .tar.gz.sha256 matched a fresh sha256sum and each SHA256SUMS passed sha256sum -c. Five SHA256SUMS files are identified, one per archive (docs/agent-runs/phase-17/human-gate.md:114).",
+    "archives": [
+      {"archive": "archive/course/20261122T175956Z-exp-a-close-p15.tar.gz", "sha256": "6fcd793fc5da9c09e615258d19f828a875d2ce0974457883a3cba8d5a70d188c", "sha256sumsSha256": "ae3af6fda1b4855d7b3f980e38b6f6d2c8e697faa8b4fecfed8cd7948358253e", "sha256sumsLines": 104},
+      {"archive": "archive/course/20261123T045420Z-exp-b-a1-p15.tar.gz", "sha256": "8649563a8e79b8c3450f64f72a5fca4825d9b79b13ab67c218aca8d760dc0808", "sha256sumsSha256": "89affbf83dc14f74f47890ed06d7adb880dd6cc08f261b3ff6fe3a64f4249692", "sha256sumsLines": 53},
+      {"archive": "archive/course/20261123T183629Z-exp-b-a2-p15.tar.gz", "sha256": "0aebd054b18f9e67598889243fefb9ebdefa7f58edd2e43cb7fe6ba9fdc0f289", "sha256sumsSha256": "b55dfb3c372d2d6817b830a3894cb25bd79954b312c85ce22f787a7f629ea64e", "sha256sumsLines": 51},
+      {"archive": "archive/course/20261128T225300Z-exp-a-a3-p15.tar.gz", "sha256": "3894d874a464891b11898696a538696c2b283c049ef67cfc19c8a0e995429b91", "sha256sumsSha256": "da22a1b41f8e02a037189acb7ef52e71c355f9e9708aebc8487194bc32a29184", "sha256sumsLines": 32},
+      {"archive": "archive/course/20261128T225308Z-exp-a-a4-p15.tar.gz", "sha256": "4f9730bfadbd2059d7e9f122d16ebcaafa4848d49ad9b85d0233af2dd5546d72", "sha256sumsSha256": "7afc273ff5dec915f9c2875a6dfb319e3edb4b622cc87b23a33daa9ab00fc277", "sha256sumsLines": 77}
+    ]
+  },
+  "datasets": {
+    "manifest": "datasets/dataset-manifest.yaml",
+    "pipelineSnapshot": "dblp-2026-11-05",
+    "sources": [
+      {"id": "dblp", "manifestLine": 45, "snapshotDate": "2026-11-05", "snapshotStatus": "UNVERIFIED", "sha256": "8868153cf225c4071fd65035556e10798ee1be67022a7726e14cdff2b1b76878", "publishedMd5": "d60b639854632d9839a840226b705e51", "dtdSha256": "2d864498f9eef9298662df11e3874171ff24cd4a21ab5974f1369c90acdb1ef6", "integrityStatus": "UNVERIFIED", "license": "CC0-1.0", "licenseStatus": "VERIFIED", "licenseVerifiedOn": "2026-10-31"},
+      {"id": "openalex", "manifestLine": 319, "snapshotDate": null, "snapshotStatus": "UNVERIFIED", "fullIntegrityStatus": "PENDING_DOWNLOAD", "subsetWorksJsonlSha256": "37729f1a3c72ef632cee09e8a93dc1995712d73d003731e139000f359f589d59", "license": "CC0-1.0", "licenseStatus": "VERIFIED", "licenseVerifiedOn": "2026-11-28"},
+      {"id": "orcid", "manifestLine": 500, "snapshotDate": null, "snapshotStatus": "UNVERIFIED", "fullIntegrityStatus": "PENDING_DOWNLOAD", "subsetMinimizedJsonlSha256": "0d7fa48675413d0bc7b60ada1af9636a90a34516cf1f45965342a3b3dbacd10c", "license": "LicenseRef-ORCID-Public-APIs-Terms-of-Service", "licenseStatus": "VERIFIED", "licenseVerifiedOn": "2026-11-28"},
+      {"id": "crossref", "manifestLine": 719, "snapshotDate": null, "snapshotStatus": "UNVERIFIED", "fullIntegrityStatus": "PENDING_DOWNLOAD", "subsetWorksJsonlSha256": "1d012fab9f983cbc95fbf472d829e31877c0e6dd6dafb7a29b459a8e4cf90dbd", "license": "LicenseRef-Crossref-Metadata-Reuse-Terms", "licenseStatus": "VERIFIED", "licenseVerifiedOn": "2026-11-28"}
+    ],
+    "doiSliceN50Sha256": "8fed3a275e3be1b4708ce4c4eecfe88c90969bb273913ed78e130cfc89017830"
+  },
+  "runs": [
+    {"runId": "exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4", "group": "Experiment A, Hadoop arm and Spark attempt 2", "outcome": "partial", "manifestSha256": "a5953594671b521812197f727d7b593d5ac4206570dafb589b6db29a7eca423d", "approvalLine": "docs/agent-runs/phase-15/human-gate.md:95", "approvalCommit": "4a2ae1e745882b6e320bdfcdc4d66083c390f52c", "revokedLine": "docs/agent-runs/phase-16/human-gate.md:133", "freezeCommit": "1cc62081ed152f040f1450322af7e97f41ec76df", "rawSha256sumsSha256": "9cf1420a8a8f661ac66ae2c423236926eb6d3738d46acec1aa9199e30c6b766a"},
+    {"runId": "exp-a-pipeline-baseline.20261121T211814Z.fae3f2d19dde", "group": "Experiment A, Spark attempt 1", "outcome": "partial", "manifestSha256": "a5953594671b521812197f727d7b593d5ac4206570dafb589b6db29a7eca423d", "approvalLine": "docs/agent-runs/phase-15/human-gate.md:95", "approvalCommit": "4a2ae1e745882b6e320bdfcdc4d66083c390f52c", "revokedLine": "docs/agent-runs/phase-16/human-gate.md:133", "freezeCommit": "502ffcf2b7ff751dda6f91e8a8e6bd8ecb59538a", "rawSha256sumsSha256": "a7fa99f64e465f9b7b69763c560ee02d65ccf058cb2ed8ced758a86381cda23d"},
+    {"runId": "exp-a-pipeline-baseline.20261128T180612Z.a59ba1fdfbd7", "group": "Experiment A, attempt 3 (recorded Spark failure)", "outcome": "partial", "manifestSha256": "67fc3eda58291f3ef7849770e129a126458247ded19d11a85627e17884ec841b", "approvalLine": "docs/agent-runs/phase-16/human-gate.md:144", "approvalCommit": "661cccc9b342e799eee067b9374d6624077fd973", "freezeCommit": "456d15657562d9d78924b516a0a79b40129b75c9", "rawSha256sumsSha256": "ffd0c0fd8e7d02fee7d9d9146954b55a66ae56922ee19dba191c132bcf8b8eac", "note": "The import record cites the attempt-four approval (67fc3eda) and code commit 9c1424d, not the attempt-three approval 423f2fe7 (docs/agent-runs/phase-16/human-gate.md:132, revoked at :145)."},
+    {"runId": "exp-a-pipeline-baseline.20261128T215155Z.a5c95a68edee", "group": "Experiment A, attempt 4 (completed Spark arm)", "outcome": "partial", "manifestSha256": "67fc3eda58291f3ef7849770e129a126458247ded19d11a85627e17884ec841b", "approvalLine": "docs/agent-runs/phase-16/human-gate.md:144", "approvalCommit": "661cccc9b342e799eee067b9374d6624077fd973", "freezeCommit": "6169813fc60d34f044536d791f0128f0690982e6", "rawSha256sumsSha256": "05a6e3be8878f5a5a72f3aa43dca9eb69d6de530df926283e0d0bf49951156ed"},
+    {"runId": "exp-b-hadoop-burst.20261123T032448Z.bd4b91da4d47", "group": "Experiment B, attempt 1 (Spot service-linked role failure)", "outcome": "partial", "manifestSha256": "7d9e19d7c2d0966f8432c0fae51b29fb369ff656706a76f3caeb1a240404578d", "approvalLine": "docs/agent-runs/phase-15/human-gate.md:157", "approvalCommit": "c388e93f2bf61a859a6a3b7427cb502fcdee1cda", "freezeCommit": "2d969cc696e0c66e11a2360284d82457e5ae8716", "rawSha256sumsSha256": "fc21c5375b10df1310c21a61d2ddcc560aef87c0edda46506331ed9615c2866f"},
+    {"runId": "exp-b-hadoop-burst.20261123T144255Z.019d29e6c024", "group": "Experiment B, attempt 2 (scale-out and scale-in)", "outcome": "partial", "manifestSha256": "7d9e19d7c2d0966f8432c0fae51b29fb369ff656706a76f3caeb1a240404578d", "approvalLine": "docs/agent-runs/phase-15/human-gate.md:157", "approvalCommit": "c388e93f2bf61a859a6a3b7427cb502fcdee1cda", "freezeCommit": "47489d74b67f7fe1957a3a9f6bdbf4a5167df654", "rawSha256sumsSha256": "de8e9295402e5572fcc96b87d4238f1406b40f8ee8ba2b24399e61f462fb9d69"},
+    {"runId": "eval-er-gold.20261124T151054Z.491b3ec2584a", "group": "G1 entity resolution", "outcome": "succeeded", "manifestSha256": "2bfe06d66b6aa104119075e186057f4c08d0c7e2892ff7ec35e996eb4f41cd9d", "approvalLine": "docs/agent-runs/phase-16/human-gate.md:52", "approvalCommit": "9ed157d95db778f4778e19e44e2b890ce473ce78", "freezeCommit": "4cbb555d3b0542cd4256a3d51bca083adccab07d", "rawSha256sumsSha256": "f8d1823d725c7d21e28bd5e5f59de032fd26b7dae8611da2be01204a5d8844f0"},
+    {"runId": "eval-graph-correctness.20261124T165139Z.b33b85284b5a", "group": "G2 graph correctness (negative result kept)", "outcome": "failed", "manifestSha256": "dcc6239c3b51a09ea52a3d9f7e4aa6b85ed5224b9f7f1e049067b1a5339ba971", "approvalLine": "docs/agent-runs/phase-16/human-gate.md:53", "approvalCommit": "9ed157d95db778f4778e19e44e2b890ce473ce78", "revokedLine": "docs/agent-runs/phase-16/human-gate.md:117", "freezeCommit": "ed47aeaacf0fb9a5ef4c119f9c6f269a6c077178", "rawSha256sumsSha256": "6292bbc5d8e6e47e35131f780a064a1ef97bf535f3afdd47b1de539a3a20bf88"},
+    {"runId": "eval-graph-correctness.20261124T183734Z.497fefdafd2d", "group": "G2 graph correctness", "outcome": "succeeded", "manifestSha256": "1e649dd54ea71cac0155c7cae9852bd9586ecb80d54459d33701eb461a680d7b", "approvalLine": "docs/agent-runs/phase-16/human-gate.md:88", "approvalCommit": "defcbf70008be3e911b0d91d99c3f7eafb4563ed", "freezeCommit": "fc441b42dfe8bb41f82345fb3bd098aec8056ade", "rawSha256sumsSha256": "48ca79923a26112357b5373c829fec2a833116b15f95f8fff547372145ad1719"},
+    {"runId": "eval-perf-elasticity.20261124T151506Z.6fae8de3090a", "group": "G5 performance and elasticity (superseded by the rerun)", "outcome": "succeeded", "manifestSha256": "a59d82ed14c9496bd4d0e48bcb436d09375b6c76f31c91387b0a6a469f0259e5", "approvalLine": "docs/agent-runs/phase-16/human-gate.md:54", "approvalCommit": "9ed157d95db778f4778e19e44e2b890ce473ce78", "revokedLine": "docs/agent-runs/phase-16/human-gate.md:156", "freezeCommit": "825e7a030d1644de24db181d17419f34caf1a7a7", "rawSha256sumsSha256": "ebc317c661e34ec995fb9a15140a4a72a85f08e4c20b49a2e9fe9b8a80100add"},
+    {"runId": "eval-perf-elasticity.20261129T005220Z.1131c9b7266a", "group": "G5 performance and elasticity (rerun with Experiment A attempts 3 and 4)", "outcome": "succeeded", "manifestSha256": "efea95a343275158fe3ededcfdee2e9f00f00f773e8ef19530e821f98123962f", "approvalLine": "docs/agent-runs/phase-16/human-gate.md:155", "approvalCommit": "90f4be03775b8a7ab9ff8dba7a499da332945e6f", "freezeCommit": "e3f7337cf50fb6d79a0bc67fcff2813c46a2ea09", "rawSha256sumsSha256": "dbfb04a3d0134145195c309d39da1b2f936f149836066177befba465ded635bb"},
+    {"runId": "eval-factory-metrics.20261124T151724Z.72f7b877c4f2", "group": "G6 agentic factory (negative result kept)", "outcome": "failed", "manifestSha256": "e4c8196867a86ae451e5c712c0a91eeb626190a18835863aa9c99dbbb0b820b4", "approvalLine": "docs/agent-runs/phase-16/human-gate.md:55", "approvalCommit": "9ed157d95db778f4778e19e44e2b890ce473ce78", "revokedLine": "docs/agent-runs/phase-16/human-gate.md:116", "freezeCommit": "bf2501b5e20a6898a86130fc84e72057f3ae37ed", "rawSha256sumsSha256": "bd9abb0202cd6b0af71340edad65a7fedb847c182b82346952ee55b04e73fcac"},
+    {"runId": "eval-factory-metrics.20261124T154049Z.a14188feecfa", "group": "G6 agentic factory", "outcome": "succeeded", "manifestSha256": "48cf21aa6b7ddb68e68304a81d3bc8b3ed2f40627dfe1ed1fc8095eec1884f02", "approvalLine": "docs/agent-runs/phase-16/human-gate.md:74", "approvalCommit": "9a6ea73492771273184e6ab095030c98ad227c93", "freezeCommit": "28a451eda5c085ca572f622b575b0d359175fdb0", "rawSha256sumsSha256": "e2c0a6feb22159a119dac68ee20898e40c4149a4b9b970e4d1a4fc8368b70c9f"},
+    {"runId": "eval-reproducibility.20261124T122548Z.c969f345df61", "group": "G7 reproducibility (WSL killed for low memory)", "outcome": "failed", "manifestSha256": "7a285f5f8e0495c40e58d3c6a5396a1da5a26ee443f021a373208e026c90e2b0", "approvalLine": "docs/agent-runs/phase-16/human-gate.md:34", "approvalCommit": "500ce1f0be3482ce94bd23f3f0f3fe5415dfef3c", "revokedLine": "docs/agent-runs/phase-16/human-gate.md:115", "freezeCommit": "d0b570f84f8ab25f3d12752e3a4a98848d3e68b4", "rawSha256sumsSha256": "323dfad2b471a44c003af882a8a8f13d67aeeba5f04f64b7fd0af696a3335ce0"},
+    {"runId": "eval-reproducibility.20261124T155002Z.f1d73ee1ccb9", "group": "G7 reproducibility (the G7 record, by human decision)", "outcome": "failed", "manifestSha256": "262b3be1b8b2fd40b1d2b1066ae4d4cb8b948afc0e011fdabdfde7d861d29d02", "approvalLine": "docs/agent-runs/phase-16/human-gate.md:56", "approvalCommit": "9ed157d95db778f4778e19e44e2b890ce473ce78", "freezeCommit": "cfddac40e49c0335aa33c93c9977166e699f351f", "rawSha256sumsSha256": "32eaae6c7de004fe4e4ae2bb7b30998f706c372910ba1ea4aad8a85077b54153"}
+  ],
+  "notEvaluated": [
+    {"group": "G3 retrieval", "manifest": "experiments/eval-retrieval/manifest.json", "source": "docs/deliverables.md:325"},
+    {"group": "G4 answer quality", "manifest": "experiments/eval-answer-quality/manifest.json", "source": "docs/deliverables.md:326"}
+  ],
+  "promptsAndModels": {
+    "prompts": [
+      {"id": "answer-synthesis-prompt-v1", "file": "prompts/answer-synthesis-prompt-v1.txt", "requestSchema": "answer-synthesis-request-v1", "outputSchema": "answer-draft-v1", "code": "modules/rag/src/main/scala/scholarchain/rag/answer/AnswerSynthesisAgent.scala:244"},
+      {"id": "query-planner-prompt-v1", "file": "prompts/query-planner-prompt-v1.txt", "requestSchema": "query-planner-request-v1", "outputSchema": "query-plan-proposal-v1", "code": "modules/rag/src/main/scala/scholarchain/rag/planner/QueryPlannerAgent.scala:223"},
+      {"id": "semantic-context-v1", "file": "prompts/semantic-context-v1.md", "policy": "semantic-context-policy-v1", "schema": "prompts/schemas/semantic-context-v1.schema.json"}
+    ],
+    "policies": ["chunking-v1", "scholarchain-document-v1", "researcher-resolution-v1", "metric-glossary-v1", "embedding-input-v1"],
+    "embedding": {
+      "modelId": "amazon.titan-embed-text-v2:0",
+      "versionFormula": "embedding-model-v1",
+      "versionString": "embedding-model-v1|bedrock|amazon.titan-embed-text-v2:0|dim=1024|normalized|embedding-input-v1",
+      "sources": ["infra/terraform/environments/course/course.tfvars:81", "deployed api task definition environment SCHOLARCHAIN_EMBEDDING_MODEL_ID", "modules/rag/src/main/scala/scholarchain/rag/embedding/EmbeddingModelVersion.scala", "modules/services/src/main/resources/scholarchain/services/embedding-ingestion-example.conf:160-161"]
+    },
+    "llm": {
+      "modelIds": [],
+      "source": "infra/terraform/environments/course/course.tfvars:82",
+      "coreDefault": "__UNSET__ (modules/core/src/main/resources/scholarchain-defaults.conf:71)",
+      "deployedEnv": "SCHOLARCHAIN_LLM_MODEL_ID not set in any of the three task definitions",
+      "testDoubles": ["fake:scripted-llm-v1", "fake:planner-rules-echo-v1"]
+    }
+  },
+  "tests": {
+    "source": "docs/agent-runs/phase-17/human-gate.md",
+    "wslCleanCloneSbtCleanCheck": {"commit": "e6f66a105e38a4d510234f0f4b24c66753188868", "succeeded": 3662, "failed": 0, "canceled": 1, "line": 47},
+    "apiFixtureSuites": {"suites": 6, "passed": 66, "total": 66, "line": 48},
+    "testsStaticInventory": {"contractTests": {"suites": 54, "tests": 613}, "sparkFixtureTests": {"suites": 13, "tests": 63}, "total": 676, "line": 84},
+    "ciAt794b5be": {"testProjects": 10, "succeeded": 3662, "failed": 0, "canceled": 1, "contractTests": "613/613", "sparkFixtureTests": "63/63", "line": 93},
+    "lastSmokeTest": {"evidence": "smoke/course/20261119T045216Z-84991e1404f3", "result": "DONE status=PASSED failures=0", "runLogSha256": "684928ed4dc4cbe3ea3b3362958322a5a0cfeef6cb02aa7c97986c125eb9e688"}
+  },
+  "replays2026-11-30": {
+    "source": "docs/agent-runs/phase-17/human-gate.md:100-112",
+    "runBy": "human",
+    "setup": "setup A: WSL disk read-write, clean clone at 794b5bef25cb6773f16e38b88e8df3d2c644a0b8, evidence root $SCHOLARCHAIN_EVIDENCE_ROOT",
+    "plan": {
+      "command": "plan.sh course (image tag 661cccc9b342e799eee067b9374d6624077fd973)",
+      "result": "DONE status=PLANNED add=2 change=2 destroy=0 replace=1 stateful=0 iam=0 security=0 highCost=2 dirty=0 applied=no",
+      "planSha256": "dc7dcf810da6d1a25c2754cd2d156d0f725b7036a1f6df4ff021accdd1e3b2a6",
+      "status": "evidence only, not approved for apply; the deployed plan 4f950b08816b72f1f5b2e7c033e93d21e0b563232e03f15b8b6369795487e3e1 stays the deployment record",
+      "humanExplanation": "the differences are the transient EMR cluster, the Spot group, the scaling policy and their dashboard and alarm references (gate line 101)",
+      "evidence": "plan/course/20261130T023715Z-794b5bef25cb",
+      "evidenceFiles": {
+        "approval.txt": "39ecfb97923d66105d041610a3b0deabf4f4fffe55a27684624d44dba3a1ee36",
+        "metadata.txt": "0b152f55cb7040022d9c47dfadb8ec2f9c8c67138c0eef214a5ec349cf44b46e",
+        "plan.json": "5997ba82eefefb54541f51b3580fd31ada9b6e4e0289cead4a7ec9ca84c2a93c",
+        "plan.sha256": "f22c0986797d900c8a8113c84573d6aec7ef60ad50f9774704e325b2bf7f3895",
+        "plan.tfplan": "dc7dcf810da6d1a25c2754cd2d156d0f725b7036a1f6df4ff021accdd1e3b2a6",
+        "plan.txt": "5279af85b48c266a11a968cb913717523eccf2af60687652c2ffd3974730cfd8",
+        "run.log": "5aa8ac1d076d20986783d082ccb2414b698da0ebf79f84788a8b99ac60b07d12",
+        "summary.json": "20fcb55d1c0e9236a9e07d79b4abd35ce03c1c7cac351d997185dfef67394b26",
+        "summary.txt": "3813d1e65747d94af35b0b56e6439da0f48ee41385d838f993a960d8fc0e224f"
+      }
+    },
+    "package": {
+      "command": "package.sh course --artifacts jobs",
+      "result": "DONE status=BUILT artifacts=jobs jars=3 aws_mutations=0",
+      "jarsIdenticalTo20261128": true,
+      "evidence": "package/course/20261130T025210Z-794b5bef25cb",
+      "evidenceFiles": {
+        "artifacts.json": "d5308c7e9f3cc0df8caf4733311df6e08c861195202c40e4918bb35f326914aa",
+        "artifacts.sha256": "fe3f37b235e0973d03c98babbbaea50f1dc241f245e109c8f86872e606d0b4a5",
+        "run.log": "be48a578fe7e6294da9d4b2b785eca29d593f6a919eea09f4839ee24ffd549d7"
+      },
+      "note": "The WSL sbt launcher cache was corrupt and was replaced first (gate line 102)."
+    },
+    "boundedPipelineDryRun": {
+      "command": "run-bounded-pipeline.sh dry run against the last cluster id",
+      "result": "DONE mode=dry-run aws_calls=0",
+      "evidence": "cited by gate line 103 only",
+      "gapFound": "a fresh clone has no datasets/downloads; the README bounded-run section lacks the dataset retrieval step (owner documentation-engineer, not fixed)"
+    },
+    "runExperiment": {
+      "command": "run-experiment.sh (exp-a manifest, phase 16)",
+      "result": "DONE status=REFUSED exit=2, validator code 30 (refused as expected)",
+      "evidence": "cited by gate line 104 only"
+    },
+    "cleanupDryRun": {
+      "command": "cleanup.sh --terraform-env course (dry run, run by the human)",
+      "result": "DONE mode=dry-run status=NOT_READY resources=252 deletes=206 refusals=18 aws_mutations=0",
+      "preservedRecordHolders": 23,
+      "destroyPlanSha256": "d3215e362e49498f9f779296face1a76c68684ded7804122f939e62394b4244b",
+      "role": "D20 pre-cleanup inventory; the real cleanup runs after grading",
+      "evidence": "cleanup-terraform/course/20261130T024258Z-dry-run",
+      "evidenceFiles": {
+        "destroy-plan.json": "1d10c70afe6a1d2e4364a426f4609e9aac3af911265de0e9ced6c62c4c43368d",
+        "destroy-plan.sha256": "7425e898b74f2aba05b5b317d9148a8bd0e76155c61edc39cfd8b814ea699486",
+        "destroy-plan.txt": "b4d7a2b90d35bbd991f9ad6790d017513e19efdef2a96fe0de476b7df7422aa8",
+        "destroy.tfplan": "d3215e362e49498f9f779296face1a76c68684ded7804122f939e62394b4244b",
+        "pre-inventory.txt": "428d9b1dcd8c0f0cee7d478bfe06b016b0f4fc0c4c1acc597471e4a9629e22b9",
+        "preserve.txt": "1640439da59bac1b715c36ba65518519a2ab965aa185c7288f309c02fa3a7a48",
+        "refusals.txt": "b9bcec704a71deaa1c01cdebe42d25cdbc65f01c3b85d807d8467ed9e2b610c3",
+        "run.log": "87db80775f8777dd3bcc8cee035e9b48782596bf2b1113529ae33d9700eb29dc"
+      }
+    },
+    "mcpAgentsHooks": {
+      "mcpList": "Claude Docs and Google Drive connected; github pending approval and missing GITHUB_PAT (not used); aws-api and aws-docs need uv; terraform (docker) pending approval",
+      "agentsAndHooksListing": {"file": "claude-agents-hooks.txt (human-held, outside the repository)", "sha256": "49059e2fc9dbb2eaa5719845f0ca6dafd810b8ce8e737a84fd000f1c0500f9d7", "content": "18 agent files and 6 hook files (/agents is removed in this Claude Code version)"},
+      "hooksScreenshot": {"file": "claude-hooks.png (human-held, outside the repository)", "sha256": "c2150d5e5327f773f83590efe78aead8b3f49d8e79afa57b9fa46da3ea2459cb", "content": "/hooks shows 7 hooks on 4 events"},
+      "sha256RecomputedByDeployEngineer": true
+    }
+  },
+  "rollback": {"executed": false, "rollbackShEverRun": false},
+  "knownGaps": [
+    "The log of the first CI run (46311464410) was not captured; the second run's log is archived outside the repository with its hash recorded here",
+    "No full local scripts/check.sh result (storage incident, docs/agent-runs/phase-17/human-gate.md:54-60); the CI run at 794b5be passed check.sh",
+    "smoke-test.sh not run after 2026-11-19; covered by the API fixture suites; the deployed endpoint is not enabled",
+    "rollback.sh never executed",
+    "The hardware question is unresolved",
+    "The demo video link is pending (its own final commit)",
+    "The README bounded-run section lacks the dataset retrieval step for a fresh clone (owner documentation-engineer, not fixed in this release)",
+    "Live AWS state not re-verified for this record (no AWS calls by deploy-engineer)",
+    "G7 input drift recorded (docs/agent-runs/phase-17/human-gate.md:34); G3 and G4 not evaluated"
+  ]
+}
