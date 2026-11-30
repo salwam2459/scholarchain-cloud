@@ -901,7 +901,7 @@ datasets:
         url: "https://www.crossref.org/documentation/retrieve-metadata/rest-api/"
         note: "The endpoint table lists /works/{doi} as 'A single metadata record for a Crossref DOI'. The page says almost none of the metadata is subject to copyright and that you may use it for any purpose, that some abstracts may be subject to copyright by publishers or authors, and that no sign-up is required. mailto appears only in an example URL; the page defines no pools, rate limits, or User-Agent rule. The site content itself is CC BY 4.0."
         status: UNVERIFIED
-        verify_step: "Human reads the page and records the exact reuse wording as the Crossref license evidence (license.id stays UNVERIFIED until then)."
+        verify_step: "Done for the license: the human read the page and confirmed the Crossref reuse terms on 2026-11-28 (phase 17 stage 3, decisions 4 and 5), recorded in license (status VERIFIED, verified_by human, verified_on 2026-11-28). The other facts in this note (no pools, rate limits, or User-Agent rule) remain for the human to confirm."
       - observed_by: dataset-engineer
         observed_on: "2026-11-05"
         url: "https://www.crossref.org/documentation/retrieve-metadata/rest-api/tips-for-using-the-crossref-rest-api/"

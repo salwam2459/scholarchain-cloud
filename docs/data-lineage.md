@@ -46,7 +46,7 @@ imported evidence directory under `experiments/`, not a pipeline run.
 
 | Hop | ID | Source |
 |---|---|---|
-| Dataset snapshot | `dblp-2026-11-05` (DBLP `snapshot_date: "2026-11-05"`) | `datasets/dataset-manifest.yaml` line 90 |
+| Dataset snapshot | `dblp-2026-11-05` (DBLP `snapshot_date: "2026-11-05"`) | `datasets/dataset-manifest.yaml` line 94 |
 | Experiment A Hadoop arm (A1) | experiment run `exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4`, cluster `j-0691913U7LESAC3WADU`, 2026-11-21 | `experiments/phase-15-results.md` section 1 |
 | Hadoop pipeline run | `run:v1:e7ca4a95dbd29b42cb0cb8eef9820d4a1575b24fa5d5e816a3c923fb647520c9` | A1 `raw/hadoop/reports/j01-dblp-extract/snapshot=dblp-2026-11-05/run_id=run-v1-e7ca4a95…/_reports/counters.json`, field `runId` |
 | Entity-resolution run | `run:v1:c777d56ab2b83bfb0c6b6ab1e884fd749ade4ffdeac5f73c112aa003a928370f`, policy `er-v2`, code `667a074` | `docs/agent-runs/phase-15/agent-report.md` lines 2901, 2968 |
@@ -63,12 +63,12 @@ Bucket names are redacted in the committed copies as `<redacted:bucket-N>`
 
 | Dataset | Snapshot | Subset used | Raw prefix (manifest) |
 |---|---|---|---|
-| DBLP XML dump | `snapshot_date: "2026-11-05"` (line 90) | two record slices | `s3://${SCHOLARCHAIN_RAW_BUCKET}/dblp/snapshot_date=<YYYY-MM-DD>/` (line 127) |
-| OpenAlex | `snapshot_date: null` (line 347) | one API request per DOI of a DBLP slice (line 392) | `.../openalex/snapshot_date=<YYYY-MM-DD>/<entity>/` |
-| ORCID Public Data File 2025 | `snapshot_date: null` (line 535) | iDs from the slices and fetched works | `.../orcid/snapshot_date=<YYYY-MM-DD>/` |
-| Crossref Public Data File 2025 | `snapshot_date: null` (line 715) | one request per DOI | `.../crossref/snapshot_date=<YYYY-MM-DD>/` |
+| DBLP XML dump | `snapshot_date: "2026-11-05"` (line 94) | two record slices | `s3://${SCHOLARCHAIN_RAW_BUCKET}/dblp/snapshot_date=<YYYY-MM-DD>/` (line 131) |
+| OpenAlex | `snapshot_date: null` (line 366) | one API request per DOI of a DBLP slice (line 415) | `.../openalex/snapshot_date=<YYYY-MM-DD>/<entity>/` |
+| ORCID Public Data File 2025 | `snapshot_date: null` (line 572) | iDs from the slices and fetched works | `.../orcid/snapshot_date=<YYYY-MM-DD>/` |
+| Crossref Public Data File 2025 | `snapshot_date: null` (line 770) | one request per DOI | `.../crossref/snapshot_date=<YYYY-MM-DD>/` |
 
-The DOI subset rule is a fixed 100/100 split per source (manifest line 221).
+The DOI subset rule is a fixed 100/100 split per source (manifest line 225).
 
 The ORCID row names the dataset the manifest pins. The ORCID records actually used came from the
 ORCID public API, not from that Public Data File, and the Crossref records include abstracts that
@@ -90,12 +90,12 @@ The pages were fetched with `curl -sS -L` on 2026-11-28 (local time, UTC-6; 2026
 | Dataset | Page fetched (HTTP 200 unless noted) | Exact statement quoted | Finding |
 |---|---|---|---|
 | OpenAlex | `https://openalex.s3.amazonaws.com/LICENSE.txt` (sha256 `6d489af6292662d9e36d34ce49423784984a5f6e41d7b58f49b01264df59fa03`, 7047 bytes) | The file opens "Creative Commons Legal Code" / "CC0 1.0 Universal" and is the full CC0 1.0 legal code | CC0-1.0 for the snapshot bucket |
-| OpenAlex | `https://openalex.org/about` | "Our data is CC0, our code is open source, and our governance is transparent." (page description) | CC0 for OpenAlex data in general, which covers the REST API records the subset used (manifest line 392) |
+| OpenAlex | `https://openalex.org/about` | "Our data is CC0, our code is open source, and our governance is transparent." (page description) | CC0 for OpenAlex data in general, which covers the REST API records the subset used (manifest line 415) |
 | ORCID | `https://info.orcid.org/public-data-file-use-policy/` | "The Public Data File is available under a Creative Commons CC0 1.0 Universal public domain dedication." and "(ii) the underlying data elements remain subject to any rights of the individuals featured, including rights of privacy and publicity." | CC0-1.0 for the Public Data File, with the privacy caveat |
 | ORCID | `https://api.figshare.com/v2/articles/30375589` (figshare record behind DOI `10.23640/07243.30375589`) | `"license": {"value": 2, "name": "CC0", "url": "https://creativecommons.org/publicdomain/zero/1.0/"}` and "ORCID publishes this file once per year under a Creative Commons CC0 1.0 Universal public domain dedication." | Same license. **Ambiguity:** the record now lists only version 2 (DOI `10.23640/07243.30375589.v2`). The manifest pins `.v1`, and `https://doi.org/10.23640/07243.30375589.v1` redirected to the figshare page, which returned HTTP 202 with an empty body, so the v1 landing page itself was not read |
-| ORCID | `https://info.orcid.org/public-client-terms-of-service/` ("Last updated 23 October 2024") | "We grant you a limited royalty-free license to make non-commercial use of the Public APIs ..." and "In addition, we grant you a limited license to use any Registry data marked “public” subject to these Terms of Service." | The project did **not** use the Public Data File. Its ORCID records came from the public API `https://pub.orcid.org/v3.0/{orcid}/record` (manifest line 585). Those records fall under these Public APIs Terms of Service (a limited, non-commercial license), not under CC0 |
+| ORCID | `https://info.orcid.org/public-client-terms-of-service/` ("Last updated 23 October 2024") | "We grant you a limited royalty-free license to make non-commercial use of the Public APIs ..." and "In addition, we grant you a limited license to use any Registry data marked “public” subject to these Terms of Service." | The project did **not** use the Public Data File. Its ORCID records came from the public API `https://pub.orcid.org/v3.0/{orcid}/record` (manifest line 622). Those records fall under these Public APIs Terms of Service (a limited, non-commercial license), not under CC0 |
 | Crossref | `https://doi.org/10.13003/87bfgcee6g` (redirects to `https://academictorrents.com/details/e0eda0104902d61c025e27e4846b66491d4c9f98`) | The page's license field: "No license specified, the work may be protected by copyright." | The distribution page states no license |
-| Crossref | `https://www.crossref.org/documentation/retrieve-metadata/`, section "Licensing" | "Almost all of the metadata we hold is reusable without restriction, with the exception of abstracts which are subject to publisher or author copyright. The majority of metadata is considered to be ‘facts’ which are not copyrightable and are thus in the public domain (CC0)." and "We release any Crossref-generated data, including aggregations, as public domain material." | No single license and no SPDX id. The terms are: bibliographic metadata, including references, are facts not subject to copyright; Crossref-generated data is CC0; abstracts stay under publisher or author copyright. This covers both the public data file and the REST API `/works/{doi}` records the subset used (manifest line 772) |
+| Crossref | `https://www.crossref.org/documentation/retrieve-metadata/`, section "Licensing" | "Almost all of the metadata we hold is reusable without restriction, with the exception of abstracts which are subject to publisher or author copyright. The majority of metadata is considered to be ‘facts’ which are not copyrightable and are thus in the public domain (CC0)." and "We release any Crossref-generated data, including aggregations, as public domain material." | No single license and no SPDX id. The terms are: bibliographic metadata, including references, are facts not subject to copyright; Crossref-generated data is CC0; abstracts stay under publisher or author copyright. This covers both the public data file and the REST API `/works/{doi}` records the subset used (manifest line 829) |
 
 Consequences that the documents keep:
 

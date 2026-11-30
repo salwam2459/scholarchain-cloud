@@ -81,7 +81,7 @@ rules are in [`datasets/schemas/dataset-manifest.md`](../datasets/schemas/datase
 
 | Source | License status in the manifest | Read from the provider's page on 2026-11-28 |
 |---|---|---|
-| DBLP XML dump | CC0-1.0, VERIFIED by the human on 2026-10-31 (manifest lines 76-81) | not re-read |
+| DBLP XML dump | CC0-1.0, VERIFIED by the human on 2026-10-31 (manifest lines 80-88) | not re-read |
 | OpenAlex snapshot | VERIFIED: confirmed by the human 2026-11-28, manifest updated by dataset-engineer (UNVERIFIED before stage 3) | CC0-1.0: `https://openalex.s3.amazonaws.com/LICENSE.txt` is the CC0 1.0 Universal legal code, and `https://openalex.org/about` says "Our data is CC0" |
 | ORCID Public Data File 2025 | VERIFIED: confirmed by the human 2026-11-28, manifest updated by dataset-engineer (UNVERIFIED by human decision before stage 3) | CC0-1.0 for the Public Data File (`https://info.orcid.org/public-data-file-use-policy/`). That pinned file was **not the source actually used**: the records this project fetched came from the ORCID public API, which is under the Public APIs Terms of Service, a "limited royalty-free license to make non-commercial use of the Public APIs" (`https://info.orcid.org/public-client-terms-of-service/`) |
 | Crossref Public Data File 2025 | VERIFIED: confirmed by the human 2026-11-28, manifest updated by dataset-engineer (UNVERIFIED before stage 3) | No single license. Per `https://www.crossref.org/documentation/retrieve-metadata/`, bibliographic metadata are facts not subject to copyright, Crossref-generated data is CC0, and abstracts stay under publisher or author copyright. The DOI's distribution page says "No license specified" |
@@ -345,11 +345,15 @@ seven experiment files, which the human accepted as cosmetic. The full `scripts/
 **not obtained**: its run at `91137e7` failed 11 gates because of silent on-disk corruption, not
 code (section 23). An independent CI final gate, the GitHub Actions workflow
 `.github/workflows/final-gate.yml` (push to `main` and `workflow_dispatch`; `ubuntu-latest`, Java 17
-Corretto, sbt; `sbt clean check`, `scripts/check.sh`, and Terraform `fmt -check`,
-`init -backend=false` and `validate` per root; no secrets, no AWS calls), is **prepared, not yet
-run** (human decision, 2026-11-29). Its run URL and result will be recorded in the release manifest
-and the phase 17 human gate after the human pushes it; the README build table holds the
-placeholder.
+Corretto, sbt; `sbt clean check`, `scripts/check.sh --require-all-tools`, and Terraform
+`fmt -check`, `init -backend=false` and `validate` per root; no secrets, no AWS calls), **passed**
+on the first attempt at commit `5f29c6d788af0ef79926e693a8bcb23e474bf0f3`, run
+<https://github.com/salwam2459/scholarchain-cloud/actions/runs/46311464410>, every step green:
+`sbt clean check` 22m55s, `scripts/check.sh --require-all-tools` 16m52s, and the Terraform fmt,
+init and validate checks for course, prod and state-backend. The source is the human's report of
+the CI run (`docs/agent-runs/phase-17/human-gate.md`, "Final gate CI result"); the repository is
+private, the run was not read independently, and the job log is not archived in the repository.
+This CI run is the clean-checkout result of the final gate.
 
 **Evaluation replays run at the manifest's pinned commit, not at HEAD** (human decision,
 2026-11-28). The validator's stage 30 refuses a HEAD that differs from `code.commitSha` outside
@@ -563,11 +567,14 @@ See [`docs/evaluation.md`](../docs/evaluation.md) section 12. In short:
     with `NoClassDefFoundError: sbt/internal/util/Terminal$` after an earlier passing
     `sbt clean check`; and on the Windows disk one git object (commit `9749e5b8`) became corrupt
     after a clean clone had copied it intact. The 5 evidence-archive digests and the 6 local
-    `SHA256SUMS` files verified. A hardware fault (RAM or SSD) is suspected and is being tested by
-    the human. The result stays "not obtained" until it is rerun on healthy hardware and through
-    the CI final gate;
-  - CI is **prepared, not yet run**: `.github/workflows/final-gate.yml` is not pushed and has no
-    run, so there is no CI result (section 15);
+    `SHA256SUMS` files verified. The hardware question is unresolved (human-reported,
+    2026-11-29): two scheduled memory-test runs logged no result, and the second ended in a
+    shutdown; chkdsk C: is clean; the SSD reports healthy. Protections in place: the repository is
+    verified on origin, `git fsck` runs before every push, and the final gate runs in CI;
+  - the CI final gate passed at commit `5f29c6d788af0ef79926e693a8bcb23e474bf0f3` (run
+    <https://github.com/salwam2459/scholarchain-cloud/actions/runs/46311464410>), but only as the
+    human reported it: the repository is private, the run was not read independently, and the
+    job log is not archived in the repository (section 15);
   - `uv` is not installed and the `terraform` MCP server failed to connect in stage 3, so the
     `aws-api`, `aws-docs` and `terraform` MCP servers were unavailable;
   - two wall-clock-bound tests in `DownstreamTimeoutSpec`;
@@ -649,7 +656,7 @@ replays". documentation-engineer did not run these itself.
 |---|---|
 | `sbt -batch clean check` | rc=0, 3662 succeeded, 0 failed, 1 canceled, 10 test blocks, no `[error]` lines |
 | `sbt -batch "testOnly *HttpIdempotencySmokeContractSpec *ContractExamplesSpec *QueryApiSpec *EvidenceApiSpec *ExplainApiSpec *UnsupportedClaimSpec"` | rc=0, 6 suites, 66 tests, 66 succeeded, 0 failed |
-| `bash scripts/check.sh --skip-sbt` | all gates ok except SHELLCHECK on seven experiment files (accepted as cosmetic by the human); the full `check.sh` result is not obtained (section 23) |
+| `bash scripts/check.sh --skip-sbt` | all gates ok except SHELLCHECK on seven experiment files (accepted as cosmetic by the human); the full local `check.sh` result is not obtained (section 23); the CI final gate passed at `5f29c6d` (human-reported, section 15) |
 | `experiments/_eval/run.sh ... --phase 16` dry runs at HEAD | every evaluation REFUSED, code 30 |
 | the same dry runs at the last compatible commit | G1, G2, G6 at `fc441b4` and G5 at `e3f7337`: `DONE status=PASSED`. G7 at `fc441b4`: REFUSED at VERIFY-INPUTS, code 2 (deploy-records drift). G3 and G4: REFUSED at KIND, code 2, by design |
 

@@ -31,8 +31,8 @@ Related: [architecture](architecture.md), [service limits](service-limits.md),
 | cleanup script, Phase 8 mode | not rerun (human only); documented from the runs of 2026-11-17 | section 8 |
 | cleanup script, `--terraform-env` dry run (the plan-only rehearsal) | not yet run (human only) | section 8 |
 | `sbt check` in a native WSL clone with 16 GB swap | not replayed by this work order (memory and time). **Replayed in stage 3** by the orchestrator as `sbt -batch clean check` (2026-11-28, clean clone at `e6f66a1`): rc=0, 3662 succeeded, 0 failed, 1 canceled | section 4.7 |
-| `bash scripts/check.sh --skip-sbt` in the native WSL clean clone, provider cache cleared | **replayed in stage 3** by the orchestrator (2026-11-28, `e6f66a1`): every gate ok except SHELLCHECK on the seven experiment files (accepted as cosmetic). The full `check.sh` at `91137e7` (2026-11-28/29) failed 11 gates because of silent on-disk corruption, not code; its result is **not obtained** until it is rerun on healthy hardware and through the CI final gate (README "Build, format, test, and package") | sections 4.6 and 9 |
-| CI final gate, `.github/workflows/final-gate.yml` (GitHub Actions) | **prepared, not yet run** (human decision, 2026-11-29): not pushed, no run exists | README "Build, format, test, and package" |
+| `bash scripts/check.sh --skip-sbt` in the native WSL clean clone, provider cache cleared | **replayed in stage 3** by the orchestrator (2026-11-28, `e6f66a1`): every gate ok except SHELLCHECK on the seven experiment files (accepted as cosmetic). The full `check.sh` at `91137e7` (2026-11-28/29) failed 11 gates because of silent on-disk corruption, not code; its local result is **not obtained**. The clean-checkout result is the CI final gate (next row), which passed (README "Build, format, test, and package") | sections 4.6 and 9 |
+| CI final gate, `.github/workflows/final-gate.yml` (GitHub Actions) | **passed** on the first attempt at commit `5f29c6d788af0ef79926e693a8bcb23e474bf0f3`, run <https://github.com/salwam2459/scholarchain-cloud/actions/runs/46311464410> (`sbt clean check` 22m55s, `scripts/check.sh --require-all-tools` 16m52s, Terraform fmt, init and validate passed per root). Not replayed by documentation-engineer: the source is the human's report (`docs/agent-runs/phase-17/human-gate.md`, "Final gate CI result"); the job log is not archived in the repository | README "Build, format, test, and package" |
 | `experiments/_eval/run.sh --manifest <manifest> --phase 16` (dry run) | **replayed in stage 3** by the orchestrator at each manifest's last compatible commit, not at HEAD | section 4.8 |
 
 The WSL evidence root is `$HOME/scholarchain-evidence/` (`SCHOLARCHAIN_EVIDENCE_ROOT`). Its
@@ -263,7 +263,8 @@ section "Deployment and smoke test". These suites do not touch AWS. They cover t
   in `environments/course`, `environments/prod` and `bootstrap/state-backend`, with Terraform
   v1.17.2. Each root gave `init rc=0` and "Success! The configuration is valid." The clone was
   deleted afterwards.
-- **Clone warning.** The clone's checkout failed on one corrupt object (section 9). Only
+- **Clone warning.** The clone's checkout failed on one corrupt object (section 9, since repaired by
+  the human). Only
   `infra/terraform` was restored for this replay.
 
 ### 4.7 sbt runs out of memory
@@ -456,29 +457,37 @@ run also wrote `post-inventory.txt`.
 
 ## 9. Open findings from this work order
 
-1. **Corrupt local git object (human).**
-   - **What.** In the Windows checkout, `.git/objects/1d/f923b468fe5a86947a41cace64fd9a27fc70fe`
-     fails to inflate ("incorrect header check"). It is the blob of
-     `modules/spark/src/main/scala/scholarchain/spark/identity/IdentityResolution.scala` at HEAD
-     (introduced by `9c1424d`).
-   - **Effect.** A local `git clone` checks out with "Clone succeeded, but checkout failed", which
-     blocks every clean-clone replay, including stage 3.
-   - **Repair path.** The working-tree file hashes to the same ID (`git hash-object` gives
-     `1df923b4…70fe`), so its content is intact. The object can be rewritten from it, or fetched
-     from `origin`. Both are human actions on `.git`.
-   - **Stage 3 status.** On 2026-11-28 `git cat-file -p 1df923b4…70fe` in the main checkout read
-     the blob with rc=0 (documentation-engineer), and the orchestrator's clean clone
-     `~/scholarchain-final`, cloned from the local repository at `e6f66a1`, was used for the stage 3
-     replays. How the object was repaired is not recorded here.
-2. **SHELLCHECK gate fails (experiment-engineer).** `check.sh` reports 7 SHELLCHECK failures:
+1. **Corrupt local git objects (human). Resolved.**
+   - **What was found.** In the Windows checkout,
+     `.git/objects/1d/f923b468fe5a86947a41cace64fd9a27fc70fe` failed to inflate ("incorrect header
+     check"). It is the blob of
+     `modules/spark/src/main/scala/scholarchain/spark/identity/IdentityResolution.scala` (introduced
+     by `9c1424d`). A local `git clone` then checked out with "Clone succeeded, but checkout failed".
+   - **Resolution.** The phase 17 human gate (`docs/agent-runs/phase-17/human-gate.md`, stage 2
+     human checks) records that the human repaired the two corrupt blobs `1df923b4` and `28d4ad33`
+     (for `IdentityResolution.scala` and `BridgeJob.scala`), that `git fsck` is clean, and that
+     `main` is pushed. The stage 3 replays then ran in the clean clone `~/scholarchain-final` at
+     `e6f66a1`.
+   - **Later commit-object corruption.** Commit object `9749e5b8` became corrupt on the Windows
+     disk after a clean clone had copied it intact. The same gate ("Storage incident during the
+     final gate") records that the human repaired it by moving the corrupt objects aside to
+     `../corrupt-objects`, and that the orchestrator observed `git fsck` rc=0 on the Windows
+     repository on 2026-11-29.
+2. **SHELLCHECK findings (experiment-engineer). Resolved as accepted cosmetic findings.** ShellCheck
+   reported findings on 7 files:
    - `experiments/_eval/tests/test-run.sh`;
    - the `tools/test-tools.sh` files of `eval-er-gold`, `eval-factory-metrics`,
      `eval-graph-correctness`, `eval-perf-elasticity` and `eval-reproducibility`;
    - `experiments/exp-b-hadoop-burst/tools/import-pipeline-evidence.sh`.
 
-   The stage 3 `check.sh --skip-sbt` run failed on the same seven files. The human accepted the
-   findings as cosmetic on 2026-11-28, and `infra-engineer` is adding the seven files to
-   `SC_ACCEPTED` in `scripts/check.sh`. The full `check.sh` result is **not obtained** (item 6).
+   The stage 3 `check.sh --skip-sbt` run failed on these seven files. The human accepted the
+   findings as cosmetic on 2026-11-28 (phase 17 stage 3 decision 1,
+   `docs/agent-runs/phase-17/human-gate.md`); the files are not edited because frozen experiment
+   approvals bind them. `scripts/check.sh` lists all seven with their accepted codes in
+   `SC_ACCEPTED` (lines 100 to 106), and `check.sh --require-all-tools` passed in the CI final gate
+   at `5f29c6d`. The four SC2100 hits in `experiments/eval-reproducibility/tools/test-tools.sh`
+   (lines 17 to 20) are false positives on run-ID strings; ShellCheck's suggested `$((..))` rewrite
+   would break them. The full local `check.sh` result is still **not obtained** (item 6).
 3. **TERRAFORM-VALIDATE fails on the `/mnt/c` checkout (infra-engineer, informational).** See
    section 4.6. The configuration itself validates in a native clone.
 4. **No release record (deploy-engineer).** `releases/` is empty.
@@ -487,7 +496,7 @@ run also wrote `post-inventory.txt`.
    `experiments/*/runs/*/raw/hadoop/reports/...`, and `git status` then lists those files as
    ` D` (deleted) with "Filename too long" warnings. These are not real deletions. Run
    `git config --global core.longpaths true` before `git clone` on Windows (section 1).
-6. **Full `check.sh` not obtained: suspected hardware fault (human).** On 2026-11-28/29 the full
+6. **Full local `check.sh` not obtained: on-disk corruption, hardware question unresolved (human).** On 2026-11-28/29 the full
    `bash scripts/check.sh` at `91137e7` in the WSL clean clone failed 11 gates because of silent
    on-disk corruption, not code. 5 of the 2001 clone files (`experiments/README.md`,
    `experiments/_contract/lib/manifest-rules.jq`, `run-record-rules.jq`, `schema-subset.jq`, and
@@ -496,6 +505,11 @@ run also wrote `post-inventory.txt`.
    with `NoClassDefFoundError: sbt/internal/util/Terminal$` after an earlier passing
    `sbt clean check`. On the Windows disk one git object (commit `9749e5b8`) became corrupt after a
    clean clone had copied it intact. The 5 evidence-archive digests and the 6 local `SHA256SUMS`
-   files verified. A RAM or SSD fault is suspected and is being tested by the human. The result
-   stays "not obtained" until the full `check.sh` is rerun on healthy hardware and through the CI
-   final gate (`.github/workflows/final-gate.yml`, prepared, not yet run).
+   files verified. The local result is recorded as "not obtained". The hardware question is
+   unresolved (human-reported, 2026-11-29): two scheduled memory-test runs logged no result, and
+   the second ended in a shutdown; chkdsk C: is clean; the SSD reports healthy. Protections in
+   place: the repository is verified on origin, `git fsck` runs before every push, and the final
+   gate runs in CI on a GitHub-hosted runner. The CI final gate
+   (`.github/workflows/final-gate.yml`) passed at commit `5f29c6d788af0ef79926e693a8bcb23e474bf0f3`,
+   run <https://github.com/salwam2459/scholarchain-cloud/actions/runs/46311464410> (human-reported);
+   it is the clean-checkout result.

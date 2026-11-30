@@ -90,7 +90,9 @@ runs: `docs/architecture.md`, `docs/data-lineage.md`, `docs/threat-model.md`,
   `docs/agent-runs/phase-16/commit.txt` is "RECONSTRUCTED in Phase 17 (2026-11-29) by the
   orchestrator on the human's explicit instruction, from git log only", and commit `063eb5b` filled
   evidence gaps from transcripts and git log.
-- Missing: `docs/agent-runs/phase-17/` does not exist yet. This phase is in progress.
+- Phase 17 is in progress: `docs/agent-runs/phase-17/human-gate.md` exists and records the stage 2
+  and stage 3 decisions and the final gate CI result. The other phase 17 records (`prompt.md`,
+  `agent-report.md`, `commit.txt`) are not present yet.
 
 ## D04 Deterministic build: complete
 
@@ -103,13 +105,17 @@ runs: `docs/architecture.md`, `docs/data-lineage.md`, `docs/threat-model.md`,
   ([`docs/agent-runs/phase-16/repair-07.md:81`](agent-runs/phase-16/repair-07.md)). The 205
   cancellations are Hadoop and Spark runtime tests that cancel on Windows by design
   ([`docs/agent-runs/phase-16/repair-05.md:360`](agent-runs/phase-16/repair-05.md)).
-- Replay in this stage: **failed for environment reasons, not repository reasons.** The Windows
+- Earlier local replay in this phase: **failed for environment reasons, not repository reasons.** The Windows
   sbt failed while loading the project with
   `java.lang.NoClassDefFoundError: scala/collection/compat/MapViewExtensionMethods$`, both in a
   fresh clone and in the main checkout. Inside `scripts/check.sh` in WSL, sbt failed because the
   WSL JDK's `jvm.cfg` is corrupt
-  (`Error: missing 'y2..' JVM at /usr/lib/jvm/java-17-amazon-corretto/lib/...`). The final gate
-  needs both toolchains repaired (README "Known limitations").
+  (`Error: missing 'y2..' JVM at /usr/lib/jvm/java-17-amazon-corretto/lib/...`). These toolchain
+  failures no longer block the final gate: the human reinstalled the WSL JDK (stage 2 checks in
+  `docs/agent-runs/phase-17/human-gate.md`), the stage 3 WSL `sbt -batch clean check` passed (next
+  item), and the independent CI final gate passed `sbt clean check` and
+  `scripts/check.sh --require-all-tools` at `5f29c6d` ("Final gate CI result" in the same file).
+  The Windows sbt cache error is a local limitation only (README "Known limitations").
 - Stage 3 replay (orchestrator, 2026-11-28, WSL clean clone `~/scholarchain-final` at `e6f66a1`,
   on the reinstalled WSL JDK): `sbt -batch clean check` rc=0, 10 test blocks, 3662 succeeded,
   0 failed, 1 canceled, no `[error]` lines, total time 1164 s (README "Stage 3 replays"). Compared
@@ -117,6 +123,11 @@ runs: `docs/architecture.md`, `docs/data-lineage.md`, `docs/threat-model.md`,
   total is the same 3663 (3662 + 1), and the cancellations fell from 205 to 1. That is consistent
   with the Hadoop and Spark runtime tests, which cancel on Windows by design, running in WSL. The
   Windows sbt toolchain was not retested.
+- CI final gate (human-reported, 2026-11-29): the `sbt clean check` step of
+  `.github/workflows/final-gate.yml` passed in 22m55s at commit
+  `5f29c6d788af0ef79926e693a8bcb23e474bf0f3`, run
+  <https://github.com/salwam2459/scholarchain-cloud/actions/runs/46311464410> (D13 below). Test
+  counts from that run are not recorded, because the job log is not archived in the repository.
 
 ## D05 Dataset package: complete, with two known limitations
 
@@ -248,12 +259,18 @@ runs: `docs/architecture.md`, `docs/data-lineage.md`, `docs/threat-model.md`,
   tests in `scripts/tests/`, and [`scripts/README.md`](../scripts/README.md).
 - Regression tests: `bash scripts/tests/run-tests.sh` printed `DONE status=PASSED passed=636
   failed=0` (replayed on 2026-11-29).
-- CI: **prepared, not yet run** (human decision, 2026-11-29). One final-gate workflow,
+- CI: **passed** (human-reported, 2026-11-29). One final-gate workflow,
   `.github/workflows/final-gate.yml` (authored by `infra-engineer`), runs `sbt clean check`,
-  `scripts/check.sh`, and the Terraform fmt, init and validate checks with no secrets and no AWS
-  calls. It is not pushed and has never run, so no CI result exists; the human records the run URL
-  and job log in the release manifest and the phase 17 human gate after the push (README "Build,
-  format, test, and package").
+  `scripts/check.sh --require-all-tools`, and the Terraform fmt, init and validate checks with no
+  secrets and no AWS calls. Run
+  <https://github.com/salwam2459/scholarchain-cloud/actions/runs/46311464410> passed on the first
+  attempt at commit `5f29c6d788af0ef79926e693a8bcb23e474bf0f3`, every step green (`sbt clean check`
+  22m55s, `scripts/check.sh --require-all-tools` 16m52s, Terraform checks passed for course, prod
+  and state-backend). The source is the human's report, recorded in
+  `docs/agent-runs/phase-17/human-gate.md` ("Final gate CI result"); the repository is private, the
+  run was not read independently, and the job log is not archived in the repository. This is the
+  clean-checkout result; the full local `check.sh` result was not obtained because of on-disk
+  corruption (README "Build, format, test, and package").
 - Missing: `scripts/rollback.sh` has never been executed: no rollback evidence directory exists under the
   evidence root, and the failed deploys printed only a pointer to it.
 

@@ -52,8 +52,12 @@ Measured facts only. Each one links to its evidence.
 - **Not done:** the retrieval and answer-quality evaluations (manifests of kind `not-evaluated`),
   the optional OpenSearch tier, Experiments C to F, the release manifest (`releases/` is empty),
   and the video.
-- **Prepared, not yet run:** one CI final-gate workflow, `.github/workflows/final-gate.yml`
-  (human decision, 2026-11-29). It has not been pushed or run, so no CI result exists. See
+- **CI final gate passed (human-reported):** the workflow `.github/workflows/final-gate.yml`
+  passed on the first attempt at commit `5f29c6d788af0ef79926e693a8bcb23e474bf0f3`, run
+  <https://github.com/salwam2459/scholarchain-cloud/actions/runs/46311464410>. The source is the
+  human's report of the CI run (`docs/agent-runs/phase-17/human-gate.md`, "Final gate CI result").
+  The repository is private, so the orchestrator did not read the run independently, and the job
+  log is not archived in the repository. This is the clean-checkout result of the final gate. See
   [Build](#build-format-test-and-package).
 
 ## Problem statement
@@ -403,8 +407,8 @@ so run in WSL for the full suite.
 | Package the three job JARs | `sbt packageJobs` | replay failed (toolchain), pending (stage 3) |
 | Build the services image locally | `sbt dockerLocal` | pending (stage 3) |
 | Package through the script (dry run, checksums keyed by Git SHA) | `bash scripts/package.sh course --artifacts jobs` | pending (stage 3, human) |
-| All AWS-free repository gates | `bash scripts/check.sh` | **Full `check.sh` result: not obtained** (this is the one place that records it; it is not claimed as passed). It stays "not obtained" until it is rerun on healthy hardware and through the CI final gate (next row). (3) On 2026-11-28/29 the full `bash scripts/check.sh` at `91137e7` in the WSL clean clone failed 11 gates because of silent on-disk corruption, not code: 5 of the 2001 clone files (`experiments/README.md`, `experiments/_contract/lib/manifest-rules.jq`, `run-record-rules.jq`, `schema-subset.jq`, and `experiments/_contract/examples/query-load.pending.json`) no longer matched their git blobs, although they had passed at the earlier `--skip-sbt` run; the sbt launcher's cached jars failed with `NoClassDefFoundError: sbt/internal/util/Terminal$` after an earlier passing `sbt clean check`; and on the Windows disk one git object (commit `9749e5b8`) became corrupt after a clean clone had copied it intact. The 5 evidence-archive digests and the 6 local `SHA256SUMS` files verified. A hardware fault (RAM or SSD) is suspected and is being tested by the human. These facts were observed by the orchestrator on 2026-11-28/29 with read-only commands (`git hash-object` over every tracked file against the index in `~/scholarchain-final`, `git fsck` on the Windows repository, `sha256sum -c` on the archives and `SHA256SUMS` files); logs not archived in the repository. Earlier history: (1) replayed in a native WSL clone at `e3f7337` (code identical to `063eb5b`) on 2026-11-29: `DONE status=FAILED failed=8 skipped=none`. Passed: AGENT-CONSTITUTION, JSON-CONFIG (9 files), HOOK-SYNTAX (6), BASH-SYNTAX (39), SCRIPTS-TESTS (636/0), EXPERIMENT-CONTRACT (153/0), EXPERIMENT-MANIFESTS (9), TERRAFORM-FMT, TERRAFORM-VALIDATE (3 roots), SECURITY-SCAN (findings printed as WARN). Failed: SHELLCHECK on 7 files under `experiments/**` (warnings SC2034, SC2115, SC2100; owner `experiment-engineer`) and SBT-CHECK (the broken WSL JDK). (2) Stage 3, orchestrator, 2026-11-28, `bash scripts/check.sh --skip-sbt` in the clean clone at `e6f66a1` with the Terraform provider cache cleared: AGENT-CONSTITUTION, JSON-CONFIG (9), HOOK-SYNTAX (6), BASH-SYNTAX (39), SCRIPTS-TESTS 636/0, EXPERIMENT-CONTRACT 153/0, EXPERIMENT-MANIFESTS (9), TERRAFORM-FMT and TERRAFORM-VALIDATE (3 roots) all ok; SHELLCHECK failed on the same seven experiment files. The human accepted those findings as cosmetic, and `infra-engineer` is adding the seven files to `SC_ACCEPTED` in `scripts/check.sh`. The sbt part was run separately, as the `sbt -batch clean check` above |
-| Independent final gate (CI) | GitHub Actions workflow `.github/workflows/final-gate.yml` (authored by `infra-engineer`): on push to `main` and `workflow_dispatch`, `ubuntu-latest` with Java 17 Corretto and sbt, runs `sbt clean check`, `bash scripts/check.sh`, and `terraform fmt -check` plus `init -backend=false` and `validate` for each root. No secrets, no AWS calls, no new scripts | **prepared, not yet run** (human decision, 2026-11-29). The human pushes it after the repository is confirmed safe on origin; the run URL and job log are then recorded in the release manifest under `releases/` and in `docs/agent-runs/phase-17/human-gate.md`, next to the local result. Run URL and result: `<final-gate run: pending>` |
+| All AWS-free repository gates | `bash scripts/check.sh` | **Full `check.sh` result: not obtained** (this is the one place that records it; it is not claimed as passed). The clean-checkout result is the CI final gate (next row), which passed at `5f29c6d`. (3) On 2026-11-28/29 the full `bash scripts/check.sh` at `91137e7` in the WSL clean clone failed 11 gates because of silent on-disk corruption, not code: 5 of the 2001 clone files (`experiments/README.md`, `experiments/_contract/lib/manifest-rules.jq`, `run-record-rules.jq`, `schema-subset.jq`, and `experiments/_contract/examples/query-load.pending.json`) no longer matched their git blobs, although they had passed at the earlier `--skip-sbt` run; the sbt launcher's cached jars failed with `NoClassDefFoundError: sbt/internal/util/Terminal$` after an earlier passing `sbt clean check`; and on the Windows disk one git object (commit `9749e5b8`) became corrupt after a clean clone had copied it intact. The 5 evidence-archive digests and the 6 local `SHA256SUMS` files verified. The hardware question is unresolved (human-reported, 2026-11-29): two scheduled memory-test runs logged no result, and the second ended in a shutdown; chkdsk C: is clean; the SSD reports healthy. Protections in place: the repository is verified on origin, `git fsck` runs before every push, and the final gate runs in CI on a GitHub-hosted runner. These facts were observed by the orchestrator on 2026-11-28/29 with read-only commands (`git hash-object` over every tracked file against the index in `~/scholarchain-final`, `git fsck` on the Windows repository, `sha256sum -c` on the archives and `SHA256SUMS` files); logs not archived in the repository. Earlier history: (1) replayed in a native WSL clone at `e3f7337` (code identical to `063eb5b`) on 2026-11-29: `DONE status=FAILED failed=8 skipped=none`. Passed: AGENT-CONSTITUTION, JSON-CONFIG (9 files), HOOK-SYNTAX (6), BASH-SYNTAX (39), SCRIPTS-TESTS (636/0), EXPERIMENT-CONTRACT (153/0), EXPERIMENT-MANIFESTS (9), TERRAFORM-FMT, TERRAFORM-VALIDATE (3 roots), SECURITY-SCAN (findings printed as WARN). Failed: SHELLCHECK on 7 files under `experiments/**` (warnings SC2034, SC2115, SC2100; owner `experiment-engineer`) and SBT-CHECK (the broken WSL JDK). (2) Stage 3, orchestrator, 2026-11-28, `bash scripts/check.sh --skip-sbt` in the clean clone at `e6f66a1` with the Terraform provider cache cleared: AGENT-CONSTITUTION, JSON-CONFIG (9), HOOK-SYNTAX (6), BASH-SYNTAX (39), SCRIPTS-TESTS 636/0, EXPERIMENT-CONTRACT 153/0, EXPERIMENT-MANIFESTS (9), TERRAFORM-FMT and TERRAFORM-VALIDATE (3 roots) all ok; SHELLCHECK failed on the same seven experiment files. The human accepted those findings as cosmetic (phase 17 stage 3 decision 1, `docs/agent-runs/phase-17/human-gate.md`), and `scripts/check.sh` now lists all seven files with their accepted codes in `SC_ACCEPTED` (lines 100 to 106); the four SC2100 hits in `experiments/eval-reproducibility/tools/test-tools.sh` are false positives on run-ID strings, which ShellCheck's suggested `$((..))` rewrite would break. `check.sh --require-all-tools` then passed in the CI final gate at `5f29c6d` (next row). The sbt part was run separately, as the `sbt -batch clean check` above |
+| Independent final gate (CI) | GitHub Actions workflow `.github/workflows/final-gate.yml` (authored by `infra-engineer`): on push to `main` and `workflow_dispatch`, `ubuntu-latest` with Java 17 Corretto and sbt, runs `sbt clean check`, `bash scripts/check.sh`, and `terraform fmt -check` plus `init -backend=false` and `validate` for each root. No secrets, no AWS calls, no new scripts | **passed** on the first attempt, every step green, job "final gate (sbt check, check.sh, terraform validate)". Run: <https://github.com/salwam2459/scholarchain-cloud/actions/runs/46311464410>. Commit: `5f29c6d788af0ef79926e693a8bcb23e474bf0f3`. Step durations: `sbt clean check` 22m55s; `scripts/check.sh --require-all-tools` 16m52s; `terraform fmt` check passed; `terraform init` (no backend) and `validate` passed for each root (course, prod, state-backend). Source: the human's report of the CI run, recorded in `docs/agent-runs/phase-17/human-gate.md` ("Final gate CI result"). The repository is private, so the run was not read independently by the orchestrator, and the job log is not archived in the repository (no release manifest exists under `releases/`). This is the clean-checkout result of the final gate; no local full `check.sh` result is claimed |
 
 ## Bounded local sample
 
@@ -463,7 +467,7 @@ codes come from each script's header (`bash scripts/<script>.sh --help`) and
 
 | Script | Command (dry run by default where it can change anything) | Additional variables | Executors | Replay status |
 |---|---|---|---|---|
-| `check.sh` | `bash scripts/check.sh [--skip-sbt] [--strict]` | none (AWS-free) | infra, deploy, test, documentation engineers | `--skip-sbt` replayed in stage 3; full run **not obtained** (suspected hardware fault), see [Build](#build-format-test-and-package) |
+| `check.sh` | `bash scripts/check.sh [--skip-sbt] [--strict]` | none (AWS-free) | infra, deploy, test, documentation engineers | `--skip-sbt` replayed in stage 3; full local run **not obtained** (on-disk corruption; hardware question unresolved); `--require-all-tools` passed in the CI final gate at `5f29c6d`, see [Build](#build-format-test-and-package) |
 | `package.sh` | `bash scripts/package.sh course --artifacts jobs`; image: `bash scripts/package.sh course --artifacts image --outputs <outputs.json> --execute` | `SCHOLARCHAIN_AWS_REGION` | deploy-engineer, infra-engineer | pending (stage 3). Latest real: jobs `package/course/20261128T214018Z-872dcecdb9fe` (`DONE status=BUILT artifacts=jobs jars=3`), image `package/course/20261128T213047Z-661cccc9b342` (`DONE status=PUSHED ... digest=sha256:536095e5...`) |
 | `plan.sh` | `bash scripts/plan.sh course --backend-config <file>` | `TF_VAR_*` as in `infra/terraform/README.md` | infra-engineer (and the human) | pending (stage 3) |
 | `deploy.sh` | `bash scripts/deploy.sh course --plan-dir <plan evidence dir> --approved-plan-sha256 <hex> --human-gate docs/agent-runs/phase-NN/human-gate.md --backend-config <file>` | deployment profile | deploy-engineer | not rerun (human decision). See [Deployment](#deployment-and-smoke-test) |
@@ -670,9 +674,11 @@ RunLedger table backup, with `pre-inventory.txt` and `post-inventory.txt` in the
   (`docs/agent-runs/phase-16/human-gate.md`).
 - **Optional components not implemented:** OpenSearch. There is no SQS embedding queue.
   Embeddings use a manifest-driven queue, by phase 8 human decision.
-- **CI: prepared, not yet run.** One final-gate workflow, `.github/workflows/final-gate.yml`, is
-  prepared but not pushed or run, so there is no CI result (see
-  [Build](#build-format-test-and-package)).
+- **CI: passed (human-reported).** The final-gate workflow, `.github/workflows/final-gate.yml`,
+  passed on the first attempt at commit `5f29c6d788af0ef79926e693a8bcb23e474bf0f3`, run
+  <https://github.com/salwam2459/scholarchain-cloud/actions/runs/46311464410>. The source is the
+  human's report; the run was not read independently and its job log is not archived in the
+  repository (see [Build](#build-format-test-and-package)).
 - **Datasets:** the OpenAlex, ORCID, and Crossref license findings were read from the providers'
   pages by documentation-engineer on 2026-11-28, **confirmed by the human on 2026-11-28**, and the
   manifest license fields were updated to VERIFIED by `dataset-engineer` in stage 3
@@ -702,9 +708,10 @@ RunLedger table backup, with `pre-inventory.txt` and `post-inventory.txt` in the
     The final gate uses `~/scholarchain-final`, which did not exist yet on 2026-11-29. It was
     created in stage 3 (clean clone at `e6f66a1`, 2026-11-28); `sbt -batch clean check` passed there.
     The full `check.sh` at `91137e7` (2026-11-28/29) failed 11 gates because of silent on-disk
-    corruption, not code; a hardware fault is suspected, and the result is **not obtained** until
-    it is rerun on healthy hardware and through the CI final gate (see
-    [Build](#build-format-test-and-package)).
+    corruption, not code, and the full local result is **not obtained**. The hardware question is
+    unresolved (two scheduled memory-test runs logged no result, and the second ended in a
+    shutdown; chkdsk C: is clean; the SSD reports healthy). The CI final gate at `5f29c6d`, which
+    passed, is the clean-checkout result (see [Build](#build-format-test-and-package)).
 - **Toolchain state found on 2026-11-29 (manual action):**
   - The WSL JDK `/usr/lib/jvm/java-17-amazon-corretto` has a corrupt `lib/jvm.cfg`: `java -version`
     prints `Error: missing 'y2..' JVM`. Any WSL sbt run fails until the JDK is reinstalled. The
@@ -714,10 +721,14 @@ RunLedger table backup, with `pre-inventory.txt` and `post-inventory.txt` in the
   - The Windows sbt fails to load the project with
     `java.lang.NoClassDefFoundError: scala/collection/compat/MapViewExtensionMethods$`, which looks
     like a damaged sbt or coursier cache.
-  - `scripts/check.sh` also fails SHELLCHECK on 7 files under `experiments/**` (owner
-    `experiment-engineer`). It failed the same way in the stage 3 `--skip-sbt` run. The human
-    accepted the findings as cosmetic on 2026-11-28, and `infra-engineer` is adding the seven files
-    to `SC_ACCEPTED` in `scripts/check.sh`.
+  - SHELLCHECK reported findings on 7 files under `experiments/**` (owner `experiment-engineer`),
+    including in the stage 3 `--skip-sbt` run. The human accepted them as cosmetic on 2026-11-28
+    (phase 17 stage 3 decision 1, `docs/agent-runs/phase-17/human-gate.md`); the files are not
+    edited because frozen experiment approvals bind them. `scripts/check.sh` lists all seven with
+    their accepted codes in `SC_ACCEPTED` (lines 100 to 106), and `check.sh --require-all-tools`
+    passed in the CI final gate at `5f29c6d`. The four SC2100 hits in
+    `experiments/eval-reproducibility/tools/test-tools.sh` (lines 17 to 20) are false positives on
+    run-ID strings; ShellCheck's suggested `$((..))` rewrite would break them.
   - `uv` is not installed and the `terraform` MCP server failed to connect in stage 3, so the
     `aws-api`, `aws-docs`, and `terraform` MCP servers were unavailable (see
     [Required local software](#required-local-software)).
@@ -752,7 +763,7 @@ Status and evidence locations for every item are in [`docs/deliverables.md`](doc
 | D10 | Runtime collaboration-analysis package | [`modules/rag/`](modules/rag/), [`prompts/`](prompts/) | complete |
 | D11 | Microservices package | [`modules/services/`](modules/services/), [`docs/api-reference.md`](docs/api-reference.md) | complete (not deployed) |
 | D12 | Terraform package | [`infra/terraform/`](infra/terraform/) | complete |
-| D13 | Reproducibility automation | [`scripts/`](scripts/) | partial: CI final gate prepared, not yet run; rollback never run |
+| D13 | Reproducibility automation | [`scripts/`](scripts/) | partial: CI final gate passed at `5f29c6d` ([run 46311464410](https://github.com/salwam2459/scholarchain-cloud/actions/runs/46311464410), human-reported); rollback never run |
 | D14 | Deployment package | evidence root `deploy/`, `smoke/`; [`releases/`](releases/) | partial: no release manifest; no smoke test after 2026-11-19, covered by the API fixture suites (see Deployment and smoke test) |
 | D15 | Experiment package | [`experiments/`](experiments/) | partial: C to F not run |
 | D16 | Evaluation package | [`experiments/eval-*`](experiments/), [`reports/phase-16-results.md`](reports/phase-16-results.md) | partial: G3, G4 not evaluated |
@@ -808,7 +819,7 @@ repository.
 | `sbt -batch clean check` | `e6f66a1` | rc=0, `[success]` with total time 1164 s, 10 test blocks, 3662 succeeded, 0 failed, 1 canceled, no `[error]` lines; wall time 27 min 18 s |
 | `sbt -batch "testOnly *HttpIdempotencySmokeContractSpec *ContractExamplesSpec *QueryApiSpec *EvidenceApiSpec *ExplainApiSpec *UnsupportedClaimSpec"` | `e6f66a1` | rc=0, 6 suites, 66 tests, 66 succeeded, 0 failed (per suite in [Deployment and smoke test](#deployment-and-smoke-test)) |
 | `bash scripts/check.sh --skip-sbt` (provider cache cleared) | `e6f66a1` | every gate ok (AGENT-CONSTITUTION, JSON-CONFIG 9, HOOK-SYNTAX 6, BASH-SYNTAX 39, SCRIPTS-TESTS 636/0, EXPERIMENT-CONTRACT 153/0, EXPERIMENT-MANIFESTS 9, TERRAFORM-FMT, TERRAFORM-VALIDATE 3 roots) except SHELLCHECK on the seven experiment files (accepted as cosmetic by the human). Full `check.sh`: not obtained (see [Build](#build-format-test-and-package)) |
-| `bash scripts/check.sh` (full, with sbt), 2026-11-28/29 | `91137e7` | **result not obtained**: 11 gates failed because of silent on-disk corruption, not code (5 of 2001 clone files no longer matched their git blobs; the sbt launcher's cached jars failed with `NoClassDefFoundError: sbt/internal/util/Terminal$`; one Windows git object, commit `9749e5b8`, became corrupt). The 5 evidence-archive digests and the 6 local `SHA256SUMS` files verified. Suspected RAM or SSD fault, being tested by the human; rerun on healthy hardware and through the CI final gate. Details in [Build](#build-format-test-and-package) |
+| `bash scripts/check.sh` (full, with sbt), 2026-11-28/29 | `91137e7` | **result not obtained**: 11 gates failed because of silent on-disk corruption, not code (5 of 2001 clone files no longer matched their git blobs; the sbt launcher's cached jars failed with `NoClassDefFoundError: sbt/internal/util/Terminal$`; one Windows git object, commit `9749e5b8`, became corrupt). The 5 evidence-archive digests and the 6 local `SHA256SUMS` files verified. Hardware question unresolved (memory test logged no result, chkdsk C: clean, SSD healthy). The clean-checkout result is the CI final gate, which passed at `5f29c6d` ([run 46311464410](https://github.com/salwam2459/scholarchain-cloud/actions/runs/46311464410), human-reported). Details in [Build](#build-format-test-and-package) |
 | `experiments/_eval/run.sh --manifest <each phase 16 manifest> --phase 16` (dry run) | `e6f66a1` (HEAD) | every evaluation REFUSED, code 30 (stage 30 of the validator, HEAD drift outside the allowed paths) |
 | the same dry run for `eval-er-gold`, `eval-factory-metrics`, `eval-graph-correctness` | `fc441b4` | `DONE status=PASSED run_id=none exit=0` for each |
 | the same dry run for `eval-perf-elasticity` | `e3f7337` | `DONE status=PASSED` |

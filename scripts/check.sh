@@ -14,8 +14,9 @@
 #   HOOK-SYNTAX          bash -n on .claude/hooks/*.sh and .claude/hooks/tests/*.sh (never executed)
 #   BASH-SYNTAX          bash -n on every *.sh under scripts/, infra/, experiments/
 #   SHELLCHECK           shellcheck -x -S warning per file (optional tool). The findings accepted
-#                        as cosmetic in the Phase 11 and 12 gates are excluded per file and code
-#                        only (SC_ACCEPTED below); any other finding fails.
+#                        as cosmetic in the Phase 11 and 12 gates (scripts/) and the Phase 17
+#                        stage 3 gate (experiments/) are excluded per file and code only
+#                        (SC_ACCEPTED below); any other finding fails.
 #   SCRIPTS-TESTS        bash scripts/tests/run-tests.sh: regression tests of the gate-record
 #                        grammar, drift check, secret-name refusal, counters checks, and
 #                        experiment-runner helpers (sources library copies in throwaway git

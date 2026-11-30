@@ -1,6 +1,6 @@
 Phase 17 human gate
 
-Written by the orchestrator on the human's explicit instruction. Each decision below is the human's, quoted or restated from the human's messages of 2026-11-28. Later stages append here.
+Written by the orchestrator on the human's explicit instruction. Each decision below is the human's, quoted or restated from the human's messages of 2026-11-28 and 2026-11-29. Later stages append here.
 
 Stage 2 decisions (recorded 2026-11-28)
 
@@ -20,7 +20,9 @@ Final infrastructure state: course.tfvars keeps emr.cluster_enabled = true and n
 
 Stage 3 decisions (recorded 2026-11-28)
 
-Accepted cosmetic ShellCheck findings. Option A: per-file accepted findings in scripts/check.sh. None of the seven files is edited, because each is bound by a frozen experiment approval. The bindings are BIND-TOOLS in experiments/_eval/run.sh and code.loadGeneratorPaths for the evaluation tools, plus toolVersions.importScriptSha256 recorded in both frozen exp-b runs for the importer. Accepted, by file and code:
+Decisions 1 to 5 are numbered as the human numbered them.
+
+Decision 1, accepted cosmetic ShellCheck findings. Option A: per-file accepted findings in scripts/check.sh. None of the seven files is edited, because each is bound by a frozen experiment approval. The bindings are BIND-TOOLS in experiments/_eval/run.sh and code.loadGeneratorPaths for the evaluation tools, plus toolVersions.importScriptSha256 recorded in both frozen exp-b runs for the importer. Accepted, by file and code:
 - experiments/_eval/tests/test-run.sh: SC2034
 - experiments/eval-er-gold/tools/test-tools.sh: SC2115, SC2034
 - experiments/eval-factory-metrics/tools/test-tools.sh: SC2034
@@ -29,13 +31,13 @@ Accepted cosmetic ShellCheck findings. Option A: per-file accepted findings in s
 - experiments/eval-reproducibility/tools/test-tools.sh: SC2100, SC2034. The four SC2100 hits, at lines 17 to 20, are false positives on run-ID strings such as A1=exp-a-pipeline-baseline.20261121T210223Z.f697f3dcc4d4. ShellCheck's suggested $((..)) rewrite would break them.
 - experiments/exp-b-hadoop-burst/tools/import-pipeline-evidence.sh: SC2034
 
-Evaluation replays happen at each manifest's pinned commit, or the last compatible commit after it, not at HEAD. The manifests stay unpinned. G7 (eval-reproducibility) input drift is recorded: the live evidence tree deploy/course has grown since the pin (sha256 2b950d9a… against pinned 418396df…), so a G7 dry run is refused at VERIFY-INPUTS. Its frozen raw results still verify.
+Decision 2. Evaluation replays happen at each manifest's pinned commit, or the last compatible commit after it, not at HEAD. The manifests stay unpinned. G7 (eval-reproducibility) input drift is recorded: the live evidence tree deploy/course has grown since the pin (sha256 2b950d9a… against pinned 418396df…), so a G7 dry run is refused at VERIFY-INPUTS. Its frozen raw results still verify.
 
 Dataset licenses, confirmed by salwa on 2026-11-28 from the provider pages fetched that day (docs/data-lineage.md section 3.1):
 - OpenAlex: CC0 1.0.
-- ORCID: the records came from the public API under its non-commercial terms, used for a non-commercial course project. The manifest's Public Data File pin was not the source actually used. No rerun.
-- Crossref: metadata facts and Crossref-generated data are CC0. Abstracts remain under publisher or author copyright, are retained only for research and course evaluation, and are not redistributed. This is a known limitation and a threat-model item. No code change and no rerun.
-dataset-engineer updates the manifest license fields accordingly.
+- ORCID (decision 3): the records came from the public API under its non-commercial terms, used for a non-commercial course project. The manifest's Public Data File pin was not the source actually used. No rerun.
+- Crossref (decision 4): metadata facts and Crossref-generated data are CC0. Abstracts remain under publisher or author copyright, are retained only for research and course evaluation, and are not redistributed. This is a known limitation and a threat-model item. No code change and no rerun.
+Decision 5: the license findings are confirmed, and dataset-engineer updates the manifest license fields accordingly.
 
 Smoke-test gap: no smoke-test.sh run after 2026-11-19. It is covered by the API fixture suites replayed in stage 3. The deployed endpoint is not enabled. rollback.sh stays documented as never executed.
 
@@ -53,7 +55,7 @@ Storage incident during the final gate (observed by the orchestrator 2026-11-28/
 - The full bash scripts/check.sh at 91137e7 in ~/scholarchain-final failed 11 gates. The cause is silent on-disk corruption, not code.
 - 5 of 2001 clone files no longer matched their git blobs, with timestamps unchanged: experiments/README.md, experiments/_contract/lib/manifest-rules.jq, experiments/_contract/lib/run-record-rules.jq, experiments/_contract/lib/schema-subset.jq, and experiments/_contract/examples/query-load.pending.json. The same files had passed in the --skip-sbt run about 30 minutes after the clone.
 - The sbt launcher failed with NoClassDefFoundError sbt/internal/util/Terminal$, after an earlier passing sbt clean check.
-- On the Windows disk, git object 9749e5b8 (a commit) became corrupt after the clone had copied it intact.
+- On the Windows disk, git object 9749e5b8 (a commit) became corrupt after the clone had copied it intact. The human repaired it: the corrupt objects were moved aside to ../corrupt-objects, and the orchestrator observed git fsck rc=0 on the Windows repository on 2026-11-29.
 - The evidence archives (5 digests) and the 6 local SHA256SUMS files verified.
 - A hardware fault (RAM or SSD) is suspected and is being tested by the human. The full check.sh result is recorded as not obtained.
 
@@ -62,3 +64,23 @@ Human decision, 2026-11-29: the final gate gets a second, independent path. A Gi
 - The local rerun happens after the hardware tests pass. It uses a fresh clone, cleared sbt and coursier caches, and a file-by-file blob hash check before and after each gate.
 
 README prerequisite (human decision, 2026-11-29): a Windows clone needs git config --global core.longpaths true before checkout.
+
+Final gate CI result (reported by the human, 2026-11-29):
+- Run: https://github.com/salwam2459/scholarchain-cloud/actions/runs/46311464410, workflow final-gate, job "final gate (sbt check, check.sh, terraform validate)".
+- Commit: 5f29c6d788af0ef79926e693a8bcb23e474bf0f3 (origin/main at the time of the run, confirmed by the orchestrator with git fetch).
+- Result: passed on the first attempt, every step green.
+- Step durations: sbt clean check 22m55s; scripts/check.sh --require-all-tools 16m52s; terraform fmt check passed; terraform init (no backend) and validate passed for each of the three roots.
+- The repository is private, so the orchestrator could not read the run through the unauthenticated GitHub API (HTTP 404), and the github MCP server did not connect in this session. The run facts above are the human's report. The job log is not yet archived in the repository.
+- This CI run is the clean-checkout result of the final gate. No local full check.sh result is claimed.
+
+Hardware question (reported by the human, 2026-11-29): unresolved.
+- Memory test: two scheduled runs. Neither logged a result, and the second ended in a shutdown.
+- chkdsk C: is clean, and the SSD reports healthy.
+- Protections in place: the repository is verified on origin, git fsck runs before every push, and the final gate runs in CI on a GitHub-hosted runner.
+
+Stage 4 started 2026-11-29 on the human's instruction.
+
+Stage 4 results (2026-11-29):
+- test-engineer final run: it cites CI run 46311464410 at 5f29c6d as the clean-checkout result, on the human's report, and gives a static inventory of tests/**: contractTests 54 suites and 613 tests, sparkFixtureTests 13 suites and 63 tests, 676 in all. Both projects run inside sbt clean check. No supplementary local run was made, because only JDK 21 is installed on Windows and WSL is read-only.
+- code-reviewer final read-only review: the first verdict was REQUEST_CHANGES with six minor findings. Four went to documentation-engineer (stale ShellCheck and clone-repair wording, the deliverables evidence status, manifest line citations), one to infra-engineer (the check.sh header comment) and one to dataset-engineer (the Crossref verify_step text). All six were repaired, and the re-review verdict is APPROVE with no findings.
+- Risks the reviewer carried forward, not defects: tfsec is advisory in check.sh (no --strict); shellcheck comes unpinned from apt; SC_ACCEPTED codes apply to the whole of each frozen file; the CI job log is not archived; the hardware fault is unresolved.
