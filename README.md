@@ -10,7 +10,7 @@ controlled agentic software factory.**
 | Institution | University of Illinois Chicago |
 | Project type | Individual course project |
 | Final report | [`reports/final-report.md`](reports/final-report.md) |
-| Demonstration video | recorded after stage 4 by the human from [`docs/demo-script.md`](docs/demo-script.md); no link yet (`VIDEO-LINK-TO-BE-ADDED-BY-THE-HUMAN`) |
+| Demonstration video | recorded after stage 4 by the human from [`docs/demo-script.md`](docs/demo-script.md); no link yet (`https://drive.google.com/file/d/1woxgkQ72SD4xJYJAuYv9pUytaJb659MZ/view?usp=sharing`) |
 | Deliverable index | [`docs/deliverables.md`](docs/deliverables.md) |
 
 This README was written by `documentation-engineer` under work order WO-17-DOC-A (phase 17,
@@ -414,9 +414,9 @@ so run in WSL for the full suite.
 
 The bounded local Hadoop pipeline runs the nine jobs with LocalJobRunner on the two DBLP slices
 (journals n=5000 and journals+conf n=10000) and the 100+100 DOI enrichment subsets. It needs the
-downloaded inputs under `datasets/downloads/` (fetch them with the `datasets/scripts/fetch-*.sh`
-scripts) and a copy of [`infra/runs/hadoop-smoke.example.conf`](infra/runs/hadoop-smoke.example.conf)
-with `LOCAL_OUTPUT_ROOT` set to an absolute Linux path outside the repository.
+downloaded inputs under `datasets/downloads/` (see
+[Dataset inputs for a fresh clone](#dataset-inputs-for-a-fresh-clone)) and a copy of
+[`infra/runs/hadoop-smoke.example.conf`](infra/runs/hadoop-smoke.example.conf) with `LOCAL_OUTPUT_ROOT` set to an absolute Linux path outside the repository.
 
 ```bash
 cp infra/runs/hadoop-smoke.example.conf ~/hadoop-smoke.conf   # edit LOCAL_OUTPUT_ROOT and LOCAL_JAVA_HOME
@@ -429,7 +429,122 @@ Replay pending (stage 3). This is local and AWS-free, but its executors are `had
 guard blocks `documentation-engineer` from running it. It also needs a working WSL JDK. The archived
 local run with its counters is [`docs/agent-runs/phase-04/pipeline/`](docs/agent-runs/phase-04/pipeline/).
 
-The bounded cloud sample is `scripts/run-bounded-pipeline.sh` (see the automation table).
+The bounded cloud sample is `scripts/run-bounded-pipeline.sh` (see the automation table). Its
+Hadoop configurations ([`infra/runs/exp-a-hadoop.course.conf`](infra/runs/exp-a-hadoop.course.conf),
+`exp-b-hadoop.course.conf`) read the same `datasets/downloads/` inputs, so a fresh clone must fetch
+them first (next section). The Spark configuration `exp-a-spark.course.conf` does not read
+`datasets/downloads/`.
+
+### Dataset inputs for a fresh clone
+
+`datasets/downloads/` is git-ignored, so a fresh clone does not have it. The human found this gap
+when replaying the `run-bounded-pipeline.sh` dry run from a clean clone on 2026-11-30
+([`docs/agent-runs/phase-17/human-gate.md`](docs/agent-runs/phase-17/human-gate.md), "Stage 3 AWS
+and tooling replays", item 3). `LOCAL_INPUT_ROOT=datasets/downloads` and the `INPUT_*` keys of the
+Hadoop configurations name 17 files: the two DBLP XML slices, one `dblp.dtd`, and, for each of the
+two DOI halves, `slice/dois.tsv`, `openalex/works.jsonl`, `crossref/works.jsonl`,
+`orcid/orcid-minimized.jsonl`, and the three `status.tsv` files. The SHA-256 values and sizes of 11
+of them (all but the six `status.tsv` files) are pinned in
+[`experiments/exp-a-pipeline-baseline/expected-inputs.tsv`](experiments/exp-a-pipeline-baseline/expected-inputs.tsv).
+The run caps its staged input at `MAX_INPUT_BYTES=67108864` (64 MiB).
+
+Run these from the repository root. They need the following tools:
+
+- bash and curl.
+- gzip, for the `gzip -t` check of the dump.
+- git. `make-samples.sh --n 10000` is above the 500-record cap, so it must confirm with
+  `git check-ignore` that the output is git-ignored.
+- `md5sum` or `md5`, and `sha256sum` or `shasum`.
+- Python 3.8 or newer (`python3`, `python`, or `py -3`).
+
+No account or credential is needed. Leave `SCHOLARCHAIN_DATASETS_DIR` unset. If it is set,
+`fetch-dblp.sh` writes under that directory instead of `datasets/downloads/`, but steps 2 to 4 and
+the run configurations expect `datasets/downloads/`. `SCHOLARCHAIN_API_CONTACT` is optional and
+unset by default. If it is set, the OpenAlex and Crossref scripts send it as the `mailto`
+parameter.
+
+The commands, times, and sizes below come from the `retrieval` and `subset_rule` entries of
+[`datasets/dataset-manifest.yaml`](datasets/dataset-manifest.yaml) (dataset-engineer runs of
+2026-11-05 and 2026-11-06). The human has verified some manifest entries, such as the monthly
+replacement cadence and the expected dump size. Most recorded run values, including the hashes,
+are still marked `UNVERIFIED`.
+
+```bash
+# 1. Full DBLP dump (network). About 1.0 GB; the 2026-11-05 file was 1116572505 bytes.
+#    The script verifies the published MD5, runs gzip -t, and records the SHA-256.
+#    Output: datasets/downloads/dblp/md5=<published-md5>/{dblp.xml.gz,dblp.dtd,dblp.xml.gz.md5,*.provenance}
+bash datasets/scripts/fetch-dblp.sh --full --confirm-full
+
+# 2. The two XML record slices (offline; about 15 s and about 1 min). dblp.dtd is copied beside each.
+bash datasets/scripts/make-samples.sh --dataset dblp --in datasets/downloads/dblp/md5=d60b639854632d9839a840226b705e51/dblp.xml.gz --n 10000 --key-prefix journals/,conf/ --out datasets/downloads/dblp-xml-slices/dblp-sha256=8868153cf225c407/prefixes=journals+conf_n=10000/dblp.xml
+bash datasets/scripts/make-samples.sh --dataset dblp --in datasets/downloads/dblp/md5=d60b639854632d9839a840226b705e51/dblp.xml.gz --n 5000 --key-prefix journals/ --out datasets/downloads/dblp-xml-slices/dblp-sha256=8868153cf225c407/prefixes=journals_n=5000/dblp.xml
+
+# 3. The two 100-DOI slices, one from each XML slice (offline).
+bash datasets/scripts/extract-dblp-doi-slice.sh --run --input datasets/downloads/dblp-xml-slices/dblp-sha256=8868153cf225c407/prefixes=journals_n=5000/dblp.xml --n 100 --key-prefix journals/
+bash datasets/scripts/extract-dblp-doi-slice.sh --run --input datasets/downloads/dblp-xml-slices/dblp-sha256=8868153cf225c407/prefixes=journals+conf_n=10000/dblp.xml --n 100 --key-prefix conf/
+
+# 4. OpenAlex, Crossref, then ORCID for each half (network, one request per second).
+#    ORCID goes last because it reads the OpenAlex and Crossref works.jsonl files.
+#    On 2026-11-06 each source took 209 to 227 s per half, about 1294 s of requests in total.
+for half in datasets/downloads/subsets/dblp-sha256=ba0b1d7989b7f26c/n=100_rule=c4c6598ef8 \
+            datasets/downloads/subsets/dblp-sha256=196a0b139dbc9af7/n=100_rule=9d2f24e6cc; do
+  bash datasets/scripts/fetch-openalex-subset.sh --fetch --slice "$half" --max-dois 100
+  bash datasets/scripts/fetch-crossref-subset.sh --fetch --slice "$half" --max-dois 100
+  bash datasets/scripts/fetch-orcid-subset.sh --fetch --slice "$half" --max-orcids 100
+done
+```
+
+Five of the scripts have a `--plan` mode, which is their default and makes no network call:
+`fetch-dblp.sh`, `extract-dblp-doi-slice.sh`, `fetch-openalex-subset.sh`,
+`fetch-crossref-subset.sh`, and `fetch-orcid-subset.sh`. `make-samples.sh` has no `--plan`, and its
+parser rejects one as an unknown argument. It never uses the network. All six scripts have
+`--help`. The pinned outputs are small. The slices are 5099337 and 2813224 bytes, and each
+`works.jsonl` and `orcid-minimized.jsonl` is about 0.2 to 2.0 MB (see the manifest's
+`xml_slice_doi_runs`).
+
+To check the result:
+
+- Dump: in `datasets/downloads/dblp/md5=<published-md5>/`, run `md5sum -c dblp.xml.gz.md5` and
+  `sha256sum dblp.xml.gz dblp.dtd`. Compare the output with `integrity.sha256` and `dtd_sha256` in
+  the manifest.
+- XML slices: run `python3 -I datasets/scripts/sample_tools.py dblp-check-xml --path <slice dir>/dblp.xml --records 10000 --key-prefixes journals/,conf/`
+  (`--records 5000 --key-prefixes journals/` for the journals slice). Then compare `sha256sum`
+  with the manifest. A repeated `extract-dblp-doi-slice.sh --run` prints `slice already present and
+  verified`.
+- Subsets: rerunning an OpenAlex or Crossref fetch must make 0 requests and leave `works.jsonl`
+  byte-identical. Do not rerun ORCID only to check it, because it would fetch up to 100 more pending
+  iDs.
+- The 11 pinned files: compare `sha256sum` under `datasets/downloads/` with
+  `experiments/exp-a-pipeline-baseline/expected-inputs.tsv`. That file is read by the experiment's
+  `tools/import-pipeline-evidence.sh`.
+
+**These downloads are not guaranteed to reproduce the pinned inputs.** The paths above, the `INPUT_*` paths, and
+the pinned hashes all come from the dump of 2026-11-05 (published MD5
+`d60b639854632d9839a840226b705e51`, SHA-256 prefix `8868153cf225c407`). The manifest records that
+dblp replaces the dump monthly (`VERIFIED`). Each download is stored in a directory named after
+the published MD5, `md5=<published-md5>`. The manifest marks as `UNVERIFIED` whether that MD5
+changes at each replacement. A later `--full` fetch will normally land in a new `md5=` directory
+with a new dump SHA-256, and so a new `dblp-xml-slices/dblp-sha256=...` directory. A slice is the
+header plus the first N matching records, copied byte for byte. So a slice can still come out
+byte-identical, but it can also differ, and then its `subsets/dblp-sha256=...` directory differs
+too. The `rule=` id is a hash of the rule arguments only, so it stays the same for the step 3
+arguments above. When the new download differs, replace only the `md5=` and `dblp-sha256=` path
+parts in steps 2 to 4. The manifest's `output` entries give the pattern. One cause of change is
+certain: OpenAlex, Crossref, and ORCID are live APIs, so their responses can change between
+fetches. This leaves two options. To reproduce Experiment A, use the pinned `datasets/downloads/` from a copy
+that holds it, as was done for the G7 dry run (see [Experiment reproduction](#experiment-reproduction)),
+and check it against `expected-inputs.tsv`. To make a new run on fresh downloads, write a copy of
+the configuration whose `INPUT_*` keys point at the new directories. That copy has a new checksum
+that the human must approve, and its results are new results, not a replay of Experiment A.
+
+Replay of this section: on 2026-11-30 (UTC), Git Bash on Windows, main checkout at `22b35a7`.
+Syntax, help, and offline plan only. `bash -n` passed (rc=0) on `fetch-dblp.sh`, `make-samples.sh`,
+`extract-dblp-doi-slice.sh`, `fetch-openalex-subset.sh`, `fetch-crossref-subset.sh`,
+`fetch-orcid-subset.sh`, `lib.sh`, and `subset_lib.sh`. `--help` returned rc=0 for all six scripts.
+The default `--plan` of `fetch-dblp.sh` and of the three subset scripts printed `no network calls
+were made`, and that of `extract-dblp-doi-slice.sh` printed `this script never makes network calls`,
+all with rc=0. Nothing was downloaded. The fetch, slice, and check commands above were **not
+replayed** in this phase. They are copied from the manifest's recorded runs.
 
 ## Terraform format, validate, and plan
 
@@ -625,7 +740,7 @@ without it the dataset inputs are unavailable as well.
   updated in stage 3).
 - Demonstration: **video only**. The human records it from
   [`docs/demo-script.md`](docs/demo-script.md) after stage 4. There is no link yet; the placeholder
-  `VIDEO-LINK-TO-BE-ADDED-BY-THE-HUMAN` stays until the recording exists.
+  `https://drive.google.com/file/d/1woxgkQ72SD4xJYJAuYv9pUytaJb659MZ/view?usp=sharing` stays until the recording exists.
 - Other documents: [`docs/threat-model.md`](docs/threat-model.md),
   [`docs/service-limits.md`](docs/service-limits.md), and [`docs/runbook.md`](docs/runbook.md).
 
@@ -769,7 +884,7 @@ Status and evidence locations for every item are in [`docs/deliverables.md`](doc
 | D16 | Evaluation package | [`experiments/eval-*`](experiments/), [`reports/phase-16-results.md`](reports/phase-16-results.md) | partial: G3, G4 not evaluated |
 | D17 | Documentation package | this README, [`docs/`](docs/) | partial: in progress |
 | D18 | Final report | [`reports/final-report.md`](reports/final-report.md) | partial: draft, not yet reviewed |
-| D19 | Demonstration video | video only, from [`docs/demo-script.md`](docs/demo-script.md) | not done: recorded after stage 4 |
+| D19 | Demonstration video | video only, from [`docs/demo-script.md`](docs/demo-script.md) | done |
 | D20 | Cleanup evidence | evidence root `cleanup/` | partial: final teardown after grading |
 
 ## Command replay record
